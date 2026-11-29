@@ -15,15 +15,16 @@ import LeaveButton from '@/components/LeaveButton.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import WordListItem from '@/components/WordListItem.vue';
-import WordSearchField from '@/components/WordSearchField.vue';
+import ListSearchField from '@/components/ListSearchField.vue';
 import WordSortControl from '@/components/WordSortControl.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useWordOrder, WORD_SORT_DEFAULT_DIRECTIONS } from '@/composables/useWordOrder';
-import { useWordSearch } from '@/composables/useWordSearch';
+import { useListSearch } from '@/composables/useListSearch';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { secondaryButtonClass } from '@/lib/buttons';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { useAuthStore } from '@/stores/auth';
 import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup, WordSort } from '@/types/models';
@@ -41,7 +42,7 @@ const isMember = computed(() => auth.isVerified);
 /** Shown to visitors but asking them to log in (sorting by author is not even shown: they do not see the authors). */
 const lockedSorts = computed<WordSort[]>(() => (isMember.value ? [] : ['score']));
 const { order, sortWords } = useWordOrder(() => (isMember.value ? [] : ['author', ...lockedSorts.value]));
-const { search, searchWords } = useWordSearch();
+const { search, searchList } = useListSearch();
 
 const wordGroupId = computed(() => String(route.params.id));
 const currentPage = computed(() => {
@@ -180,7 +181,13 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
 
                 <!-- Like the Explorer: the search, then the sorting under it. -->
                 <div v-if="words && (words.meta.total > 0 || search)" class="mt-4 flex flex-col gap-3">
-                    <WordSearchField :search="search" @search="searchWords" />
+                    <ListSearchField
+                            :search="search"
+                            :label="$t('words.search.label')"
+                            :placeholder="$t('words.search.placeholder')"
+                            :maxlength="SKRIBBL_MAX_WORD_LENGTH"
+                            @search="searchList"
+                        />
                     <WordSortControl
                         v-if="words.meta.total > 0"
                         :sort="order.sort"

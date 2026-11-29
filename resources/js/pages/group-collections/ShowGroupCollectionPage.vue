@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import { fetchGroupCollection } from '@/api/groupCollections';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
@@ -10,25 +11,44 @@ import ExportPanel from '@/components/ExportPanel.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
+import ListSearchField from '@/components/ListSearchField.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
+import ScrollingRow from '@/components/ScrollingRow.vue';
+import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
+import { useListOrder } from '@/composables/useListOrder';
+import { useListSearch } from '@/composables/useListSearch';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useBreadcrumb } from '@/lib/breadcrumb';
-import { secondaryButtonClass } from '@/lib/buttons';
+import { listPillClass, secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
+import {
+    COLLECTION_GROUP_FILTERS,
+    COLLECTION_GROUP_SORT_DEFAULT_DIRECTIONS,
+    COLLECTION_GROUP_SORTS,
+    DEFAULT_COLLECTION_GROUP_ORDER,
+    listCollectionGroups,
+    type CollectionGroupFilter,
+    type CollectionGroupSort,
+} from '@/lib/collectionGroups';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
+import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
 import type { GroupCollectionDetail } from '@/types/models';
 
 /**
  * Page of a collection, made for reading: its title, the pending access requests (creator only), the export, the actions
- * that do not change it (duplicate, leave) and the groups the user can see (nothing tells that others are hidden).
+ * that do not change it (duplicate, leave) and the groups the user can see (nothing tells that others are hidden), with a
+ * search, a filter (members only) and a sorting, applied by the page itself as the groups are not paginated.
  * Changing it happens on its edit page
  * (`EditGroupCollectionPage`), reached through "Gérer" (creator) or "Contribuer" (contributors).
  */
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
+const { t } = useI18n();
 
 /** Visitors (and unverified users, treated the same way by the API) can neither contribute nor request access. */
 const isMember = computed(() => auth.isVerified);
@@ -47,6 +67,43 @@ const canEdit = computed(
 
 /** An empty collection has nothing to copy. */
 const canDuplicate = computed(() => (groupCollection.value?.can.duplicate ?? false) && (groupCollection.value?.word_groups.length ?? 0) > 0);
+
+const { search, searchList } = useListSearch();
+const { order, sortList } = useListOrder(COLLECTION_GROUP_SORT_DEFAULT_DIRECTIONS, DEFAULT_COLLECTION_GROUP_ORDER);
+
+const sortCriteria = computed<SortCriterion<CollectionGroupSort>[]>(() =>
+    COLLECTION_GROUP_SORTS.map((sort) => ({
+        value: sort,
+        label: t(`groupCollections.show.groups.sort.criteria.${sort}`),
+        directionLabels: {
+            asc: t(`groupCollections.show.groups.sort.directions.${sort}.asc`),
+            desc: t(`groupCollections.show.groups.sort.directions.${sort}.desc`),
+        },
+    })),
+);
+
+/** Visitors know neither the authors nor favorites: they always see every group. */
+const filter = computed<CollectionGroupFilter>(() => {
+    const value = route.query.show;
+
+    return isMember.value && COLLECTION_GROUP_FILTERS.includes(value as CollectionGroupFilter) ? (value as CollectionGroupFilter) : 'all';
+});
+
+async function filterList(value: CollectionGroupFilter): Promise<void> {
+    await router.push({ query: { ...route.query, show: value === 'all' ? undefined : value } });
+}
+
+const shownWordGroups = computed(() =>
+    listCollectionGroups(groupCollection.value?.word_groups ?? [], {
+        search: search.value,
+        filter: filter.value,
+        order: order.value,
+        userId: auth.user?.id ?? null,
+        locale: intlLocale(),
+    }),
+);
+
+const isFiltered = computed(() => search.value !== '' || filter.value !== 'all');
 
 /** After leaving a public collection, which stays visible: reloads it, as the user's rights changed. */
 async function onLeft(): Promise<void> {
@@ -134,8 +191,45 @@ watch(
             <section class="mt-8" :class="listPanelClass" aria-labelledby="collection-groups-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="collection-groups-title" class="text-lg font-semibold">
-                        {{ $t('common.wordGroups') }} <span class="font-normal text-zinc-500 dark:text-zinc-400">({{ groupCollection.word_groups.length }})</span>
+                        {{ $t('common.wordGroups') }} <span class="font-normal text-zinc-500 dark:text-zinc-400">({{ shownWordGroups.length }})</span>
                     </h2>
+                </div>
+
+                <!-- Like the Explorer: the search, then the filter and the sorting under it. -->
+                <div v-if="groupCollection.word_groups.length > 0" class="mt-4 flex flex-col gap-3">
+                    <ListSearchField
+                        :search="search"
+                        :label="$t('groupCollections.show.groups.search.label')"
+                        :placeholder="$t('groupCollections.show.groups.search.placeholder')"
+                        :maxlength="255"
+                        @search="searchList"
+                    />
+                    <fieldset v-if="isMember" class="flex min-w-0 max-w-full items-center gap-1.5">
+                        <legend class="sr-only">{{ $t('groupCollections.show.groups.filter.legend') }}</legend>
+                        <span class="shrink-0 text-xs text-zinc-500 dark:text-zinc-400" aria-hidden="true">
+                            {{ $t('groupCollections.show.groups.filter.prefix') }}
+                        </span>
+                        <ScrollingRow class="gap-1.5 pointer-coarse:-my-3 pointer-coarse:py-3">
+                            <label v-for="option in COLLECTION_GROUP_FILTERS" :key="option" :class="listPillClass(filter === option)">
+                                <input
+                                    type="radio"
+                                    name="collection-group-filter"
+                                    class="sr-only"
+                                    :checked="filter === option"
+                                    @change="filterList(option)"
+                                />
+                                {{ $t(`groupCollections.show.groups.filter.${option}`) }}
+                            </label>
+                        </ScrollingRow>
+                    </fieldset>
+                    <SortControl
+                        :criteria="sortCriteria"
+                        :sort="order.sort"
+                        :direction="order.direction"
+                        :default-directions="COLLECTION_GROUP_SORT_DEFAULT_DIRECTIONS"
+                        :legend="$t('groupCollections.show.groups.sort.legend')"
+                        @sort="sortList"
+                    />
                 </div>
 
                 <template v-if="!groupCollection.can.add_word_group">
@@ -160,8 +254,15 @@ watch(
                     {{ $t('groupCollections.show.empty') }}
                 </p>
 
-                <ul v-if="groupCollection.word_groups.length > 0" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <li v-for="wordGroup in groupCollection.word_groups" :key="wordGroup.id" :class="cardGridItemClass">
+                <p
+                    v-else-if="shownWordGroups.length === 0 && isFiltered"
+                    class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400"
+                >
+                    {{ $t('groupCollections.show.groups.noResult') }}
+                </p>
+
+                <ul v-if="shownWordGroups.length > 0" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <li v-for="wordGroup in shownWordGroups" :key="wordGroup.id" :class="cardGridItemClass">
                         <WordGroupCard :word-group="wordGroup" />
                     </li>
                 </ul>

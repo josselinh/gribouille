@@ -32,7 +32,48 @@
             "done": "1 groupe supprimé de la collection. | {n} groupes supprimés de la collection."
         },
         "manage": "Gérer",
-        "contribute": "Contribuer"
+        "contribute": "Contribuer",
+        "groups": {
+            "search": {
+                "label": "Rechercher un groupe",
+                "placeholder": "Rechercher un groupe…"
+            },
+            "noResult": "Aucun groupe ne correspond à ces critères.",
+            "sort": {
+                "legend": "Trier les groupes par",
+                "criteria": {
+                    "name": "Nom",
+                    "added": "Ajout",
+                    "words": "Taille",
+                    "updated": "Mise à jour"
+                },
+                "directions": {
+                    "name": {
+                        "asc": "De A à Z",
+                        "desc": "De Z à A"
+                    },
+                    "added": {
+                        "desc": "Les derniers ajoutés d’abord",
+                        "asc": "Les premiers ajoutés d’abord"
+                    },
+                    "words": {
+                        "desc": "Les plus fournis d’abord",
+                        "asc": "Les moins fournis d’abord"
+                    },
+                    "updated": {
+                        "desc": "Les plus récents d’abord",
+                        "asc": "Les moins récents d’abord"
+                    }
+                }
+            },
+            "filter": {
+                "legend": "Groupes à afficher",
+                "prefix": "Afficher :",
+                "all": "Tous",
+                "favorites": "Mes favoris",
+                "mine": "Mes groupes"
+            }
+        }
     },
     "edit": {
         "title": {

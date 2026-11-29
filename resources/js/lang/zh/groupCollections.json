@@ -32,7 +32,48 @@
             "done": "已从合集中移除 {n} 个词组。"
         },
         "manage": "管理",
-        "contribute": "贡献"
+        "contribute": "贡献",
+        "groups": {
+            "search": {
+                "label": "搜索词组",
+                "placeholder": "搜索词组…"
+            },
+            "noResult": "没有符合这些条件的词组。",
+            "sort": {
+                "legend": "词组排序方式",
+                "criteria": {
+                    "name": "名称",
+                    "added": "添加时间",
+                    "words": "大小",
+                    "updated": "更新时间"
+                },
+                "directions": {
+                    "name": {
+                        "asc": "从 A 到 Z",
+                        "desc": "从 Z 到 A"
+                    },
+                    "added": {
+                        "desc": "最近添加的在前",
+                        "asc": "最早添加的在前"
+                    },
+                    "words": {
+                        "desc": "词语最多的在前",
+                        "asc": "词语最少的在前"
+                    },
+                    "updated": {
+                        "desc": "最近更新的在前",
+                        "asc": "最早更新的在前"
+                    }
+                }
+            },
+            "filter": {
+                "legend": "要显示的词组",
+                "prefix": "显示：",
+                "all": "全部",
+                "favorites": "我的收藏",
+                "mine": "我的词组"
+            }
+        }
     },
     "edit": {
         "title": {

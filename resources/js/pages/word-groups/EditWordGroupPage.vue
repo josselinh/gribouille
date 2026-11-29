@@ -13,14 +13,15 @@ import NameVisibilityForm, { type NameVisibilityPayload } from '@/components/Nam
 import PaginationNav from '@/components/PaginationNav.vue';
 import ShareButton from '@/components/ShareButton.vue';
 import WordListEditor from '@/components/WordListEditor.vue';
-import WordSearchField from '@/components/WordSearchField.vue';
+import ListSearchField from '@/components/ListSearchField.vue';
 import WordSortControl from '@/components/WordSortControl.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useWordOrder, WORD_SORT_DEFAULT_DIRECTIONS } from '@/composables/useWordOrder';
-import { useWordSearch } from '@/composables/useWordSearch';
+import { useListSearch } from '@/composables/useListSearch';
 import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } from '@/lib/contributions';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import type { WordsResponse } from '@/types/api';
 import type { AccessPurpose, WordGroup } from '@/types/models';
 
@@ -55,7 +56,7 @@ useBreadcrumb(
 usePageTitle(() => (wordGroup.value ? t('wordGroups.edit.pageTitle', { title: title.value, name: wordGroup.value.name }) : null));
 /** A contributor only lists their own words: sorting them by author would be pointless. */
 const { order, sortWords } = useWordOrder(() => (managesEveryWord.value ? [] : ['author']));
-const { search, searchWords } = useWordSearch();
+const { search, searchList } = useListSearch();
 
 const words = ref<WordsResponse | null>(null);
 const areWordsLoading = ref(false);
@@ -273,7 +274,13 @@ const headingClass = 'text-lg font-semibold';
                         searching, sorting or changing page would lose them.
                     -->
                     <div v-if="words && unsavedCount === 0 && (words.meta.total > 0 || search)" class="mt-6 flex flex-col gap-3">
-                        <WordSearchField :search="search" @search="searchWords" />
+                        <ListSearchField
+                            :search="search"
+                            :label="$t('words.search.label')"
+                            :placeholder="$t('words.search.placeholder')"
+                            :maxlength="SKRIBBL_MAX_WORD_LENGTH"
+                            @search="searchList"
+                        />
                         <WordSortControl
                             v-if="words.meta.total > 0"
                             :sort="order.sort"
