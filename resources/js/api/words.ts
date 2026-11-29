@@ -1,11 +1,9 @@
 import { http } from '@/lib/http';
+import type { ListOrder } from '@/lib/sorting';
 import type { CreateWordsResponse, ResourceResponse, WordsResponse } from '@/types/api';
-import type { SortDirection, Word, WordSort, WordVote } from '@/types/models';
+import type { Word, WordSort, WordVote } from '@/types/models';
 
-export interface WordOrder {
-    sort: WordSort;
-    direction: SortDirection;
-}
+export type WordOrder = ListOrder<WordSort>;
 
 export interface WordListOptions {
     order?: WordOrder;

@@ -32,7 +32,48 @@
             "done": "1 group removed from the collection. | {n} groups removed from the collection."
         },
         "manage": "Manage",
-        "contribute": "Contribute"
+        "contribute": "Contribute",
+        "groups": {
+            "search": {
+                "label": "Search for a group",
+                "placeholder": "Search for a group…"
+            },
+            "noResult": "No group matches these criteria.",
+            "sort": {
+                "legend": "Sort the groups by",
+                "criteria": {
+                    "name": "Name",
+                    "added": "Added",
+                    "words": "Size",
+                    "updated": "Updated"
+                },
+                "directions": {
+                    "name": {
+                        "asc": "A to Z",
+                        "desc": "Z to A"
+                    },
+                    "added": {
+                        "desc": "Last added first",
+                        "asc": "First added first"
+                    },
+                    "words": {
+                        "desc": "Largest first",
+                        "asc": "Smallest first"
+                    },
+                    "updated": {
+                        "desc": "Most recent first",
+                        "asc": "Least recent first"
+                    }
+                }
+            },
+            "filter": {
+                "legend": "Groups to show",
+                "prefix": "Show:",
+                "all": "All",
+                "favorites": "My favorites",
+                "mine": "My groups"
+            }
+        }
     },
     "edit": {
         "title": {
