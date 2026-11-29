@@ -3,6 +3,11 @@
         "label": "About “{name}”"
     },
     "count": "{n} word | {n} words",
+    "search": {
+        "label": "Search for a word",
+        "placeholder": "Search for a word…",
+        "noResult": "No word contains “{q}”."
+    },
     "sort": {
         "legend": "Sort the words by",
         "prefix": "Sort:",

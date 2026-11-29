@@ -3,6 +3,11 @@
         "label": "关于“{name}”"
     },
     "count": "{n} 个词语",
+    "search": {
+        "label": "搜索词语",
+        "placeholder": "搜索词语…",
+        "noResult": "没有包含“{q}”的词语。"
+    },
     "sort": {
         "legend": "词语排序方式",
         "prefix": "排序：",

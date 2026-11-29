@@ -37,6 +37,7 @@ class WordController extends Controller
     {
         $words = $wordGroup->words()
             ->when($request->author() === AuthorFilter::Me, fn (Builder $query) => $query->whereBelongsTo($request->user(), 'creator'))
+            ->nameContains($request->search())
             ->with('creator', 'updater')
             ->withVotes($request->user())
             ->orderBySort($request->sort(), $request->direction())

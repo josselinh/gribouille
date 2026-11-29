@@ -79,6 +79,30 @@ class WordControllerTest extends TestCase
             ->assertJsonPath('meta.total', 1);
     }
 
+    public function test_index_keeps_the_words_whose_name_contains_the_search_for_guests_too(): void
+    {
+        $wordGroup = WordGroup::factory()->public()->create();
+        $matchingWords = collect(['Chat', 'chaton', 'pacha'])->map(fn (string $name) => Word::factory()->for($wordGroup)->create(['name' => $name]));
+        Word::factory()->for($wordGroup)->create(['name' => 'chien']);
+        Word::factory()->create(['name' => 'chat']);
+
+        $this->getJson("/api/word-groups/{$wordGroup->id}/words?q=cha&sort=name")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', $matchingWords->pluck('id')->all())
+            ->assertJsonPath('meta.total', 3);
+    }
+
+    public function test_index_treats_like_wildcards_of_the_search_literally(): void
+    {
+        $wordGroup = WordGroup::factory()->public()->create();
+        $word = Word::factory()->for($wordGroup)->create(['name' => '100%']);
+        Word::factory()->for($wordGroup)->create(['name' => '1000']);
+
+        $this->getJson("/api/word-groups/{$wordGroup->id}/words?q=0%25")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$word->id]);
+    }
+
     public function test_index_lists_words_of_the_group_most_recent_first_with_their_author(): void
     {
         $author = User::factory()->create(['name' => 'Alice']);

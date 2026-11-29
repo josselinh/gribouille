@@ -30,7 +30,7 @@
         },
         "pageTitle": "{title} · {name}",
         "forbidden": "You cannot edit this group.",
-        "unsavedHint": "Save or cancel your changes to sort the words or change page.",
+        "unsavedHint": "Save or cancel your changes to search, sort the words or change page.",
         "sections": {
             "settings": "Settings",
             "words": "Words",

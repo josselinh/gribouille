@@ -30,7 +30,7 @@
         },
         "pageTitle": "{title} · {name}",
         "forbidden": "你无法编辑此词组。",
-        "unsavedHint": "请先保存或取消你的修改，再对词语排序或翻页。",
+        "unsavedHint": "请先保存或取消你的修改，再搜索、对词语排序或翻页。",
         "sections": {
             "settings": "设置",
             "words": "词语",
