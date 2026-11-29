@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,6 +33,19 @@ class RegistrationTest extends TestCase
         $this->assertTrue(Str::isUuid($user->id));
         $this->assertNull($user->email_verified_at);
         Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_registration_ignores_a_role_given_in_the_payload(): void
+    {
+        $this->postJson('/register', [
+            'name' => 'Alice',
+            'email' => 'alice@example.com',
+            'password' => 'a-strong-password',
+            'password_confirmation' => 'a-strong-password',
+            'role' => 'admin',
+        ])->assertCreated();
+
+        $this->assertSame(Role::User, User::firstWhere('email', 'alice@example.com')->role);
     }
 
     public function test_registration_with_empty_payload_returns_422_with_required_errors(): void

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EmailNotification;
 use App\Enums\InterfaceLocale;
 use App\Enums\Locale;
+use App\Enums\Role;
 use App\Enums\Style;
 use App\Enums\Theme;
 use Database\Factories\UserFactory;
@@ -35,6 +36,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected $attributes = [
         'locale' => 'en',
         'content_locale' => 'en',
+        'role' => 'user',
     ];
 
     /**
@@ -51,6 +53,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'style' => Style::class,
             'locale' => InterfaceLocale::class,
             'content_locale' => Locale::class,
+            'role' => Role::class,
             'email_notifications' => 'array',
         ];
     }
