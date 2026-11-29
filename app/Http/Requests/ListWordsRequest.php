@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\AuthorFilter;
 use App\Enums\SortDirection;
 use App\Enums\WordSort;
+use App\Models\Word;
 use App\Models\WordGroup;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -33,6 +34,7 @@ class ListWordsRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'q' => ['nullable', 'string', 'max:'.Word::NAME_MAX_LENGTH],
             'sort' => ['nullable', $this->user() ? Rule::enum(WordSort::class) : Rule::enum(WordSort::class)->except(self::MEMBERS_ONLY_SORTS)],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
             'author' => ['nullable', Rule::enum(AuthorFilter::class)->only($this->user() ? [AuthorFilter::All, AuthorFilter::Me] : [AuthorFilter::All])],
@@ -69,6 +71,14 @@ class ListWordsRequest extends FormRequest
     public function author(): AuthorFilter
     {
         return AuthorFilter::tryFrom((string) $this->validated('author')) ?? AuthorFilter::All;
+    }
+
+    /**
+     * Part of the name of the words to keep; every word when empty.
+     */
+    public function search(): string
+    {
+        return trim((string) $this->validated('q'));
     }
 
     public function wordGroup(): WordGroup

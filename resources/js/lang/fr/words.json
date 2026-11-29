@@ -3,6 +3,11 @@
         "label": "Informations sur « {name} »"
     },
     "count": "{n} mot | {n} mots",
+    "search": {
+        "label": "Rechercher un mot",
+        "placeholder": "Rechercher un mot…",
+        "noResult": "Aucun mot ne contient « {q} »."
+    },
     "sort": {
         "legend": "Trier les mots par",
         "prefix": "Tri :",

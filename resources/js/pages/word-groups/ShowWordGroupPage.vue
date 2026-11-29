@@ -15,9 +15,11 @@ import LeaveButton from '@/components/LeaveButton.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import WordListItem from '@/components/WordListItem.vue';
+import WordSearchField from '@/components/WordSearchField.vue';
 import WordSortControl from '@/components/WordSortControl.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useWordOrder, WORD_SORT_DEFAULT_DIRECTIONS } from '@/composables/useWordOrder';
+import { useWordSearch } from '@/composables/useWordSearch';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { secondaryButtonClass } from '@/lib/buttons';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
@@ -39,6 +41,7 @@ const isMember = computed(() => auth.isVerified);
 /** Shown to visitors but asking them to log in (sorting by author is not even shown: they do not see the authors). */
 const lockedSorts = computed<WordSort[]>(() => (isMember.value ? [] : ['score']));
 const { order, sortWords } = useWordOrder(() => (isMember.value ? [] : ['author', ...lockedSorts.value]));
+const { search, searchWords } = useWordSearch();
 
 const wordGroupId = computed(() => String(route.params.id));
 const currentPage = computed(() => {
@@ -74,15 +77,26 @@ async function onLeft(): Promise<void> {
     await Promise.all([loadWordGroup(), loadWords()]);
 }
 
+/** Numbers the loads: only the latest one is shown, as an earlier one (typing a search) may answer after it. */
+let latestWordsLoad = 0;
+
 async function loadWords(): Promise<void> {
+    const load = ++latestWordsLoad;
     areWordsLoading.value = true;
     haveWordsFailed.value = false;
     try {
-        words.value = await fetchWords(wordGroupId.value, currentPage.value, order.value);
+        const response = await fetchWords(wordGroupId.value, currentPage.value, { order: order.value, search: search.value });
+        if (load === latestWordsLoad) {
+            words.value = response;
+        }
     } catch {
-        haveWordsFailed.value = true;
+        if (load === latestWordsLoad) {
+            haveWordsFailed.value = true;
+        }
     } finally {
-        areWordsLoading.value = false;
+        if (load === latestWordsLoad) {
+            areWordsLoading.value = false;
+        }
     }
 }
 
@@ -93,7 +107,7 @@ function onWordUpdated(updatedWord: Word): void {
 }
 
 watch(wordGroupId, loadWordGroup, { immediate: true });
-watch([wordGroupId, currentPage, order], loadWords, { immediate: true });
+watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true });
 </script>
 
 <template>
@@ -162,8 +176,13 @@ watch([wordGroupId, currentPage, order], loadWords, { immediate: true });
                         {{ $t('common.words') }}
                         <span v-if="words" class="font-normal text-zinc-500 dark:text-zinc-400">({{ words.meta.total }})</span>
                     </h2>
+                </div>
+
+                <!-- Like the Explorer: the search, then the sorting under it. -->
+                <div v-if="words && (words.meta.total > 0 || search)" class="mt-4 flex flex-col gap-3">
+                    <WordSearchField :search="search" @search="searchWords" />
                     <WordSortControl
-                        v-if="words && words.meta.total > 0"
+                        v-if="words.meta.total > 0"
                         :sort="order.sort"
                         :direction="order.direction"
                         :default-directions="WORD_SORT_DEFAULT_DIRECTIONS"
@@ -194,7 +213,7 @@ watch([wordGroupId, currentPage, order], loadWords, { immediate: true });
                 </p>
 
                 <p v-else-if="words && words.meta.total === 0" class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
-                    {{ $t('wordGroups.show.empty') }}
+                    {{ search ? $t('words.search.noResult', { q: search }) : $t('wordGroups.show.empty') }}
                 </p>
 
                 <template v-else-if="words">

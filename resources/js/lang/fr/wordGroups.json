@@ -30,7 +30,7 @@
         },
         "pageTitle": "{title} · {name}",
         "forbidden": "Vous ne pouvez pas modifier ce groupe.",
-        "unsavedHint": "Enregistrez ou annulez vos modifications pour trier les mots ou changer de page.",
+        "unsavedHint": "Enregistrez ou annulez vos modifications pour rechercher, trier les mots ou changer de page.",
         "sections": {
             "settings": "Paramètres",
             "words": "Mots",

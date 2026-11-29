@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\SortDirection;
 use App\Enums\WordSort;
 use App\Enums\WordVote;
+use App\Models\Concerns\HasSearchableName;
 use Database\Factories\WordFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -38,7 +39,7 @@ use Illuminate\Support\Facades\DB;
 class Word extends Model
 {
     /** @use HasFactory<WordFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasSearchableName, HasUuids;
 
     /**
      * Longest word that Skribbl.io accepts in a custom word list.

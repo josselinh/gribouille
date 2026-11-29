@@ -7,13 +7,21 @@ export interface WordOrder {
     direction: SortDirection;
 }
 
+export interface WordListOptions {
+    order?: WordOrder;
+    /** Only the current user's words (logged-in users only). */
+    onlyMine?: boolean;
+    /** Part of the name of the words to keep. */
+    search?: string;
+}
+
 /**
  * Words of a group with their votes, in the given order (most recently added first by default); with `onlyMine`, only
- * those of the current user (logged-in users only).
+ * those of the current user; with `search`, only those whose name contains it.
  */
-export async function fetchWords(wordGroupId: string, page = 1, order?: WordOrder, onlyMine = false): Promise<WordsResponse> {
+export async function fetchWords(wordGroupId: string, page = 1, { order, onlyMine = false, search = '' }: WordListOptions = {}): Promise<WordsResponse> {
     const { data } = await http.get<WordsResponse>(`/api/word-groups/${wordGroupId}/words`, {
-        params: { page, ...order, author: onlyMine ? 'me' : undefined },
+        params: { page, ...order, author: onlyMine ? 'me' : undefined, q: search || undefined },
     });
 
     return data;

@@ -13,9 +13,11 @@ import NameVisibilityForm, { type NameVisibilityPayload } from '@/components/Nam
 import PaginationNav from '@/components/PaginationNav.vue';
 import ShareButton from '@/components/ShareButton.vue';
 import WordListEditor from '@/components/WordListEditor.vue';
+import WordSearchField from '@/components/WordSearchField.vue';
 import WordSortControl from '@/components/WordSortControl.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useWordOrder, WORD_SORT_DEFAULT_DIRECTIONS } from '@/composables/useWordOrder';
+import { useWordSearch } from '@/composables/useWordSearch';
 import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } from '@/lib/contributions';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
@@ -53,6 +55,7 @@ useBreadcrumb(
 usePageTitle(() => (wordGroup.value ? t('wordGroups.edit.pageTitle', { title: title.value, name: wordGroup.value.name }) : null));
 /** A contributor only lists their own words: sorting them by author would be pointless. */
 const { order, sortWords } = useWordOrder(() => (managesEveryWord.value ? [] : ['author']));
+const { search, searchWords } = useWordSearch();
 
 const words = ref<WordsResponse | null>(null);
 const areWordsLoading = ref(false);
@@ -70,15 +73,30 @@ async function loadWordGroup(): Promise<void> {
     }
 }
 
+/** Numbers the loads: only the latest one is shown, as an earlier one (typing a search) may answer after it. */
+let latestWordsLoad = 0;
+
 async function loadWords(): Promise<void> {
+    const load = ++latestWordsLoad;
     areWordsLoading.value = true;
     haveWordsFailed.value = false;
     try {
-        words.value = await fetchWords(wordGroupId.value, currentPage.value, order.value, !managesEveryWord.value);
+        const response = await fetchWords(wordGroupId.value, currentPage.value, {
+            order: order.value,
+            onlyMine: !managesEveryWord.value,
+            search: search.value,
+        });
+        if (load === latestWordsLoad) {
+            words.value = response;
+        }
     } catch {
-        haveWordsFailed.value = true;
+        if (load === latestWordsLoad) {
+            haveWordsFailed.value = true;
+        }
     } finally {
-        areWordsLoading.value = false;
+        if (load === latestWordsLoad) {
+            areWordsLoading.value = false;
+        }
     }
 }
 
@@ -126,13 +144,13 @@ function markWordGroupUpdated(): void {
     }
 }
 
-/** A new word is listed first by default: shows page 1 so that it is visible. */
+/** A new word is listed first by default: shows page 1, without the search, so that it is visible. */
 async function onWordAdded(): Promise<void> {
     markWordGroupUpdated();
-    if (currentPage.value === 1) {
+    if (currentPage.value === 1 && !search.value) {
         await loadWords();
     } else {
-        await router.push({ query: { ...route.query, page: undefined } });
+        await router.push({ query: { ...route.query, page: undefined, q: undefined } });
     }
 }
 
@@ -164,7 +182,7 @@ async function load(): Promise<void> {
 }
 
 watch(wordGroupId, load, { immediate: true });
-watch([currentPage, order, managesEveryWord], () => {
+watch([currentPage, order, search, managesEveryWord], () => {
     if (groupStatus.value === 'loaded') {
         void loadWords();
     }
@@ -250,26 +268,35 @@ const headingClass = 'text-lg font-semibold';
                     </div>
                     <AddWordForm v-if="wordGroup.can.add_word" class="mt-4" :word-group-id="wordGroup.id" @added="onWordAdded" />
 
+                    <!--
+                        Like the Explorer: the search, then the sorting under it. Hidden while renamings are unsaved:
+                        searching, sorting or changing page would lose them.
+                    -->
+                    <div v-if="words && unsavedCount === 0 && (words.meta.total > 0 || search)" class="mt-6 flex flex-col gap-3">
+                        <WordSearchField :search="search" @search="searchWords" />
+                        <WordSortControl
+                            v-if="words.meta.total > 0"
+                            :sort="order.sort"
+                            :direction="order.direction"
+                            :default-directions="WORD_SORT_DEFAULT_DIRECTIONS"
+                            :show-author="managesEveryWord"
+                            :locked-sorts="[]"
+                            @sort="sortWords"
+                        />
+                    </div>
+
                     <p v-if="haveWordsFailed" class="mt-6 text-red-600 dark:text-red-400">
                         {{ $t('exports.panel.loadFailed') }}
                         <button type="button" class="underline" @click="loadWords">{{ $t('common.retry') }}</button>
                     </p>
 
-                    <p v-else-if="words && words.meta.total === 0" class="mt-6 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
-                        {{ managesEveryWord ? $t('wordGroups.show.empty') : $t('wordGroups.edit.noOwnWords') }}
+                    <p v-else-if="words && words.meta.total === 0" :class="search ? 'mt-2' : 'mt-6'" class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
+                        {{ search
+                                ? $t('words.search.noResult', { q: search })
+                                : managesEveryWord ? $t('wordGroups.show.empty') : $t('wordGroups.edit.noOwnWords') }}
                     </p>
 
                     <template v-else-if="words">
-                        <div v-if="unsavedCount === 0" class="mt-6 flex justify-end">
-                            <WordSortControl
-                                :sort="order.sort"
-                                :direction="order.direction"
-                                :default-directions="WORD_SORT_DEFAULT_DIRECTIONS"
-                                :show-author="managesEveryWord"
-                                :locked-sorts="[]"
-                                @sort="sortWords"
-                            />
-                        </div>
                         <WordListEditor
                             :class="[unsavedCount === 0 ? 'mt-2' : 'mt-6', { 'opacity-60': areWordsLoading }]"
                             :word-group-id="wordGroup.id"
