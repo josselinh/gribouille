@@ -27,7 +27,7 @@ import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { useAuthStore } from '@/stores/auth';
 import type { WordsResponse } from '@/types/api';
-import type { Word, WordGroup, WordSort } from '@/types/models';
+import type { Word, WordGroup } from '@/types/models';
 
 /**
  * Page of a group, made for reading: its title, the pending access requests (creator only), the export, the actions that do not change it (duplicate, add to a
@@ -39,9 +39,8 @@ const auth = useAuthStore();
 
 /** Visitors (and unverified users, treated the same way by the API) see neither the authors nor their actions. */
 const isMember = computed(() => auth.isVerified);
-/** Shown to visitors but asking them to log in (sorting by author is not even shown: they do not see the authors). */
-const lockedSorts = computed<WordSort[]>(() => (isMember.value ? [] : ['score']));
-const { order, sortWords } = useWordOrder(() => (isMember.value ? [] : ['author', ...lockedSorts.value]));
+/** Visitors cannot sort by author: they do not see the authors. */
+const { order, sortWords } = useWordOrder(() => (isMember.value ? [] : ['author']));
 const { search, searchList } = useListSearch();
 
 const wordGroupId = computed(() => String(route.params.id));
@@ -194,7 +193,6 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
                         :direction="order.direction"
                         :default-directions="WORD_SORT_DEFAULT_DIRECTIONS"
                         :show-author="isMember"
-                        :locked-sorts="lockedSorts"
                         @sort="sortWords"
                     />
                 </div>

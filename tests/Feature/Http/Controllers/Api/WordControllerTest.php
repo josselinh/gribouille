@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class WordControllerTest extends TestCase
@@ -45,13 +44,11 @@ class WordControllerTest extends TestCase
         $this->getJson("/api/word-groups/{$wordGroup->id}/words")->assertNotFound();
     }
 
-    #[TestWith(['author'])]
-    #[TestWith(['score'])]
-    public function test_index_rejects_members_only_sorts_from_guest_with_422(string $sort): void
+    public function test_index_rejects_the_author_sort_from_guest_with_422(): void
     {
         $wordGroup = WordGroup::factory()->public()->create();
 
-        $this->getJson("/api/word-groups/{$wordGroup->id}/words?sort={$sort}")
+        $this->getJson("/api/word-groups/{$wordGroup->id}/words?sort=author")
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['sort' => 'Log in to use this sort.']);
     }
@@ -150,7 +147,7 @@ class WordControllerTest extends TestCase
             ->assertJsonPath('data.0.can.vote', true);
     }
 
-    public function test_index_sorts_by_score_then_by_most_upvotes(): void
+    public function test_index_sorts_by_score_then_by_most_upvotes_for_guests_too(): void
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->public()->openToContributions()->create();
@@ -165,12 +162,10 @@ class WordControllerTest extends TestCase
         $controversial->voteFor($second, WordVote::Up);
         $controversial->voteFor($third, WordVote::Down);
 
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=score")
+        $this->getJson("/api/word-groups/{$wordGroup->id}/words?sort=score")
             ->assertOk()
             ->assertJsonPath('data.*.name', ['controversial', 'liked', 'unvoted', 'disliked']);
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=score&direction=asc")
+        $this->getJson("/api/word-groups/{$wordGroup->id}/words?sort=score&direction=asc")
             ->assertOk()
             ->assertJsonPath('data.*.name', ['disliked', 'unvoted', 'liked', 'controversial']);
     }
