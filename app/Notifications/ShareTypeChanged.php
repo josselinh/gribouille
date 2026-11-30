@@ -2,10 +2,12 @@
 
 namespace App\Notifications;
 
+use App\Enums\AppNotificationType;
 use App\Enums\EmailNotification;
 use App\Enums\ShareType;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
+use App\Notifications\Concerns\ShownInApp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -20,18 +22,37 @@ use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 #[DeleteWhenMissingModels]
 class ShareTypeChanged extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, ShownInApp;
 
     public function __construct(public WordGroup|GroupCollection $item, public ShareType $shareType) {}
 
     /**
-     * Get the notification's delivery channels: none when the member turned these emails off.
+     * Get the notification's delivery channels: the app's notifications, and an email unless the member turned
+     * these emails off.
      *
      * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
-        return $notifiable->wantsEmail(EmailNotification::ShareTypeChanged) ? ['mail'] : [];
+        return $this->channels($notifiable->wantsEmail(EmailNotification::ShareTypeChanged));
+    }
+
+    public function appNotificationType(): AppNotificationType
+    {
+        return AppNotificationType::ShareTypeChanged;
+    }
+
+    /**
+     * @return array{kind: string, item_id: string, actor_id: string, share_type: string}
+     */
+    public function toDatabase(object $notifiable): array
+    {
+        return [
+            'kind' => self::itemKind($this->item),
+            'item_id' => $this->item->getKey(),
+            'actor_id' => $this->item->created_by,
+            'share_type' => $this->shareType->value,
+        ];
     }
 
     /**

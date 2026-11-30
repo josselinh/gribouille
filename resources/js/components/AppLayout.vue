@@ -5,6 +5,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
 import AppFooter from '@/components/AppFooter.vue';
 import CreateMenu from '@/components/CreateMenu.vue';
+import NotificationBell from '@/components/NotificationBell.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import { rememberPendingRedirect } from '@/lib/pendingRedirect';
 import { useAuthStore } from '@/stores/auth';
@@ -60,6 +61,7 @@ async function search(): Promise<void> {
                 <!-- Kept on the right when the header wraps on phones, so that the menus, aligned on their right edge, stay on screen. -->
                 <div v-if="auth.isAuthenticated" class="ml-auto flex items-center gap-3">
                     <CreateMenu v-if="auth.isVerified" />
+                    <NotificationBell v-if="auth.isVerified" />
                     <UserMenu />
                 </div>
                 <div v-else class="ml-auto flex items-center gap-3">

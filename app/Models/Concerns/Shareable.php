@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Enums\AccessRequestStatus;
+use App\Enums\AppNotificationType;
 use App\Enums\ShareType;
 use App\Models\GroupCollectionAccessRequest;
 use App\Models\User;
@@ -112,6 +113,7 @@ trait Shareable
             $accessRequest->update(['status' => AccessRequestStatus::Accepted, 'decided_at' => now()]);
         });
 
+        $this->markRequestNotificationsAsRead($accessRequest);
         $accessRequest->requester->notify(new AccessRequestDecided($accessRequest->setRelation('item', $this)));
     }
 
@@ -122,7 +124,19 @@ trait Shareable
     {
         $accessRequest->update(['status' => AccessRequestStatus::Refused, 'decided_at' => now()]);
 
+        $this->markRequestNotificationsAsRead($accessRequest);
         $accessRequest->requester->notify(new AccessRequestDecided($accessRequest->setRelation('item', $this)));
+    }
+
+    /**
+     * Once the creator decided, the notifications telling them about the request have nothing left to ask.
+     */
+    private function markRequestNotificationsAsRead(WordGroupAccessRequest|GroupCollectionAccessRequest $accessRequest): void
+    {
+        $this->creator->unreadNotifications()
+            ->where('type', AppNotificationType::AccessRequested->value)
+            ->where('data->access_request_id', $accessRequest->getKey())
+            ->update(['read_at' => now()]);
     }
 
     /**

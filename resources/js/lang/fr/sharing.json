@@ -1,15 +1,7 @@
 {
     "request": {
-        "access": {
-            "withoutItem": "{user} demande l'accès",
-            "wordGroup": "{user} demande l'accès au groupe {item}",
-            "groupCollection": "{user} demande l'accès à la collection {item}"
-        },
-        "contribution": {
-            "withoutItem": "{user} demande à contribuer",
-            "wordGroup": "{user} demande à contribuer au groupe {item}",
-            "groupCollection": "{user} demande à contribuer à la collection {item}"
-        },
+        "access": "{user} demande l'accès",
+        "contribution": "{user} demande à contribuer",
         "viaCollection": "Depuis la collection « {name} »",
         "accept": "Accepter",
         "refuse": "Refuser",

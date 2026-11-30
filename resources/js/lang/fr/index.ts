@@ -13,6 +13,7 @@ import home from './home.json';
 import languages from './languages.json';
 import layout from './layout.json';
 import leaving from './leaving.json';
+import notifications from './notifications.json';
 import profile from './profile.json';
 import search from './search.json';
 import sharing from './sharing.json';
@@ -38,6 +39,7 @@ export default {
     languages,
     layout,
     leaving,
+    notifications,
     profile,
     search,
     sharing,

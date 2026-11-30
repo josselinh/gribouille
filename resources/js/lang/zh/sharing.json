@@ -1,15 +1,7 @@
 {
     "request": {
-        "access": {
-            "withoutItem": "{user} 请求访问",
-            "wordGroup": "{user} 请求访问词组 {item}",
-            "groupCollection": "{user} 请求访问合集 {item}"
-        },
-        "contribution": {
-            "withoutItem": "{user} 请求贡献",
-            "wordGroup": "{user} 请求为词组 {item} 做贡献",
-            "groupCollection": "{user} 请求为合集 {item} 做贡献"
-        },
+        "access": "{user} 请求访问",
+        "contribution": "{user} 请求贡献",
         "viaCollection": "来自合集“{name}”",
         "accept": "接受",
         "refuse": "拒绝",
