@@ -2,8 +2,7 @@
     "hero": {
         "title": "适用于 Skribbl.io 的词语列表，拿来即玩，也可一起创建",
         "subtitle": "找到现成的列表一键复制，或与朋友一起创建你自己的列表。",
-        "explore": "浏览列表",
-        "howItWorks": "如何使用？"
+        "explore": "浏览列表"
     },
     "steps": {
         "title": "使用方法",
@@ -21,8 +20,9 @@
         }
     },
     "latest": {
-        "title": "最新分享的列表",
-        "empty": "此语言下还没有分享的列表。"
+        "groupCollections": "最新分享的合集",
+        "wordGroups": "最新分享的词组",
+        "empty": "此语言下还没有分享的词组。"
     },
     "faq": {
         "title": "常见问题",
