@@ -17,8 +17,8 @@ import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } fr
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Home page, for visitors and logged-in users alike: what the site does, how it works, the latest collections (only
- * when there are some) and groups shared in the language of the lists (`preferredContentLanguage()`), then the
+ * Home page, for visitors and logged-in users alike: what the site does, how it works, the latest collections and
+ * groups (each only when there are some) shared in the language of the lists (`preferredContentLanguage()`), then the
  * questions people ask before using it, also read by search engines. The header already has the links to log in and
  * register.
  */
@@ -121,13 +121,13 @@ const limits = computed(() => {
         </CardListSection>
 
         <CardListSection
+            v-if="latestWordGroups.result.value?.data.length"
             class="mt-12"
             section-id="latest-word-groups"
             :title="$t('home.latest.wordGroups')"
             :result="latestWordGroups.result.value"
             :is-loading="latestWordGroups.isLoading.value"
             :has-failed="latestWordGroups.hasFailed.value"
-            :empty-message="$t('home.latest.empty')"
             :see-all="seeAllWordGroups"
             :paginated="false"
             @retry="latestWordGroups.reload"

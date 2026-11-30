@@ -21,8 +21,7 @@
     },
     "latest": {
         "groupCollections": "最新分享的合集",
-        "wordGroups": "最新分享的词组",
-        "empty": "此语言下还没有分享的词组。"
+        "wordGroups": "最新分享的词组"
     },
     "faq": {
         "title": "常见问题",
