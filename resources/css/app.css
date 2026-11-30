@@ -169,7 +169,7 @@
 }
 
 /*
- * "Coloré" style, an original playful look chosen in the preferences (class `style-colorful` on the root element,
+ * "Colourful" style, an original playful look chosen in the preferences (class `style-colorful` on the root element,
  * set by `@/lib/theme` and, before the first paint, by `app.blade.php`):
  * a rounded font, neutrals tinted with plum, a vivid violet accent, rounder corners, and panels, cards and buttons
  * outlined like stickers with an offset shadow, on a dotted paper background. It redefines the theme variables, so

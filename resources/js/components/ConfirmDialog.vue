@@ -3,7 +3,7 @@ import ModalDialog from '@/components/ModalDialog.vue';
 
 /**
  * Modal confirmation of an action, built on `ModalDialog`: destructive by default (red confirm button), or
- * neutral with `tone="primary"` (e.g. granting access). "Annuler" gets the focus; nothing closes it while
+ * neutral with `tone="primary"` (e.g. granting access). "Cancel" gets the focus; nothing closes it while
  * `isProcessing`. Emits `confirm`; the parent closes it. The default slot adds content (e.g. a choice) under the message.
  */
 const isOpen = defineModel<boolean>('open', { required: true });

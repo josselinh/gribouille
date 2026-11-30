@@ -32,7 +32,7 @@ import type { Word, WordGroup } from '@/types/models';
 /**
  * Page of a group, made for reading: its title, the pending access requests (creator only), the export, the actions that do not change it (duplicate, add to a
  * collection, leave) and its words with their votes. Changing it happens on its edit page (`EditWordGroupPage`),
- * reached through "Gérer" (creator) or "Contribuer" (contributors).
+ * reached through "Manage" (creator) or "Contribute" (contributors).
  */
 const route = useRoute();
 const auth = useAuthStore();

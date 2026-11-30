@@ -16,7 +16,7 @@ const props = defineProps<{
     direction: SortDirection;
     /** Direction applied when choosing each criterion. */
     defaultDirections: Record<T, SortDirection>;
-    /** Name of the group of pills for screen readers ("Trier les mots par"). */
+    /** Name of the group of pills for screen readers ("Sort the words by"). */
     legend: string;
 }>();
 

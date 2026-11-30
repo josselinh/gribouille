@@ -16,9 +16,9 @@ import type { CollectionTargetsResponse, ValidationErrorResponse } from '@/types
 import type { GroupCollection, WordGroup } from '@/types/models';
 
 /**
- * "Ajouter à une collection" button of a group page, for logged-in users. A modal picks one of the collections the user
+ * "Add to a collection" button of a group page, for logged-in users. A modal picks one of the collections the user
  * can add the group to (their favorites first, a search for the others); the chosen one is remembered on this device, so
- * that the next group pages offer "Ajouter à « X »" (confirmed in a dialog), followed by a "▾" button opening the picker.
+ * that the next group pages offer "Add to “X”" (confirmed in a dialog), followed by a "▾" button opening the picker.
  * The remembered collection is checked on each page: when it cannot receive this group (other language, already in it,
  * rights lost), the button falls back to the picker.
  */
@@ -174,7 +174,7 @@ const hint = computed(() => {
 </script>
 
 <template>
-    <!-- Split in two when a collection is remembered: "Ajouter à « X »" then "▾" opening the picker. -->
+    <!-- Split in two when a collection is remembered: "Add to “X”" then "▾" opening the picker. -->
     <span v-if="rememberedTarget" class="inline-flex min-w-0">
         <button
             type="button"

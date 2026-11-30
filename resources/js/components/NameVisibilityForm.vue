@@ -18,13 +18,13 @@ export interface NameVisibilityPayload {
 
 /**
  * Settings form of a group or collection (name, visibility, contributions), saving confirmed in a notification.
- * With `cancelable`, a "Annuler" button emits `cancel`. Starts from `initial`, read when the form is mounted. Emits
+ * With `cancelable`, a "Cancel" button emits `cancel`. Starts from `initial`, read when the form is mounted. Emits
  * `change` with the values being edited, saved or not, so that the page follows them (e.g. hides the sharing).
  */
 const props = defineProps<{
     initial: NameVisibilityPayload;
     kind: FavoriteKind;
-    /** Label of the name field, e.g. "Nom du groupe". */
+    /** Label of the name field, e.g. "Group name". */
     nameLabel: string;
     /**
      * Saves the changes; validation errors (422) are shown in the form. May return the message confirming the

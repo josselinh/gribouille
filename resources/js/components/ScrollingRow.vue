@@ -3,9 +3,9 @@ import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } 
 
 /**
  * Row of pills (filters, sorts) that stays on one line and scrolls horizontally, swiped with a finger, when they do not
- * fit; whatever comes before it (the "Tri :" prefix) stays in place. The scrollbar is hidden: a fade on each side tells
+ * fit; whatever comes before it (the "Sort:" prefix) stays in place. The scrollbar is hidden: a fade on each side tells
  * that pills are out of view there. On mount, the selected pill (`aria-pressed="true"` or a checked radio) is brought into
- * view. Its padding, offset by a negative margin, keeps the focus rings and the shadows of the pills ("Coloré" style stickers)
+ * view. Its padding, offset by a negative margin, keeps the focus rings and the shadows of the pills ("Colourful" style stickers)
  * unclipped; pass the gap and, for touch screens, a larger vertical padding for the enlarged hit areas of the pills.
  */
 const row = useTemplateRef<HTMLDivElement>('row');

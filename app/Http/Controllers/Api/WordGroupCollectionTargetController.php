@@ -11,7 +11,7 @@ use App\Models\WordGroup;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
- * The collections a group can be added to by the current user, for the "Ajouter à une collection" button of a group
+ * The collections a group can be added to by the current user, for the "Add to a collection" button of a group
  * page: those they can add groups to, in the group's language, each flagged with `contains_word_group`.
  */
 class WordGroupCollectionTargetController extends Controller

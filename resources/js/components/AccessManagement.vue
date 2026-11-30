@@ -17,7 +17,7 @@ import type { AccessPurpose, FavoriteKind, ItemAccess, ItemMember, ShareType } f
  * member is confirmed in `ConfirmDialog`, the selector keeping the current type until then. It stays available
  * while the item cannot be shared (`inactiveReason`): the help then says what the members can still do and that
  * their type will apply once it is shareable again. Emits the number of members
- * once loaded, so that the page highlights "Inviter" while there is none.
+ * once loaded, so that the page highlights "Invite" while there is none.
  */
 const props = defineProps<{
     kind: FavoriteKind;

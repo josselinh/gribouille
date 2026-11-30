@@ -23,7 +23,7 @@ const token = computed(() => String(route.params.token));
 const invitation = ref<ShareInvitation | null>(null);
 const isContribution = computed(() => invitation.value?.purpose === 'contribution');
 const purpose = computed(() => invitation.value?.purpose ?? 'access');
-/** "Bob partage le groupe privé". */
+/** "Bob is sharing the private group". */
 const sharedBy = computed(() =>
     t(`sharing.invitation.sharedBy.${purpose.value}.${itemKey(kind.value)}`, { name: invitation.value?.creator.name ?? '' }),
 );

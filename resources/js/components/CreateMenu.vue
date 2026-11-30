@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import { labelHiddenOnPhonesClass } from '@/lib/buttons';
 
-/** "Créer" button of the header, opening a menu to create a group or a collection. Phones only show its icon. */
+/** "Create" button of the header, opening a menu to create a group or a collection. Phones only show its icon. */
 const isOpen = ref(false);
 
 const links = [

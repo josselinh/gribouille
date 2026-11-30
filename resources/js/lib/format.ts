@@ -8,7 +8,7 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Beyond this number of days, a relative date ("il y a 5 semaines") says less than the date itself. */
+/** Beyond this number of days, a relative date ("5 weeks ago") says less than the date itself. */
 const RELATIVE_MAX_DAYS = 30;
 
 function cachedFormatter<T>(cache: Map<string, T>, create: (locale: string) => T): T {
@@ -22,7 +22,7 @@ function cachedFormatter<T>(cache: Map<string, T>, create: (locale: string) => T
     return formatter;
 }
 
-/** Formats an ISO 8601 date for display in the interface's language, e.g. "18 nov. 2026, 17:08". */
+/** Formats an ISO 8601 date for display in the interface's language, e.g. "18 Nov 2026, 17:08". */
 export function formatDateTime(isoDate: string | null): string {
     if (!isoDate) {
         return '';
@@ -43,8 +43,8 @@ function calendarDaysBetween(date: Date, now: Date): number {
 }
 
 /**
- * Formats an ISO 8601 date relatively to `now`, to follow a word such as "Mise à jour": "à l'instant",
- * "il y a 15 minutes", "hier", "il y a 3 jours", "il y a 2 semaines", then, after a month, "le 18 nov. 2026".
+ * Formats an ISO 8601 date relatively to `now`, to follow a word such as "Updated": "just now",
+ * "15 minutes ago", "yesterday", "3 days ago", "2 weeks ago", then, after a month, "on 18 Nov 2026".
  * A date in the future (a clock ahead of the device's) counts as just now.
  */
 export function formatRelativeTime(isoDate: string, now: Date = new Date()): string {
@@ -65,7 +65,7 @@ export function formatRelativeTime(isoDate: string, now: Date = new Date()): str
         return relative.format(-days, 'day');
     }
     if (days <= RELATIVE_MAX_DAYS) {
-        // "il y a 1 semaine" rather than "la semaine dernière", which would mean the previous calendar week.
+        // "1 week ago" rather than "last week", which would mean the previous calendar week.
         return new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'always' }).format(-Math.floor(days / 7), 'week');
     }
     const formatter = cachedFormatter(dateFormatters, (locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }));

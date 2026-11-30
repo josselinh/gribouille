@@ -23,9 +23,9 @@ const props = defineProps<{
     acceptsContributions: boolean;
     contributionsMembersOnly: boolean;
     kind: FavoriteKind;
-    /** Shown as "Créé par X" under the badges (left out for visitors). */
+    /** Shown as "Created by X" under the badges (left out for visitors). */
     creator?: Pick<User, 'id' | 'name'>;
-    /** Shown as "Dernière mise à jour le …" on the next line. */
+    /** Shown as "Updated …" on the next line. */
     updatedAt: string | null;
 }>();
 

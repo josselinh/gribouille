@@ -7,7 +7,7 @@ import { intlLocale } from '@/lib/i18n';
 import type { FavoriteKind } from '@/types/models';
 
 /**
- * "Exporter pour Skribbl.io" button of a group or a collection, opening the list of its words
+ * "Export for Skribbl.io" button of a group or a collection, opening the list of its words
  * ready to paste into Skribbl.io. A collection's export comes with its groups (the visible ones),
  * so that the user picks which of them to export without reloading anything. The panel opens right under the button.
  */

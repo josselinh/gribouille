@@ -16,7 +16,7 @@ enum Locale: string
     case De = 'de';
 
     /**
-     * Name of the language in the current interface language, e.g. "anglais".
+     * Name of the language in the current interface language, e.g. "English".
      */
     public function label(): string
     {

@@ -5,8 +5,8 @@ import UserLink from '@/components/UserLink.vue';
 import type { Word } from '@/types/models';
 
 /**
- * Who added a word and when, then, once renamed, who modified it and when, one line each: "Ajouté par X, il y a 2 mois",
- * "Modifié par Y, à l'instant". "Modifié à l'instant" when the editor is unknown (renamed before it was recorded, or account
+ * Who added a word and when, then, once renamed, who modified it and when, one line each: "Added by X, 2 months ago",
+ * "Modified by Y, just now". "Modified just now" when the editor is unknown (renamed before it was recorded, or account
  * deleted), and for visitors, who get no names. Shown in the dialog of `WordInfoButton`.
  */
 const props = defineProps<{

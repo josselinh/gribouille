@@ -2,8 +2,8 @@ import { onUnmounted, ref, shallowRef } from 'vue';
 import { START_LOCATION, type LocationQuery, type RouteLocationNormalized, type Router } from 'vue-router';
 
 /**
- * Breadcrumb following the path the user actually took from the Explorer: "Explorer › Noël › Animaux de la ferme",
- * "Explorer › Camille Martin › Animaux de la ferme". The pages that can be a step
+ * Breadcrumb following the path the user actually took from the Explorer: "Explore › Christmas › Farm animals",
+ * "Explore › Jane Smith › Farm animals". The pages that can be a step
  * (a group, a collection, a user, and the edit pages, always last) give their label with `useBreadcrumb()`.
  *
  * The steps before the current page are kept in the history state of its entry, not in the URL: they survive

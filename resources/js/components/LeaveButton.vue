@@ -11,7 +11,7 @@ import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind, Visibility } from '@/types/models';
 
 /**
- * "Quitter" button of a group or collection page, for its members, confirmed in a modal (`ConfirmDialog`). Leaving a
+ * "Leave" button of a group or collection page, for its members, confirmed in a modal (`ConfirmDialog`). Leaving a
  * private item goes to the Explorer showing the groups or collections shared with the user; leaving a public one (whose contributions are restricted to its members)
  * keeps the page, which reloads it on `left`. Both are confirmed in a notification.
  */

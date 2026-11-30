@@ -14,7 +14,7 @@ import type { Word } from '@/types/models';
 
 /**
  * A page of words on the edit page of a group: every word the user may update becomes a text field, saved all at
- * once (only the changed ones are sent; they are highlighted, each with a "Rétablir" button, and "Annuler" asks before
+ * once (only the changed ones are sent; they are highlighted, each with a "Restore" button, and "Cancel" asks before
  * discarding them), and the words they may delete get a checkbox for a bulk deletion; the votes of each word end its
  * line, only displayed. The parent reloads the words on
  * `saved` and `deleted` (unsaved names are kept), and is told the number of unsaved changes through `changed`, so that
@@ -271,7 +271,7 @@ const checkboxClass = 'size-4 pointer-coarse:size-5 shrink-0 rounded border-zinc
                 v-if="changedWords.length > 0 || isSaving"
                 class="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-10 mt-2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-xl border border-brand-200 dark:border-brand-800 bg-white/95 dark:bg-zinc-900/95 px-4 py-2 text-sm shadow-lg backdrop-blur"
             >
-                <!-- Phones only get the buttons, on one line: "Enregistrer (N)" already gives the number of changes. -->
+                <!-- Phones only get the buttons, on one line: "Save (N)" already gives the number of changes. -->
                 <p class="mr-auto hidden text-zinc-600 sm:block dark:text-zinc-400">{{ $t('words.editor.unsaved', changedWords.length) }}</p>
                 <div class="flex items-center gap-3">
                     <button
