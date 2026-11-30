@@ -3,7 +3,6 @@
 namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\EmailNotification;
-use App\Enums\Visibility;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Notifications\ItemFavorited;
@@ -14,11 +13,6 @@ use Tests\TestCase;
 class FavoriteGroupCollectionControllerTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_returns_401_for_guest(): void
-    {
-        $this->getJson('/api/favorites/group-collections')->assertUnauthorized();
-    }
 
     public function test_update_adds_public_item_of_another_user_to_favorites_and_is_idempotent(): void
     {
@@ -78,36 +72,6 @@ class FavoriteGroupCollectionControllerTest extends TestCase
         $this->actingAs($user)->deleteJson("/api/group-collections/{$item->id}/favorite")->assertNoContent();
 
         $this->assertSame(0, $user->favoriteGroupCollections()->count());
-    }
-
-    public function test_index_lists_favorites_most_recently_added_first_and_hides_items_that_became_private_without_removing_them(): void
-    {
-        $user = User::factory()->create();
-        $olderFavorite = GroupCollection::factory()->public()->create();
-        $newerFavorite = GroupCollection::factory()->public()->create();
-        GroupCollection::factory()->public()->create();
-        $user->favoriteGroupCollections()->attach($olderFavorite, ['created_at' => now()->subDay()]);
-        $user->favoriteGroupCollections()->attach($newerFavorite, ['created_at' => now()]);
-        $olderFavorite->update(['visibility' => Visibility::Private]);
-
-        $response = $this->actingAs($user)->getJson('/api/favorites/group-collections');
-
-        $response->assertOk()
-            ->assertJsonPath('data.*.id', [$newerFavorite->id])
-            ->assertJsonPath('data.*.is_favorite', [true]);
-        $this->assertTrue($user->favoriteGroupCollections()->whereKey($olderFavorite->id)->exists());
-    }
-
-    public function test_own_list_flags_favorites(): void
-    {
-        $user = User::factory()->create();
-        $favorite = GroupCollection::factory()->createdBy($user)->create(['updated_at' => now()]);
-        GroupCollection::factory()->createdBy($user)->create(['updated_at' => now()->subDay()]);
-        $user->favoriteGroupCollections()->attach($favorite);
-
-        $this->actingAs($user)
-            ->getJson('/api/group-collections')
-            ->assertJsonPath('data.*.is_favorite', [true, false]);
     }
 
     public function test_show_flags_favorite(): void

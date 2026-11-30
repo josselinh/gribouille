@@ -1,6 +1,6 @@
 import { http } from '@/lib/http';
-import type { PaginatedResponse, ResourceResponse } from '@/types/api';
-import type { AccessRequest, FavoriteKind, GroupCollection, ItemAccess, ShareInvitation, ShareType, WordGroup } from '@/types/models';
+import type { ResourceResponse } from '@/types/api';
+import type { AccessRequest, FavoriteKind, ItemAccess, ShareInvitation, ShareType } from '@/types/models';
 
 /** Access request link of a private item, generated on first use (creator only). */
 export async function fetchShareLink(kind: FavoriteKind, id: string): Promise<string> {
@@ -59,20 +59,4 @@ export async function requestAccess(kind: FavoriteKind, token: string): Promise<
     const { data } = await http.post<ResourceResponse<ShareInvitation>>(`/api/share/${kind}/${token}/access-request`);
 
     return data.data;
-}
-
-/** Private groups shared with the current user (accepted requests only). */
-export async function fetchSharedWordGroups(page = 1): Promise<PaginatedResponse<WordGroup>> {
-    const { data } = await http.get<PaginatedResponse<WordGroup>>('/api/shared/word-groups', { params: { page } });
-
-    return data;
-}
-
-/** Private collections shared with the current user (accepted requests only). */
-export async function fetchSharedGroupCollections(page = 1): Promise<PaginatedResponse<GroupCollection>> {
-    const { data } = await http.get<PaginatedResponse<GroupCollection>>('/api/shared/group-collections', {
-        params: { page },
-    });
-
-    return data;
 }

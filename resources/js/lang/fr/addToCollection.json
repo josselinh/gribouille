@@ -13,7 +13,7 @@
             "en": "Seules les collections en anglais auxquelles vous pouvez contribuer peuvent recevoir ce groupe.",
             "de": "Seules les collections en allemand auxquelles vous pouvez contribuer peuvent recevoir ce groupe."
         },
-        "noSuggestion": "Vous n’avez encore aucune collection qui puisse recevoir ce groupe. Recherchez-en une, ou créez-en une depuis votre tableau de bord.",
+        "noSuggestion": "Vous n’avez encore aucune collection qui puisse recevoir ce groupe. Recherchez-en une, ou créez-en une avec le bouton « Créer » en haut de la page.",
         "noResult": "Aucune collection trouvée.",
         "loadFailed": "Impossible de charger les collections.",
         "alreadyAdded": "Déjà ajouté",

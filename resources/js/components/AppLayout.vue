@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
 import AppFooter from '@/components/AppFooter.vue';
+import CreateMenu from '@/components/CreateMenu.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import { rememberPendingRedirect } from '@/lib/pendingRedirect';
 import { useAuthStore } from '@/stores/auth';
@@ -35,7 +36,6 @@ async function search(): Promise<void> {
             <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
                 <nav class="flex items-center gap-x-5" :aria-label="$t('layout.header.mainNavigation')">
                     <RouterLink :to="{ name: 'home' }" class="font-semibold tracking-tight text-brand-700 dark:text-brand-300">{{ $t('common.appName') }}</RouterLink>
-                    <RouterLink v-if="auth.isAuthenticated" :to="{ name: 'dashboard' }" :class="navLinkClass('dashboard')">{{ $t('layout.header.dashboard') }}</RouterLink>
                     <RouterLink :to="{ name: 'explore' }" :class="navLinkClass('explore')">{{ $t('layout.header.explore') }}</RouterLink>
                 </nav>
                 <!-- The Explorer has its own, larger search field. -->
@@ -57,8 +57,11 @@ async function search(): Promise<void> {
                         />
                     </div>
                 </form>
-                <!-- Kept on the right when the header wraps on phones, so that its menu, aligned on its right edge, stays on screen. -->
-                <UserMenu v-if="auth.isAuthenticated" class="ml-auto" />
+                <!-- Kept on the right when the header wraps on phones, so that the menus, aligned on their right edge, stay on screen. -->
+                <div v-if="auth.isAuthenticated" class="ml-auto flex items-center gap-3">
+                    <CreateMenu v-if="auth.isVerified" />
+                    <UserMenu />
+                </div>
                 <div v-else class="ml-auto flex items-center gap-3">
                     <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="text-sm text-zinc-600 dark:text-zinc-400 hover:text-brand-700 dark:hover:text-brand-300">
                         {{ $t('guest.login') }}

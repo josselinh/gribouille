@@ -5,16 +5,13 @@ import { RouterLink } from 'vue-router';
 import { breadcrumbSteps, currentBreadcrumbLabel, type Crumb } from '@/lib/breadcrumb';
 
 /**
- * Breadcrumb of the current page (`@/lib/breadcrumb`), at the top of `AppLayout`: every step from the dashboard
- * or the Explorer, then the current page. Each step is truncated from `sm`; phones keep the whole names on one line that
+ * Breadcrumb of the current page (`@/lib/breadcrumb`), at the top of `AppLayout`: every step from the
+ * Explorer, then the current page. Each step is truncated from `sm`; phones keep the whole names on one line that
  * scrolls horizontally (swiped with a finger), starting at its end, with a fade on the left while its start is hidden.
  */
 const { t } = useI18n();
 
 function labelOf(crumb: Crumb): string {
-    if (crumb.root === 'dashboard') {
-        return t('layout.header.dashboard');
-    }
     if (crumb.root === 'explore') {
         return t('layout.header.explore');
     }

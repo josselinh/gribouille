@@ -18,7 +18,6 @@ Route::get('/sitemap.xml', SitemapController::class);
 Route::controller(PageController::class)->group(function () {
     Route::get('/', 'home');
     Route::get('/explore', 'explore');
-    Route::get('/dashboard', 'application')->name('dashboard');
     Route::get('/login', 'application')->name('login');
     Route::get('/reset-password/{token}', 'application')->name('password.reset');
     Route::get('/email/verify', 'application')->name('verification.notice');

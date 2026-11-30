@@ -1,35 +1,34 @@
 import { onUnmounted, ref, shallowRef } from 'vue';
 import { START_LOCATION, type LocationQuery, type RouteLocationNormalized, type Router } from 'vue-router';
-import { useAuthStore } from '@/stores/auth';
 
 /**
- * Breadcrumb following the path the user actually took, from the dashboard or the Explorer: "Tableau de bord ›
- * Noël › Animaux de la ferme", "Explorer › Camille Martin › Animaux de la ferme". The pages that can be a step
+ * Breadcrumb following the path the user actually took from the Explorer: "Explorer › Noël › Animaux de la ferme",
+ * "Explorer › Camille Martin › Animaux de la ferme". The pages that can be a step
  * (a group, a collection, a user, and the edit pages, always last) give their label with `useBreadcrumb()`.
  *
  * The steps before the current page are kept in the history state of its entry, not in the URL: they survive
  * back/forward and reloads, and shared links stay clean. Arriving without them (a link, a new tab), the trail
- * starts at the dashboard, or at the Explorer for visitors.
+ * starts at the Explorer.
  */
 
-export type BreadcrumbRoot = 'dashboard' | 'explore';
+export type BreadcrumbRoot = 'explore';
 
 export interface Crumb {
     /** Route of the step, with its query so that the Explorer comes back with its filters and page. */
     to: { name: string; params: Record<string, string>; query: LocationQuery };
-    /** Name of the item or the user; the dashboard and the Explorer are translated when shown (`root`). */
+    /** Name of the item or the user; the Explorer is translated when shown (`root`). */
     label: string | null;
     root?: BreadcrumbRoot;
 }
 
 const HISTORY_KEY = 'breadcrumb';
-const ROOT_ROUTES: readonly string[] = ['dashboard', 'explore'];
+const ROOT_ROUTES: readonly string[] = ['explore'];
 const STEP_ROUTES: readonly string[] = ['word-groups.show', 'group-collections.show', 'users.show'];
 const LAST_STEP_ROUTES: readonly string[] = ['word-groups.edit', 'group-collections.edit'];
 /** The root and the last steps before the current page: four levels at most with it. */
 const MAX_ANCESTORS = 3;
 
-/** Steps before the current page; empty when it has no breadcrumb (dashboard, Explorer, account pages…). */
+/** Steps before the current page; empty when it has no breadcrumb (Explorer, home, account pages…). */
 const ancestors = ref<Crumb[]>([]);
 /** Label of the current page, given by the page itself once it is loaded. */
 const pageLabel = shallowRef<(() => string | null | undefined) | null>(null);
@@ -106,7 +105,7 @@ function crumbOf(route: RouteLocationNormalized): Crumb | null {
 }
 
 function defaultAncestors(): Crumb[] {
-    return [rootCrumb(useAuthStore().isVerified ? 'dashboard' : 'explore')];
+    return [rootCrumb('explore')];
 }
 
 function ancestorsFor(to: RouteLocationNormalized, from: RouteLocationNormalized, previous: Crumb[]): Crumb[] {
@@ -148,8 +147,13 @@ export function trackBreadcrumb(router: Router): void {
             return;
         }
         const saved = (window.history.state as Record<string, unknown> | null)?.[HISTORY_KEY];
-        /* Back, forward or reload: the entry kept its trail. */
-        ancestors.value = Array.isArray(saved) ? (saved as Crumb[]) : ancestorsFor(to, from, ancestors.value);
+        /* Back, forward or reload: the entry kept its trail, without the steps of pages that no longer exist. */
+        if (Array.isArray(saved)) {
+            const kept = (saved as Crumb[]).filter((crumb) => router.hasRoute(crumb.to.name));
+            ancestors.value = kept.length > 0 || saved.length === 0 ? kept : defaultAncestors();
+        } else {
+            ancestors.value = ancestorsFor(to, from, ancestors.value);
+        }
         window.history.replaceState({ ...window.history.state, [HISTORY_KEY]: JSON.parse(JSON.stringify(ancestors.value)) }, '');
     });
 }

@@ -26,7 +26,7 @@ return [
             'access' => ':requester demande l\'accès :target',
             'contribution' => ':requester demande à contribuer :target',
             'action' => 'Voir la demande',
-            'outro' => 'Vous pouvez accepter ou refuser la demande depuis cette page ou depuis votre tableau de bord.',
+            'outro' => 'Vous pouvez accepter ou refuser la demande depuis cette page.',
         ],
         'access_accepted' => [
             'subject' => 'Accès accordé :target',

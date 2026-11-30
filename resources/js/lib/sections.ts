@@ -1,5 +1,5 @@
 /**
- * Panel holding a list of a page (cards of the dashboard and the Explorer, groups of a collection, words of a
+ * Panel holding a list of a page (cards of the Explorer, groups of a collection, words of a
  * group) or a section of an edit page, so that each stands apart from the next. On phones it spans the whole
  * width of the screen, without side borders, so that its content keeps the width of the page.
  */

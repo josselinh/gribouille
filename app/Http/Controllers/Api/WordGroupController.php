@@ -9,34 +9,11 @@ use App\Http\Resources\WordGroupResource;
 use App\Models\WordGroup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class WordGroupController extends Controller
 {
-    /**
-     * Number of groups per page in listings.
-     */
-    private const int PER_PAGE = 12;
-
-    /**
-     * List the groups created by the current user, most recently updated first.
-     */
-    public function index(Request $request): AnonymousResourceCollection
-    {
-        $wordGroups = $request->user()
-            ->wordGroups()
-            ->with('creator')
-            ->withCount('words')
-            ->withIsFavorite($request->user())
-            ->latest('updated_at')
-            ->latest('id')
-            ->paginate(self::PER_PAGE);
-
-        return WordGroupResource::collection($wordGroups);
-    }
-
     /**
      * Create a group owned by the current user, in their content language unless another one is given.
      */

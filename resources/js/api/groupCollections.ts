@@ -1,5 +1,5 @@
 import { http } from '@/lib/http';
-import type { PaginatedResponse, ResourceResponse } from '@/types/api';
+import type { ResourceResponse } from '@/types/api';
 import type { GroupCollection, GroupCollectionDetail, Locale, Visibility } from '@/types/models';
 
 export interface GroupCollectionPayload {
@@ -13,13 +13,6 @@ export interface GroupCollectionPayload {
 export interface CreateGroupCollectionPayload extends GroupCollectionPayload {
     /** Every group must be in it. Chosen on creation, it cannot be changed afterwards. */
     language: Locale;
-}
-
-/** Collections created by the current user, most recently updated first. */
-export async function fetchMyGroupCollections(page = 1): Promise<PaginatedResponse<GroupCollection>> {
-    const { data } = await http.get<PaginatedResponse<GroupCollection>>('/api/group-collections', { params: { page } });
-
-    return data;
 }
 
 export async function fetchGroupCollection(id: string): Promise<GroupCollectionDetail> {

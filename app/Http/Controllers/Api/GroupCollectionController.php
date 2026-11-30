@@ -10,34 +10,11 @@ use App\Models\GroupCollection;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class GroupCollectionController extends Controller
 {
-    /**
-     * Number of collections per page in listings.
-     */
-    private const int PER_PAGE = 12;
-
-    /**
-     * List the collections created by the current user, most recently updated first.
-     */
-    public function index(Request $request): AnonymousResourceCollection
-    {
-        $groupCollections = $request->user()
-            ->groupCollections()
-            ->with('creator')
-            ->withCount('wordGroups')
-            ->withIsFavorite($request->user())
-            ->latest('updated_at')
-            ->latest('id')
-            ->paginate(self::PER_PAGE);
-
-        return GroupCollectionResource::collection($groupCollections);
-    }
-
     /**
      * Create an empty collection owned by the current user, in their content language unless another one is
      * given; its groups are added afterwards.

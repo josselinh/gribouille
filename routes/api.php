@@ -12,7 +12,6 @@ use App\Http\Controllers\Api\GroupCollectionWordGroupController;
 use App\Http\Controllers\Api\PreferencesController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SearchWordGroupController;
-use App\Http\Controllers\Api\SharedWithMeController;
 use App\Http\Controllers\Api\ShareInvitationController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WordController;
@@ -32,10 +31,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('verified')->group(function () {
         Route::patch('user/preferences', [PreferencesController::class, 'update'])->name('api.user.preferences.update');
 
-        Route::get('favorites/word-groups', [FavoriteWordGroupController::class, 'index'])->name('favorites.word-groups.index');
         Route::put('word-groups/{word_group}/favorite', [FavoriteWordGroupController::class, 'update'])->name('word-groups.favorite.update');
         Route::delete('word-groups/{word_group}/favorite', [FavoriteWordGroupController::class, 'destroy'])->name('word-groups.favorite.destroy');
-        Route::get('favorites/group-collections', [FavoriteGroupCollectionController::class, 'index'])->name('favorites.group-collections.index');
         Route::put('group-collections/{group_collection}/favorite', [FavoriteGroupCollectionController::class, 'update'])->name('group-collections.favorite.update');
         Route::delete('group-collections/{group_collection}/favorite', [FavoriteGroupCollectionController::class, 'destroy'])->name('group-collections.favorite.destroy');
 
@@ -65,7 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('group-collections/{group_collection:share_token}/access-request', 'requestGroupCollection')->name('group-collections.access-request');
         });
 
-        // Access requests received by creators, and items shared with the current user.
+        // Access requests received by creators.
         Route::controller(AccessRequestController::class)->prefix('access-requests')->name('access-requests.')->group(function () {
             Route::get('received', 'received')->name('received');
             Route::post('word-groups/{word_group_access_request}/accept', 'acceptWordGroup')->name('word-groups.accept');
@@ -73,8 +70,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('group-collections/{group_collection_access_request}/accept', 'acceptGroupCollection')->name('group-collections.accept');
             Route::post('group-collections/{group_collection_access_request}/refuse', 'refuseGroupCollection')->name('group-collections.refuse');
         });
-        Route::get('shared/word-groups', [SharedWithMeController::class, 'wordGroups'])->name('shared.word-groups');
-        Route::get('shared/group-collections', [SharedWithMeController::class, 'groupCollections'])->name('shared.group-collections');
 
         // Another user's page: their groups and collections visible to the current user.
         Route::controller(UserProfileController::class)->prefix('users/{user}')->name('users.')->group(function () {
@@ -88,13 +83,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('word-groups/search', SearchWordGroupController::class)->name('word-groups.search');
         Route::get('word-groups/{word_group}/collection-targets', WordGroupCollectionTargetController::class)->name('word-groups.collection-targets');
-        Route::apiResource('word-groups', WordGroupController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::apiResource('word-groups', WordGroupController::class)->only(['store', 'update', 'destroy']);
         Route::patch('word-groups/{word_group}/words', [WordController::class, 'updateMany'])->name('word-groups.words.update-many');
         Route::delete('word-groups/{word_group}/words', [WordController::class, 'destroyMany'])->name('word-groups.words.destroy-many');
         Route::apiResource('word-groups.words', WordController::class)->shallow()->only(['store', 'update', 'destroy']);
         Route::put('words/{word}/vote', [WordVoteController::class, 'update'])->name('words.vote.update');
         Route::delete('words/{word}/vote', [WordVoteController::class, 'destroy'])->name('words.vote.destroy');
-        Route::apiResource('group-collections', GroupCollectionController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::apiResource('group-collections', GroupCollectionController::class)->only(['store', 'update', 'destroy']);
         Route::post('group-collections/{group_collection}/word-groups', [GroupCollectionWordGroupController::class, 'store'])
             ->name('group-collections.word-groups.store');
         Route::delete('group-collections/{group_collection}/word-groups', [GroupCollectionWordGroupController::class, 'destroy'])

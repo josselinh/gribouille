@@ -26,7 +26,7 @@ return [
             'access' => ':requester is asking for access :target',
             'contribution' => ':requester is asking to contribute :target',
             'action' => 'See the request',
-            'outro' => 'You can accept or refuse the request from this page or from your dashboard.',
+            'outro' => 'You can accept or refuse the request from this page.',
         ],
         'access_accepted' => [
             'subject' => 'Access granted :target',

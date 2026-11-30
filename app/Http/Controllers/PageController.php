@@ -117,7 +117,7 @@ class PageController extends Controller
     }
 
     /**
-     * The pages of the application itself (dashboard, account, authentication…), never indexed.
+     * The pages of the application itself (account, authentication, creation…), never indexed.
      */
     public function application(Request $request): Response
     {

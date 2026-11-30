@@ -36,12 +36,6 @@ export const router = createRouter({
             meta: { isPublic: true },
         },
         {
-            path: '/dashboard',
-            name: 'dashboard',
-            component: () => import('@/pages/DashboardPage.vue'),
-            meta: { requiresVerified: true },
-        },
-        {
             path: '/groups/new',
             name: 'word-groups.create',
             component: () => import('@/pages/word-groups/CreateWordGroupPage.vue'),
@@ -176,21 +170,17 @@ router.beforeEach(async (to) => {
     }
 
     /*
-     * Back from the email verification link (Fortify sends it to the dashboard): welcomes the user, then resumes the
+     * Back from the email verification link (Fortify sends it to the home page): welcomes the user, then resumes the
      * page they were on or wanted to open, otherwise the home page.
      */
-    if (to.name === 'dashboard' && to.query.verified === '1') {
-        useToasts().showToast(i18n.global.t('dashboard.emailVerified'));
+    if (to.name === 'home' && to.query.verified === '1') {
+        useToasts().showToast(i18n.global.t('auth.verifyEmail.verified'));
 
         return consumePendingRedirect() ?? { name: 'home' };
     }
 
-    if (to.name === 'verify-email' && auth.isVerified) {
-        return { name: 'dashboard' };
-    }
-
-    if (to.meta.guestOnly && auth.isAuthenticated) {
-        return { name: 'dashboard' };
+    if ((to.name === 'verify-email' && auth.isVerified) || (to.meta.guestOnly && auth.isAuthenticated)) {
+        return { name: 'home' };
     }
 
     return true;
