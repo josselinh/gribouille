@@ -8,8 +8,9 @@ import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import type { FavoriteKind, Locale, User, Visibility } from '@/types/models';
 
 /**
- * Card of a group or a collection, in the order of an item's page title: the title in a tinted header (next to the
- * favorite star), the badges with the count (`CountBadge`) right after the language, then "Créé par X" and "Mise à
+ * Card of a group or a collection, in the order of an item's page title: the language badge and the title in a tinted
+ * header (next to the favorite star), so that lists mixing languages read at a glance, the badges with the count
+ * (`CountBadge`) first, then "Créé par X" and "Mise à
  * jour il y a 3 jours" (`CardMeta`), and an optional `footer` slot describing the item's place in its context (who
  * added a group to a collection), separated from what describes the item itself. In a card grid, these four parts
  * are the rows of a subgrid (`cardGridItemClass` from `@/lib/cards` on the `<li>`), so that they line up across the
@@ -40,15 +41,15 @@ defineProps<{
             class="relative row-span-4 grid grid-rows-subgrid overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs transition hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-brand-600 dark:has-[h3_a:focus-visible]:outline-brand-400"
         >
             <!-- `card-strip`: tinted in turn by the "Coloré" style (app.css). -->
-            <header class="card-strip border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 py-3 pr-12 pl-4">
-                <h3 class="truncate font-medium" :title="name">
+            <header class="card-strip flex items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 py-3 pr-12 pl-4">
+                <LanguageBadge :language="language" />
+                <h3 class="min-w-0 truncate font-medium" :title="name">
                     <RouterLink :to="to" class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
                         {{ name }}
                     </RouterLink>
                 </h3>
             </header>
             <div class="flex flex-wrap content-start items-center gap-1.5 px-4 pt-3">
-                <LanguageBadge :language="language" />
                 <CountBadge v-if="countLabel" :label="countLabel" />
                 <VisibilityBadge :visibility="visibility" />
                 <ContributionsBadge v-if="acceptsContributions" :members-only="contributionsMembersOnly" />
