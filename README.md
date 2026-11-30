@@ -1,57 +1,61 @@
+<p align="center">
+  <img src="public/icons/icon.svg" alt="" width="96" height="96">
+</p>
+
 # Skribblio Tools
 
-**Skribblio Tools** est une application web qui aide à préparer des parties de [Skribbl.io](https://skribbl.io).
+**Skribblio Tools** helps you prepare [Skribbl.io](https://skribbl.io) games: build lists of custom words, alone or with others, and export them ready to paste as the custom words of a game.
 
-Elle permet de constituer des listes de mots personnalisés, seul ou à plusieurs, puis de les exporter pour les utiliser directement comme mots personnalisés lors d'une partie Skribbl.io.
+It runs at <https://skribbl-tools.josselinh.fr/>.
 
-L'application est en production sur <https://skribbl-tools.josselinh.fr/>.
+## Features
 
-## Fonctionnalités
+- **Word groups and collections**: gather words in groups, and groups in collections, in English, French or German.
+- **Skribbl.io export**: a comma-separated list ready to paste, with word and character counters, duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
+- **Collaboration**: open a group or a collection to contributions from everyone, or only from the people you invite; the words you add stay yours to rename or delete.
+- **Votes**: give each word a thumb up or down, so that contributors see which ones work.
+- **Sharing private lists** through a secret link: people ask for access, you accept or refuse, and you can revoke it later.
+- **Explorer**: browse and search what others share, your own lists, your favorites and the lists shared with you.
+- **No account needed to browse**: visitors can open public groups and collections and export them; an account is only needed to create, contribute, vote and favorite.
+- **Notifications** in the app, and by email if you want them.
+- **Interface in English, French and Simplified Chinese**, light and dark themes, two styles, installable as a web app.
 
-- Création de listes de mots personnalisés
-- Édition des listes seul ou en collaboration avec d'autres utilisateurs
-- Favoris : groupes et collections favoris sur le tableau de bord
-- Partage des groupes et collections privés par lien de demande d'accès, avec validation par le créateur et notifications par e-mail
-- Page de chaque utilisateur (en cliquant sur son nom) avec ses groupes et collections visibles
-- Recherche par nom parmi ses groupes et collections et ceux, publics, des autres utilisateurs
-- Export d'un groupe ou d'une collection dans un format prêt à coller dans Skribbl.io
+## Tech stack
 
-## Stack technique
+- [Laravel](https://laravel.com) 13 (PHP 8.5): JSON API
+- [Laravel Sanctum](https://laravel.com/docs/sanctum) (SPA mode) and [Laravel Fortify](https://laravel.com/docs/fortify) (headless) for authentication
+- [Vue 3](https://vuejs.org) + [TypeScript](https://www.typescriptlang.org), with [Vue Router](https://router.vuejs.org), [Pinia](https://pinia.vuejs.org), [vue-i18n](https://vue-i18n.intlify.dev) and [axios](https://axios-http.com): single-page application
+- [Vite](https://vite.dev) and [Tailwind CSS](https://tailwindcss.com) 4 for the build and the styles
+- [Laravel Lang](https://laravel-lang.com) for the framework's translations
+- [Laravel Sail](https://laravel.com/docs/sail) for the Docker development environment
+- MySQL 8.4 for the database, the cache and the job queue
+- Mailpit to catch emails locally
 
-- [Laravel](https://laravel.com) 13 (PHP 8.5) : API JSON
-- [Laravel Sanctum](https://laravel.com/docs/sanctum) (mode SPA) et [Laravel Fortify](https://laravel.com/docs/fortify) (sans vues) pour l'authentification
-- [Vue 3](https://vuejs.org) + [TypeScript](https://www.typescriptlang.org), avec [Vue Router](https://router.vuejs.org), [Pinia](https://pinia.vuejs.org) et [axios](https://axios-http.com) : front-end (SPA)
-- Vite et Tailwind CSS 4 pour le build et le style
-- [Laravel Lang](https://laravel-lang.com) pour les traductions du framework
-- [Laravel Sail](https://laravel.com/docs/sail) pour l'environnement de développement Docker
-- MySQL 8.4 pour la base de données, le cache et la file d'attente des jobs
-- Mailpit pour intercepter les e-mails en local
+## Running the project with Sail
 
-## Démarrer le projet avec Sail
+### Requirements
 
-### Prérequis
-
-- [Docker](https://docs.docker.com/get-docker/) avec Docker Compose
+- [Docker](https://docs.docker.com/get-docker/) with Docker Compose
 - Git
 
-PHP, Composer et Node n'ont pas besoin d'être installés sur votre machine : tout tourne dans les conteneurs Sail.
+PHP, Composer and Node do not need to be installed on your machine: everything runs in the Sail containers.
 
 ### Installation
 
-1. Cloner le dépôt :
+1. Clone the repository:
 
    ```sh
    git clone git@github.com:josselinh/skribblio.git
    cd skribblio
    ```
 
-2. Créer le fichier d'environnement :
+2. Create the environment file:
 
    ```sh
    cp .env.example .env
    ```
 
-3. Installer les dépendances PHP (Sail n'est pas encore disponible à cette étape, on passe donc par un conteneur Composer) :
+3. Install the PHP dependencies (Sail is not available yet at this point, so a Composer container does it):
 
    ```sh
    docker run --rm \
@@ -62,44 +66,44 @@ PHP, Composer et Node n'ont pas besoin d'être installés sur votre machine : to
        composer install --ignore-platform-reqs
    ```
 
-   Il n'existe pas encore d'image `laravelsail/php85-composer` : celle de PHP 8.4 suffit pour installer les dépendances. L'application tourne bien en PHP 8.5 dans le conteneur Sail.
+   There is no `laravelsail/php85-composer` image yet: the PHP 8.4 one is enough to install the dependencies. The application itself runs on PHP 8.5 in the Sail container.
 
-4. Construire l'image de l'application, puis démarrer les conteneurs :
+4. Build the application image, then start the containers:
 
    ```sh
    ./vendor/bin/sail build
    ./vendor/bin/sail up -d
    ```
 
-   L'image `sail-8.5/app` n'est publiée sur aucun registre : elle est construite localement à partir de `vendor/laravel/sail/runtimes/8.5`. Sans `sail build`, `sail up -d` tente d'abord de la télécharger et affiche `failed to resolve reference "sail-8.5/app:latest"`. Le premier build prend une dizaine de minutes. Relancez `./vendor/bin/sail build` après une mise à jour de `laravel/sail`.
+   The `sail-8.5/app` image is not published on any registry: it is built locally from `vendor/laravel/sail/runtimes/8.5`. Without `sail build`, `sail up -d` first tries to download it and fails with `failed to resolve reference "sail-8.5/app:latest"`. The first build takes about ten minutes. Run `./vendor/bin/sail build` again after updating `laravel/sail`.
 
-5. Générer la clé de l'application et créer les tables :
+5. Generate the application key and create the tables:
 
    ```sh
    ./vendor/bin/sail artisan key:generate
    ./vendor/bin/sail artisan migrate --seed
    ```
 
-6. Installer les dépendances front-end et lancer Vite :
+6. Install the front-end dependencies and start Vite:
 
    ```sh
    ./vendor/bin/sail npm install
    ./vendor/bin/sail npm run dev
    ```
 
-   `npm run dev` reste au premier plan : laissez ce terminal ouvert tant que vous travaillez sur l'application. Pour se passer du serveur Vite, compilez une fois le front-end avec `./vendor/bin/sail npm run build` (et supprimez `public/hot` s'il existe).
+   `npm run dev` stays in the foreground: keep this terminal open while you work on the application. To do without the Vite server, build the front-end once with `./vendor/bin/sail npm run build` (and delete `public/hot` if it exists).
 
-L'application est alors accessible sur <http://localhost:8000>.
+The application is then available at <http://localhost:8000>.
 
-### Traiter les jobs
+### Processing jobs
 
-Les jobs sont placés dans une file stockée en base de données (table `jobs`). Pour qu'ils soient exécutés, lancez un worker dans un terminal dédié :
+Jobs (such as emails) go to a queue stored in the database (`jobs` table). To run them, start a worker in a dedicated terminal:
 
 ```sh
 ./vendor/bin/sail artisan queue:work
 ```
 
-### Services disponibles
+### Services
 
 | Service             | URL / port                  |
 | ------------------- | --------------------------- |
@@ -108,20 +112,30 @@ Les jobs sont placés dans une file stockée en base de données (table `jobs`).
 | Mailpit (web)       | <http://localhost:8025>     |
 | MySQL               | `localhost:3306`            |
 
-Les ports sont modifiables dans le fichier `.env` (`APP_PORT`, `VITE_PORT`, `FORWARD_DB_PORT`, `FORWARD_MAILPIT_DASHBOARD_PORT`).
+Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_DB_PORT`, `FORWARD_MAILPIT_DASHBOARD_PORT`).
 
-### Commandes utiles
+### Useful commands
 
 ```sh
-./vendor/bin/sail up -d            # Démarrer les conteneurs
-./vendor/bin/sail stop             # Arrêter les conteneurs
-./vendor/bin/sail artisan test     # Lancer les tests
-./vendor/bin/sail bin pint         # Formater le code PHP
-./vendor/bin/sail npm run type-check  # Vérifier les types TypeScript
-./vendor/bin/sail npm run build    # Vérifier les types puis compiler le front-end
-./vendor/bin/sail shell            # Ouvrir un shell dans le conteneur
+./vendor/bin/sail up -d               # Start the containers
+./vendor/bin/sail stop                # Stop the containers
+./vendor/bin/sail artisan test        # Run the tests
+./vendor/bin/sail bin pint            # Format the PHP code
+./vendor/bin/sail npm run type-check  # Check the TypeScript types
+./vendor/bin/sail npm run build       # Check the types, then build the front-end
+./vendor/bin/sail shell               # Open a shell in the container
 ```
 
-## Licence
+## Releases and deployment
 
-Skribblio Tools est un logiciel libre distribué sous [licence MIT](LICENSE). Projet indépendant, non affilié à Skribbl.io.
+Every change goes through a pull request; the `Tests` workflow (code style, dependency audit, type-check, build and PHPUnit) must pass before it is merged into `main`.
+
+Publishing a [release](https://github.com/josselinh/skribblio/releases) (a `vX.Y.Z` tag on `main`, notes generated from the pull requests) deploys it to production through the `Deploy` workflow. A tag can also be deployed by hand from the Actions tab.
+
+## Security
+
+Please report vulnerabilities privately, as explained in [SECURITY.md](SECURITY.md).
+
+## License
+
+Skribblio Tools is free software released under the [MIT license](LICENSE). It is an independent project, not affiliated with Skribbl.io.
