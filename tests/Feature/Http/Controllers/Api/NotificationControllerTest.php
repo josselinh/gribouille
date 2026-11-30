@@ -27,12 +27,12 @@ class NotificationControllerTest extends TestCase
     {
         $creator = User::factory()->create();
         $fan = User::factory()->create(['name' => 'Alice']);
-        $wordGroup = WordGroup::factory()->public()->createdBy($creator)->create(['name' => 'Animaux']);
+        $wordGroup = WordGroup::factory()->public()->createdBy($creator)->create(['name' => 'Animals']);
         $this->travel(-1)->days();
         $wordGroup->addToFavoritesOf($fan);
         $this->travelBack();
-        $accessRequest = WordGroup::factory()->openToMembersOnly()->createdBy($creator)->create(['name' => 'Métiers'])->requestAccess($fan);
-        $wordGroup->update(['name' => 'Animaux de la ferme']);
+        $accessRequest = WordGroup::factory()->openToMembersOnly()->createdBy($creator)->create(['name' => 'Jobs'])->requestAccess($fan);
+        $wordGroup->update(['name' => 'Farm animals']);
         $fan->update(['name' => 'Alice B.']);
 
         $this->actingAs($creator)->getJson('/api/notifications')
@@ -40,10 +40,10 @@ class NotificationControllerTest extends TestCase
             ->assertJsonPath('meta.unread_count', 2)
             ->assertJsonPath('data.0.type', 'access_requested')
             ->assertJsonPath('data.0.purpose', 'contribution')
-            ->assertJsonPath('data.0.item', ['kind' => 'word-groups', 'id' => $accessRequest->word_group_id, 'name' => 'Métiers'])
+            ->assertJsonPath('data.0.item', ['kind' => 'word-groups', 'id' => $accessRequest->word_group_id, 'name' => 'Jobs'])
             ->assertJsonPath('data.1.type', 'item_favorited')
             ->assertJsonPath('data.1.actor', ['id' => $fan->id, 'name' => 'Alice B.'])
-            ->assertJsonPath('data.1.item.name', 'Animaux de la ferme')
+            ->assertJsonPath('data.1.item.name', 'Farm animals')
             ->assertJsonPath('data.1.read_at', null);
         $this->actingAs($creator)->getJson('/api/notifications/unread-count')->assertExactJson(['data' => ['unread_count' => 2]]);
     }

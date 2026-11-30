@@ -35,19 +35,19 @@ class WordGroupTest extends TestCase
     public function test_rejects_duplicate_word_name_within_the_same_group(): void
     {
         $wordGroup = WordGroup::factory()->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat']);
 
         $this->expectException(UniqueConstraintViolationException::class);
 
-        Word::factory()->for($wordGroup)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat']);
     }
 
     public function test_allows_same_word_name_in_different_groups(): void
     {
-        Word::factory()->create(['name' => 'chat']);
-        Word::factory()->create(['name' => 'chat']);
+        Word::factory()->create(['name' => 'cat']);
+        Word::factory()->create(['name' => 'cat']);
 
-        $this->assertSame(2, Word::where('name', 'chat')->count());
+        $this->assertSame(2, Word::where('name', 'cat')->count());
     }
 
     public function test_deleting_group_deletes_its_words_and_detaches_it_from_collections(): void

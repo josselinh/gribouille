@@ -129,7 +129,7 @@ class WordGroupSharingControllerTest extends TestCase
     {
         Notification::fake();
         $creator = User::factory()->create(['name' => 'Alice']);
-        $wordGroup = WordGroup::factory()->private()->createdBy($creator)->create(['name' => 'Animaux']);
+        $wordGroup = WordGroup::factory()->private()->createdBy($creator)->create(['name' => 'Animals']);
         $wordGroup->members()->attach($member = User::factory()->wantsEmails()->create());
 
         $this->actingAs($creator)
@@ -143,7 +143,7 @@ class WordGroupSharingControllerTest extends TestCase
         Notification::assertSentTo($member, ShareTypeChanged::class, function (ShareTypeChanged $notification) use ($member): bool {
             $mail = $notification->toMail($member);
 
-            return $mail->subject === __('access_requests.mail.share_type_changed.subject.word_group', ['name' => 'Animaux'])
+            return $mail->subject === __('access_requests.mail.share_type_changed.subject.word_group', ['name' => 'Animals'])
                 && in_array(__('access_requests.mail.share_type.full.word_group'), $mail->introLines, true);
         });
     }

@@ -24,12 +24,12 @@ class GroupCollectionControllerTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->postJson('/api/group-collections', [
-            'name' => 'Soirée jeux',
+            'name' => 'Game night',
             'visibility' => 'public',
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.name', 'Soirée jeux')
+            ->assertJsonPath('data.name', 'Game night')
             ->assertJsonPath('data.accepts_contributions', false);
         $groupCollection = GroupCollection::findOrFail($response->json('data.id'));
         $this->assertTrue($groupCollection->isCreatedBy($user));
@@ -119,22 +119,22 @@ class GroupCollectionControllerTest extends TestCase
         $groupCollection = GroupCollection::factory()->private()->createdBy($creator)->create();
 
         $this->actingAs($creator)
-            ->patchJson("/api/group-collections/{$groupCollection->id}", ['name' => 'Soirée jeux', 'visibility' => 'public'])
+            ->patchJson("/api/group-collections/{$groupCollection->id}", ['name' => 'Game night', 'visibility' => 'public'])
             ->assertOk()
-            ->assertJsonPath('data.name', 'Soirée jeux');
+            ->assertJsonPath('data.name', 'Game night');
 
         $this->assertSame(Visibility::Public, $groupCollection->fresh()->visibility);
     }
 
     public function test_update_returns_403_for_another_user_on_public_collection(): void
     {
-        $groupCollection = GroupCollection::factory()->public()->create(['name' => 'Soirée jeux']);
+        $groupCollection = GroupCollection::factory()->public()->create(['name' => 'Game night']);
 
         $this->actingAs(User::factory()->create())
-            ->patchJson("/api/group-collections/{$groupCollection->id}", ['name' => 'Piraté', 'visibility' => 'public'])
+            ->patchJson("/api/group-collections/{$groupCollection->id}", ['name' => 'Hacked', 'visibility' => 'public'])
             ->assertForbidden();
 
-        $this->assertSame('Soirée jeux', $groupCollection->fresh()->name);
+        $this->assertSame('Game night', $groupCollection->fresh()->name);
     }
 
     public function test_update_with_empty_payload_returns_422(): void
@@ -153,7 +153,7 @@ class GroupCollectionControllerTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->postJson('/api/group-collections', [
-            'name' => 'Soirée jeux',
+            'name' => 'Game night',
             'visibility' => 'public',
             'accepts_contributions' => true,
         ]);
@@ -162,7 +162,7 @@ class GroupCollectionControllerTest extends TestCase
         $groupCollection = GroupCollection::findOrFail($response->json('data.id'));
 
         $this->actingAs($user)
-            ->patchJson("/api/group-collections/{$groupCollection->id}", ['name' => 'Soirée jeux', 'visibility' => 'public', 'accepts_contributions' => false])
+            ->patchJson("/api/group-collections/{$groupCollection->id}", ['name' => 'Game night', 'visibility' => 'public', 'accepts_contributions' => false])
             ->assertOk()
             ->assertJsonPath('data.accepts_contributions', false);
         $this->assertFalse($groupCollection->fresh()->accepts_contributions);

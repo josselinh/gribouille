@@ -17,7 +17,7 @@ class WordControllerTest extends TestCase
     {
         $wordGroup = WordGroup::factory()->public()->openToContributions()->create();
 
-        $this->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['chat']])->assertUnauthorized();
+        $this->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['cat']])->assertUnauthorized();
         $this->assertDatabaseCount('words', 0);
     }
 
@@ -79,11 +79,11 @@ class WordControllerTest extends TestCase
     public function test_index_keeps_the_words_whose_name_contains_the_search_for_guests_too(): void
     {
         $wordGroup = WordGroup::factory()->public()->create();
-        $matchingWords = collect(['Chat', 'chaton', 'pacha'])->map(fn (string $name) => Word::factory()->for($wordGroup)->create(['name' => $name]));
-        Word::factory()->for($wordGroup)->create(['name' => 'chien']);
-        Word::factory()->create(['name' => 'chat']);
+        $matchingWords = collect(['Bobcat', 'Cat', 'catfish'])->map(fn (string $name) => Word::factory()->for($wordGroup)->create(['name' => $name]));
+        Word::factory()->for($wordGroup)->create(['name' => 'dog']);
+        Word::factory()->create(['name' => 'cat']);
 
-        $this->getJson("/api/word-groups/{$wordGroup->id}/words?q=cha&sort=name")
+        $this->getJson("/api/word-groups/{$wordGroup->id}/words?q=cat&sort=name")
             ->assertOk()
             ->assertJsonPath('data.*.id', $matchingWords->pluck('id')->all())
             ->assertJsonPath('meta.total', 3);
@@ -193,16 +193,16 @@ class WordControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        foreach (['banane', 'abricot', 'cerise'] as $name) {
+        foreach (['banana', 'apricot', 'cherry'] as $name) {
             Word::factory()->for($wordGroup)->create(['name' => $name]);
         }
 
         $this->actingAs($user)
             ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=name")
-            ->assertJsonPath('data.*.name', ['abricot', 'banane', 'cerise']);
+            ->assertJsonPath('data.*.name', ['apricot', 'banana', 'cherry']);
         $this->actingAs($user)
             ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=name&direction=desc")
-            ->assertJsonPath('data.*.name', ['cerise', 'banane', 'abricot']);
+            ->assertJsonPath('data.*.name', ['cherry', 'banana', 'apricot']);
     }
 
     public function test_index_sorts_by_last_update(): void
@@ -246,16 +246,16 @@ class WordControllerTest extends TestCase
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->public()->openToContributions()->create(['updated_at' => now()->subWeek()]);
 
-        $response = $this->actingAs($user)->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['chat', 'chien']]);
+        $response = $this->actingAs($user)->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['cat', 'dog']]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.*.name', ['chat', 'chien'])
+            ->assertJsonPath('data.*.name', ['cat', 'dog'])
             ->assertJsonPath('data.0.creator.id', $user->id)
             ->assertJsonPath('data.0.can', ['update' => true, 'delete' => true, 'vote' => true])
             ->assertJsonPath('skipped', [])
             ->assertJsonPath('invalid', []);
-        $this->assertDatabaseHas('words', ['word_group_id' => $wordGroup->id, 'name' => 'chat', 'created_by' => $user->id]);
-        $this->assertDatabaseHas('words', ['word_group_id' => $wordGroup->id, 'name' => 'chien', 'created_by' => $user->id]);
+        $this->assertDatabaseHas('words', ['word_group_id' => $wordGroup->id, 'name' => 'cat', 'created_by' => $user->id]);
+        $this->assertDatabaseHas('words', ['word_group_id' => $wordGroup->id, 'name' => 'dog', 'created_by' => $user->id]);
         $this->assertTrue($wordGroup->fresh()->updated_at->isToday());
     }
 
@@ -264,7 +264,7 @@ class WordControllerTest extends TestCase
         $wordGroup = WordGroup::factory()->private()->create();
 
         $this->actingAs(User::factory()->create())
-            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['chat']])
+            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['cat']])
             ->assertNotFound();
 
         $this->assertDatabaseCount('words', 0);
@@ -275,7 +275,7 @@ class WordControllerTest extends TestCase
         $wordGroup = WordGroup::factory()->public()->closedToContributions()->create();
 
         $this->actingAs(User::factory()->create())
-            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['chat']])
+            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['cat']])
             ->assertForbidden();
 
         $this->assertSame(0, $wordGroup->words()->count());
@@ -285,14 +285,14 @@ class WordControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat']);
 
         $response = $this->actingAs($user)
-            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['Chat', 'chien', 'CHIEN', 'chien']]);
+            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['Cat', 'dog', 'DOG', 'dog']]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.*.name', ['chien'])
-            ->assertJsonPath('skipped', ['Chat', 'CHIEN']);
+            ->assertJsonPath('data.*.name', ['dog'])
+            ->assertJsonPath('skipped', ['Cat', 'DOG']);
         $this->assertSame(2, $wordGroup->words()->count());
     }
 
@@ -303,13 +303,13 @@ class WordControllerTest extends TestCase
         $tooLongName = str_repeat('a', 33);
 
         $response = $this->actingAs($user)
-            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['chat', $tooLongName, 'souris, chien', 'tour '.str_repeat('e', 27)]]);
+            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['cat', $tooLongName, 'mouse, dog', 'tour '.str_repeat('e', 27)]]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.*.name', ['chat', 'tour '.str_repeat('e', 27)])
+            ->assertJsonPath('data.*.name', ['cat', 'tour '.str_repeat('e', 27)])
             ->assertJsonPath('invalid', [
                 ['name' => $tooLongName, 'message' => 'A word cannot be longer than 32 characters.'],
-                ['name' => 'souris, chien', 'message' => 'A word cannot contain a comma: Skribbl.io uses it as a separator.'],
+                ['name' => 'mouse, dog', 'message' => 'A word cannot contain a comma: Skribbl.io uses it as a separator.'],
             ]);
     }
 
@@ -317,11 +317,11 @@ class WordControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat']);
         $wordGroup->forceFill(['updated_at' => now()->subWeek()])->saveQuietly();
 
         $this->actingAs($user)
-            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['chat', str_repeat('a', 33)]])
+            ->postJson("/api/word-groups/{$wordGroup->id}/words", ['names' => ['cat', str_repeat('a', 33)]])
             ->assertOk()
             ->assertJsonCount(0, 'data');
         $this->assertFalse($wordGroup->fresh()->updated_at->isToday());
@@ -353,23 +353,23 @@ class WordControllerTest extends TestCase
     public function test_update_renames_word_for_its_author(): void
     {
         $author = User::factory()->create();
-        $word = Word::factory()->for(WordGroup::factory()->public()->openToContributions())->createdBy($author)->create(['name' => 'chta']);
+        $word = Word::factory()->for(WordGroup::factory()->public()->openToContributions())->createdBy($author)->create(['name' => 'cta']);
 
         $this->actingAs($author)
-            ->patchJson("/api/words/{$word->id}", ['name' => 'chat'])
+            ->patchJson("/api/words/{$word->id}", ['name' => 'cat'])
             ->assertOk()
-            ->assertJsonPath('data.name', 'chat')
+            ->assertJsonPath('data.name', 'cat')
             ->assertJsonPath('data.updater.id', $author->id);
-        $this->assertSame('chat', $word->fresh()->name);
+        $this->assertSame('cat', $word->fresh()->name);
     }
 
     public function test_update_accepts_unchanged_name(): void
     {
         $author = User::factory()->create();
-        $word = Word::factory()->for(WordGroup::factory()->createdBy($author))->create(['name' => 'chat']);
+        $word = Word::factory()->for(WordGroup::factory()->createdBy($author))->create(['name' => 'cat']);
 
         $this->actingAs($author)
-            ->patchJson("/api/words/{$word->id}", ['name' => 'chat'])
+            ->patchJson("/api/words/{$word->id}", ['name' => 'cat'])
             ->assertOk()
             ->assertJsonPath('data.updater', null);
     }
@@ -378,11 +378,11 @@ class WordControllerTest extends TestCase
     {
         $author = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($author)->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'chien']);
-        $word = Word::factory()->for($wordGroup)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'dog']);
+        $word = Word::factory()->for($wordGroup)->create(['name' => 'cat']);
 
         $this->actingAs($author)
-            ->patchJson("/api/words/{$word->id}", ['name' => 'chien'])
+            ->patchJson("/api/words/{$word->id}", ['name' => 'dog'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['name' => 'This word is already in the group.']);
     }
@@ -390,22 +390,22 @@ class WordControllerTest extends TestCase
     public function test_update_rejects_name_containing_a_comma_with_422(): void
     {
         $author = User::factory()->create();
-        $word = Word::factory()->for(WordGroup::factory()->createdBy($author))->create(['name' => 'chat']);
+        $word = Word::factory()->for(WordGroup::factory()->createdBy($author))->create(['name' => 'cat']);
 
         $this->actingAs($author)
-            ->patchJson("/api/words/{$word->id}", ['name' => 'chat,chien'])
+            ->patchJson("/api/words/{$word->id}", ['name' => 'cat,dog'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('name');
     }
 
     public function test_update_returns_403_for_user_who_is_neither_author_nor_group_creator(): void
     {
-        $word = Word::factory()->for(WordGroup::factory()->public())->create(['name' => 'chat']);
+        $word = Word::factory()->for(WordGroup::factory()->public())->create(['name' => 'cat']);
 
         $this->actingAs(User::factory()->create())
-            ->patchJson("/api/words/{$word->id}", ['name' => 'chien'])
+            ->patchJson("/api/words/{$word->id}", ['name' => 'dog'])
             ->assertForbidden();
-        $this->assertSame('chat', $word->fresh()->name);
+        $this->assertSame('cat', $word->fresh()->name);
     }
 
     public function test_destroy_lets_group_creator_delete_a_word_written_by_someone_else(): void
@@ -431,12 +431,12 @@ class WordControllerTest extends TestCase
     {
         $author = User::factory()->create();
         $wordGroup = WordGroup::factory()->public()->closedToContributions()->create();
-        $word = Word::factory()->for($wordGroup)->createdBy($author)->create(['name' => 'chat']);
+        $word = Word::factory()->for($wordGroup)->createdBy($author)->create(['name' => 'cat']);
 
-        $this->actingAs($author)->patchJson("/api/words/{$word->id}", ['name' => 'chien'])->assertForbidden();
+        $this->actingAs($author)->patchJson("/api/words/{$word->id}", ['name' => 'dog'])->assertForbidden();
         $this->actingAs($author)->deleteJson("/api/words/{$word->id}")->assertForbidden();
 
-        $this->assertSame('chat', $word->fresh()->name);
+        $this->assertSame('cat', $word->fresh()->name);
     }
 
     public function test_destroy_many_deletes_the_selected_words_and_touches_the_group(): void
@@ -526,18 +526,18 @@ class WordControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create(['updated_at' => now()->subDay()]);
-        $cat = Word::factory()->for($wordGroup)->createdBy(User::factory()->create())->create(['name' => 'chta']);
-        $dog = Word::factory()->for($wordGroup)->create(['name' => 'chein']);
+        $cat = Word::factory()->for($wordGroup)->createdBy(User::factory()->create())->create(['name' => 'cta']);
+        $dog = Word::factory()->for($wordGroup)->create(['name' => 'dgo']);
 
         $this->actingAs($user)
             ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [
-                ['id' => $cat->id, 'name' => 'chat'],
-                ['id' => $dog->id, 'name' => 'chien'],
+                ['id' => $cat->id, 'name' => 'cat'],
+                ['id' => $dog->id, 'name' => 'dog'],
             ]])
             ->assertNoContent();
 
-        $this->assertSame('chat', $cat->fresh()->name);
-        $this->assertSame('chien', $dog->fresh()->name);
+        $this->assertSame('cat', $cat->fresh()->name);
+        $this->assertSame('dog', $dog->fresh()->name);
         $this->assertTrue($cat->fresh()->updater->is($user));
         $this->assertTrue($wordGroup->fresh()->updated_at->isToday());
     }
@@ -546,8 +546,8 @@ class WordControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        $word = Word::factory()->for($wordGroup)->create(['name' => 'chta']);
-        $word->renameBy('chat', $user);
+        $word = Word::factory()->for($wordGroup)->create(['name' => 'cta']);
+        $word->renameBy('cat', $user);
 
         $this->actingAs($user)
             ->getJson("/api/word-groups/{$wordGroup->id}/words")
@@ -557,8 +557,8 @@ class WordControllerTest extends TestCase
     public function test_the_word_forgets_who_renamed_it_once_that_account_is_deleted(): void
     {
         $editor = User::factory()->create();
-        $word = Word::factory()->create(['name' => 'chta']);
-        $word->renameBy('chat', $editor);
+        $word = Word::factory()->create(['name' => 'cta']);
+        $word->renameBy('cat', $editor);
 
         $editor->delete();
 
@@ -569,18 +569,18 @@ class WordControllerTest extends TestCase
     {
         $author = User::factory()->create();
         $wordGroup = WordGroup::factory()->public()->openToContributions()->create();
-        $ownWord = Word::factory()->for($wordGroup)->createdBy($author)->create(['name' => 'chat']);
-        $otherWord = Word::factory()->for($wordGroup)->create(['name' => 'chien']);
+        $ownWord = Word::factory()->for($wordGroup)->createdBy($author)->create(['name' => 'cat']);
+        $otherWord = Word::factory()->for($wordGroup)->create(['name' => 'dog']);
 
         $this->actingAs($author)
             ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [
-                ['id' => $ownWord->id, 'name' => 'chaton'],
-                ['id' => $otherWord->id, 'name' => 'chiot'],
+                ['id' => $ownWord->id, 'name' => 'kitten'],
+                ['id' => $otherWord->id, 'name' => 'puppy'],
             ]])
             ->assertForbidden();
 
-        $this->assertSame('chat', $ownWord->fresh()->name);
-        $this->assertSame('chien', $otherWord->fresh()->name);
+        $this->assertSame('cat', $ownWord->fresh()->name);
+        $this->assertSame('dog', $otherWord->fresh()->name);
     }
 
     public function test_update_many_returns_404_for_a_private_group_of_another_user(): void
@@ -589,7 +589,7 @@ class WordControllerTest extends TestCase
         $word = Word::factory()->for($wordGroup)->create();
 
         $this->actingAs(User::factory()->create())
-            ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [['id' => $word->id, 'name' => 'chat']]])
+            ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [['id' => $word->id, 'name' => 'cat']]])
             ->assertNotFound();
     }
 
@@ -597,13 +597,13 @@ class WordControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        $cat = Word::factory()->for($wordGroup)->create(['name' => 'chat']);
-        $dog = Word::factory()->for($wordGroup)->create(['name' => 'chien']);
+        $cat = Word::factory()->for($wordGroup)->create(['name' => 'cat']);
+        $dog = Word::factory()->for($wordGroup)->create(['name' => 'dog']);
 
         $this->actingAs($user)
             ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [
-                ['id' => $cat->id, 'name' => 'chien'],
-                ['id' => $dog->id, 'name' => 'chat'],
+                ['id' => $cat->id, 'name' => 'dog'],
+                ['id' => $dog->id, 'name' => 'cat'],
             ]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
@@ -611,7 +611,7 @@ class WordControllerTest extends TestCase
                 'words.1.name' => 'This word is already in the group.',
             ]);
 
-        $this->assertSame('chat', $cat->fresh()->name);
+        $this->assertSame('cat', $cat->fresh()->name);
     }
 
     public function test_update_many_refuses_the_same_new_name_twice(): void
@@ -622,8 +622,8 @@ class WordControllerTest extends TestCase
 
         $this->actingAs($user)
             ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [
-                ['id' => $first->id, 'name' => 'chat'],
-                ['id' => $second->id, 'name' => 'Chat'],
+                ['id' => $first->id, 'name' => 'cat'],
+                ['id' => $second->id, 'name' => 'Cat'],
             ]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['words.1.name' => 'You entered this word several times.']);
@@ -636,7 +636,7 @@ class WordControllerTest extends TestCase
         $word = Word::factory()->for($wordGroup)->create();
 
         $this->actingAs($user)
-            ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [['id' => $word->id, 'name' => 'chat, chien']]])
+            ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [['id' => $word->id, 'name' => 'cat, dog']]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
                 'words.0.name' => 'A word cannot contain a comma: Skribbl.io uses it as a separator.',
@@ -647,13 +647,13 @@ class WordControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        $wordOfAnotherGroup = Word::factory()->for(WordGroup::factory()->createdBy($user))->create(['name' => 'chat']);
+        $wordOfAnotherGroup = Word::factory()->for(WordGroup::factory()->createdBy($user))->create(['name' => 'cat']);
 
         $this->actingAs($user)
-            ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [['id' => $wordOfAnotherGroup->id, 'name' => 'chien']]])
+            ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [['id' => $wordOfAnotherGroup->id, 'name' => 'dog']]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['words.0.id' => 'This word is no longer in the group.']);
 
-        $this->assertSame('chat', $wordOfAnotherGroup->fresh()->name);
+        $this->assertSame('cat', $wordOfAnotherGroup->fresh()->name);
     }
 }

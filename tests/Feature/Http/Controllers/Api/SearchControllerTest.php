@@ -16,10 +16,10 @@ class SearchControllerTest extends TestCase
 
     public function test_word_groups_returns_only_public_groups_to_guest_without_creator_or_favorite(): void
     {
-        $publicGroup = WordGroup::factory()->public()->create(['name' => 'Chats célèbres']);
-        WordGroup::factory()->private()->create(['name' => 'Chats secrets']);
+        $publicGroup = WordGroup::factory()->public()->create(['name' => 'Famous cats']);
+        WordGroup::factory()->private()->create(['name' => 'Secret cats']);
 
-        $response = $this->getJson('/api/search/word-groups?q=chat');
+        $response = $this->getJson('/api/search/word-groups?q=cat');
 
         $response->assertOk()
             ->assertJsonPath('data.*.id', [$publicGroup->id])
@@ -61,12 +61,12 @@ class SearchControllerTest extends TestCase
     public function test_word_groups_returns_own_and_public_groups_matching_the_name_but_not_private_groups_of_others(): void
     {
         $user = User::factory()->create();
-        $ownPrivateGroup = WordGroup::factory()->private()->createdBy($user)->create(['name' => 'Mes chats']);
-        $publicGroup = WordGroup::factory()->public()->create(['name' => 'Chats célèbres']);
-        WordGroup::factory()->private()->create(['name' => 'Chats secrets']);
-        WordGroup::factory()->public()->create(['name' => 'Chiens']);
+        $ownPrivateGroup = WordGroup::factory()->private()->createdBy($user)->create(['name' => 'My cats']);
+        $publicGroup = WordGroup::factory()->public()->create(['name' => 'Famous cats']);
+        WordGroup::factory()->private()->create(['name' => 'Secret cats']);
+        WordGroup::factory()->public()->create(['name' => 'Dogs']);
 
-        $response = $this->actingAs($user)->getJson('/api/search/word-groups?q=chat');
+        $response = $this->actingAs($user)->getJson('/api/search/word-groups?q=cat');
 
         $response->assertOk()->assertJsonPath('meta.total', 2);
         $this->assertEqualsCanonicalizing([$ownPrivateGroup->id, $publicGroup->id], $response->json('data.*.id'));
@@ -75,12 +75,12 @@ class SearchControllerTest extends TestCase
     public function test_word_groups_lists_names_starting_with_the_search_first_then_most_recently_updated(): void
     {
         $user = User::factory()->create();
-        $containsRecent = WordGroup::factory()->public()->create(['name' => 'Le chat botté', 'updated_at' => now()]);
-        $startsOld = WordGroup::factory()->public()->create(['name' => 'Chats', 'updated_at' => now()->subWeek()]);
-        $startsRecent = WordGroup::factory()->public()->create(['name' => 'Chaton', 'updated_at' => now()->subDay()]);
+        $containsRecent = WordGroup::factory()->public()->create(['name' => 'The cat in the hat', 'updated_at' => now()]);
+        $startsOld = WordGroup::factory()->public()->create(['name' => 'Cats', 'updated_at' => now()->subWeek()]);
+        $startsRecent = WordGroup::factory()->public()->create(['name' => 'Catnip', 'updated_at' => now()->subDay()]);
 
         $this->actingAs($user)
-            ->getJson('/api/search/word-groups?q=chat')
+            ->getJson('/api/search/word-groups?q=cat')
             ->assertJsonPath('data.*.id', [$startsRecent->id, $startsOld->id, $containsRecent->id]);
     }
 
@@ -176,19 +176,19 @@ class SearchControllerTest extends TestCase
     public function test_word_groups_sort_by_name_after_the_name_relevance(): void
     {
         $user = User::factory()->create();
-        $containsA = WordGroup::factory()->public()->create(['name' => 'Animaux du chat']);
-        $startsZ = WordGroup::factory()->public()->create(['name' => 'Chats zen']);
-        $startsA = WordGroup::factory()->public()->create(['name' => 'Chats agiles']);
+        $containsA = WordGroup::factory()->public()->create(['name' => 'Alley cat']);
+        $startsZ = WordGroup::factory()->public()->create(['name' => 'Cats zone']);
+        $startsA = WordGroup::factory()->public()->create(['name' => 'Cats agility']);
 
         $this->actingAs($user)
-            ->getJson('/api/search/word-groups?q=chat&sort=name')
+            ->getJson('/api/search/word-groups?q=cat&sort=name')
             ->assertJsonPath('data.*.id', [$startsA->id, $startsZ->id, $containsA->id]);
     }
 
     public function test_word_groups_sort_in_the_direction_given(): void
     {
         $user = User::factory()->create();
-        $oldGroup = WordGroup::factory()->public()->create(['name' => 'Animaux', 'updated_at' => now()->subWeek()]);
+        $oldGroup = WordGroup::factory()->public()->create(['name' => 'Animals', 'updated_at' => now()->subWeek()]);
         $recentGroup = WordGroup::factory()->public()->create(['name' => 'Zoo', 'updated_at' => now()]);
 
         $this->actingAs($user)
@@ -253,12 +253,12 @@ class SearchControllerTest extends TestCase
         $creator = User::factory()->create(['name' => 'Bob']);
         $publicCollection = GroupCollection::factory()->public()->createdBy($creator)
             ->hasAttached(WordGroup::factory()->count(2)->public()->createdBy($creator)->create())
-            ->create(['name' => 'Soirée chats']);
-        GroupCollection::factory()->private()->create(['name' => 'Chats privés']);
-        GroupCollection::factory()->public()->create(['name' => 'Soirée chiens']);
+            ->create(['name' => 'Cat party']);
+        GroupCollection::factory()->private()->create(['name' => 'Private cats']);
+        GroupCollection::factory()->public()->create(['name' => 'Dog party']);
 
         $this->actingAs($user)
-            ->getJson('/api/search/group-collections?q=chat')
+            ->getJson('/api/search/group-collections?q=cat')
             ->assertOk()
             ->assertJsonPath('data.*.id', [$publicCollection->id])
             ->assertJsonPath('data.0.creator.name', 'Bob')

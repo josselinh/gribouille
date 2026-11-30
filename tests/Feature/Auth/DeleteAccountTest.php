@@ -60,14 +60,14 @@ class DeleteAccountTest extends TestCase
     {
         $author = User::factory()->create();
         $wordGroup = WordGroup::factory()->public()->openToContributions()->create();
-        Word::factory()->for($wordGroup)->createdBy($author)->create(['name' => 'girafe']);
+        Word::factory()->for($wordGroup)->createdBy($author)->create(['name' => 'giraffe']);
 
         $this->actingAs($author)->deleteJson('/api/user', ['password' => 'password'])->assertNoContent();
 
         $this->actingAs($wordGroup->creator)
             ->getJson("/api/word-groups/{$wordGroup->id}/words")
             ->assertOk()
-            ->assertJsonPath('data.0.name', 'girafe')
+            ->assertJsonPath('data.0.name', 'giraffe')
             ->assertJsonPath('data.0.creator', null)
             ->assertJsonPath('data.0.can.update', true);
     }

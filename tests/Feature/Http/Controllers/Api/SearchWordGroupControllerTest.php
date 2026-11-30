@@ -20,9 +20,9 @@ class SearchWordGroupControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $otherUser = User::factory()->create(['name' => 'Bob']);
-        $publicGroupOfOtherUser = WordGroup::factory()->public()->createdBy($otherUser)->create(['name' => 'Animaux marins']);
-        $ownPrivateGroup = WordGroup::factory()->private()->createdBy($user)->create(['name' => 'Animaux']);
-        WordGroup::factory()->private()->createdBy($otherUser)->create(['name' => 'Animaux secrets']);
+        $publicGroupOfOtherUser = WordGroup::factory()->public()->createdBy($otherUser)->create(['name' => 'Sea animals']);
+        $ownPrivateGroup = WordGroup::factory()->private()->createdBy($user)->create(['name' => 'Animals']);
+        WordGroup::factory()->private()->createdBy($otherUser)->create(['name' => 'Secret animals']);
         WordGroup::factory()->createdBy($user)->create(['name' => 'Fruits']);
 
         $response = $this->actingAs($user)->getJson('/api/word-groups/search?q=anim');

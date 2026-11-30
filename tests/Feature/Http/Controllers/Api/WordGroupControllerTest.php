@@ -78,17 +78,17 @@ class WordGroupControllerTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->postJson('/api/word-groups', [
-            'name' => 'Animaux',
+            'name' => 'Animals',
             'visibility' => 'private',
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.name', 'Animaux')
+            ->assertJsonPath('data.name', 'Animals')
             ->assertJsonPath('data.visibility', 'private')
             ->assertJsonPath('data.accepts_contributions', false);
         $this->assertDatabaseHas('word_groups', [
             'id' => $response->json('data.id'),
-            'name' => 'Animaux',
+            'name' => 'Animals',
             'visibility' => Visibility::Private->value,
             'created_by' => $user->id,
         ]);
@@ -107,7 +107,7 @@ class WordGroupControllerTest extends TestCase
     public function test_store_rejects_unknown_visibility_with_422(): void
     {
         $response = $this->actingAs(User::factory()->create())->postJson('/api/word-groups', [
-            'name' => 'Animaux',
+            'name' => 'Animals',
             'visibility' => 'friends',
         ]);
 
@@ -149,23 +149,23 @@ class WordGroupControllerTest extends TestCase
         $wordGroup = WordGroup::factory()->private()->createdBy($user)->create();
 
         $response = $this->actingAs($user)->patchJson("/api/word-groups/{$wordGroup->id}", [
-            'name' => 'Animaux de la ferme',
+            'name' => 'Farm animals',
             'visibility' => 'public',
         ]);
 
-        $response->assertOk()->assertJsonPath('data.name', 'Animaux de la ferme');
+        $response->assertOk()->assertJsonPath('data.name', 'Farm animals');
         $this->assertSame(Visibility::Public, $wordGroup->fresh()->visibility);
     }
 
     public function test_update_returns_403_for_another_user_on_public_group(): void
     {
-        $wordGroup = WordGroup::factory()->public()->create(['name' => 'Animaux']);
+        $wordGroup = WordGroup::factory()->public()->create(['name' => 'Animals']);
 
         $this->actingAs(User::factory()->create())
-            ->patchJson("/api/word-groups/{$wordGroup->id}", ['name' => 'Piraté', 'visibility' => 'public'])
+            ->patchJson("/api/word-groups/{$wordGroup->id}", ['name' => 'Hacked', 'visibility' => 'public'])
             ->assertForbidden();
 
-        $this->assertSame('Animaux', $wordGroup->fresh()->name);
+        $this->assertSame('Animals', $wordGroup->fresh()->name);
     }
 
     public function test_update_with_empty_payload_returns_422(): void
@@ -184,7 +184,7 @@ class WordGroupControllerTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->postJson('/api/word-groups', [
-            'name' => 'Animaux',
+            'name' => 'Animals',
             'visibility' => 'public',
             'accepts_contributions' => false,
         ]);
@@ -194,13 +194,13 @@ class WordGroupControllerTest extends TestCase
         $this->assertFalse($wordGroup->accepts_contributions);
 
         $this->actingAs($user)
-            ->patchJson("/api/word-groups/{$wordGroup->id}", ['name' => 'Animaux', 'visibility' => 'public', 'accepts_contributions' => true])
+            ->patchJson("/api/word-groups/{$wordGroup->id}", ['name' => 'Animals', 'visibility' => 'public', 'accepts_contributions' => true])
             ->assertOk()
             ->assertJsonPath('data.accepts_contributions', true);
         $this->assertTrue($wordGroup->fresh()->accepts_contributions);
 
         $this->actingAs($user)
-            ->patchJson("/api/word-groups/{$wordGroup->id}", ['name' => 'Animaux', 'visibility' => 'public', 'contributions_members_only' => true])
+            ->patchJson("/api/word-groups/{$wordGroup->id}", ['name' => 'Animals', 'visibility' => 'public', 'contributions_members_only' => true])
             ->assertOk()
             ->assertJsonPath('data.contributions_members_only', true)
             ->assertJsonPath('data.can.share', true);
