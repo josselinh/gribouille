@@ -1,13 +1,13 @@
 name: Deploy
 
+# Publishing a release deploys it. To deploy a release again by hand, run this workflow from its tag
+# ("Use workflow from" → Tags). The production environment only accepts tags, so its secrets never
+# reach a branch or a pull request; on the server, the key can only run deploy.sh.
+
 on:
   release:
     types: [published]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag to deploy (e.g. v2.1.0)
-        required: true
 
 concurrency:
   group: deploy
@@ -18,24 +18,14 @@ permissions:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    if: ${{ github.ref_type == 'tag' && !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
       name: production
       url: https://skribbl-tools.josselinh.fr/
 
-    env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
-
     steps:
-      - name: Check the tag
-        run: |
-          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::'$TAG' is not a version tag such as v2.1.0"
-            exit 1
-          fi
-
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -49,25 +39,5 @@ jobs:
       - name: Deploy on the server
         env:
           SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
-          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'projects/skribblio' }}
-        run: |
-          ssh -o BatchMode=yes "$SSH_TARGET" bash -l -s -- "$DEPLOY_PATH" "$TAG" <<'SCRIPT'
-          set -euo pipefail
-          cd "$1"
-
-          echo "Deploying $2"
-          git switch main
-          git fetch --tags origin
-          # The release must come from main: refuse anything that is not a fast-forward.
-          git merge --ff-only "$2"
-
-          php artisan down --retry=15
-          trap 'php artisan up' EXIT
-
-          composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
-          npm ci --no-audit --no-fund
-          npm run build
-          php artisan migrate --force
-          php artisan optimize
-          php artisan queue:restart
-          SCRIPT
+          TAG: ${{ github.ref_name }}
+        run: ssh -4 -o BatchMode=yes "$SSH_TARGET" "deploy $TAG"

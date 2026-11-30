@@ -130,7 +130,7 @@ Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_DB_PO
 
 Every change goes through a pull request; the `Tests` workflow (code style, dependency audit, type-check, build and PHPUnit) must pass before it is merged into `main`.
 
-Publishing a [release](https://github.com/josselinh/skribblio/releases) (a `vX.Y.Z` tag on `main`, notes generated from the pull requests) deploys it to production through the `Deploy` workflow. A tag can also be deployed by hand from the Actions tab.
+Publishing a [release](https://github.com/josselinh/skribblio/releases) (a `vX.Y.Z` tag on `main`, notes generated from the pull requests) deploys it to production through the `Deploy` workflow. On the server, the deploy key can only run `deploy.sh`. A release can be deployed again by running the workflow from its tag in the Actions tab.
 
 ## Security
 
