@@ -1,24 +1,24 @@
 import { http } from '@/lib/http';
 import type { PaginatedResponse } from '@/types/api';
-import type { AuthorFilter, GroupCollection, Locale, SearchSort, SortDirection, WordGroup } from '@/types/models';
+import type { GroupCollection, Locale, SearchScope, SearchSort, SortDirection, WordGroup } from '@/types/models';
 
 export interface SearchParams {
     /** Searched in names only; empty lists everything visible. */
     q: string;
-    author: AuthorFilter;
+    show: SearchScope;
     /** Language of the content; every language when null. */
     language: Locale | null;
-    /** `recent` by default. */
+    /** The scope's default by default: `favorited` for the favorites, `shared` for the shared items, `recent` otherwise. */
     sort?: SearchSort;
-    /** The sort's natural direction by default (alphabetical for the name, the most recent, popular or largest first otherwise). */
+    /** The sort's natural direction by default (alphabetical for the name, the most recent, popular, largest, favorited or shared first otherwise). */
     direction?: SortDirection;
     page: number;
     /** 12 by default, 24 at most. */
     perPage?: number;
 }
 
-function toQuery({ q, author, language, sort, direction, page, perPage }: SearchParams) {
-    return { q: q || undefined, author, language: language ?? undefined, sort, direction, page, per_page: perPage };
+function toQuery({ q, show, language, sort, direction, page, perPage }: SearchParams) {
+    return { q: q || undefined, show, language: language ?? undefined, sort, direction, page, per_page: perPage };
 }
 
 /** Groups the current user can see (own and public), names starting with `q` first, then `sort`. */

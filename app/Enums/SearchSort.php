@@ -19,14 +19,21 @@ enum SearchSort: string
     /** Alphabetical order by default. */
     case Name = 'name';
 
+    /** Most recently added to the user's favorites first by default; only with the favorites scope. */
+    case Favorited = 'favorited';
+
+    /** Most recently shared with the user first by default; only with the shared scope. */
+    case Shared = 'shared';
+
     /**
-     * Direction used when none is given: alphabetical for the name, most recent, popular or largest first otherwise.
+     * Direction used when none is given: alphabetical for the name, most recent, popular,
+     * largest, favorited or shared first otherwise.
      */
     public function defaultDirection(): SortDirection
     {
         return match ($this) {
             self::Name => SortDirection::Asc,
-            self::Recent, self::Popular, self::Largest => SortDirection::Desc,
+            self::Recent, self::Popular, self::Largest, self::Favorited, self::Shared => SortDirection::Desc,
         };
     }
 }

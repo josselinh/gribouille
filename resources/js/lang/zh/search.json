@@ -7,8 +7,8 @@
     "filters": {
         "type": "类型",
         "typePrefix": "类型：",
-        "author": "创建者",
-        "authorPrefix": "创建者：",
+        "show": "显示",
+        "showPrefix": "显示：",
         "sort": "排序方式"
     },
     "types": {
@@ -16,16 +16,20 @@
         "wordGroups": "词组",
         "groupCollections": "合集"
     },
-    "authors": {
-        "all": "所有人",
-        "me": "我",
-        "others": "其他人"
+    "show": {
+        "all": "全部",
+        "others": "他人的",
+        "mine": "我的",
+        "favorites": "我的收藏",
+        "shared": "与我共享"
     },
     "sorts": {
         "recent": "更新时间",
         "popular": "热门程度",
         "largest": "规模",
-        "name": "名称"
+        "name": "名称",
+        "favorited": "收藏时间",
+        "shared": "共享时间"
     },
     "directions": {
         "recent": {
@@ -43,6 +47,14 @@
         "name": {
             "asc": "从 A 到 Z",
             "desc": "从 Z 到 A"
+        },
+        "favorited": {
+            "asc": "最早收藏的在前",
+            "desc": "最近收藏的在前"
+        },
+        "shared": {
+            "asc": "最早共享的在前",
+            "desc": "最近共享的在前"
         }
     },
     "emptyGroupCollections": "未找到合集。",

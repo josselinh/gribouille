@@ -151,11 +151,17 @@ export interface GroupCollectionDetail extends GroupCollection {
     word_groups: WordGroup[];
 }
 
-/** Who created the groups or collections returned by a search. */
-export type AuthorFilter = 'all' | 'me' | 'others';
+/**
+ * Which groups or collections a search returns among those the user can see (`App\Enums\SearchScope`):
+ * everything, other users', the user's own, their favorites or those shared with them.
+ */
+export type SearchScope = 'all' | 'others' | 'mine' | 'favorites' | 'shared';
 
-/** Order of search results after the name relevance: recently updated, most favorited, largest, alphabetical. */
-export type SearchSort = 'recent' | 'popular' | 'largest' | 'name';
+/**
+ * Order of search results after the name relevance: recently updated, most favorited, largest, alphabetical, and,
+ * only in the list of the favorites or of the items shared with the user, the date of the favorite or of the sharing.
+ */
+export type SearchSort = 'recent' | 'popular' | 'largest' | 'name' | 'favorited' | 'shared';
 
 export type FavoriteKind = 'word-groups' | 'group-collections';
 

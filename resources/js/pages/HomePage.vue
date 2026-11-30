@@ -33,18 +33,18 @@ usePageTitle(null);
 /** Reloaded when the visitor switches the interface language, which changes the language of the lists. */
 const language = computed(() => preferredContentLanguage());
 /** What others share, as in the Explorer's catalogue: a logged-in user's own groups, private ones included, are left out. */
-const author = computed(() => (auth.isVerified ? 'others' : 'all'));
+const show = computed(() => (auth.isVerified ? 'others' : 'all'));
 /** The latest items of one kind shared in the language of the lists, as the Explorer's catalogue would list them. */
 const latestParams = (): SearchParams => ({
     q: '',
-    author: author.value,
+    show: show.value,
     language: language.value,
     sort: 'recent',
     page: 1,
     perPage: PREVIEW_SIZE,
 });
-const latestGroupCollections = usePaginatedList(() => fetchGroupCollectionSearchResults(latestParams()), 'page', [language, author]);
-const latestWordGroups = usePaginatedList(() => fetchWordGroupSearchResults(latestParams()), 'page', [language, author]);
+const latestGroupCollections = usePaginatedList(() => fetchGroupCollectionSearchResults(latestParams()), 'page', [language, show]);
+const latestWordGroups = usePaginatedList(() => fetchWordGroupSearchResults(latestParams()), 'page', [language, show]);
 
 /** A link to the Explorer's full list of one kind, when there are more items than the preview shows. */
 function seeAll(type: 'word-groups' | 'group-collections', total: number | undefined, label: string) {

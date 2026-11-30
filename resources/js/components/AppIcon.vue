@@ -13,6 +13,8 @@ export type IconName =
     | 'delete'
     | 'duplicate'
     | 'export'
+    | 'favorites'
+    | 'group-collections'
     | 'info'
     | 'invite'
     | 'leave'
@@ -23,7 +25,9 @@ export type IconName =
     | 'regenerate'
     | 'search'
     | 'security'
-    | 'shuffle';
+    | 'shared'
+    | 'shuffle'
+    | 'word-groups';
 
 defineProps<{
     name: IconName;
@@ -113,6 +117,20 @@ defineProps<{
             <circle cx="15" cy="6" r="2" />
             <circle cx="9" cy="12" r="2" />
             <circle cx="17" cy="18" r="2" />
+        </template>
+        <template v-else-if="name === 'word-groups'">
+            <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+        </template>
+        <template v-else-if="name === 'group-collections'">
+            <rect x="3" y="10" width="18" height="11" rx="2" />
+            <path d="M5 6.5h14M7.5 3h9" />
+        </template>
+        <template v-else-if="name === 'favorites'">
+            <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z" />
+        </template>
+        <template v-else-if="name === 'shared'">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
         </template>
     </svg>
 </template>

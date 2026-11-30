@@ -110,12 +110,13 @@ class PageControllerTest extends TestCase
         $this->get("/collections/{$groupCollection->id}")->assertNotFound();
     }
 
-    public function test_explore_is_indexed_without_its_filters_but_not_a_search(): void
+    public function test_explore_is_indexed_without_its_filters_but_not_a_search_or_a_personal_view(): void
     {
         $this->get('/explore?type=collections&page=3')->assertOk()
             ->assertSee('<link rel="canonical" href="'.url('/explore').'">', false)
             ->assertDontSee('noindex');
         $this->get('/explore?q=noel')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/explore?show=favorites')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
     }
 
     public function test_explore_is_in_english_by_default_and_names_its_french_version(): void
