@@ -73,7 +73,7 @@ async function decide(accept: boolean): Promise<void> {
 <template>
     <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div class="min-w-0 text-sm">
-            <!-- "Bob demande l'accès": shown on the item's page, which already names the item. -->
+            <!-- "Bob is asking for access": shown on the item's page, which already names the item. -->
             <i18n-t :keypath="`sharing.request.${accessRequest.purpose}`" tag="p" scope="global">
                 <template #user><UserLink :user="accessRequest.requester" class="font-medium" /></template>
             </i18n-t>

@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Which of the groups or collections the current user can see a search returns (the Explorer's "Afficher").
+ * Which of the groups or collections the current user can see a search returns (the Explorer's "Show").
  */
 enum SearchScope: string
 {

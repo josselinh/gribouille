@@ -5,7 +5,7 @@ import { formatDateTime, formatRelativeTime } from '@/lib/format';
 import { intlLocale } from '@/lib/i18n';
 
 /**
- * A date written relatively to now ("il y a 3 jours", "hier", "le 18 nov. 2026"), with the exact date and time
+ * A date written relatively to now ("3 days ago", "yesterday", "on 18 Nov 2026"), with the exact date and time
  * on hover. `capitalized` when it starts a sentence.
  */
 const props = defineProps<{

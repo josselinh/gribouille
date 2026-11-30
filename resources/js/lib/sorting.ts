@@ -6,7 +6,7 @@ export interface ListOrder<T extends string> {
     direction: SortDirection;
 }
 
-/** A criterion offered by `SortControl`, with what each direction means ("De A à Z", "Les plus récents d’abord"). */
+/** A criterion offered by `SortControl`, with what each direction means ("A to Z", "Most recent first"). */
 export interface SortCriterion<T extends string> {
     value: T;
     label: string;

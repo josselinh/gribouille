@@ -6,8 +6,8 @@ import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind, User } from '@/types/models';
 
 /**
- * Details of a card, in the order of the page title of an item (`ItemHeader`): "Créé par Bob", then
- * "Mise à jour il y a 3 jours". The creator's name links to their page, above the card's stretched link.
+ * Details of a card, in the order of the page title of an item (`ItemHeader`): "Created by Bob", then
+ * "Updated 3 days ago". The creator's name links to their page, above the card's stretched link.
  */
 const props = defineProps<{
     kind: FavoriteKind;

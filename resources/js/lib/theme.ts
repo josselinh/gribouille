@@ -65,7 +65,7 @@ darkSchemeQuery.addEventListener('change', render);
 render();
 
 /**
- * Applies the visual style: the `style-colorful` class on the root element switches to the "Coloré" look of
+ * Applies the visual style: the `style-colorful` class on the root element switches to the "Colourful" look of
  * `app.css`. Like the theme, it is saved on the account and remembered on this device for `app.blade.php`.
  */
 export const STYLE_STORAGE_KEY = 'style';

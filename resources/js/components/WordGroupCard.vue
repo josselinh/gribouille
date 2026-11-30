@@ -17,8 +17,8 @@ const emit = defineEmits<{
 }>();
 
 /**
- * Footer of a group listed by a collection, on one line: "Ajouté par X, il y a 3 jours"; guests, never told who added
- * it, get "Ajouté il y a 3 jours".
+ * Footer of a group listed by a collection, on one line: "Added by X, 3 days ago"; guests, never told who added
+ * it, get "Added 3 days ago".
  */
 const isAdderShown = computed(() => props.wordGroup.added_by !== undefined);
 

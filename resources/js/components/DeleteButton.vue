@@ -12,7 +12,7 @@ import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind } from '@/types/models';
 
 /**
- * "Supprimer" button of a group or collection page, confirmed in a modal (`ConfirmDialog`); once deleted, goes to the
+ * "Delete" button of a group or collection page, confirmed in a modal (`ConfirmDialog`); once deleted, goes to the
  * Explorer showing the user's own groups or collections and confirms it in a notification.
  */
 const props = defineProps<{

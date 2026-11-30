@@ -42,7 +42,7 @@ class WordGroupAccessRequest extends Model
     }
 
     /**
-     * Names the requested item after "accès", e.g. "au groupe « Animaux »".
+     * Names the requested item after "access", e.g. "to the group “Animals”".
      */
     public function accessTarget(): string
     {

@@ -7,7 +7,7 @@ let timer: number | undefined;
 
 /**
  * The current time, refreshed every minute and shared by the whole application, so that relative dates
- * ("il y a 2 minutes") follow the time on a page left open.
+ * ("2 minutes ago") follow the time on a page left open.
  */
 export function useNow() {
     if (timer === undefined) {

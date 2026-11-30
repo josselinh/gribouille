@@ -26,8 +26,8 @@ import type { WordsResponse } from '@/types/api';
 import type { AccessPurpose, WordGroup } from '@/types/models';
 
 /**
- * Edit page of a group. The creator ("Gérer") finds its settings, its words, its sharing and its deletion; a contributor
- * ("Contribuer") only adding words and their own words (the others' are on the group page, they cannot change them),
+ * Edit page of a group. The creator ("Manage") finds its settings, its words, its sharing and its deletion; a contributor
+ * ("Contribute") only adding words and their own words (the others' are on the group page, they cannot change them),
  * unless the creator gave them a full sharing: they then find every word.
  */
 const route = useRoute();
@@ -101,23 +101,23 @@ async function loadWords(): Promise<void> {
     }
 }
 
-/** Settings being edited, saved or not: the "Partage" section follows them before they are saved. */
+/** Settings being edited, saved or not: the "Sharing" section follows them before they are saved. */
 const settingsDraft = ref<NameVisibilityPayload | null>(null);
 const currentSettings = computed(() => settingsDraft.value ?? wordGroup.value);
 
 /**
- * Whether the settings keep the group shareable (open to contributions, private or members only): "Inviter" and the
- * type of sharing are offered. Unchecking "Ouvert aux contributions" hides them at once, even before saving.
+ * Whether the settings keep the group shareable (open to contributions, private or members only): "Invite" and the
+ * type of sharing are offered. Unchecking "Open to contributions" hides them at once, even before saving.
  */
 const isInvitationOffered = computed(
     () => (wordGroup.value?.can.share ?? false) && currentSettings.value !== null && isShareable(currentSettings.value),
 );
 
-/** Number of members, once `AccessManagement` loaded them: "Inviter" is highlighted while there is none. */
+/** Number of members, once `AccessManagement` loaded them: "Invite" is highlighted while there is none. */
 const membersCount = ref<number | null>(null);
 
 /**
- * "Partage" is shown to the creator while the group is shareable, and otherwise as long as it has members, to manage
+ * "Sharing" is shown to the creator while the group is shareable, and otherwise as long as it has members, to manage
  * (or revoke) them. `AccessManagement` stays mounted meanwhile, to count them.
  */
 const isSharingShown = computed(() => isInvitationOffered.value || (membersCount.value ?? 0) > 0);

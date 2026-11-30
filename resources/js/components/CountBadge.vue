@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Count of a card's content ("42 mots", "8 groupes"), next to its badges: a figure rather than a status, so it is
+ * Count of a card's content ("42 words", "8 groups"), next to its badges: a figure rather than a status, so it is
  * squared off and neutral where the status badges are coloured pills.
  */
 defineProps<{

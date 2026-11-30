@@ -19,7 +19,7 @@ type TypeFilter = 'all' | 'word-groups' | 'group-collections';
 /** Language of the lists shown, or every language. */
 type LanguageFilter = Locale | 'all';
 
-/** With "Tout", each section shows a preview; filtering on a type shows a full paginated list. */
+/** With "All", each section shows a preview; filtering on a type shows a full paginated list. */
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
 const SCOPES = ['all', 'others', 'mine', 'favorites', 'shared'] as const satisfies readonly SearchScope[];
@@ -191,7 +191,7 @@ const groupCollections = usePaginatedList(
     [q, type, language, show, sort, direction],
 );
 
-/** In preview mode ("Tout"), link to the full list of one type when there are more results. */
+/** In preview mode ("All"), link to the full list of one type when there are more results. */
 function seeAll(listType: Exclude<TypeFilter, 'all'>, total: number | undefined, label: string) {
     return type.value === 'all' && total !== undefined && total > PREVIEW_SIZE
         ? { label, to: { query: { ...route.query, type: listType, page: undefined } } }

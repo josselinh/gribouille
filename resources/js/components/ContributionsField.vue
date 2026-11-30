@@ -9,8 +9,8 @@ import type { FavoriteKind, Visibility } from '@/types/models';
  * "Open to contributions" checkbox of the group and collection forms. On a public item, it also lets the
  * creator open the contributions to everyone or only to the members they accept through the share link. When
  * only invited people can contribute (private item, or members only), it says where the invitation link is:
- * the "Partage" section of the edit page (`isCreation`: once the item is created). The checkbox carries a one-line
- * description; "En savoir plus" opens the detailed rules (contributors' rights, closing, private and closed) in a
+ * the "Sharing" section of the edit page (`isCreation`: once the item is created). The checkbox carries a one-line
+ * description; "Learn more" opens the detailed rules (contributors' rights, closing, private and closed) in a
  * modal.
  */
 const props = defineProps<{

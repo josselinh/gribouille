@@ -31,7 +31,7 @@ class GroupCollectionAccessRequest extends Model
     }
 
     /**
-     * Names the requested item after "accès", e.g. "à la collection « Soirée jeux »".
+     * Names the requested item after "access", e.g. "to the collection “Game night”".
      */
     public function accessTarget(): string
     {

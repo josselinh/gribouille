@@ -14,8 +14,8 @@ import type { ValidationErrorResponse } from '@/types/api';
 import type { FavoriteKind } from '@/types/models';
 
 /**
- * "Dupliquer" button of a group or collection page, confirmed in a modal explaining what is copied (on a collection,
- * with a "Copier aussi les groupes" checkbox, checked by default, to link the original groups instead); opens the copy
+ * "Duplicate" button of a group or collection page, confirmed in a modal explaining what is copied (on a collection,
+ * with a "Copy the groups too" checkbox, checked by default, to link the original groups instead); opens the copy
  * with a status message.
  */
 const props = defineProps<{

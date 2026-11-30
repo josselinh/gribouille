@@ -43,7 +43,7 @@ import type { GroupCollectionDetail } from '@/types/models';
  * that do not change it (duplicate, leave) and the groups the user can see (nothing tells that others are hidden), with a
  * search, a filter (members only) and a sorting, applied by the page itself as the groups are not paginated.
  * Changing it happens on its edit page
- * (`EditGroupCollectionPage`), reached through "Gérer" (creator) or "Contribuer" (contributors).
+ * (`EditGroupCollectionPage`), reached through "Manage" (creator) or "Contribute" (contributors).
  */
 const route = useRoute();
 const router = useRouter();
