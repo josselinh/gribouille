@@ -1,27 +1,28 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
-import { fetchWordGroupSearchResults } from '@/api/search';
+import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type SearchParams } from '@/api/search';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
+import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
-import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { primaryButtonClass } from '@/lib/buttons';
 import { preferredContentLanguage } from '@/lib/contentLanguage';
 import { intlLocale } from '@/lib/i18n';
-import { scrollToSection } from '@/lib/scroll';
 import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } from '@/lib/skribbl';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Home page, for visitors and logged-in users alike: what the site does, how it works, the latest groups shared in
- * the language of the lists (`preferredContentLanguage()`), then the questions people ask before using it, also
- * read by search engines. The header already has the links to log in and register.
+ * Home page, for visitors and logged-in users alike: what the site does, how it works, the latest collections (only
+ * when there are some) and groups shared in the language of the lists (`preferredContentLanguage()`), then the
+ * questions people ask before using it, also read by search engines. The header already has the links to log in and
+ * register.
  */
-const PREVIEW_SIZE = 6;
+const PREVIEW_SIZE = 3;
 const STEPS = ['find', 'together', 'play'] as const;
 const QUESTIONS = ['customWords', 'limits', 'account', 'together', 'free', 'languages'] as const;
 
@@ -33,26 +34,32 @@ usePageTitle(null);
 const language = computed(() => preferredContentLanguage());
 /** What others share, as in the Explorer's catalogue: a logged-in user's own groups, private ones included, are left out. */
 const author = computed(() => (auth.isVerified ? 'others' : 'all'));
-const latestWordGroups = usePaginatedList(
-    () =>
-        fetchWordGroupSearchResults({
-            q: '',
-            author: author.value,
-            language: language.value,
-            sort: 'recent',
-            page: 1,
-            perPage: PREVIEW_SIZE,
-        }),
-    'page',
-    [language, author],
-);
+/** The latest items of one kind shared in the language of the lists, as the Explorer's catalogue would list them. */
+const latestParams = (): SearchParams => ({
+    q: '',
+    author: author.value,
+    language: language.value,
+    sort: 'recent',
+    page: 1,
+    perPage: PREVIEW_SIZE,
+});
+const latestGroupCollections = usePaginatedList(() => fetchGroupCollectionSearchResults(latestParams()), 'page', [language, author]);
+const latestWordGroups = usePaginatedList(() => fetchWordGroupSearchResults(latestParams()), 'page', [language, author]);
 
+/** A link to the Explorer's full list of one kind, when there are more items than the preview shows. */
+function seeAll(type: 'word-groups' | 'group-collections', total: number | undefined, label: string) {
+    return total !== undefined && total > PREVIEW_SIZE ? { label, to: { name: 'explore', query: { type } } } : undefined;
+}
+
+const seeAllGroupCollections = computed(() => {
+    const total = latestGroupCollections.result.value?.meta.total;
+
+    return seeAll('group-collections', total, t('search.seeAll.groupCollections', { count: total ?? 0 }));
+});
 const seeAllWordGroups = computed(() => {
     const total = latestWordGroups.result.value?.meta.total;
 
-    return total !== undefined && total > PREVIEW_SIZE
-        ? { label: t('search.seeAll.wordGroups', { count: total }), to: { name: 'explore', query: { type: 'word-groups' } } }
-        : undefined;
+    return seeAll('word-groups', total, t('search.seeAll.wordGroups', { count: total ?? 0 }));
 });
 
 /** Skribbl.io's limits, quoted by the answers. */
@@ -61,8 +68,6 @@ const limits = computed(() => {
 
     return { min: format(SKRIBBL_MIN_WORDS), length: format(SKRIBBL_MAX_WORD_LENGTH), max: format(SKRIBBL_MAX_CHARACTERS) };
 });
-
-const howItWorks = useTemplateRef<HTMLElement>('how-it-works');
 </script>
 
 <template>
@@ -70,18 +75,15 @@ const howItWorks = useTemplateRef<HTMLElement>('how-it-works');
         <section class="py-6 text-center sm:py-12">
             <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
             <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
-            <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <div class="mt-8 flex justify-center">
                 <RouterLink :to="{ name: 'explore' }" :class="primaryButtonClass">
                     <AppIcon name="search" />
                     {{ $t('home.hero.explore') }}
                 </RouterLink>
-                <button type="button" :class="secondaryButtonClass" @click="howItWorks && scrollToSection(howItWorks)">
-                    {{ $t('home.hero.howItWorks') }}
-                </button>
             </div>
         </section>
 
-        <section ref="how-it-works" aria-labelledby="how-it-works-title" class="mt-8 scroll-mt-8">
+        <section aria-labelledby="how-it-works-title" class="mt-8">
             <h2 id="how-it-works-title" class="text-xl font-semibold">{{ $t('home.steps.title') }}</h2>
             <ol class="mt-4 grid gap-4 sm:grid-cols-3">
                 <li
@@ -102,9 +104,26 @@ const howItWorks = useTemplateRef<HTMLElement>('how-it-works');
         </section>
 
         <CardListSection
+            v-if="latestGroupCollections.result.value?.data.length"
+            class="mt-12"
+            section-id="latest-group-collections"
+            :title="$t('home.latest.groupCollections')"
+            :result="latestGroupCollections.result.value"
+            :is-loading="latestGroupCollections.isLoading.value"
+            :has-failed="latestGroupCollections.hasFailed.value"
+            :see-all="seeAllGroupCollections"
+            :paginated="false"
+            @retry="latestGroupCollections.reload"
+        >
+            <template #item="{ item }">
+                <GroupCollectionCard :group-collection="item" />
+            </template>
+        </CardListSection>
+
+        <CardListSection
             class="mt-12"
             section-id="latest-word-groups"
-            :title="$t('home.latest.title')"
+            :title="$t('home.latest.wordGroups')"
             :result="latestWordGroups.result.value"
             :is-loading="latestWordGroups.isLoading.value"
             :has-failed="latestWordGroups.hasFailed.value"

@@ -2,8 +2,7 @@
     "hero": {
         "title": "Word lists for Skribbl.io, ready to play or to build together",
         "subtitle": "Find a ready-made list and copy it in one click, or create your own with your friends.",
-        "explore": "Explore the lists",
-        "howItWorks": "How does it work?"
+        "explore": "Explore the lists"
     },
     "steps": {
         "title": "How it works",
@@ -21,8 +20,9 @@
         }
     },
     "latest": {
-        "title": "Latest shared lists",
-        "empty": "No list has been shared in this language yet."
+        "groupCollections": "Latest shared collections",
+        "wordGroups": "Latest shared groups",
+        "empty": "No group has been shared in this language yet."
     },
     "faq": {
         "title": "Frequently asked questions",
