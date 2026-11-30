@@ -20,11 +20,6 @@ class SearchRequest extends FormRequest
     public const int MAX_PER_PAGE = 24;
 
     /**
-     * Sorts that only logged-in users can use.
-     */
-    public const array MEMBERS_ONLY_SORTS = [SearchSort::Popular, SearchSort::Largest];
-
-    /**
      * Anyone can search, guests included; results are limited to what they can see (public items for guests).
      */
     public function authorize(): bool
@@ -43,14 +38,14 @@ class SearchRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:255'],
             'language' => ['nullable', Rule::enum(Locale::class)],
             'author' => ['nullable', $this->user() ? Rule::enum(AuthorFilter::class) : Rule::enum(AuthorFilter::class)->only(AuthorFilter::All)],
-            'sort' => ['nullable', $this->user() ? Rule::enum(SearchSort::class) : Rule::enum(SearchSort::class)->except(self::MEMBERS_ONLY_SORTS)],
+            'sort' => ['nullable', Rule::enum(SearchSort::class)],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ];
     }
 
     /**
-     * Guests can neither filter by author (they have created nothing) nor use the members-only sorts (popularity, size).
+     * Guests cannot filter by author: they have created nothing.
      *
      * @return array<string, string>
      */
@@ -58,7 +53,6 @@ class SearchRequest extends FormRequest
     {
         return $this->user() ? [] : [
             'author.enum' => __('search.login_required.author'),
-            'sort.enum' => __('search.login_required.sort'),
         ];
     }
 

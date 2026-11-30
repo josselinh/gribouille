@@ -11,7 +11,6 @@ import ScrollingRow from '@/components/ScrollingRow.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
-import { useToasts } from '@/composables/useToasts';
 import { CONTENT_LOCALES, preferredContentLanguage } from '@/lib/contentLanguage';
 import { useAuthStore } from '@/stores/auth';
 import type { AuthorFilter, Locale, SearchSort, SortDirection } from '@/types/models';
@@ -24,8 +23,6 @@ type LanguageFilter = Locale | 'all';
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
 const DEFAULT_SORT: SearchSort = 'recent';
-/** Sorts shown to visitors but asking them to log in. */
-const MEMBERS_ONLY_SORTS: readonly SearchSort[] = ['popular', 'largest'];
 /** Direction of each sort when none is chosen, matching `SearchSort::defaultDirection()`; left out of the URL. */
 const DEFAULT_DIRECTIONS: Record<SearchSort, SortDirection> = { recent: 'desc', popular: 'desc', largest: 'desc', name: 'asc' };
 
@@ -34,17 +31,9 @@ const auth = useAuthStore();
 
 /**
  * Visitors (and users whose email is not verified, whom the API treats the same way) only see public items:
- * they cannot filter by author, and the members-only sorts are shown but ask them to log in.
+ * they cannot filter by author.
  */
 const isMember = computed(() => auth.isVerified);
-const isSortLocked = (value: SearchSort): boolean => !isMember.value && MEMBERS_ONLY_SORTS.includes(value);
-const { showToast } = useToasts();
-const LOCKED_OPTION_TOAST_MS = 5000;
-
-/** A locked sort only tells the visitor to log in (the header has the links), without any request. */
-function onLockedSortClick(): void {
-    showToast(t('guest.lockedOption'), 'info', LOCKED_OPTION_TOAST_MS);
-}
 
 const typeOptions = computed(() => [
     { value: 'all' as const, label: t('search.types.all') },
@@ -89,7 +78,7 @@ const author = computed(() =>
     isMember.value ? queryValue<AuthorFilter>('author', ['all', 'me', 'others'], defaultAuthor(q.value)) : 'all',
 );
 const sort = computed(() =>
-    queryValue<SearchSort>('sort', (['recent', 'popular', 'largest', 'name'] as const).filter((value) => !isSortLocked(value)), DEFAULT_SORT),
+    queryValue<SearchSort>('sort', ['recent', 'popular', 'largest', 'name'], DEFAULT_SORT),
 );
 const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 'desc'], DEFAULT_DIRECTIONS[sort.value]));
 
@@ -274,18 +263,8 @@ const pillClass = (isActive: boolean) =>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('words.sort.prefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
                     <template v-for="option in sortOptions" :key="option.value">
-                        <!-- Shown to visitors too, so that they know it exists, but it asks them to log in. -->
-                        <button
-                            v-if="isSortLocked(option.value)"
-                            type="button"
-                            :class="pillClass(false)"
-                            @click="onLockedSortClick"
-                        >
-                            {{ option.label }}
-                        </button>
                         <!-- The active sort shows its direction with an arrow; clicking it again reverses it. -->
                         <button
-                            v-else
                             type="button"
                             class="inline-flex items-center gap-1"
                             :class="pillClass(sort === option.value)"

@@ -36,7 +36,7 @@
         },
         "account": {
             "question": "Do I need an account?",
-            "answer": "Not to browse the public lists and export word groups. A free account lets you create your lists, contribute to other people's, vote, keep your favorites and export whole collections."
+            "answer": "Not to browse the public lists and export them. A free account lets you create your lists, contribute to other people's, vote, keep your favorites and duplicate a list to change it as you like."
         },
         "together": {
             "question": "Can several people build a list together?",

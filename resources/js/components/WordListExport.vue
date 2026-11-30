@@ -16,13 +16,11 @@ import {
     formatSkribblList,
     shuffleWords,
 } from '@/lib/skribbl';
-import { useAuthStore } from '@/stores/auth';
 
 /**
  * Words formatted for the "Custom words" field of a private Skribbl.io room, with copy, counters,
  * limit warnings and list options (words scored too low, duplicates, shuffle, random selection within
  * the limit). Each occurrence of a word is judged on its own score before duplicates are removed.
- * Visitors see the score and duplicate options, unchecked, but only get a notification asking to log in.
  */
 const props = withDefaults(
     defineProps<{
@@ -38,14 +36,11 @@ const props = withDefaults(
 
 const { showToast } = useToasts();
 const { t } = useI18n();
-const auth = useAuthStore();
-const LOCKED_OPTION_TOAST_MS = 5000;
 
 const shouldExcludeLowScored = ref(false);
 /** Words whose score is at or below it are left out. */
 const scoreThreshold = ref(SCORE_THRESHOLD_MAX);
-/** On by default for logged-in users; visitors cannot use it. */
-const shouldDeduplicate = ref(auth.isVerified);
+const shouldDeduplicate = ref(true);
 const shouldShuffle = ref(false);
 const shuffledWords = ref<string[]>([]);
 /** Random selection fitting in the character limit, when the user asked for one. */
@@ -66,14 +61,6 @@ const hasTooFewWords = computed(() => exportedWords.value.length < SKRIBBL_MIN_W
 const isOverCharacterLimit = computed(() => exportedList.value.length > SKRIBBL_MAX_CHARACTERS);
 
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
-
-/** The option stays visible to visitors, but only says that logging in is needed (the header has the links). */
-function onLockedOptionClick(event: Event): void {
-    if (!auth.isVerified) {
-        event.preventDefault();
-        showToast(t('guest.lockedOption'), 'info', LOCKED_OPTION_TOAST_MS);
-    }
-}
 
 function reshuffle(): void {
     shuffledWords.value = shuffleWords(availableWords.value);
@@ -201,7 +188,7 @@ const secondaryButtonClass =
             <legend class="sr-only">{{ $t('exports.list.options') }}</legend>
             <div class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
                 <label class="inline-flex items-center gap-2">
-                    <input v-model="shouldExcludeLowScored" type="checkbox" :class="checkboxClass" @click="onLockedOptionClick" />
+                    <input v-model="shouldExcludeLowScored" type="checkbox" :class="checkboxClass" />
                     {{ $t('exports.list.excludeLowScored') }}
                 </label>
                 <span v-if="shouldExcludeLowScored" role="group" :aria-label="$t('exports.list.thresholdLabel')" class="inline-flex items-center gap-1.5">
@@ -229,7 +216,7 @@ const secondaryButtonClass =
                 </span>
             </div>
             <label class="inline-flex items-center gap-2">
-                <input v-model="shouldDeduplicate" type="checkbox" :class="checkboxClass" @click="onLockedOptionClick" />
+                <input v-model="shouldDeduplicate" type="checkbox" :class="checkboxClass" />
                 {{ $t('exports.list.deduplicate') }}
                 <span v-if="duplicatesCount > 0" class="text-zinc-500 dark:text-zinc-400">({{ duplicatesCount }})</span>
             </label>

@@ -47,15 +47,13 @@ class SearchControllerTest extends TestCase
         $this->actingAs($user)->getJson('/api/search/word-groups')->assertOk()->assertJsonCount(0, 'data');
     }
 
-    #[TestWith(['author=me', 'author', 'Log in to filter by author.'])]
-    #[TestWith(['author=others', 'author', 'Log in to filter by author.'])]
-    #[TestWith(['sort=popular', 'sort', 'Log in to use this sort.'])]
-    #[TestWith(['sort=largest', 'sort', 'Log in to use this sort.'])]
-    public function test_rejects_members_only_filters_from_guest_with_422(string $query, string $field, string $message): void
+    #[TestWith(['me'])]
+    #[TestWith(['others'])]
+    public function test_rejects_the_author_filter_from_guest_with_422(string $author): void
     {
-        $this->getJson("/api/search/word-groups?{$query}")
+        $this->getJson("/api/search/word-groups?author={$author}")
             ->assertUnprocessable()
-            ->assertJsonValidationErrors([$field => $message]);
+            ->assertJsonValidationErrors(['author' => 'Log in to filter by author.']);
     }
 
     public function test_word_groups_returns_own_and_public_groups_matching_the_name_but_not_private_groups_of_others(): void
@@ -106,30 +104,26 @@ class SearchControllerTest extends TestCase
         $this->actingAs($user)->getJson('/api/search/word-groups?author=others')->assertJsonPath('data.*.id', [$otherUsersGroup->id]);
     }
 
-    public function test_word_groups_sort_by_popularity_then_most_recently_updated(): void
+    public function test_word_groups_sort_by_popularity_then_most_recently_updated_for_guests_too(): void
     {
-        $user = User::factory()->create();
         $unfavoritedRecent = WordGroup::factory()->public()->create(['updated_at' => now()]);
         $favoritedOnce = WordGroup::factory()->public()->create(['updated_at' => now()->subWeek()]);
         $favoritedTwice = WordGroup::factory()->public()->create(['updated_at' => now()->subMonth()]);
         $favoritedOnce->favoritedBy()->attach(User::factory()->create());
         $favoritedTwice->favoritedBy()->attach(User::factory()->count(2)->create());
 
-        $this->actingAs($user)
-            ->getJson('/api/search/word-groups?sort=popular')
+        $this->getJson('/api/search/word-groups?sort=popular')
             ->assertJsonPath('data.*.id', [$favoritedTwice->id, $favoritedOnce->id, $unfavoritedRecent->id]);
     }
 
-    public function test_word_groups_sort_by_words_count(): void
+    public function test_word_groups_sort_by_words_count_for_guests_too(): void
     {
-        $user = User::factory()->create();
         $smallGroup = WordGroup::factory()->public()->create(['updated_at' => now()]);
         $largeGroup = WordGroup::factory()->public()->create(['updated_at' => now()->subWeek()]);
         Word::factory()->count(3)->for($largeGroup)->create();
         Word::factory()->for($smallGroup)->create();
 
-        $this->actingAs($user)
-            ->getJson('/api/search/word-groups?sort=largest')
+        $this->getJson('/api/search/word-groups?sort=largest')
             ->assertJsonPath('data.*.id', [$largeGroup->id, $smallGroup->id]);
     }
 

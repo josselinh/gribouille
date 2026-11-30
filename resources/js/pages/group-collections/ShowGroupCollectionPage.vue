@@ -186,7 +186,7 @@ watch(
 
             <PendingAccessRequests v-if="groupCollection.can.manage_access" class="mt-4" kind="group-collections" :id="groupCollection.id" />
 
-            <ExportPanel class="mt-4" kind="group-collections" :id="groupCollection.id" :locked="!isMember" />
+            <ExportPanel class="mt-4" kind="group-collections" :id="groupCollection.id" />
 
             <section class="mt-8" :class="listPanelClass" aria-labelledby="collection-groups-title">
                 <div :class="listPanelHeaderClass">

@@ -16,10 +16,9 @@ use Illuminate\Validation\Rule;
 class ListWordsRequest extends FormRequest
 {
     /**
-     * Sorts that guests cannot use: they do not see the authors of the words, and sorting by votes is a
-     * members' feature.
+     * Sorts that guests cannot use: they do not see the authors of the words.
      */
-    public const array MEMBERS_ONLY_SORTS = [WordSort::Author, WordSort::Score];
+    public const array MEMBERS_ONLY_SORTS = [WordSort::Author];
 
     public function authorize(): Response
     {

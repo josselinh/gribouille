@@ -29,11 +29,24 @@ class WordExportControllerTest extends TestCase
         $this->getJson("/api/word-groups/{$wordGroup->id}/export")->assertNotFound();
     }
 
-    public function test_group_collection_export_returns_401_for_guest_even_on_a_public_collection(): void
+    public function test_group_collection_export_returns_the_public_groups_only_to_guest(): void
     {
-        $groupCollection = GroupCollection::factory()->public()->create();
+        $publicGroup = WordGroup::factory()->public()->create(['name' => 'Bêtes']);
+        $privateGroup = WordGroup::factory()->private()->create();
+        Word::factory()->for($publicGroup)->create(['name' => 'chat']);
+        Word::factory()->for($privateGroup)->create(['name' => 'secret']);
+        $groupCollection = GroupCollection::factory()->public()->hasAttached([$publicGroup, $privateGroup])->create();
 
-        $this->getJson("/api/group-collections/{$groupCollection->id}/export")->assertUnauthorized();
+        $this->getJson("/api/group-collections/{$groupCollection->id}/export")
+            ->assertOk()
+            ->assertExactJson(['data' => ['word_groups' => [['id' => $publicGroup->id, 'name' => 'Bêtes', 'words' => [['name' => 'chat', 'score' => 0]]]]]]);
+    }
+
+    public function test_group_collection_export_returns_404_to_guest_for_private_collection(): void
+    {
+        $groupCollection = GroupCollection::factory()->private()->create();
+
+        $this->getJson("/api/group-collections/{$groupCollection->id}/export")->assertNotFound();
     }
 
     public function test_word_group_export_returns_every_word_of_the_group_sorted_by_name(): void

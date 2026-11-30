@@ -36,7 +36,7 @@
         },
         "account": {
             "question": "Faut-il un compte ?",
-            "answer": "Non pour parcourir les listes publiques et exporter les groupes de mots. Un compte gratuit permet de créer vos listes, de contribuer à celles des autres, de voter, de garder vos favoris et d’exporter des collections entières."
+            "answer": "Non pour parcourir les listes publiques et les exporter. Un compte gratuit permet de créer vos listes, de contribuer à celles des autres, de voter, de garder vos favoris et de dupliquer une liste pour la modifier à votre goût."
         },
         "together": {
             "question": "Peut-on créer une liste à plusieurs ?",

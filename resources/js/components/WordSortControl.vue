@@ -13,8 +13,6 @@ const props = defineProps<{
     defaultDirections: Record<WordSort, SortDirection>;
     /** Offers sorting by author (not to visitors, who do not see the authors). */
     showAuthor: boolean;
-    /** Criteria shown but asking to log in. */
-    lockedSorts: WordSort[];
 }>();
 
 const emit = defineEmits<{
@@ -43,7 +41,6 @@ const criteria = computed<SortCriterion<WordSort>[]>(() =>
         :direction="direction"
         :default-directions="defaultDirections"
         :legend="$t('words.sort.legend')"
-        :locked-sorts="lockedSorts"
         @sort="(sort, direction) => emit('sort', sort, direction)"
     />
 </template>

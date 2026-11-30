@@ -83,8 +83,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('group-collections', 'groupCollections')->name('group-collections');
         });
 
-        // Skribbl.io export of a collection, with the words of each group (the export of a group is public, below).
-        Route::get('group-collections/{group_collection}/export', [WordExportController::class, 'groupCollection'])->name('group-collections.export');
         Route::post('word-groups/{word_group}/duplicate', DuplicateWordGroupController::class)->name('word-groups.duplicate');
         Route::post('group-collections/{group_collection}/duplicate', DuplicateGroupCollectionController::class)->name('group-collections.duplicate');
 
@@ -105,7 +103,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 /*
- * Public reading, open to guests: searching and showing public groups and collections, exporting public groups. A verified
+ * Public reading, open to guests: searching, showing and exporting public groups and collections. A verified
  * user is authenticated and sees what they can see; guests and unverified users only see public items.
  * Declared after the authenticated routes so that `word-groups/search` is not taken for a group id.
  */
@@ -116,6 +114,7 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     Route::get('word-groups/{word_group}/words', [WordController::class, 'index'])->name('word-groups.words.index');
     Route::get('group-collections/{group_collection}', [GroupCollectionController::class, 'show'])->name('group-collections.show');
 
-    // Skribbl.io export of a group: every word, unpaginated. Exporting a collection is for logged-in users.
+    // Skribbl.io export: every word of a group, unpaginated, or of each group of a collection.
     Route::get('word-groups/{word_group}/export', [WordExportController::class, 'wordGroup'])->name('word-groups.export');
+    Route::get('group-collections/{group_collection}/export', [WordExportController::class, 'groupCollection'])->name('group-collections.export');
 });

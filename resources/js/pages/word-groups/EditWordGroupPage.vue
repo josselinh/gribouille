@@ -287,7 +287,6 @@ const headingClass = 'text-lg font-semibold';
                             :direction="order.direction"
                             :default-directions="WORD_SORT_DEFAULT_DIRECTIONS"
                             :show-author="managesEveryWord"
-                            :locked-sorts="[]"
                             @sort="sortWords"
                         />
                     </div>
