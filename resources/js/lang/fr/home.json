@@ -21,8 +21,7 @@
     },
     "latest": {
         "groupCollections": "Dernières collections partagées",
-        "wordGroups": "Derniers groupes partagés",
-        "empty": "Aucun groupe n’a encore été partagé dans cette langue."
+        "wordGroups": "Derniers groupes partagés"
     },
     "faq": {
         "title": "Questions fréquentes",

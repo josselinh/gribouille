@@ -21,8 +21,7 @@
     },
     "latest": {
         "groupCollections": "Latest shared collections",
-        "wordGroups": "Latest shared groups",
-        "empty": "No group has been shared in this language yet."
+        "wordGroups": "Latest shared groups"
     },
     "faq": {
         "title": "Frequently asked questions",
