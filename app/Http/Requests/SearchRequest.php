@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AuthorFilter;
 use App\Enums\Locale;
+use App\Enums\SearchScope;
 use App\Enums\SearchSort;
 use App\Enums\SortDirection;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -37,22 +37,22 @@ class SearchRequest extends FormRequest
         return [
             'q' => ['nullable', 'string', 'max:255'],
             'language' => ['nullable', Rule::enum(Locale::class)],
-            'author' => ['nullable', $this->user() ? Rule::enum(AuthorFilter::class) : Rule::enum(AuthorFilter::class)->only(AuthorFilter::All)],
-            'sort' => ['nullable', Rule::enum(SearchSort::class)],
+            'show' => ['nullable', $this->user() ? Rule::enum(SearchScope::class) : Rule::enum(SearchScope::class)->only(SearchScope::All)],
+            'sort' => ['nullable', Rule::enum(SearchSort::class)->only($this->requestedScope()->sorts())],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ];
     }
 
     /**
-     * Guests cannot filter by author: they have created nothing.
+     * Guests can only see everything: they have created, favorited and been granted nothing.
      *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return $this->user() ? [] : [
-            'author.enum' => __('search.login_required.author'),
+            'show.enum' => __('search.login_required.show'),
         ];
     }
 
@@ -69,19 +69,30 @@ class SearchRequest extends FormRequest
         return Locale::tryFrom((string) $this->validated('language'));
     }
 
-    public function author(): AuthorFilter
+    public function scope(): SearchScope
     {
-        return AuthorFilter::tryFrom((string) $this->validated('author')) ?? AuthorFilter::All;
+        return SearchScope::tryFrom((string) $this->validated('show')) ?? SearchScope::All;
     }
 
+    /**
+     * The scope's default sort when none is given.
+     */
     public function sort(): SearchSort
     {
-        return SearchSort::tryFrom((string) $this->validated('sort')) ?? SearchSort::Recent;
+        return SearchSort::tryFrom((string) $this->validated('sort')) ?? $this->scope()->defaultSort();
     }
 
     public function direction(): SortDirection
     {
         return SortDirection::tryFrom((string) $this->validated('direction')) ?? $this->sort()->defaultDirection();
+    }
+
+    /**
+     * The scope asked for, before validation, which decides the sorts allowed.
+     */
+    private function requestedScope(): SearchScope
+    {
+        return SearchScope::tryFrom((string) $this->query('show')) ?? SearchScope::All;
     }
 
     public function perPage(): int

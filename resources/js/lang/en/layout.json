@@ -24,6 +24,10 @@
         "searchPlaceholder": "Search for a group or a collection…"
     },
     "userMenu": {
+        "myWordGroups": "My groups",
+        "myGroupCollections": "My collections",
+        "favorites": "My favorites",
+        "shared": "Shared with me",
         "profile": "My profile",
         "security": "Security",
         "preferences": "Preferences",

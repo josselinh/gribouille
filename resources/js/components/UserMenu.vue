@@ -4,11 +4,22 @@ import { RouterLink, useRouter } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import { useAuthStore } from '@/stores/auth';
 
-/** Header button with the user's initials and pseudo, opening a menu: the pages of the account and logout. */
+/**
+ * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the
+ * user's own groups or collections, their favorites or what is shared with them, the pages of the account and
+ * logout.
+ */
 const auth = useAuthStore();
 const router = useRouter();
 
 const isOpen = ref(false);
+
+const exploreLinks = [
+    { query: { type: 'word-groups', show: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
+    { query: { type: 'group-collections', show: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
+    { query: { show: 'favorites' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
+    { query: { show: 'shared' }, label: 'layout.userMenu.shared', icon: 'shared' },
+] as const;
 
 const accountLinks = [
     { name: 'profile', label: 'layout.userMenu.profile', icon: 'profile' },
@@ -73,10 +84,22 @@ async function logout(): Promise<void> {
         >
             <p class="truncate border-b border-zinc-100 dark:border-zinc-800 px-4 py-2 text-xs text-zinc-500 dark:text-zinc-400">{{ auth.user?.email }}</p>
             <RouterLink
-                v-for="link in accountLinks"
+                v-for="link in exploreLinks"
+                :key="link.label"
+                :to="{ name: 'explore', query: link.query }"
+                role="menuitem"
+                class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
+                @click="close"
+            >
+                <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
+                {{ $t(link.label) }}
+            </RouterLink>
+            <RouterLink
+                v-for="(link, index) in accountLinks"
                 :key="link.name"
                 :to="{ name: link.name }"
                 role="menuitem"
+                :class="{ 'border-t border-zinc-100 dark:border-zinc-800': index === 0 }"
                 class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
                 @click="close"
             >

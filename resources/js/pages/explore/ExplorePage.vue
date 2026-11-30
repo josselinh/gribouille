@@ -13,7 +13,7 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { CONTENT_LOCALES, preferredContentLanguage } from '@/lib/contentLanguage';
 import { useAuthStore } from '@/stores/auth';
-import type { AuthorFilter, Locale, SearchSort, SortDirection } from '@/types/models';
+import type { Locale, SearchScope, SearchSort, SortDirection } from '@/types/models';
 
 type TypeFilter = 'all' | 'word-groups' | 'group-collections';
 /** Language of the lists shown, or every language. */
@@ -22,16 +22,36 @@ type LanguageFilter = Locale | 'all';
 /** With "Tout", each section shows a preview; filtering on a type shows a full paginated list. */
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
-const DEFAULT_SORT: SearchSort = 'recent';
+const SCOPES = ['all', 'others', 'mine', 'favorites', 'shared'] as const satisfies readonly SearchScope[];
+/** The user's own items, favorites and items shared with them: in every language by default. */
+const PERSONAL_SCOPES: readonly SearchScope[] = ['mine', 'favorites', 'shared'];
+const SORTS = ['recent', 'popular', 'largest', 'name', 'favorited', 'shared'] as const satisfies readonly SearchSort[];
 /** Direction of each sort when none is chosen, matching `SearchSort::defaultDirection()`; left out of the URL. */
-const DEFAULT_DIRECTIONS: Record<SearchSort, SortDirection> = { recent: 'desc', popular: 'desc', largest: 'desc', name: 'asc' };
+const DEFAULT_DIRECTIONS: Record<SearchSort, SortDirection> = {
+    recent: 'desc',
+    popular: 'desc',
+    largest: 'desc',
+    name: 'asc',
+    favorited: 'desc',
+    shared: 'desc',
+};
+
+/** Sorts offered with a scope, matching `SearchScope::sorts()`: the date of the favorite or of the sharing only in their lists. */
+function sortsFor(show: SearchScope): SearchSort[] {
+    return SORTS.filter((sort) => (sort === 'favorited' ? show === 'favorites' : sort === 'shared' ? show === 'shared' : true));
+}
+
+/** Sort used when none is chosen, matching `SearchScope::defaultSort()`; left out of the URL. */
+function defaultSort(show: SearchScope): SearchSort {
+    return show === 'favorites' ? 'favorited' : show === 'shared' ? 'shared' : 'recent';
+}
 
 const { t } = useI18n();
 const auth = useAuthStore();
 
 /**
  * Visitors (and users whose email is not verified, whom the API treats the same way) only see public items:
- * they cannot filter by author.
+ * they have no own items, favorites or items shared with them to show.
  */
 const isMember = computed(() => auth.isVerified);
 
@@ -44,19 +64,23 @@ const languageOptions = computed(() => [
     ...CONTENT_LOCALES.map((value) => ({ value, label: t(`languages.names.${value}`) })),
     { value: 'all' as const, label: t('languages.filter.all') },
 ]);
-const authorOptions = computed(() =>
-    (['all', 'me', 'others'] as const).map((value) => ({ value, label: t(`search.authors.${value}`) })),
-);
-const sortOptions = computed(() =>
-    (['recent', 'popular', 'largest', 'name'] as const).map((value) => ({ value, label: t(`search.sorts.${value}`) })),
-);
+const showOptions = computed(() => SCOPES.map((value) => ({ value, label: t(`search.show.${value}`) })));
+const sortOptions = computed(() => sortsFor(show.value).map((value) => ({ value, label: t(`search.sorts.${value}`) })));
 
 /**
  * Without a search, the page is a catalogue to discover what other users share,
  * so it shows their groups and collections by default.
  */
-function defaultAuthor(search: string): AuthorFilter {
+function defaultShow(search: string): SearchScope {
     return search || !isMember.value ? 'all' : 'others';
+}
+
+/**
+ * The user's content language by default (the interface's for a visitor), every language for the user's own
+ * items, favorites and items shared with them, so that none seems lost; left out of the URL.
+ */
+function defaultLanguage(show: SearchScope): LanguageFilter {
+    return PERSONAL_SCOPES.includes(show) ? 'all' : preferredContentLanguage();
 }
 
 const route = useRoute();
@@ -70,16 +94,11 @@ function queryValue<T extends string>(key: string, allowed: readonly T[], fallba
 
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
 const type = computed(() => queryValue<TypeFilter>('type', ['all', 'word-groups', 'group-collections'], 'all'));
-const isCatalogue = computed(() => q.value === '');
-/** The user's content language by default (the interface's for a visitor), left out of the URL. */
-const defaultLanguage = computed<LanguageFilter>(() => preferredContentLanguage());
-const language = computed(() => queryValue<LanguageFilter>('lang', [...CONTENT_LOCALES, 'all'], defaultLanguage.value));
-const author = computed(() =>
-    isMember.value ? queryValue<AuthorFilter>('author', ['all', 'me', 'others'], defaultAuthor(q.value)) : 'all',
-);
-const sort = computed(() =>
-    queryValue<SearchSort>('sort', ['recent', 'popular', 'largest', 'name'], DEFAULT_SORT),
-);
+const show = computed(() => (isMember.value ? queryValue<SearchScope>('show', SCOPES, defaultShow(q.value)) : 'all'));
+/** The catalogue: no search, and no list of the user's own items, favorites or items shared with them. */
+const isCatalogue = computed(() => q.value === '' && !PERSONAL_SCOPES.includes(show.value));
+const language = computed(() => queryValue<LanguageFilter>('lang', [...CONTENT_LOCALES, 'all'], defaultLanguage(show.value)));
+const sort = computed(() => queryValue<SearchSort>('sort', sortsFor(show.value), defaultSort(show.value)));
 const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 'desc'], DEFAULT_DIRECTIONS[sort.value]));
 
 /** Choosing a sort applies its natural direction; choosing the active one again reverses it. */
@@ -98,32 +117,40 @@ watch(q, (value) => (searchInput.value = value));
 
 /**
  * Updates the filters in the URL, which reloads the results; always goes back to the first page.
- * Default values are left out of the URL (the default author depends on whether there is a search).
+ * Default values are left out of the URL: the default scope depends on whether there is a search, and the
+ * default language and sort on the scope, so only a language or a sort chosen in the URL is kept when the scope
+ * changes (a sort that the new scope does not offer is dropped, with its direction).
  */
 function updateQuery(changes: LocationQueryRaw): Promise<unknown> {
     const query: LocationQueryRaw = {
         q: q.value || undefined,
         type: type.value,
-        lang: language.value,
-        author: author.value,
-        sort: sort.value,
-        direction: direction.value,
+        lang: route.query.lang === language.value ? language.value : undefined,
+        show: show.value,
+        sort: route.query.sort === sort.value ? sort.value : undefined,
+        direction: route.query.direction === direction.value ? direction.value : undefined,
         ...changes,
         page: undefined,
     };
+    const nextShow = query.show as SearchScope;
     if (query.type === 'all') {
         query.type = undefined;
     }
-    if (query.lang === defaultLanguage.value) {
+    if (query.lang === defaultLanguage(nextShow)) {
         query.lang = undefined;
     }
-    if (query.author === defaultAuthor(typeof query.q === 'string' ? query.q : '')) {
-        query.author = undefined;
+    if (query.show === defaultShow(typeof query.q === 'string' ? query.q : '')) {
+        query.show = undefined;
     }
-    if (query.direction === DEFAULT_DIRECTIONS[query.sort as SearchSort]) {
+    if (query.sort !== undefined && !sortsFor(nextShow).includes(query.sort as SearchSort)) {
+        query.sort = undefined;
         query.direction = undefined;
     }
-    if (query.sort === DEFAULT_SORT) {
+    const nextSort = (query.sort as SearchSort | undefined) ?? defaultSort(nextShow);
+    if (query.direction === DEFAULT_DIRECTIONS[nextSort]) {
+        query.direction = undefined;
+    }
+    if (query.sort === defaultSort(nextShow)) {
         query.sort = undefined;
     }
 
@@ -136,7 +163,7 @@ const wordGroups = usePaginatedList(
             ? Promise.resolve(null)
             : fetchWordGroupSearchResults({
                   q: q.value,
-                  author: author.value,
+                  show: show.value,
                   language: language.value === 'all' ? null : language.value,
                   sort: sort.value,
                   direction: direction.value,
@@ -144,7 +171,7 @@ const wordGroups = usePaginatedList(
                   perPage: type.value === 'all' ? PREVIEW_SIZE : PAGE_SIZE,
               }),
     'page',
-    [q, type, language, author, sort, direction],
+    [q, type, language, show, sort, direction],
 );
 
 const groupCollections = usePaginatedList(
@@ -153,7 +180,7 @@ const groupCollections = usePaginatedList(
             ? Promise.resolve(null)
             : fetchGroupCollectionSearchResults({
                   q: q.value,
-                  author: author.value,
+                  show: show.value,
                   language: language.value === 'all' ? null : language.value,
                   sort: sort.value,
                   direction: direction.value,
@@ -161,7 +188,7 @@ const groupCollections = usePaginatedList(
                   perPage: type.value === 'all' ? PREVIEW_SIZE : PAGE_SIZE,
               }),
     'page',
-    [q, type, language, author, sort, direction],
+    [q, type, language, show, sort, direction],
 );
 
 /** In preview mode ("Tout"), link to the full list of one type when there are more results. */
@@ -243,16 +270,16 @@ const pillClass = (isActive: boolean) =>
                 </ScrollingRow>
             </fieldset>
             <fieldset v-if="isMember" class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('search.filters.author') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.authorPrefix') }}</span>
+                <legend class="sr-only">{{ $t('search.filters.show') }}</legend>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.showPrefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in authorOptions" :key="option.value" :class="pillClass(author === option.value)">
+                    <label v-for="option in showOptions" :key="option.value" :class="pillClass(show === option.value)">
                         <input
                             type="radio"
-                            name="author"
+                            name="show"
                             class="sr-only"
-                            :checked="author === option.value"
-                            @change="updateQuery({ author: option.value })"
+                            :checked="show === option.value"
+                            @change="updateQuery({ show: option.value })"
                         />
                         {{ option.label }}
                     </label>

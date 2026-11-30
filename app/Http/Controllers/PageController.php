@@ -33,7 +33,8 @@ class PageController extends Controller
     }
 
     /**
-     * The Explorer is indexed as a catalogue, without its filters; a search (`q`) is not.
+     * The Explorer is indexed as a catalogue, without its filters; a search (`q`) or a personal view (`show`: the
+     * user's own items, favorites, items shared with them) is not.
      */
     public function explore(Request $request): Response
     {
@@ -43,7 +44,7 @@ class PageController extends Controller
             title: __('seo.explore.title'),
             description: __('seo.explore.description'),
             path: '/explore',
-            indexable: ! $request->filled('q'),
+            indexable: ! $request->filled('q') && ! $request->filled('show'),
             interfaceLocale: $interfaceLocale,
         ));
     }

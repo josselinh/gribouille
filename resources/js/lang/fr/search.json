@@ -7,8 +7,8 @@
     "filters": {
         "type": "Type",
         "typePrefix": "Type :",
-        "author": "Créés par",
-        "authorPrefix": "Créés par :",
+        "show": "Afficher",
+        "showPrefix": "Afficher :",
         "sort": "Trier par"
     },
     "types": {
@@ -16,16 +16,20 @@
         "wordGroups": "Groupes",
         "groupCollections": "Collections"
     },
-    "authors": {
-        "all": "Tout le monde",
-        "me": "Moi",
-        "others": "Les autres"
+    "show": {
+        "all": "Tous",
+        "others": "Ceux des autres",
+        "mine": "Les miens",
+        "favorites": "Mes favoris",
+        "shared": "Partagés avec moi"
     },
     "sorts": {
         "recent": "Mise à jour",
         "popular": "Popularité",
         "largest": "Taille",
-        "name": "Nom"
+        "name": "Nom",
+        "favorited": "Mise en favori",
+        "shared": "Partage"
     },
     "directions": {
         "recent": {
@@ -43,6 +47,14 @@
         "name": {
             "asc": "De A à Z",
             "desc": "De Z à A"
+        },
+        "favorited": {
+            "asc": "Les plus anciens favoris d’abord",
+            "desc": "Les derniers favoris d’abord"
+        },
+        "shared": {
+            "asc": "Les plus anciens partages d’abord",
+            "desc": "Les derniers partages d’abord"
         }
     },
     "emptyGroupCollections": "Aucune collection trouvée.",

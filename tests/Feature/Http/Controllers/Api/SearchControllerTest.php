@@ -47,13 +47,15 @@ class SearchControllerTest extends TestCase
         $this->actingAs($user)->getJson('/api/search/word-groups')->assertOk()->assertJsonCount(0, 'data');
     }
 
-    #[TestWith(['me'])]
+    #[TestWith(['mine'])]
     #[TestWith(['others'])]
-    public function test_rejects_the_author_filter_from_guest_with_422(string $author): void
+    #[TestWith(['favorites'])]
+    #[TestWith(['shared'])]
+    public function test_rejects_the_show_filter_from_guest_with_422(string $show): void
     {
-        $this->getJson("/api/search/word-groups?author={$author}")
+        $this->getJson("/api/search/word-groups?show={$show}")
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['author' => 'Log in to filter by author.']);
+            ->assertJsonValidationErrors(['show' => 'Log in to use this filter.']);
     }
 
     public function test_word_groups_returns_own_and_public_groups_matching_the_name_but_not_private_groups_of_others(): void
@@ -94,14 +96,58 @@ class SearchControllerTest extends TestCase
             ->assertJsonPath('data.0.words_count', 3);
     }
 
-    public function test_word_groups_filter_by_author(): void
+    public function test_word_groups_show_own_groups_or_other_users_groups(): void
     {
         $user = User::factory()->create();
         $ownGroup = WordGroup::factory()->createdBy($user)->create();
         $otherUsersGroup = WordGroup::factory()->public()->create();
 
-        $this->actingAs($user)->getJson('/api/search/word-groups?author=me')->assertJsonPath('data.*.id', [$ownGroup->id]);
-        $this->actingAs($user)->getJson('/api/search/word-groups?author=others')->assertJsonPath('data.*.id', [$otherUsersGroup->id]);
+        $this->actingAs($user)->getJson('/api/search/word-groups?show=mine')->assertJsonPath('data.*.id', [$ownGroup->id]);
+        $this->actingAs($user)->getJson('/api/search/word-groups?show=others')->assertJsonPath('data.*.id', [$otherUsersGroup->id]);
+    }
+
+    public function test_word_groups_show_favorites_still_visible_most_recently_favorited_first(): void
+    {
+        $user = User::factory()->create();
+        $favoritedLongAgo = WordGroup::factory()->public()->create(['updated_at' => now()]);
+        $favoritedRecently = WordGroup::factory()->public()->create(['updated_at' => now()->subMonth()]);
+        $favoriteMadePrivate = WordGroup::factory()->private()->create();
+        WordGroup::factory()->public()->create();
+        $user->favoriteWordGroups()->attach($favoritedLongAgo, ['created_at' => now()->subWeek()]);
+        $user->favoriteWordGroups()->attach($favoritedRecently, ['created_at' => now()]);
+        $user->favoriteWordGroups()->attach($favoriteMadePrivate);
+
+        $this->actingAs($user)->getJson('/api/search/word-groups?show=favorites')
+            ->assertJsonPath('data.*.id', [$favoritedRecently->id, $favoritedLongAgo->id])
+            ->assertJsonPath('data.0.is_favorite', true);
+        $this->actingAs($user)->getJson('/api/search/word-groups?show=favorites&sort=favorited&direction=asc')
+            ->assertJsonPath('data.*.id', [$favoritedLongAgo->id, $favoritedRecently->id]);
+    }
+
+    public function test_group_collections_show_those_shared_with_the_user_and_still_visible_most_recently_shared_first(): void
+    {
+        $user = User::factory()->create();
+        $sharedLongAgo = GroupCollection::factory()->private()->openToContributions()->create(['updated_at' => now()]);
+        $sharedRecently = GroupCollection::factory()->openToMembersOnly()->create(['updated_at' => now()->subMonth()]);
+        $closedSinceSharing = GroupCollection::factory()->private()->closedToContributions()->create();
+        GroupCollection::factory()->public()->create();
+        $sharedLongAgo->members()->attach($user, ['created_at' => now()->subWeek()]);
+        $sharedRecently->members()->attach($user, ['created_at' => now()]);
+        $closedSinceSharing->members()->attach($user);
+
+        $this->actingAs($user)->getJson('/api/search/group-collections?show=shared')
+            ->assertJsonPath('data.*.id', [$sharedRecently->id, $sharedLongAgo->id]);
+    }
+
+    #[TestWith(['show=all&sort=favorited'])]
+    #[TestWith(['show=favorites&sort=shared'])]
+    #[TestWith(['sort=shared'])]
+    public function test_rejects_the_date_of_the_favorite_or_of_the_sharing_outside_their_lists_with_422(string $query): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->getJson("/api/search/word-groups?{$query}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['sort']);
     }
 
     public function test_word_groups_sort_by_popularity_then_most_recently_updated_for_guests_too(): void
@@ -183,13 +229,13 @@ class SearchControllerTest extends TestCase
         $user = User::factory()->create();
         WordGroup::factory()->count(7)->createdBy($user)->create();
 
-        $response = $this->actingAs($user)->getJson('/api/search/word-groups?author=me&per_page=6');
+        $response = $this->actingAs($user)->getJson('/api/search/word-groups?show=mine&per_page=6');
 
         $response->assertJsonCount(6, 'data')->assertJsonPath('meta.last_page', 2);
-        $this->assertStringContainsString('author=me', $response->json('links.next'));
+        $this->assertStringContainsString('show=mine', $response->json('links.next'));
     }
 
-    #[TestWith(['author=friends', 'author'])]
+    #[TestWith(['show=friends', 'show'])]
     #[TestWith(['per_page=100', 'per_page'])]
     #[TestWith(['sort=random', 'sort'])]
     #[TestWith(['direction=up', 'direction'])]
@@ -219,14 +265,14 @@ class SearchControllerTest extends TestCase
             ->assertJsonPath('data.0.word_groups_count', 2);
     }
 
-    public function test_group_collections_filter_by_author(): void
+    public function test_group_collections_show_own_collections(): void
     {
         $user = User::factory()->create();
         $ownCollection = GroupCollection::factory()->createdBy($user)->create();
         GroupCollection::factory()->public()->create();
 
         $this->actingAs($user)
-            ->getJson('/api/search/group-collections?author=me')
+            ->getJson('/api/search/group-collections?show=mine')
             ->assertJsonPath('data.*.id', [$ownCollection->id]);
     }
 }
