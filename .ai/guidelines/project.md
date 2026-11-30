@@ -100,3 +100,8 @@ Skribblio Tools lets users build custom word lists (alone or collaboratively) an
 
 - PHP: `vendor/bin/sail artisan test --compact` (PHPUnit feature tests) and `vendor/bin/sail bin pint --dirty --format agent`.
 - Front-end: `vendor/bin/sail npm run type-check` (vue-tsc); `vendor/bin/sail npm run build` type-checks and builds.
+
+## Working with the project owner
+
+- Never start a piece of work (code, files, commits) before being explicitly asked to. When ideas are shared or an opinion is asked for, answer with an opinion and stop there.
+- Always start by asking questions to refine the details, and only implement once they are settled and the work is requested.
