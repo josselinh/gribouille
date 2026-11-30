@@ -17,25 +17,6 @@ class AccessRequestControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_received_lists_pending_requests_on_own_groups_and_collections_most_recent_first(): void
-    {
-        $creator = User::factory()->create();
-        $olderRequest = WordGroupAccessRequest::factory()
-            ->for(WordGroup::factory()->private()->createdBy($creator), 'item')
-            ->create(['created_at' => now()->subDay()]);
-        $newerRequest = GroupCollectionAccessRequest::factory()
-            ->for(GroupCollection::factory()->private()->createdBy($creator), 'item')
-            ->create();
-        WordGroupAccessRequest::factory()->for(WordGroup::factory()->private()->createdBy($creator), 'item')->refused()->create();
-        WordGroupAccessRequest::factory()->create();
-
-        $this->actingAs($creator)
-            ->getJson('/api/access-requests/received')
-            ->assertOk()
-            ->assertJsonPath('data.*.id', [$newerRequest->id, $olderRequest->id])
-            ->assertJsonPath('data.*.kind', ['group-collections', 'word-groups']);
-    }
-
     public function test_accept_grants_access_and_notifies_requester(): void
     {
         Notification::fake();
@@ -81,7 +62,7 @@ class AccessRequestControllerTest extends TestCase
             ->postJson("/api/access-requests/word-groups/{$accessRequest->id}/accept")
             ->assertNoContent();
 
-        Notification::assertNothingSentTo($requester);
+        Notification::assertSentTo($requester, AccessRequestDecided::class, fn (AccessRequestDecided $notification, array $channels): bool => $channels === ['database']);
     }
 
     public function test_decision_returns_403_for_another_user(): void

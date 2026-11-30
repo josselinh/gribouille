@@ -23,8 +23,8 @@ class CurrentUserController extends Controller
     /**
      * Deletes the current user's account. The database cascades delete everything they created (their groups
      * with all their words, their collections), their favorites, memberships and access requests; the words
-     * they added to other people's groups are kept without an author. Their sessions, API tokens and password
-     * reset tokens are deleted too, and the current session is closed.
+     * they added to other people's groups are kept without an author. Their sessions, API tokens, notifications
+     * and password reset tokens are deleted too, and the current session is closed.
      */
     public function destroy(DeleteCurrentUserRequest $request): Response
     {
@@ -39,6 +39,7 @@ class CurrentUserController extends Controller
 
         DB::transaction(function () use ($user): void {
             $user->tokens()->delete();
+            $user->notifications()->delete();
             DB::table(config('auth.passwords.users.table'))->where('email', $user->email)->delete();
             if (config('session.driver') === 'database') {
                 DB::table(config('session.table'))->where('user_id', $user->getKey())->delete();

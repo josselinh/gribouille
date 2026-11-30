@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\FavoriteWordGroupController;
 use App\Http\Controllers\Api\GroupCollectionController;
 use App\Http\Controllers\Api\GroupCollectionSharingController;
 use App\Http\Controllers\Api\GroupCollectionWordGroupController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PreferencesController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SearchWordGroupController;
@@ -36,6 +37,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('group-collections/{group_collection}/favorite', [FavoriteGroupCollectionController::class, 'update'])->name('group-collections.favorite.update');
         Route::delete('group-collections/{group_collection}/favorite', [FavoriteGroupCollectionController::class, 'destroy'])->name('group-collections.favorite.destroy');
 
+        // The notifications of the app (bell of the header).
+        Route::controller(NotificationController::class)->prefix('notifications')->name('notifications.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('unread-count', 'unreadCount')->name('unread-count');
+            Route::post('{notification}/read', 'markAsRead')->name('read');
+        });
+
         // Sharing, for the creator of a private group or collection; leaving, for its members.
         Route::controller(WordGroupSharingController::class)->prefix('word-groups/{word_group}')->name('word-groups.')->group(function () {
             Route::get('share-link', 'shareLink')->name('share-link.show');
@@ -62,9 +70,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('group-collections/{group_collection:share_token}/access-request', 'requestGroupCollection')->name('group-collections.access-request');
         });
 
-        // Access requests received by creators.
+        // Decisions of creators on the access requests they received.
         Route::controller(AccessRequestController::class)->prefix('access-requests')->name('access-requests.')->group(function () {
-            Route::get('received', 'received')->name('received');
             Route::post('word-groups/{word_group_access_request}/accept', 'acceptWordGroup')->name('word-groups.accept');
             Route::post('word-groups/{word_group_access_request}/refuse', 'refuseWordGroup')->name('word-groups.refuse');
             Route::post('group-collections/{group_collection_access_request}/accept', 'acceptGroupCollection')->name('group-collections.accept');

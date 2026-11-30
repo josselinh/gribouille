@@ -2,11 +2,13 @@
 
 namespace App\Notifications;
 
+use App\Enums\AppNotificationType;
 use App\Enums\EmailNotification;
 use App\Enums\ShareType;
 use App\Models\GroupCollectionAccessRequest;
 use App\Models\WordGroup;
 use App\Models\WordGroupAccessRequest;
+use App\Notifications\Concerns\ShownInApp;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -23,18 +25,44 @@ use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 #[DeleteWhenMissingModels]
 class AccessRequestDecided extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, ShownInApp;
 
     public function __construct(public WordGroupAccessRequest|GroupCollectionAccessRequest $accessRequest) {}
 
     /**
-     * Get the notification's delivery channels: none when the requester turned these emails off.
+     * Get the notification's delivery channels: the app's notifications, and an email unless the requester
+     * turned these emails off.
      *
      * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
-        return $notifiable->wantsEmail(EmailNotification::AccessRequestDecided) ? ['mail'] : [];
+        return $this->channels($notifiable->wantsEmail(EmailNotification::AccessRequestDecided));
+    }
+
+    public function appNotificationType(): AppNotificationType
+    {
+        return AppNotificationType::AccessRequestDecided;
+    }
+
+    /**
+     * A refusal of a request sent from a collection never names the group (`hides_item`): the requester did not
+     * know it.
+     *
+     * @return array{kind: string, item_id: string, actor_id: string, purpose: string, accepted: bool, hides_item: bool}
+     */
+    public function toDatabase(object $notifiable): array
+    {
+        $item = $this->accessRequest->item;
+
+        return [
+            'kind' => self::itemKind($item),
+            'item_id' => $item->getKey(),
+            'actor_id' => $item->created_by,
+            'purpose' => $this->accessRequest->isForContribution() ? 'contribution' : 'access',
+            'accepted' => $this->accessRequest->isAccepted(),
+            'hides_item' => ! $this->accessRequest->isAccepted() && $this->isSentFromCollection(),
+        ];
     }
 
     /**

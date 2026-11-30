@@ -36,13 +36,6 @@ export async function leaveItem(kind: FavoriteKind, id: string): Promise<void> {
     await http.delete(`/api/${kind}/${id}/membership`);
 }
 
-/** Pending requests on the current user's groups and collections, most recent first. */
-export async function fetchReceivedAccessRequests(): Promise<AccessRequest[]> {
-    const { data } = await http.get<{ data: AccessRequest[] }>('/api/access-requests/received');
-
-    return data.data;
-}
-
 /** Accepts the request, with the type of sharing granted to the requester, or refuses it (no `shareType`). */
 export async function decideAccessRequest(accessRequest: AccessRequest, accept: boolean, shareType?: ShareType): Promise<void> {
     const url = `/api/access-requests/${accessRequest.kind}/${accessRequest.id}/${accept ? 'accept' : 'refuse'}`;

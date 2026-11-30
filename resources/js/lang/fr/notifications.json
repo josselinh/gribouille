@@ -1,0 +1,55 @@
+{
+    "title": "Notifications",
+    "unread": "{n} non lue | {n} non lues",
+    "unreadMarker": "Non lue :",
+    "empty": "Aucune notification pour l’instant.",
+    "loadFailed": "Impossible de charger les notifications.",
+    "pending": "Vous avez {n} notification non lue. | Vous avez {n} notifications non lues.",
+    "accessRequested": {
+        "access": {
+            "wordGroup": "{user} demande l’accès au groupe {item}",
+            "groupCollection": "{user} demande l’accès à la collection {item}"
+        },
+        "contribution": {
+            "wordGroup": "{user} demande à contribuer au groupe {item}",
+            "groupCollection": "{user} demande à contribuer à la collection {item}"
+        }
+    },
+    "decided": {
+        "accepted": {
+            "access": {
+                "wordGroup": "{user} a accepté votre demande d’accès au groupe {item}",
+                "groupCollection": "{user} a accepté votre demande d’accès à la collection {item}"
+            },
+            "contribution": {
+                "wordGroup": "{user} a accepté que vous contribuiez au groupe {item}",
+                "groupCollection": "{user} a accepté que vous contribuiez à la collection {item}"
+            }
+        },
+        "refused": {
+            "access": {
+                "wordGroup": "{user} a refusé votre demande d’accès au groupe {item}",
+                "groupCollection": "{user} a refusé votre demande d’accès à la collection {item}"
+            },
+            "contribution": {
+                "wordGroup": "{user} a refusé que vous contribuiez au groupe {item}",
+                "groupCollection": "{user} a refusé que vous contribuiez à la collection {item}"
+            }
+        },
+        "refusedHidden": "{user} a refusé votre demande d’accès à un groupe privé"
+    },
+    "shareTypeChanged": {
+        "full": {
+            "wordGroup": "{user} vous a donné un partage total du groupe {item}",
+            "groupCollection": "{user} vous a donné un partage total de la collection {item}"
+        },
+        "partial": {
+            "wordGroup": "{user} vous a donné un partage partiel du groupe {item}",
+            "groupCollection": "{user} vous a donné un partage partiel de la collection {item}"
+        }
+    },
+    "itemFavorited": {
+        "wordGroup": "{user} a ajouté votre groupe {item} à ses favoris",
+        "groupCollection": "{user} a ajouté votre collection {item} à ses favoris"
+    }
+}

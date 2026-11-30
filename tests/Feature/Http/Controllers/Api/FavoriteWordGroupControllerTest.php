@@ -64,7 +64,7 @@ class FavoriteWordGroupControllerTest extends TestCase
 
         $this->actingAs(User::factory()->create())->putJson("/api/word-groups/{$item->id}/favorite")->assertNoContent();
 
-        Notification::assertNothingSentTo($creator);
+        Notification::assertSentTo($creator, ItemFavorited::class, fn (ItemFavorited $notification, array $channels): bool => $channels === ['database']);
     }
 
     public function test_update_returns_404_for_private_item_of_another_user(): void

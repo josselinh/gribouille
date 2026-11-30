@@ -7,6 +7,7 @@ export type IconName =
     | 'add-to-collection'
     | 'arrow-down'
     | 'arrow-up'
+    | 'bell'
     | 'check'
     | 'contribute'
     | 'copy'
@@ -117,6 +118,9 @@ defineProps<{
             <circle cx="15" cy="6" r="2" />
             <circle cx="9" cy="12" r="2" />
             <circle cx="17" cy="18" r="2" />
+        </template>
+        <template v-else-if="name === 'bell'">
+            <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10.3 20a1.94 1.94 0 0 0 3.4 0" />
         </template>
         <template v-else-if="name === 'word-groups'">
             <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />

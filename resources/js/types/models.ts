@@ -183,6 +183,29 @@ export interface AccessRequest {
     created_at: string | null;
 }
 
+/** Kind of a notification of the app (`App\Enums\AppNotificationType`). */
+export type AppNotificationType = 'access_requested' | 'access_request_decided' | 'share_type_changed' | 'item_favorited';
+
+/**
+ * A notification of the app (bell of the header), with the current names of its item and of the user who acted
+ * (null once their account is deleted).
+ */
+export interface AppNotification {
+    id: string;
+    type: AppNotificationType;
+    actor: Pick<User, 'id' | 'name'> | null;
+    /** Null when the notification must not name the item (a refused request sent from a collection). */
+    item: { kind: FavoriteKind; id: string; name: string } | null;
+    /** Access requests and their decisions. */
+    purpose: AccessPurpose | null;
+    /** Decisions only. */
+    accepted: boolean | null;
+    /** Changes of the type of sharing only. */
+    share_type: ShareType | null;
+    read_at: string | null;
+    created_at: string | null;
+}
+
 /** What a user sees when opening a share link. */
 export interface ShareInvitation {
     kind: FavoriteKind;

@@ -84,11 +84,16 @@ class ShareInvitationControllerTest extends TestCase
         $this->actingAs($requester)->postJson("/api/share/word-groups/{$wordGroupToken}/access-request")->assertOk();
         $this->actingAs($requester)->postJson("/api/share/group-collections/{$groupCollectionToken}/access-request")->assertOk();
 
-        Notification::assertSentToTimes($creator, AccessRequested::class, 1);
+        Notification::assertSentToTimes($creator, AccessRequested::class, 2);
         Notification::assertSentTo(
             $creator,
             AccessRequested::class,
-            fn (AccessRequested $notification): bool => $notification->accessRequest instanceof GroupCollectionAccessRequest,
+            fn (AccessRequested $notification, array $channels): bool => $notification->accessRequest instanceof GroupCollectionAccessRequest && $channels === ['database', 'mail'],
+        );
+        Notification::assertSentTo(
+            $creator,
+            AccessRequested::class,
+            fn (AccessRequested $notification, array $channels): bool => $notification->accessRequest instanceof WordGroupAccessRequest && $channels === ['database'],
         );
     }
 
