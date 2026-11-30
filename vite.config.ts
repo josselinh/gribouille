@@ -15,7 +15,7 @@ export default defineConfig({
                     weights: [400, 500, 600],
                 }),
                 /*
-                 * Rounded font of the "Coloré" style. Not preloaded: browsers only download a declared font once some
+                 * Rounded font of the "Colourful" style. Not preloaded: browsers only download a declared font once some
                  * text uses it, so that the sober style does not fetch it.
                  */
                 bunny('Fredoka', {

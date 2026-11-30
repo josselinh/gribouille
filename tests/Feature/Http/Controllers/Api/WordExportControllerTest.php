@@ -17,9 +17,9 @@ class WordExportControllerTest extends TestCase
     public function test_word_group_export_is_allowed_to_guest_for_a_public_group(): void
     {
         $wordGroup = WordGroup::factory()->public()->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat']);
 
-        $this->getJson("/api/word-groups/{$wordGroup->id}/export")->assertOk()->assertExactJson(['data' => [['name' => 'chat', 'score' => 0]]]);
+        $this->getJson("/api/word-groups/{$wordGroup->id}/export")->assertOk()->assertExactJson(['data' => [['name' => 'cat', 'score' => 0]]]);
     }
 
     public function test_word_group_export_returns_404_to_guest_for_private_group(): void
@@ -31,15 +31,15 @@ class WordExportControllerTest extends TestCase
 
     public function test_group_collection_export_returns_the_public_groups_only_to_guest(): void
     {
-        $publicGroup = WordGroup::factory()->public()->create(['name' => 'Bêtes']);
+        $publicGroup = WordGroup::factory()->public()->create(['name' => 'Pets']);
         $privateGroup = WordGroup::factory()->private()->create();
-        Word::factory()->for($publicGroup)->create(['name' => 'chat']);
+        Word::factory()->for($publicGroup)->create(['name' => 'cat']);
         Word::factory()->for($privateGroup)->create(['name' => 'secret']);
         $groupCollection = GroupCollection::factory()->public()->hasAttached([$publicGroup, $privateGroup])->create();
 
         $this->getJson("/api/group-collections/{$groupCollection->id}/export")
             ->assertOk()
-            ->assertExactJson(['data' => ['word_groups' => [['id' => $publicGroup->id, 'name' => 'Bêtes', 'words' => [['name' => 'chat', 'score' => 0]]]]]]);
+            ->assertExactJson(['data' => ['word_groups' => [['id' => $publicGroup->id, 'name' => 'Pets', 'words' => [['name' => 'cat', 'score' => 0]]]]]]);
     }
 
     public function test_group_collection_export_returns_404_to_guest_for_private_collection(): void
@@ -52,25 +52,25 @@ class WordExportControllerTest extends TestCase
     public function test_word_group_export_returns_every_word_of_the_group_sorted_by_name(): void
     {
         $wordGroup = WordGroup::factory()->public()->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'zèbre']);
-        Word::factory()->for($wordGroup)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'zebra']);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat']);
         Word::factory()->count(25)->for($wordGroup)->create();
-        Word::factory()->create(['name' => 'autre groupe']);
+        Word::factory()->create(['name' => 'other group']);
 
         $response = $this->actingAs(User::factory()->create())->getJson("/api/word-groups/{$wordGroup->id}/export");
 
         $response->assertOk()->assertJsonCount(27, 'data');
         $names = $response->collect('data')->pluck('name');
-        $this->assertContains('chat', $names);
-        $this->assertNotContains('autre groupe', $names);
+        $this->assertContains('cat', $names);
+        $this->assertNotContains('other group', $names);
         $this->assertSame($wordGroup->words()->orderBy('name')->pluck('name')->all(), $names->all());
     }
 
     public function test_word_group_export_returns_the_score_of_each_word(): void
     {
         $wordGroup = WordGroup::factory()->public()->openToContributions()->create();
-        $disliked = Word::factory()->for($wordGroup)->create(['name' => 'chat']);
-        $liked = Word::factory()->for($wordGroup)->create(['name' => 'zèbre']);
+        $disliked = Word::factory()->for($wordGroup)->create(['name' => 'cat']);
+        $liked = Word::factory()->for($wordGroup)->create(['name' => 'zebra']);
         foreach (range(1, 6) as $ignored) {
             $disliked->voteFor(User::factory()->create(), WordVote::Down);
         }
@@ -81,19 +81,19 @@ class WordExportControllerTest extends TestCase
 
         $this->getJson("/api/word-groups/{$wordGroup->id}/export")
             ->assertOk()
-            ->assertExactJson(['data' => [['name' => 'chat', 'score' => -1], ['name' => 'zèbre', 'score' => 1]]]);
+            ->assertExactJson(['data' => [['name' => 'cat', 'score' => -1], ['name' => 'zebra', 'score' => 1]]]);
     }
 
     public function test_group_collection_export_returns_the_score_of_each_word(): void
     {
         $wordGroup = WordGroup::factory()->public()->openToContributions()->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'chat'])->voteFor(User::factory()->create(), WordVote::Down);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat'])->voteFor(User::factory()->create(), WordVote::Down);
         $groupCollection = GroupCollection::factory()->public()->hasAttached($wordGroup)->create();
 
         $this->actingAs(User::factory()->create())
             ->getJson("/api/group-collections/{$groupCollection->id}/export")
             ->assertOk()
-            ->assertJsonPath('data.word_groups.0.words', [['name' => 'chat', 'score' => -1]]);
+            ->assertJsonPath('data.word_groups.0.words', [['name' => 'cat', 'score' => -1]]);
     }
 
     public function test_word_group_export_returns_404_for_private_group_of_another_user(): void
@@ -110,23 +110,23 @@ class WordExportControllerTest extends TestCase
         $member = User::factory()->create();
         $wordGroup = WordGroup::factory()->private()->openToContributions()->create();
         $wordGroup->members()->attach($member);
-        Word::factory()->for($wordGroup)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat']);
 
         $this->actingAs($member)
             ->getJson("/api/word-groups/{$wordGroup->id}/export")
             ->assertOk()
-            ->assertExactJson(['data' => [['name' => 'chat', 'score' => 0]]]);
+            ->assertExactJson(['data' => [['name' => 'cat', 'score' => 0]]]);
     }
 
     public function test_group_collection_export_returns_visible_groups_only_with_their_words_sorted_by_name(): void
     {
         $user = User::factory()->create();
-        $firstGroup = WordGroup::factory()->public()->create(['name' => 'Bêtes']);
-        $secondGroup = WordGroup::factory()->createdBy($user)->private()->create(['name' => 'Arbres']);
+        $firstGroup = WordGroup::factory()->public()->create(['name' => 'Pets']);
+        $secondGroup = WordGroup::factory()->createdBy($user)->private()->create(['name' => 'Forest']);
         $hiddenGroup = WordGroup::factory()->private()->openToContributions()->create();
-        Word::factory()->for($firstGroup)->create(['name' => 'chat']);
-        Word::factory()->for($secondGroup)->create(['name' => 'arbre']);
-        Word::factory()->for($secondGroup)->create(['name' => 'chat']);
+        Word::factory()->for($firstGroup)->create(['name' => 'cat']);
+        Word::factory()->for($secondGroup)->create(['name' => 'bark']);
+        Word::factory()->for($secondGroup)->create(['name' => 'cat']);
         Word::factory()->for($hiddenGroup)->create(['name' => 'secret']);
         $groupCollection = GroupCollection::factory()->public()
             ->hasAttached([$firstGroup, $secondGroup, $hiddenGroup])
@@ -136,8 +136,8 @@ class WordExportControllerTest extends TestCase
             ->getJson("/api/group-collections/{$groupCollection->id}/export")
             ->assertOk()
             ->assertExactJson(['data' => ['word_groups' => [
-                ['id' => $secondGroup->id, 'name' => 'Arbres', 'words' => [['name' => 'arbre', 'score' => 0], ['name' => 'chat', 'score' => 0]]],
-                ['id' => $firstGroup->id, 'name' => 'Bêtes', 'words' => [['name' => 'chat', 'score' => 0]]],
+                ['id' => $secondGroup->id, 'name' => 'Forest', 'words' => [['name' => 'bark', 'score' => 0], ['name' => 'cat', 'score' => 0]]],
+                ['id' => $firstGroup->id, 'name' => 'Pets', 'words' => [['name' => 'cat', 'score' => 0]]],
             ]]]);
     }
 

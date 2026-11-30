@@ -20,14 +20,14 @@ class ShareInvitationControllerTest extends TestCase
     public function test_show_describes_the_shared_group_without_its_id_until_access_is_granted(): void
     {
         $creator = User::factory()->create(['name' => 'Alice']);
-        $wordGroup = WordGroup::factory()->private()->openToContributions()->createdBy($creator)->create(['name' => 'Animaux']);
+        $wordGroup = WordGroup::factory()->private()->openToContributions()->createdBy($creator)->create(['name' => 'Animals']);
 
         $this->actingAs(User::factory()->create())
             ->getJson('/api/share/word-groups/'.$wordGroup->ensureShareToken())
             ->assertOk()
             ->assertExactJson(['data' => [
                 'kind' => 'word-groups',
-                'name' => 'Animaux',
+                'name' => 'Animals',
                 'creator' => ['name' => 'Alice'],
                 'purpose' => 'access',
                 'status' => 'none',

@@ -66,13 +66,13 @@ class WordGroupCollectionTargetControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        $openCollection = GroupCollection::factory()->public()->openToContributions()->create(['name' => 'Animaux A']);
-        $ownCollection = GroupCollection::factory()->createdBy($user)->create(['name' => 'Animaux B']);
-        $membersOnlyCollection = GroupCollection::factory()->openToMembersOnly()->create(['name' => 'Animaux C']);
+        $openCollection = GroupCollection::factory()->public()->openToContributions()->create(['name' => 'Animals A']);
+        $ownCollection = GroupCollection::factory()->createdBy($user)->create(['name' => 'Animals B']);
+        $membersOnlyCollection = GroupCollection::factory()->openToMembersOnly()->create(['name' => 'Animals C']);
         $membersOnlyCollection->members()->attach($user);
-        GroupCollection::factory()->openToMembersOnly()->create(['name' => 'Animaux interdits']);
-        GroupCollection::factory()->public()->closedToContributions()->create(['name' => 'Animaux fermés']);
-        GroupCollection::factory()->private()->openToContributions()->create(['name' => 'Animaux cachés']);
+        GroupCollection::factory()->openToMembersOnly()->create(['name' => 'Forbidden animals']);
+        GroupCollection::factory()->public()->closedToContributions()->create(['name' => 'Closed animals']);
+        GroupCollection::factory()->private()->openToContributions()->create(['name' => 'Hidden animals']);
         GroupCollection::factory()->createdBy($user)->create(['name' => 'Fruits']);
 
         $this->actingAs($user)
@@ -85,13 +85,13 @@ class WordGroupCollectionTargetControllerTest extends TestCase
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        $sharedCollection = GroupCollection::factory()->private()->openToContributions()->create(['name' => 'Partagée']);
+        $sharedCollection = GroupCollection::factory()->private()->openToContributions()->create(['name' => 'Shared']);
         $sharedCollection->members()->attach($user);
-        $closedSharedCollection = GroupCollection::factory()->private()->closedToContributions()->create(['name' => 'Partagée fermée']);
+        $closedSharedCollection = GroupCollection::factory()->private()->closedToContributions()->create(['name' => 'Shared closed']);
         $closedSharedCollection->members()->attach($user);
 
         $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?q=partag")
+            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?q=shar")
             ->assertOk()
             ->assertJsonPath('data.*.id', [$sharedCollection->id]);
     }
@@ -102,8 +102,8 @@ class WordGroupCollectionTargetControllerTest extends TestCase
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
         $containingCollection = GroupCollection::factory()->createdBy($user)
             ->hasAttached($wordGroup, ['added_by' => $user->id])
-            ->create(['name' => 'Avec']);
-        GroupCollection::factory()->createdBy($user)->create(['name' => 'Sans']);
+            ->create(['name' => 'Already there']);
+        GroupCollection::factory()->createdBy($user)->create(['name' => 'Available']);
 
         $this->actingAs($user)
             ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?q=a")

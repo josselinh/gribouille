@@ -25,21 +25,21 @@ class DuplicateWordGroupControllerTest extends TestCase
     public function test_copies_a_public_group_into_a_private_group_closed_to_contributions_owned_by_the_user(): void
     {
         $user = User::factory()->create();
-        $wordGroup = WordGroup::factory()->public()->openToContributions()->create(['name' => 'Animaux']);
-        Word::factory()->for($wordGroup)->create(['name' => 'chat']);
-        Word::factory()->for($wordGroup)->create(['name' => 'chien']);
+        $wordGroup = WordGroup::factory()->public()->openToContributions()->create(['name' => 'Animals']);
+        Word::factory()->for($wordGroup)->create(['name' => 'cat']);
+        Word::factory()->for($wordGroup)->create(['name' => 'dog']);
 
         $response = $this->actingAs($user)->postJson("/api/word-groups/{$wordGroup->id}/duplicate");
 
         $response->assertCreated()
-            ->assertJsonPath('data.name', 'Animaux (copy)')
+            ->assertJsonPath('data.name', 'Animals (copy)')
             ->assertJsonPath('data.visibility', 'private')
             ->assertJsonPath('data.accepts_contributions', false)
             ->assertJsonPath('data.can.update', true);
         $copy = WordGroup::findOrFail($response->json('data.id'));
         $this->assertTrue($copy->isCreatedBy($user));
         $this->assertSame(Visibility::Private, $copy->visibility);
-        $this->assertEqualsCanonicalizing(['chat', 'chien'], $copy->words()->pluck('name')->all());
+        $this->assertEqualsCanonicalizing(['cat', 'dog'], $copy->words()->pluck('name')->all());
         $this->assertSame([$user->id], $copy->words()->distinct()->pluck('created_by')->all());
         $this->assertSame(2, $wordGroup->words()->count());
     }
@@ -70,14 +70,14 @@ class DuplicateWordGroupControllerTest extends TestCase
         $user = User::factory()->create();
         $author = User::factory()->create();
         $wordGroup = WordGroup::factory()->public()->create();
-        Word::factory()->for($wordGroup)->createdBy($author)->create(['name' => 'chat']);
+        Word::factory()->for($wordGroup)->createdBy($author)->create(['name' => 'cat']);
 
         $copyId = $this->actingAs($user)->postJson("/api/word-groups/{$wordGroup->id}/duplicate")->json('data.id');
         $author->delete();
         $wordGroup->creator->delete();
 
         $this->assertModelMissing($wordGroup);
-        $this->assertSame(['chat'], WordGroup::findOrFail($copyId)->words()->pluck('name')->all());
+        $this->assertSame(['cat'], WordGroup::findOrFail($copyId)->words()->pluck('name')->all());
     }
 
     public function test_names_the_copy_in_the_language_of_the_group(): void
