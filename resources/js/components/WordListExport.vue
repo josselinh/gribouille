@@ -30,18 +30,20 @@ const props = withDefaults(
         note?: string | null;
         /** The words are being reloaded: the copy button waits. */
         isLoading?: boolean;
+        /** False for a single group, whose words are unique: the option removing duplicates is then hidden. */
+        mayContainDuplicates?: boolean;
     }>(),
-    { note: null, isLoading: false },
+    { note: null, isLoading: false, mayContainDuplicates: true },
 );
 
 const { showToast } = useToasts();
 const { t } = useI18n();
 
-const shouldExcludeLowScored = ref(false);
+const shouldExcludeLowScored = ref(true);
 /** Words whose score is at or below it are left out. */
 const scoreThreshold = ref(SCORE_THRESHOLD_MAX);
 const shouldDeduplicate = ref(true);
-const shouldShuffle = ref(false);
+const shouldShuffle = ref(true);
 const shuffledWords = ref<string[]>([]);
 /** Random selection fitting in the character limit, when the user asked for one. */
 const drawnWords = ref<string[] | null>(null);
@@ -215,7 +217,7 @@ const secondaryButtonClass =
                     <span class="text-zinc-500 dark:text-zinc-400">({{ $t('exports.list.excludedCount', excludedCount) }})</span>
                 </span>
             </div>
-            <label class="inline-flex items-center gap-2">
+            <label v-if="mayContainDuplicates" class="inline-flex items-center gap-2">
                 <input v-model="shouldDeduplicate" type="checkbox" :class="checkboxClass" />
                 {{ $t('exports.list.deduplicate') }}
                 <span v-if="duplicatesCount > 0" class="text-zinc-500 dark:text-zinc-400">({{ duplicatesCount }})</span>
