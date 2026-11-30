@@ -3,15 +3,16 @@
 namespace App\Models;
 
 use App\Enums\Visibility;
+use App\Models\Builders\GroupCollectionBuilder;
 use App\Models\Concerns\AcceptsContributions;
 use App\Models\Concerns\Favoritable;
 use App\Models\Concerns\HasCopyName;
 use App\Models\Concerns\HasLanguage;
-use App\Models\Concerns\HasSearchableName;
 use App\Models\Concerns\HasVisibility;
 use App\Models\Concerns\Shareable;
 use Database\Factories\GroupCollectionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,10 +25,11 @@ use Illuminate\Support\Facades\DB;
  * that other viewers of the collection cannot see.
  */
 #[Fillable(['name', 'language', 'visibility', 'accepts_contributions', 'contributions_members_only'])]
+#[UseEloquentBuilder(GroupCollectionBuilder::class)]
 class GroupCollection extends Model
 {
     /** @use HasFactory<GroupCollectionFactory> */
-    use AcceptsContributions, Favoritable, HasCopyName, HasFactory, HasLanguage, HasSearchableName, HasUuids, HasVisibility, Shareable;
+    use AcceptsContributions, Favoritable, HasCopyName, HasFactory, HasLanguage, HasUuids, HasVisibility, Shareable;
 
     /**
      * Default values, matching the database defaults: collections are closed to contributions.

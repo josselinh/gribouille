@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Builders\AccessRequestBuilder;
 use App\Models\Concerns\IsAccessRequest;
 use Database\Factories\GroupCollectionAccessRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * A user's request to access a private collection, sent from its share link.
  */
 #[Fillable(['status', 'decided_at'])]
+#[UseEloquentBuilder(AccessRequestBuilder::class)]
 class GroupCollectionAccessRequest extends Model
 {
     /** @use HasFactory<GroupCollectionAccessRequestFactory> */

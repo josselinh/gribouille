@@ -34,8 +34,8 @@ class SearchWordGroupController extends Controller
             ->with('creator')
             ->nameContains($request->input('q'))
             ->inLanguage($request->enum('language', Locale::class))
-            ->orderByRaw('created_by = ? desc', [$user->getKey()])
-            ->orderBy('name')
+            ->orderByOwnFirst($user)
+            ->orderBy('word_groups.name')
             ->limit(self::LIMIT)
             ->get();
 

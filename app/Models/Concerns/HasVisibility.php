@@ -4,8 +4,6 @@ namespace App\Models\Concerns;
 
 use App\Enums\Visibility;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
@@ -92,39 +90,6 @@ trait HasVisibility
     protected function isSharedWith(User $user): bool
     {
         return $this->accepts_contributions && $this->isMember($user);
-    }
-
-    /**
-     * Limits the query to the records the given user is allowed to see: only the public ones for a guest (null).
-     *
-     * @param  Builder<static>  $query
-     */
-    #[Scope]
-    protected function visibleTo(Builder $query, ?User $user): void
-    {
-        if ($user === null) {
-            $query->where($this->qualifyColumn('visibility'), Visibility::Public);
-
-            return;
-        }
-
-        $query->where(function (Builder $query) use ($user): void {
-            $query->where($this->qualifyColumn('visibility'), Visibility::Public)
-                ->orWhere($this->qualifyColumn('created_by'), $user->getKey());
-            $this->orWhereSharedWith($query, $user);
-        });
-    }
-
-    /**
-     * Adds the records shared with the user to a visibility query.
-     *
-     * @param  Builder<static>  $query
-     */
-    protected function orWhereSharedWith(Builder $query, User $user): void
-    {
-        $query->orWhere(fn (Builder $query) => $query
-            ->where($this->qualifyColumn('accepts_contributions'), true)
-            ->whereHas('members', fn (Builder $query) => $query->whereKey($user->getKey())));
     }
 
     /**

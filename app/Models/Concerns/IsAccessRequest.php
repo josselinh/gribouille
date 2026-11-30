@@ -4,8 +4,6 @@ namespace App\Models\Concerns;
 
 use App\Enums\AccessRequestStatus;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -24,15 +22,6 @@ trait IsAccessRequest
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
-    }
-
-    /**
-     * @param  Builder<static>  $query
-     */
-    #[Scope]
-    protected function pending(Builder $query): void
-    {
-        $query->where('status', AccessRequestStatus::Pending);
     }
 
     public function isPending(): bool
