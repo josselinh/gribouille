@@ -12,7 +12,7 @@ import type { FavoriteKind, Visibility } from '@/types/models';
 
 /**
  * "Quitter" button of a group or collection page, for its members, confirmed in a modal (`ConfirmDialog`). Leaving a
- * private item goes back to the dashboard; leaving a public one (whose contributions are restricted to its members)
+ * private item goes to the Explorer showing the groups or collections shared with the user; leaving a public one (whose contributions are restricted to its members)
  * keeps the page, which reloads it on `left`. Both are confirmed in a notification.
  */
 const props = defineProps<{
@@ -48,7 +48,7 @@ async function confirmLeave(): Promise<void> {
         await leaveItem(props.kind, props.id);
         isConfirming.value = false;
         if (props.visibility === 'private') {
-            await router.push({ name: 'dashboard' });
+            await router.push({ name: 'explore', query: { type: props.kind, show: 'shared' } });
         } else {
             emit('left');
         }

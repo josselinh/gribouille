@@ -2,7 +2,6 @@ import addToCollection from './addToCollection.json';
 import auth from './auth.json';
 import common from './common.json';
 import contributions from './contributions.json';
-import dashboard from './dashboard.json';
 import deletion from './deletion.json';
 import duplication from './duplication.json';
 import editing from './editing.json';
@@ -28,7 +27,6 @@ export default {
     auth,
     common,
     contributions,
-    dashboard,
     deletion,
     duplication,
     editing,

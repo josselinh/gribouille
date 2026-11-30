@@ -18,7 +18,6 @@
     },
     "header": {
         "mainNavigation": "Main navigation",
-        "dashboard": "Dashboard",
         "explore": "Explore",
         "searchLabel": "Search for a group or a collection",
         "searchPlaceholder": "Search for a group or a collection…"
@@ -43,5 +42,10 @@
     },
     "breadcrumb": {
         "label": "Breadcrumb"
+    },
+    "createMenu": {
+        "label": "Create",
+        "wordGroup": "New group",
+        "groupCollection": "New collection"
     }
 }

@@ -11,13 +11,13 @@ class EmailVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_verification_link_verifies_email_and_redirects_to_dashboard(): void
+    public function test_verification_link_verifies_email_and_redirects_to_the_home_page(): void
     {
         $user = User::factory()->unverified()->create();
 
         $response = $this->actingAs($user)->get($this->verificationUrlFor($user));
 
-        $response->assertRedirect('/dashboard?verified=1');
+        $response->assertRedirect('/?verified=1');
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
 

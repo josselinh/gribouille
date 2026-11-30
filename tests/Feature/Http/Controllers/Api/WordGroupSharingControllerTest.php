@@ -122,7 +122,7 @@ class WordGroupSharingControllerTest extends TestCase
         $this->actingAs($member)->deleteJson("/api/word-groups/{$wordGroup->id}/membership")->assertNoContent();
 
         $this->assertDatabaseHas('favorite_word_groups', ['user_id' => $member->id, 'word_group_id' => $wordGroup->id]);
-        $this->actingAs($member)->getJson('/api/favorites/word-groups')->assertJsonCount(0, 'data');
+        $this->actingAs($member)->getJson('/api/search/word-groups?show=favorites')->assertJsonCount(0, 'data');
     }
 
     public function test_creator_changes_the_type_of_sharing_of_a_member_who_is_notified(): void

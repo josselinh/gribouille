@@ -12,8 +12,8 @@ import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind } from '@/types/models';
 
 /**
- * "Supprimer" button of a group or collection page, confirmed in a modal (`ConfirmDialog`); once deleted, goes back to the
- * dashboard and confirms it in a notification.
+ * "Supprimer" button of a group or collection page, confirmed in a modal (`ConfirmDialog`); once deleted, goes to the
+ * Explorer showing the user's own groups or collections and confirms it in a notification.
  */
 const props = defineProps<{
     kind: FavoriteKind;
@@ -46,7 +46,7 @@ async function confirmDelete(): Promise<void> {
             await deleteGroupCollection(props.id);
         }
         isConfirming.value = false;
-        await router.push({ name: 'dashboard' });
+        await router.push({ name: 'explore', query: { type: props.kind, show: 'mine' } });
         showToast(t(`deletion.done.${item}`));
     } catch {
         error.value = t('deletion.failed');

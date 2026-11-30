@@ -1,5 +1,5 @@
 import { http } from '@/lib/http';
-import type { CollectionTargetsResponse, PaginatedResponse, ResourceResponse } from '@/types/api';
+import type { CollectionTargetsResponse, ResourceResponse } from '@/types/api';
 import type { Locale, Visibility, WordGroup } from '@/types/models';
 
 export interface WordGroupPayload {
@@ -12,13 +12,6 @@ export interface WordGroupPayload {
 export interface CreateWordGroupPayload extends WordGroupPayload {
     /** Chosen on creation, it cannot be changed afterwards. */
     language: Locale;
-}
-
-/** Groups created by the current user, most recently updated first. */
-export async function fetchMyWordGroups(page = 1): Promise<PaginatedResponse<WordGroup>> {
-    const { data } = await http.get<PaginatedResponse<WordGroup>>('/api/word-groups', { params: { page } });
-
-    return data;
 }
 
 /**

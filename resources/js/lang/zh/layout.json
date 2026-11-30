@@ -18,7 +18,6 @@
     },
     "header": {
         "mainNavigation": "主导航",
-        "dashboard": "控制面板",
         "explore": "探索",
         "searchLabel": "搜索词组或合集",
         "searchPlaceholder": "搜索词组或合集…"
@@ -43,5 +42,10 @@
     },
     "breadcrumb": {
         "label": "导航路径"
+    },
+    "createMenu": {
+        "label": "创建",
+        "wordGroup": "新建词组",
+        "groupCollection": "新建合集"
     }
 }

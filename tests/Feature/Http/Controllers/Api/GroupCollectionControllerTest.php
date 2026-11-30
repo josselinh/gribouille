@@ -8,57 +8,15 @@ use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class GroupCollectionControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    #[TestWith(['getJson'])]
-    #[TestWith(['postJson'])]
-    public function test_returns_401_for_guest(string $method): void
+    public function test_creating_returns_401_for_guest(): void
     {
-        $this->{$method}('/api/group-collections')->assertUnauthorized();
-    }
-
-    public function test_index_lists_only_collections_created_by_current_user_most_recently_updated_first(): void
-    {
-        $user = User::factory()->create();
-        $olderCollection = GroupCollection::factory()->createdBy($user)->create(['updated_at' => now()->subDay()]);
-        $newerCollection = GroupCollection::factory()->createdBy($user)->public()->create(['updated_at' => now()]);
-        GroupCollection::factory()->public()->create();
-
-        $response = $this->actingAs($user)->getJson('/api/group-collections');
-
-        $response->assertOk()
-            ->assertJsonPath('data.*.id', [$newerCollection->id, $olderCollection->id])
-            ->assertJsonPath('data.0', [
-                'id' => $newerCollection->id,
-                'name' => $newerCollection->name,
-                'language' => 'en',
-                'visibility' => 'public',
-                'accepts_contributions' => false,
-                'contributions_members_only' => false,
-                'creator' => ['id' => $user->id, 'name' => $user->name],
-                'word_groups_count' => 1,
-                'is_favorite' => false,
-                'created_at' => $newerCollection->created_at->toIso8601String(),
-                'updated_at' => $newerCollection->updated_at->toIso8601String(),
-                'can' => ['update' => true, 'delete' => true, 'share' => false, 'manage_access' => true, 'leave' => false, 'add_word_group' => true, 'manage_contributions' => true, 'duplicate' => true],
-            ]);
-    }
-
-    public function test_index_paginates_by_twelve(): void
-    {
-        $user = User::factory()->create();
-        GroupCollection::factory()->count(13)->createdBy($user)->create();
-
-        $this->actingAs($user)
-            ->getJson('/api/group-collections?page=2')
-            ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('meta.total', 13);
+        $this->postJson('/api/group-collections')->assertUnauthorized();
     }
 
     public function test_store_creates_an_empty_collection_owned_by_the_current_user(): void

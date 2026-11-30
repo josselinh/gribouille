@@ -15,11 +15,9 @@ class WordGroupControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    #[TestWith(['getJson'])]
-    #[TestWith(['postJson'])]
-    public function test_returns_401_for_guest(string $method): void
+    public function test_creating_returns_401_for_guest(): void
     {
-        $this->{$method}('/api/word-groups')->assertUnauthorized();
+        $this->postJson('/api/word-groups')->assertUnauthorized();
     }
 
     #[TestWith(['patchJson'])]
@@ -68,56 +66,11 @@ class WordGroupControllerTest extends TestCase
         $this->actingAs($creator)->getJson("/api/word-groups/{$wordGroup->id}")->assertNotFound();
     }
 
-    #[TestWith(['getJson'])]
-    #[TestWith(['postJson'])]
-    public function test_returns_403_for_unverified_user(string $method): void
+    public function test_creating_returns_403_for_unverified_user(): void
     {
         $this->actingAs(User::factory()->unverified()->create())
-            ->{$method}('/api/word-groups')
+            ->postJson('/api/word-groups')
             ->assertForbidden();
-    }
-
-    public function test_index_lists_only_groups_created_by_current_user_most_recently_updated_first(): void
-    {
-        $user = User::factory()->create();
-        $olderGroup = WordGroup::factory()->createdBy($user)->create(['updated_at' => now()->subDay()]);
-        $newerGroup = WordGroup::factory()->createdBy($user)->public()->create(['updated_at' => now()]);
-        Word::factory()->count(2)->for($newerGroup)->create();
-        $newerGroup->refresh();
-        WordGroup::factory()->public()->create();
-
-        $response = $this->actingAs($user)->getJson('/api/word-groups');
-
-        $response->assertOk()
-            ->assertJsonPath('data.*.id', [$newerGroup->id, $olderGroup->id])
-            ->assertJsonPath('data.0', [
-                'id' => $newerGroup->id,
-                'name' => $newerGroup->name,
-                'language' => 'en',
-                'visibility' => 'public',
-                'accepts_contributions' => false,
-                'contributions_members_only' => false,
-                'creator' => ['id' => $user->id, 'name' => $user->name],
-                'words_count' => 2,
-                'is_favorite' => false,
-                'created_at' => $newerGroup->created_at->toIso8601String(),
-                'updated_at' => $newerGroup->updated_at->toIso8601String(),
-                'can' => ['update' => true, 'delete' => true, 'share' => false, 'manage_access' => true, 'leave' => false, 'add_word' => true, 'manage_contributions' => true, 'duplicate' => true],
-            ]);
-    }
-
-    public function test_index_paginates_by_twelve(): void
-    {
-        $user = User::factory()->create();
-        WordGroup::factory()->count(13)->createdBy($user)->create();
-
-        $response = $this->actingAs($user)->getJson('/api/word-groups?page=2');
-
-        $response->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('meta.current_page', 2)
-            ->assertJsonPath('meta.last_page', 2)
-            ->assertJsonPath('meta.total', 13);
     }
 
     public function test_store_creates_group_owned_by_current_user_and_returns_201(): void

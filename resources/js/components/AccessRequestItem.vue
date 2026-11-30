@@ -20,7 +20,7 @@ import type { AccessRequest, ShareType } from '@/types/models';
 const props = withDefaults(
     defineProps<{
         accessRequest: AccessRequest;
-        /** Shows which group or collection is requested (dashboard), not needed on the item's page. */
+        /** Shows which group or collection is requested, for a list mixing items; not needed on the item's page. */
         showItem?: boolean;
     }>(),
     { showItem: false },

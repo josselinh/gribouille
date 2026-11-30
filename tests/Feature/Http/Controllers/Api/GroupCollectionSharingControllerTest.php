@@ -53,7 +53,7 @@ class GroupCollectionSharingControllerTest extends TestCase
         $this->actingAs($member)->deleteJson("/api/group-collections/{$groupCollection->id}/membership")->assertNoContent();
 
         $this->assertDatabaseHas('favorite_group_collections', ['user_id' => $member->id, 'group_collection_id' => $groupCollection->id]);
-        $this->actingAs($member)->getJson('/api/favorites/group-collections')->assertJsonCount(0, 'data');
+        $this->actingAs($member)->getJson('/api/search/group-collections?show=favorites')->assertJsonCount(0, 'data');
     }
 
     public function test_creator_changes_the_type_of_sharing_of_a_collection_member(): void

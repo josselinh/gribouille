@@ -26,7 +26,7 @@ return [
             'access' => ':requester 请求访问:target',
             'contribution' => ':requester 请求为:target做贡献',
             'action' => '查看请求',
-            'outro' => '你可以在此页面或控制面板中接受或拒绝该请求。',
+            'outro' => '你可以在此页面接受或拒绝该请求。',
         ],
         'access_accepted' => [
             'subject' => '已获准访问:target',

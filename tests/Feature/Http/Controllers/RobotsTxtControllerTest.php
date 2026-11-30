@@ -11,7 +11,7 @@ class RobotsTxtControllerTest extends TestCase
         $response = $this->get('/robots.txt');
 
         $response->assertOk()
-            ->assertSee('Disallow: /dashboard')
+            ->assertSee('Disallow: /profile')
             ->assertSee('Sitemap: '.url('/sitemap.xml'))
             ->assertDontSee('/api');
     }

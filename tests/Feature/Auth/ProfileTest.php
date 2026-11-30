@@ -38,7 +38,7 @@ class ProfileTest extends TestCase
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
         Notification::assertSentTo($user, VerifyEmail::class);
-        $this->actingAs($user->fresh())->getJson('/api/word-groups')->assertForbidden();
+        $this->actingAs($user->fresh())->postJson('/api/word-groups')->assertForbidden();
     }
 
     public function test_rejects_email_of_another_user_with_422(): void

@@ -18,7 +18,6 @@
     },
     "header": {
         "mainNavigation": "Navigation principale",
-        "dashboard": "Tableau de bord",
         "explore": "Explorer",
         "searchLabel": "Rechercher un groupe ou une collection",
         "searchPlaceholder": "Rechercher un groupe ou une collection…"
@@ -43,5 +42,10 @@
     },
     "breadcrumb": {
         "label": "Fil d’Ariane"
+    },
+    "createMenu": {
+        "label": "Créer",
+        "wordGroup": "Nouveau groupe",
+        "groupCollection": "Nouvelle collection"
     }
 }
