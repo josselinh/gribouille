@@ -161,7 +161,7 @@ const linkButtonClass =
 
                         <p v-else-if="words.length === 0" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('exports.panel.noWords') }}</p>
 
-                        <WordListExport v-else :words="words" :note="note" :is-loading="isLoading" />
+                        <WordListExport v-else :words="words" :note="note" :is-loading="isLoading" :may-contain-duplicates="kind === 'group-collections'" />
                     </div>
                 </Transition>
             </div>
