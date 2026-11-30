@@ -10,9 +10,9 @@ use App\Http\Requests\StoreWordRequest;
 use App\Http\Requests\UpdateWordRequest;
 use App\Http\Requests\UpdateWordsRequest;
 use App\Http\Resources\WordResource;
+use App\Models\Builders\WordBuilder;
 use App\Models\Word;
 use App\Models\WordGroup;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +36,7 @@ class WordController extends Controller
     public function index(ListWordsRequest $request, WordGroup $wordGroup): AnonymousResourceCollection
     {
         $words = $wordGroup->words()
-            ->when($request->author() === AuthorFilter::Me, fn (Builder $query) => $query->whereBelongsTo($request->user(), 'creator'))
+            ->when($request->author() === AuthorFilter::Me, fn (WordBuilder $query) => $query->writtenBy($request->user()))
             ->nameContains($request->search())
             ->with('creator', 'updater')
             ->withVotes($request->user())

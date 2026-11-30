@@ -64,8 +64,7 @@ class PageController extends Controller
         $locale = $wordGroup->language->value;
         $description = null;
         if ($wordGroup->words_count > 0) {
-            $names = $wordGroup->words()->select('name')->withScore()
-                ->orderByDesc('score')->orderBy('name')
+            $names = $wordGroup->words()->orderByBestScore()
                 ->limit(self::DESCRIPTION_ITEMS)->pluck('name');
             $description = trans_choice('seo.word_group.description', $wordGroup->words_count, [
                 'words' => $this->enumerate($names->all(), $wordGroup->words_count),

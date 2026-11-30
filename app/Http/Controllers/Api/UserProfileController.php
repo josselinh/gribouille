@@ -32,11 +32,10 @@ class UserProfileController extends Controller
     public function wordGroups(Request $request, User $user): AnonymousResourceCollection
     {
         $wordGroups = WordGroup::visibleTo($this->viewer($request, $user))
-            ->where('created_by', $user->getKey())
+            ->createdBy($user)
             ->withCount('words')
             ->withIsFavorite($request->user())
-            ->latest('updated_at')
-            ->latest('id')
+            ->latestUpdatedFirst()
             ->paginate(self::PER_PAGE);
 
         return WordGroupResource::collection($wordGroups);
@@ -45,11 +44,10 @@ class UserProfileController extends Controller
     public function groupCollections(Request $request, User $user): AnonymousResourceCollection
     {
         $groupCollections = GroupCollection::visibleTo($this->viewer($request, $user))
-            ->where('created_by', $user->getKey())
+            ->createdBy($user)
             ->withCount('wordGroups')
             ->withIsFavorite($request->user())
-            ->latest('updated_at')
-            ->latest('id')
+            ->latestUpdatedFirst()
             ->paginate(self::PER_PAGE);
 
         return GroupCollectionResource::collection($groupCollections);

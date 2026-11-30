@@ -23,7 +23,7 @@ class WordExportController extends Controller
     {
         Gate::authorize('view', $wordGroup);
 
-        $words = $wordGroup->words()->select('name')->withScore()->orderBy('name')->get();
+        $words = $wordGroup->words()->forExport()->get();
 
         return response()->json(['data' => self::exportedWords($words)]);
     }
@@ -39,7 +39,7 @@ class WordExportController extends Controller
 
         $wordGroups = $groupCollection->wordGroups()
             ->visibleTo($request->user())
-            ->with(['words' => fn (HasMany $query) => $query->select(['id', 'word_group_id', 'name'])->withScore()->orderBy('name')])
+            ->with(['words' => fn (HasMany $query) => $query->forExport()])
             ->orderBy('name')
             ->get(['word_groups.id', 'word_groups.name']);
 
@@ -53,7 +53,7 @@ class WordExportController extends Controller
     }
 
     /**
-     * @param  EloquentCollection<int, Word>  $words  loaded with the `withScore` scope
+     * @param  EloquentCollection<int, Word>  $words  loaded by `WordBuilder::forExport()`
      * @return list<array{name: string, score: int}>
      */
     private static function exportedWords(EloquentCollection $words): array

@@ -15,7 +15,7 @@ class WordResource extends JsonResource
 {
     /**
      * Transform the resource into an array. Expects `creator` and `wordGroup` to be loaded, and the votes
-     * (`withVotes` scope or `loadVotes()`). `creator` is null once the author deleted their account, and left out for guests (the names of the users are only shown to logged-in users);
+     * (`WordBuilder::withVotes()` or `loadVotes()`). `creator` is null once the author deleted their account, and left out for guests (the names of the users are only shown to logged-in users);
      * `my_vote` is the current user's vote, null when they did not vote. `can` tells the SPA which actions
      * the current user may perform.
      *

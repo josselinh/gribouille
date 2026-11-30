@@ -3,15 +3,16 @@
 namespace App\Models;
 
 use App\Enums\Visibility;
+use App\Models\Builders\WordGroupBuilder;
 use App\Models\Concerns\AcceptsContributions;
 use App\Models\Concerns\Favoritable;
 use App\Models\Concerns\HasCopyName;
 use App\Models\Concerns\HasLanguage;
-use App\Models\Concerns\HasSearchableName;
 use App\Models\Concerns\HasVisibility;
 use App\Models\Concerns\Shareable;
 use Database\Factories\WordGroupFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,10 +21,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable(['name', 'language', 'visibility', 'accepts_contributions', 'contributions_members_only'])]
+#[UseEloquentBuilder(WordGroupBuilder::class)]
 class WordGroup extends Model
 {
     /** @use HasFactory<WordGroupFactory> */
-    use AcceptsContributions, Favoritable, HasCopyName, HasFactory, HasLanguage, HasSearchableName, HasUuids, HasVisibility, Shareable;
+    use AcceptsContributions, Favoritable, HasCopyName, HasFactory, HasLanguage, HasUuids, HasVisibility, Shareable;
 
     /**
      * Default values, matching the database defaults: groups are closed to contributions.

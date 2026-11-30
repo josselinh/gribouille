@@ -2,22 +2,18 @@
 
 namespace App\Models;
 
-use App\Enums\SortDirection;
-use App\Enums\WordSort;
 use App\Enums\WordVote;
-use App\Models\Concerns\HasSearchableName;
+use App\Models\Builders\WordBuilder;
 use Database\Factories\WordFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Touches;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * A word belongs to exactly one group and has no visibility of its own:
@@ -36,10 +32,11 @@ use Illuminate\Support\Facades\DB;
  */
 #[Fillable(['name'])]
 #[Touches(['wordGroup'])]
+#[UseEloquentBuilder(WordBuilder::class)]
 class Word extends Model
 {
     /** @use HasFactory<WordFactory> */
-    use HasFactory, HasSearchableName, HasUuids;
+    use HasFactory, HasUuids;
 
     /**
      * Longest word that Skribbl.io accepts in a custom word list.
@@ -119,37 +116,7 @@ class Word extends Model
     }
 
     /**
-     * Adds `upvotes_count`, `downvotes_count` and the given user's vote (`my_vote`: +1, -1 or null, always
-     * null for a guest) to each record, computed in the same query.
-     *
-     * @param  Builder<static>  $query
-     */
-    #[Scope]
-    protected function withVotes(Builder $query, ?User $user): void
-    {
-        $query->withCount([
-            'voters as upvotes_count' => fn (Builder $query) => $query->where('word_votes.value', 1),
-            'voters as downvotes_count' => fn (Builder $query) => $query->where('word_votes.value', -1),
-        ]);
-
-        if ($user !== null) {
-            $query->addSelect(['my_vote' => self::votesQuery()->select('value')->where('user_id', $user->getKey())]);
-        }
-    }
-
-    /**
-     * Adds the `score` of each record: upvotes minus downvotes, 0 without votes.
-     *
-     * @param  Builder<static>  $query
-     */
-    #[Scope]
-    protected function withScore(Builder $query): void
-    {
-        $query->addSelect(['score' => self::votesQuery()->selectRaw('coalesce(sum(value), 0)')]);
-    }
-
-    /**
-     * Same attributes as the `withVotes` scope, on an already retrieved model.
+     * Same attributes as `WordBuilder::withVotes()`, on an already retrieved model.
      */
     public function loadVotes(User $user): static
     {
@@ -160,38 +127,5 @@ class Word extends Model
         $this->setAttribute('my_vote', $this->voters()->whereKey($user->getKey())->value('word_votes.value'));
 
         return $this;
-    }
-
-    /**
-     * Orders the words by the given column, then by most recently added.
-     *
-     * @param  Builder<static>  $query
-     */
-    #[Scope]
-    protected function orderBySort(Builder $query, WordSort $sort, SortDirection $direction): void
-    {
-        $direction = $direction->value;
-
-        match ($sort) {
-            WordSort::Name => $query->orderBy('words.name', $direction),
-            WordSort::Author => $query
-                ->orderByRaw('words.created_by is null')
-                ->orderBy(User::query()->select('name')->whereColumn('users.id', 'words.created_by'), $direction),
-            WordSort::Created => $query->orderBy('words.created_at', $direction),
-            WordSort::Updated => $query->orderBy('words.updated_at', $direction),
-            WordSort::Score => $query
-                ->orderBy(self::votesQuery()->selectRaw('coalesce(sum(value), 0)'), $direction)
-                ->orderBy(self::votesQuery()->selectRaw('count(*)')->where('value', 1), $direction),
-        };
-
-        $query->latest('words.created_at')->latest('words.id');
-    }
-
-    /**
-     * The votes of the word being selected, for subqueries.
-     */
-    private static function votesQuery(): QueryBuilder
-    {
-        return DB::table('word_votes')->whereColumn('word_votes.word_id', 'words.id');
     }
 }

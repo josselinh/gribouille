@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Pages\IndexedLocales;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
-use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use XMLWriter;
@@ -35,7 +34,7 @@ class SitemapController extends Controller
         $this->writePage($xml, '/explore');
         $remaining = intdiv(self::MAX_URLS, count(IndexedLocales::all())) - 2;
 
-        $wordGroups = WordGroup::query()->visibleTo(null)->whereHas('words')
+        $wordGroups = WordGroup::query()->indexable()
             ->latest('updated_at')->limit($remaining)->get(['id', 'updated_at']);
         foreach ($wordGroups as $wordGroup) {
             $this->writePage($xml, "/groups/{$wordGroup->getKey()}", $wordGroup->updated_at);
@@ -43,8 +42,7 @@ class SitemapController extends Controller
         $remaining -= $wordGroups->count();
 
         if ($remaining > 0) {
-            $groupCollections = GroupCollection::query()->visibleTo(null)
-                ->whereHas('wordGroups', fn (Builder $query) => $query->visibleTo(null))
+            $groupCollections = GroupCollection::query()->indexable()
                 ->latest('updated_at')->limit($remaining)->get(['id', 'updated_at']);
             foreach ($groupCollections as $groupCollection) {
                 $this->writePage($xml, "/collections/{$groupCollection->getKey()}", $groupCollection->updated_at);

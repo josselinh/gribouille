@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Builders\AccessRequestBuilder;
 use App\Models\Concerns\IsAccessRequest;
 use Database\Factories\WordGroupAccessRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * containing it (`via_group_collection_id`; the requester then does not know the group's name).
  */
 #[Fillable(['status', 'decided_at', 'via_group_collection_id'])]
+#[UseEloquentBuilder(AccessRequestBuilder::class)]
 class WordGroupAccessRequest extends Model
 {
     /** @use HasFactory<WordGroupAccessRequestFactory> */
