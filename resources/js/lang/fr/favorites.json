@@ -13,5 +13,7 @@
     "add": "Ajouter aux favoris",
     "remove": "Retirer des favoris",
     "addNamed": "Ajouter {name} aux favoris",
-    "removeNamed": "Retirer {name} des favoris"
+    "removeNamed": "Retirer {name} des favoris",
+    "addNamedGame": "Ajouter la partie du {date} sur {name} aux favoris",
+    "removeNamedGame": "Retirer la partie du {date} sur {name} des favoris"
 }

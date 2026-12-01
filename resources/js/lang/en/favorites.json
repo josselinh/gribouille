@@ -13,5 +13,7 @@
     "add": "Add to favorites",
     "remove": "Remove from favorites",
     "addNamed": "Add {name} to favorites",
-    "removeNamed": "Remove {name} from favorites"
+    "removeNamed": "Remove {name} from favorites",
+    "addNamedGame": "Add the game of {date} on {name} to favorites",
+    "removeNamedGame": "Remove the game of {date} on {name} from favorites"
 }

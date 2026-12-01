@@ -7,6 +7,7 @@ import GameDateTime from '@/components/GameDateTime.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import UserLink from '@/components/UserLink.vue';
+import { formatGameStart } from '@/lib/games';
 import type { Game } from '@/types/models';
 
 /**
@@ -68,6 +69,7 @@ function updateFavorite(isFavorite: boolean): void {
                 kind="games"
                 :id="game.id"
                 :name="game.resource.name"
+                :date="formatGameStart(game.scheduled_at, game.timezone)"
                 :model-value="game.is_favorite"
                 @update:model-value="updateFavorite"
             />

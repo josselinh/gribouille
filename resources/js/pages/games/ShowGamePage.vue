@@ -295,7 +295,13 @@ const inputClass =
                         <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
                     </h1>
                     <div v-if="game.is_favorite !== undefined" class="flex shrink-0 items-center pt-0.5">
-                        <FavoriteButton v-model="game.is_favorite" kind="games" :id="game.id" :name="game.resource.name" />
+                        <FavoriteButton
+                            v-model="game.is_favorite"
+                            kind="games"
+                            :id="game.id"
+                            :name="game.resource.name"
+                            :date="formatGameStart(game.scheduled_at, game.timezone)"
+                        />
                     </div>
                 </header>
                 <div class="space-y-2 px-4 py-3">
