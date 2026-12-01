@@ -23,8 +23,8 @@ use Illuminate\Support\Facades\Gate;
 class GameController extends Controller
 {
     /**
-     * The games the user can see, to come or past, in one of the Explorer's views (the user's own in every state, the
-     * others neither cancelled nor suspended), or those of one group or collection in every state.
+     * The games the user can see, to come or past (neither cancelled nor suspended, or in every state for one group or
+     * collection), or in a state, filtered by the user's part in them and their favorites (see `SearchGamesRequest`).
      */
     public function index(SearchGamesRequest $request): AnonymousResourceCollection
     {
@@ -34,13 +34,17 @@ class GameController extends Controller
         $games = Game::query()
             ->visibleTo($user)
             ->when($resource, fn ($query, WordGroup|GroupCollection $resource) => $query->playedOn($resource))
-            ->when($resource === null, fn ($query) => $query->inSearchScope($request->scope(), $user))
-            ->inLanguage($request->language())
-            ->inPeriod($request->period())
+            ->when($resource === null && ! $request->filtersByStatus(), fn ($query) => $query->neitherCancelledNorSuspended())
+            ->when($request->filtersByStatus(), fn ($query) => $query->withStatus($request->status()))
+            ->withInvolvementOf($request->involvement(), $user)
+            ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($user))
+            ->inLanguages($request->languages())
+            ->when(! $request->filtersByStatus(), fn ($query) => $query->inPeriod($request->period()))
             ->resourceNameContains($request->search())
             ->with(['wordGroup', 'groupCollection', 'organizer'])
             ->withPlayersCount()
             ->withIsRegistered($user)
+            ->withIsFavorite($user)
             ->orderByGameSort($request->sort(), $request->direction())
             ->paginate($request->perPage())
             ->withQueryString();
@@ -128,6 +132,8 @@ class GameController extends Controller
      */
     private function loadDetail(Game $game): Game
     {
+        $game->loadIsFavorite(request()->user());
+
         return $game->load([
             'wordGroup',
             'groupCollection',

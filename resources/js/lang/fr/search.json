@@ -1,30 +1,20 @@
 {
     "title": "Explorer",
     "resultsFor": "Résultats pour « {q} »",
-    "catalogueDescription": "Découvrez les groupes et collections partagés par les autres utilisateurs, ou cherchez-en un par son nom.",
+    "catalogueDescription": "Découvrez les parties, groupes et collections partagés par la communauté, ou cherchez-les par leur nom.",
     "placeholder": "Rechercher par nom…",
     "submit": "Rechercher",
     "filters": {
         "type": "Type",
         "typePrefix": "Type :",
-        "show": "Afficher",
-        "showPrefix": "Afficher :",
         "sortWordGroups": "Trier les groupes par",
         "sortGroupCollections": "Trier les collections par",
         "sortGames": "Trier les parties par"
     },
     "types": {
-        "all": "Tout",
         "wordGroups": "Groupes",
         "groupCollections": "Collections",
         "games": "Parties"
-    },
-    "show": {
-        "all": "Tous",
-        "others": "Ceux des autres",
-        "mine": "Les miens",
-        "favorites": "Mes favoris",
-        "shared": "Partagés avec moi"
     },
     "sorts": {
         "recent": "Mise à jour",
@@ -82,9 +72,42 @@
         "games": "Voir les {count} parties →"
     },
     "games": {
-        "catalogueDescription": "Trouvez une partie à rejoindre, planifiée sur les listes que vous pouvez voir.",
-        "upcoming": "Parties à venir",
-        "past": "Parties passées",
-        "empty": "Aucune partie à venir."
+        "empty": "Aucune partie trouvée."
+    },
+    "sectionFilters": {
+        "owner": {
+            "legend": "Afficher",
+            "prefix": "Afficher :",
+            "wordGroups": {
+                "others": "Ceux des autres",
+                "mine": "Les miens",
+                "shared": "Partagés avec moi"
+            },
+            "groupCollections": {
+                "others": "Celles des autres",
+                "mine": "Les miennes",
+                "shared": "Partagées avec moi"
+            }
+        },
+        "involvement": {
+            "legend": "Mes parties",
+            "prefix": "Afficher :",
+            "registered": "Où je suis inscrit",
+            "organized": "Que j’organise"
+        },
+        "status": {
+            "legend": "État",
+            "prefix": "État :",
+            "upcoming": "À venir",
+            "ongoing": "En cours",
+            "past": "Terminées",
+            "cancelled": "Annulées",
+            "suspended": "Suspendues"
+        }
+    },
+    "favoritesFilter": {
+        "legend": "Favoris",
+        "prefix": "Favoris :",
+        "favorites": "Mes favoris"
     }
 }

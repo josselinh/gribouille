@@ -18,6 +18,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CountBadge from '@/components/CountBadge.vue';
+import FavoriteButton from '@/components/FavoriteButton.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
 import GameFormDialog from '@/components/GameFormDialog.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
@@ -254,6 +255,9 @@ const inputClass =
                     <h1 class="min-w-0 flex-1 text-2xl font-semibold break-words">
                         <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
                     </h1>
+                    <div v-if="game.is_favorite !== undefined" class="flex shrink-0 items-center pt-0.5">
+                        <FavoriteButton v-model="game.is_favorite" kind="games" :id="game.id" :name="game.resource.name" />
+                    </div>
                 </header>
                 <div class="space-y-2 px-4 py-3">
                     <div class="flex flex-wrap items-center gap-1.5">

@@ -34,6 +34,9 @@ enum AppNotificationType: string
     /** To the players of a game: it was deleted, by its organizer or with its group, collection or organizer. */
     case GameDeleted = 'game_deleted';
 
+    /** To an organizer: someone added their game to their favorites. */
+    case GameFavorited = 'game_favorited';
+
     /** To a player: the game starts tomorrow or within the hour, as they asked to be reminded. */
     case GameReminder = 'game_reminder';
 }

@@ -1,30 +1,20 @@
 {
     "title": "Explore",
     "resultsFor": "Results for “{q}”",
-    "catalogueDescription": "Discover the groups and collections shared by other users, or search for one by its name.",
+    "catalogueDescription": "Discover the games, groups and collections shared by the community, or search for them by name.",
     "placeholder": "Search by name…",
     "submit": "Search",
     "filters": {
         "type": "Type",
         "typePrefix": "Type:",
-        "show": "Show",
-        "showPrefix": "Show:",
         "sortWordGroups": "Sort the groups by",
         "sortGroupCollections": "Sort the collections by",
         "sortGames": "Sort the games by"
     },
     "types": {
-        "all": "All",
         "wordGroups": "Groups",
         "groupCollections": "Collections",
         "games": "Games"
-    },
-    "show": {
-        "all": "All",
-        "others": "Others’",
-        "mine": "Mine",
-        "favorites": "My favorites",
-        "shared": "Shared with me"
     },
     "sorts": {
         "recent": "Updated",
@@ -82,9 +72,42 @@
         "games": "See the {count} games →"
     },
     "games": {
-        "catalogueDescription": "Find a game to join, planned on the lists you can see.",
-        "upcoming": "Games to come",
-        "past": "Past games",
-        "empty": "No game to come."
+        "empty": "No game found."
+    },
+    "sectionFilters": {
+        "owner": {
+            "legend": "Show",
+            "prefix": "Show:",
+            "wordGroups": {
+                "others": "Others’",
+                "mine": "Mine",
+                "shared": "Shared with me"
+            },
+            "groupCollections": {
+                "others": "Others’",
+                "mine": "Mine",
+                "shared": "Shared with me"
+            }
+        },
+        "involvement": {
+            "legend": "My games",
+            "prefix": "Show:",
+            "registered": "Where I am registered",
+            "organized": "That I organize"
+        },
+        "status": {
+            "legend": "State",
+            "prefix": "State:",
+            "upcoming": "To come",
+            "ongoing": "Ongoing",
+            "past": "Over",
+            "cancelled": "Cancelled",
+            "suspended": "Suspended"
+        }
+    },
+    "favoritesFilter": {
+        "legend": "Favorites",
+        "prefix": "Favorites:",
+        "favorites": "My favorites"
     }
 }

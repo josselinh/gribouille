@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccessRequestController;
 use App\Http\Controllers\Api\CurrentUserController;
 use App\Http\Controllers\Api\DuplicateGroupCollectionController;
 use App\Http\Controllers\Api\DuplicateWordGroupController;
+use App\Http\Controllers\Api\FavoriteGameController;
 use App\Http\Controllers\Api\FavoriteGroupCollectionController;
 use App\Http\Controllers\Api\FavoriteWordGroupController;
 use App\Http\Controllers\Api\GameCalendarController;
@@ -39,6 +40,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('word-groups/{word_group}/favorite', [FavoriteWordGroupController::class, 'destroy'])->name('word-groups.favorite.destroy');
         Route::put('group-collections/{group_collection}/favorite', [FavoriteGroupCollectionController::class, 'update'])->name('group-collections.favorite.update');
         Route::delete('group-collections/{group_collection}/favorite', [FavoriteGroupCollectionController::class, 'destroy'])->name('group-collections.favorite.destroy');
+        Route::put('games/{game}/favorite', [FavoriteGameController::class, 'update'])->name('games.favorite.update');
+        Route::delete('games/{game}/favorite', [FavoriteGameController::class, 'destroy'])->name('games.favorite.destroy');
 
         // The notifications of the app (bell of the header).
         Route::controller(NotificationController::class)->prefix('notifications')->name('notifications.')->group(function () {

@@ -1,18 +1,21 @@
 import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
-import type { FavoriteKind, Game, GamePeriod, GameSort, Locale, SearchScope, SortDirection } from '@/types/models';
+import type { FavoriteKind, Game, GameInvolvement, GamePeriod, GameSort, GameStatus, Locale, SortDirection } from '@/types/models';
 
 export interface GameListParams {
     /** Searched in the names of the groups and collections. */
     q?: string;
     when: GamePeriod;
-    /**
-     * The Explorer's view: the user's own games (organized, registered for) in every state, or those neither cancelled
-     * nor suspended, of everyone, of the others, or played on the user's favorite or shared items; ignored with `resource`.
-     */
-    show?: SearchScope;
+    /** The Explorer: the games in this state (`upcoming` including the ongoing ones), replacing `when`. */
+    status?: GameStatus | 'all';
+    /** The games the user plays without organizing them, or organizes (logged-in users). */
+    involvement?: GameInvolvement;
+    /** Only the user's favorite games (logged-in users). */
+    favorites?: boolean;
     /** Every language when null. */
     language?: Locale | null;
+    /** Several languages (sent as `language[]`), replacing `language` when not empty. */
+    languages?: Locale[];
     sort?: GameSort;
     direction?: SortDirection;
     /** The games of one group or collection, in every state. */
@@ -28,8 +31,10 @@ export async function fetchGames(params: GameListParams): Promise<PaginatedRespo
         params: {
             q: params.q || undefined,
             when: params.when,
-            show: params.show,
-            language: params.language ?? undefined,
+            status: params.status,
+            involvement: params.involvement,
+            favorites: params.favorites ? 1 : undefined,
+            language: params.languages?.length ? params.languages : (params.language ?? undefined),
             sort: params.sort,
             direction: params.direction,
             word_group_id: params.resource?.kind === 'word-groups' ? params.resource.id : undefined,

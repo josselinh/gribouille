@@ -18,6 +18,7 @@ export type EmailNotification =
     | 'share_type_changed'
     | 'word_group_favorited'
     | 'group_collection_favorited'
+    | 'game_favorited'
     | 'game_registrations'
     | 'game_link_published'
     | 'game_cancelled'
@@ -202,7 +203,8 @@ export type AppNotificationType =
     | 'game_cancelled'
     | 'game_suspended'
     | 'game_deleted'
-    | 'game_reminder';
+    | 'game_reminder'
+    | 'game_favorited';
 
 /**
  * A notification of the app (bell of the header), with the current names of its item and of the user who acted
@@ -270,7 +272,10 @@ export interface ItemAccess {
 export type GameStatus = 'upcoming' | 'ongoing' | 'past' | 'cancelled' | 'suspended';
 
 /** Order of a list of games (`App\Enums\GameSort`): by date, by seats left, or by the date it was planned. */
-export type GameSort = 'date' | 'seats' | 'planned';
+export type GameSort = 'date' | 'seats' | 'planned' | 'popular';
+
+/** The user's part in the games kept (`App\Enums\GameInvolvement`): every game, played without organizing it, or organized. */
+export type GameInvolvement = 'all' | 'registered' | 'organized';
 
 /** Games to come (ongoing included) or past ones. */
 export type GamePeriod = 'upcoming' | 'past';
@@ -297,6 +302,8 @@ export interface Game {
     players?: Pick<User, 'id' | 'name'>[];
     /** Lists only, for logged-in users. */
     is_registered?: boolean;
+    /** Whether the current user favorited it; left out for visitors. */
+    is_favorite?: boolean;
     /** Detail only, for logged-in users: the user's reminders, null when they are not registered. */
     registration?: { remind_day_before: boolean; remind_hour_before: boolean } | null;
     /** Detail only: the link of the room, given to the players while the game is on, once published. */

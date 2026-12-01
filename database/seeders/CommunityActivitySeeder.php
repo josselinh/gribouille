@@ -248,7 +248,7 @@ class CommunityActivitySeeder extends Seeder
     }
 
     /**
-     * Games the demo account organizes or plays, each telling it something: registrations to its game, a link
+     * Games the demo account organizes or plays, each telling it something: registrations to its game and favorites, a link
      * published, a game rescheduled, one suspended (its organizer losing access to the group), one deleted, and a reminder.
      */
     private function seedGames(): void
@@ -259,6 +259,8 @@ class CommunityActivitySeeder extends Seeder
         foreach (['camille', 'hugo', 'lea'] as $key) {
             $holidays->register($this->user($key));
         }
+        $holidays->addToFavoritesOf($this->user('ines'));
+        $holidays->addToFavoritesOf($this->user('theo'));
 
         $movies = $this->plan($this->wordGroup('Movies', Locale::En), 'jack', now()->addMinutes(10), 'America/New_York');
         $movies->register($test, remindHourBefore: true);

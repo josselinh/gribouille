@@ -4,9 +4,11 @@ namespace App\Models;
 
 use App\Enums\GameStatus;
 use App\Models\Builders\GameBuilder;
+use App\Models\Concerns\Favoritable;
 use App\Models\Concerns\HasLanguage;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
+use App\Notifications\Games\GameFavorited;
 use App\Notifications\Games\GameLinkPublished;
 use App\Notifications\Games\GameRegistered;
 use App\Notifications\Games\GameSuspended;
@@ -34,6 +36,7 @@ use Illuminate\Support\Facades\Notification;
  * Its date never changes: to change it, the organizer reschedules the game, which cancels it and creates another one
  * (`rescheduled_to_id`). It is suspended (`suspended_at`) while its organizer can no longer see the resource or the
  * resource can no longer have games (see HasGames::allowsGames()). Its language is the resource's, which never changes.
+ * Users follow it by adding it to their favorites, which tells its organizer and makes its popularity.
  *
  * @property Carbon $scheduled_at
  * @property Carbon $ends_at
@@ -54,7 +57,7 @@ use Illuminate\Support\Facades\Notification;
 class Game extends Model
 {
     /** @use HasFactory<GameFactory> */
-    use HasFactory, HasLanguage, HasUuids;
+    use Favoritable, HasFactory, HasLanguage, HasUuids;
 
     public const int MIN_CAPACITY = 2;
 
@@ -190,6 +193,29 @@ class Game extends Model
         $this->cancel($newGame);
 
         return $newGame;
+    }
+
+    /**
+     * Users who added the game to their favorites.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function favoritedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'favorite_games')->withTimestamps();
+    }
+
+    /**
+     * The organizer is not told when they favorite their own game.
+     */
+    protected function isOwnFavorite(User $user): bool
+    {
+        return $this->isOrganizedBy($user);
+    }
+
+    protected function notifyFavoritedBy(User $user): void
+    {
+        $this->organizer->notify(new GameFavorited($this, $user));
     }
 
     /**

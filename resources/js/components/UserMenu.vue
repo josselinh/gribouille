@@ -5,9 +5,9 @@ import AppIcon from '@/components/AppIcon.vue';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the
- * user's own groups or collections, their favorites, what is shared with them or their games, the pages of the account and
- * logout.
+ * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the games the
+ * user registered for, their own groups or collections, their favorites or the groups and collections shared with them,
+ * then the pages of the account and logout.
  */
 const auth = useAuthStore();
 const router = useRouter();
@@ -15,11 +15,15 @@ const router = useRouter();
 const isOpen = ref(false);
 
 const exploreLinks = [
-    { query: { type: 'word-groups', show: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
-    { query: { type: 'group-collections', show: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
-    { query: { show: 'favorites' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
-    { query: { show: 'shared' }, label: 'layout.userMenu.shared', icon: 'shared' },
-    { query: { type: 'games', show: 'mine' }, label: 'layout.userMenu.games', icon: 'games' },
+    { query: { type: 'games', games_involvement: 'registered' }, label: 'layout.userMenu.games', icon: 'games' },
+    { query: { type: 'word-groups', groups_owner: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
+    { query: { type: 'group-collections', collections_owner: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
+    { query: { favorites: '1' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
+    {
+        query: { type: 'word-groups,group-collections', groups_owner: 'shared', collections_owner: 'shared' },
+        label: 'layout.userMenu.shared',
+        icon: 'shared',
+    },
 ] as const;
 
 const accountLinks = [

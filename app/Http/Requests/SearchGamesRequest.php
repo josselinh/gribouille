@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\GameInvolvement;
 use App\Enums\GamePeriod;
 use App\Enums\GameSort;
+use App\Enums\GameStatus;
 use App\Enums\Locale;
-use App\Enums\SearchScope;
 use App\Enums\SortDirection;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
@@ -16,8 +17,11 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
- * Listing the games the current user can see: those to come or the past ones, of one group or collection or of every
- * one (searched by its name), in one language or all, in one of the Explorer's views (see `GameBuilder::inSearchScope()`).
+ * Listing the games the current user can see, of one group or collection or of every one (searched by its name), in one
+ * or several languages or all: those to come or the past ones (`when`), the games of every item being neither cancelled
+ * nor suspended; or, for the Explorer, those in a state (`status`: `all`, or a `GameStatus`, the games to come including
+ * the ongoing ones, the cancelled and suspended games being shown to everyone). Logged-in users also keep the games they
+ * play without organizing them or organize (`involvement`), or their favorites (`favorites`).
  */
 class SearchGamesRequest extends FormRequest
 {
@@ -44,9 +48,12 @@ class SearchGamesRequest extends FormRequest
     {
         return [
             'q' => ['nullable', 'string', 'max:255'],
-            'language' => ['nullable', Rule::enum(Locale::class)],
+            'language' => ['nullable', is_array($this->input('language')) ? 'array' : Rule::enum(Locale::class)],
+            'language.*' => [Rule::enum(Locale::class)],
             'when' => ['nullable', Rule::enum(GamePeriod::class)],
-            'show' => ['nullable', $this->user() ? Rule::enum(SearchScope::class) : Rule::enum(SearchScope::class)->only([SearchScope::All, SearchScope::Others])],
+            'status' => ['nullable', Rule::in(['all', ...array_column(GameStatus::cases(), 'value')])],
+            'favorites' => ['nullable', 'boolean', ...($this->user() ? [] : [Rule::in([false, 0, '0', 'false'])])],
+            'involvement' => ['nullable', $this->user() ? Rule::enum(GameInvolvement::class) : Rule::enum(GameInvolvement::class)->only(GameInvolvement::All)],
             'sort' => ['nullable', Rule::enum(GameSort::class)],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
             'word_group_id' => ['nullable', 'uuid'],
@@ -63,7 +70,8 @@ class SearchGamesRequest extends FormRequest
     public function messages(): array
     {
         return $this->user() ? [] : [
-            'show.enum' => __('search.login_required.show'),
+            'involvement.enum' => __('search.login_required.show'),
+            'favorites.in' => __('search.login_required.show'),
         ];
     }
 
@@ -74,17 +82,64 @@ class SearchGamesRequest extends FormRequest
 
     public function language(): ?Locale
     {
-        return Locale::tryFrom((string) $this->validated('language'));
+        return Locale::tryFrom(is_string($this->validated('language')) ? $this->validated('language') : '');
     }
 
+    /**
+     * Languages of the content searched, one (`language=fr`) or several (`language[]=fr&language[]=en`); every language
+     * when none is given.
+     *
+     * @return list<Locale>
+     */
+    public function languages(): array
+    {
+        $languages = $this->validated('language');
+
+        return array_values(array_unique(array_map(
+            fn (string $language): Locale => Locale::from($language),
+            is_array($languages) ? $languages : array_filter([$languages]),
+        ), SORT_REGULAR));
+    }
+
+    /**
+     * The games to come or the past ones; with a `status`, the past ones only for the past games.
+     */
     public function period(): GamePeriod
     {
+        if ($this->filtersByStatus()) {
+            return $this->status() === GameStatus::Past ? GamePeriod::Past : GamePeriod::Upcoming;
+        }
+
         return GamePeriod::tryFrom((string) $this->validated('when')) ?? GamePeriod::Upcoming;
     }
 
-    public function scope(): SearchScope
+    /**
+     * Whether the Explorer's section filters by state (`status` given), instead of by `when` and `show`.
+     */
+    public function filtersByStatus(): bool
     {
-        return SearchScope::tryFrom((string) $this->validated('show')) ?? SearchScope::All;
+        return $this->validated('status') !== null;
+    }
+
+    /**
+     * The state kept, null for every state.
+     */
+    public function status(): ?GameStatus
+    {
+        return GameStatus::tryFrom((string) $this->validated('status'));
+    }
+
+    /**
+     * Whether only the user's favorite games are kept.
+     */
+    public function onlyFavorites(): bool
+    {
+        return $this->boolean('favorites');
+    }
+
+    public function involvement(): GameInvolvement
+    {
+        return GameInvolvement::tryFrom((string) $this->validated('involvement')) ?? GameInvolvement::All;
     }
 
     public function sort(): GameSort

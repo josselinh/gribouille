@@ -118,6 +118,9 @@ class PageControllerTest extends TestCase
             ->assertDontSee('noindex');
         $this->get('/explore?q=noel')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
         $this->get('/explore?show=favorites')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/explore?favorites=1')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/explore?type=games&games_involvement=registered')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/explore?groups_owner=mine')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
     }
 
     public function test_explore_is_in_english_by_default_and_names_its_french_version(): void

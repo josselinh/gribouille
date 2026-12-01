@@ -38,6 +38,7 @@ class CurrentUserTest extends TestCase
                     'share_type_changed' => false,
                     'word_group_favorited' => false,
                     'group_collection_favorited' => false,
+                    'game_favorited' => false,
                     'game_registrations' => false,
                     'game_link_published' => false,
                     'game_cancelled' => false,

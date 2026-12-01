@@ -26,6 +26,9 @@ enum EmailNotification: string
     /** Someone added one of the user's collections to their favorites. */
     case GroupCollectionFavorited = 'group_collection_favorited';
 
+    /** Someone added one of the user's games to their favorites. */
+    case GameFavorited = 'game_favorited';
+
     /** Daily summary of the players who registered for one of the user's games. */
     case GameRegistrations = 'game_registrations';
 

@@ -7,12 +7,13 @@ import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind } from '@/types/models';
 
 /**
- * Star toggling a group or a collection in the user's favorites. The change is shown at once, confirmed in a
+ * Star toggling a group, a collection or a game in the user's favorites. The change is shown at once, confirmed in a
  * notification once saved, and reverted (with an error notification) if the request fails.
  */
 const props = defineProps<{
-    kind: FavoriteKind;
+    kind: FavoriteKind | 'games';
     id: string;
+    /** The item's name; for a game, its group or collection's. */
     name: string;
 }>();
 
@@ -29,7 +30,9 @@ const { t } = useI18n();
 const isSaving = ref(false);
 
 function savedMessage(isNowFavorite: boolean): string {
-    return t(`favorites.${isNowFavorite ? 'added' : 'removed'}.${itemKey(props.kind)}`, { name: props.name });
+    const item = props.kind === 'games' ? 'game' : itemKey(props.kind);
+
+    return t(`favorites.${isNowFavorite ? 'added' : 'removed'}.${item}`, { name: props.name });
 }
 
 async function toggle(): Promise<void> {

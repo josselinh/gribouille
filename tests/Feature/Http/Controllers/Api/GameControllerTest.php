@@ -249,50 +249,12 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?q=anim')->assertJsonPath('data.*.id', [$roomy->id]);
     }
 
-    public function test_mine_lists_the_games_the_user_organizes_or_plays_in_every_state(): void
-    {
-        $user = User::factory()->create();
-        $organized = Game::factory()->on(WordGroup::factory()->public()->create())->organizedBy($user)->cancelled()->startingAt(now()->addDays(2))->create();
-        $played = Game::factory()->suspended()->startingAt(now()->addDay())->create();
-        $played->players()->attach($user);
-        Game::factory()->create();
-
-        $this->actingAs($user)->getJson('/api/games?show=mine')
-            ->assertJsonPath('data.*.id', [$played->id, $organized->id])
-            ->assertJsonPath('data.0.is_registered', true);
-    }
-
-    public function test_others_favorites_and_shared_list_the_games_of_others_and_of_the_users_favorite_or_shared_items(): void
-    {
-        $user = User::factory()->create();
-        $favorite = WordGroup::factory()->public()->create();
-        $favorite->favoritedBy()->attach($user);
-        $shared = GroupCollection::factory()->private()->openToContributions()->create();
-        $shared->members()->attach($user);
-        $onFavorite = Game::factory()->on($favorite)->create();
-        $onShared = Game::factory()->on($shared)->create();
-        Game::factory()->on($favorite)->cancelled()->create();
-        $own = Game::factory()->on(WordGroup::factory()->public()->create())->organizedBy($user)->create();
-
-        $this->actingAs($user)->getJson('/api/games?show=favorites')->assertJsonPath('data.*.id', [$onFavorite->id]);
-        $this->actingAs($user)->getJson('/api/games?show=shared')->assertJsonPath('data.*.id', [$onShared->id]);
-        $this->actingAs($user)->getJson('/api/games?show=others')
-            ->assertJsonCount(2, 'data')
-            ->assertJsonMissing(['id' => $own->id]);
-    }
-
     public function test_sorts_by_the_date_the_games_were_planned(): void
     {
         $plannedFirst = Game::factory()->create(['created_at' => now()->subDay()]);
         $plannedLast = Game::factory()->create();
 
         $this->getJson('/api/games?sort=planned')->assertJsonPath('data.*.id', [$plannedLast->id, $plannedFirst->id]);
-    }
-
-    public function test_guests_only_list_every_game_or_those_of_others(): void
-    {
-        $this->getJson('/api/games?show=others')->assertOk();
-        $this->getJson('/api/games?show=mine')->assertJsonValidationErrors(['show' => __('search.login_required.show')]);
     }
 
     public function test_lists_every_game_of_a_resource_and_hides_those_of_a_hidden_one(): void
@@ -320,5 +282,47 @@ class GameControllerTest extends TestCase
         $this->assertStringContainsString("DTEND:20270115T193000Z\r\n", $response->getContent());
         $this->assertStringContainsString('SUMMARY:Skribbl.io game: Animals\, farm\; pets', $response->getContent());
         $this->assertStringContainsString('URL:'.url("/games/{$game->id}"), $response->getContent());
+    }
+
+    public function test_filters_by_state_showing_cancelled_and_suspended_games_to_everyone(): void
+    {
+        $upcoming = Game::factory()->startingAt(now()->addDay())->create();
+        $ongoing = Game::factory()->ongoing()->create();
+        $past = Game::factory()->past()->create();
+        $cancelled = Game::factory()->cancelled()->create();
+        $suspended = Game::factory()->suspended()->create();
+
+        $this->getJson('/api/games?status=upcoming')->assertJsonPath('data.*.id', [$ongoing->id, $upcoming->id]);
+        $this->getJson('/api/games?status=ongoing')->assertJsonPath('data.*.id', [$ongoing->id]);
+        $this->getJson('/api/games?status=past')->assertJsonPath('data.*.id', [$past->id]);
+        $this->getJson('/api/games?status=cancelled')->assertJsonPath('data.*.id', [$cancelled->id]);
+        $this->getJson('/api/games?status=suspended')->assertJsonPath('data.*.id', [$suspended->id]);
+        $this->getJson('/api/games?status=all')->assertJsonCount(5, 'data');
+    }
+
+    public function test_filters_the_games_the_user_plays_without_organizing_them_or_organizes(): void
+    {
+        $user = User::factory()->create();
+        $played = Game::factory()->create();
+        $played->players()->attach($user);
+        $organized = Game::factory()->on(WordGroup::factory()->public()->create())->organizedBy($user)->create();
+        Game::factory()->create();
+
+        $this->actingAs($user)->getJson('/api/games?status=all&involvement=registered')->assertJsonPath('data.*.id', [$played->id]);
+        $this->actingAs($user)->getJson('/api/games?status=all&involvement=organized')->assertJsonPath('data.*.id', [$organized->id]);
+    }
+
+    public function test_guests_cannot_filter_by_involvement(): void
+    {
+        $this->getJson('/api/games?status=all&involvement=registered')->assertJsonValidationErrors(['involvement']);
+    }
+
+    public function test_filters_the_games_by_several_languages(): void
+    {
+        $french = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::Fr)->create())->create();
+        Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::De)->create())->create();
+        $english = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::En)->create())->startingAt(now()->addDays(40))->create();
+
+        $this->getJson('/api/games?language[]=fr&language[]=en')->assertJsonPath('data.*.id', [$french->id, $english->id]);
     }
 }

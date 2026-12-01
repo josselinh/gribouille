@@ -2,10 +2,11 @@
 
 namespace App\Models\Builders;
 
+use App\Enums\GameInvolvement;
 use App\Enums\GamePeriod;
 use App\Enums\GameSort;
+use App\Enums\GameStatus;
 use App\Enums\Locale;
-use App\Enums\SearchScope;
 use App\Enums\SortDirection;
 use App\Models\Game;
 use App\Models\GroupCollection;
@@ -51,6 +52,19 @@ class GameBuilder extends Builder
     }
 
     /**
+     * Keeps the records in one of these languages; every language when none is given.
+     *
+     * @param  list<Locale>  $languages
+     */
+    public function inLanguages(array $languages): static
+    {
+        return $this->when($languages !== [], fn (self $query) => $query->whereIn(
+            $this->qualifyColumn('language'),
+            array_map(fn (Locale $language): string => $language->value, $languages),
+        ));
+    }
+
+    /**
      * Keeps the games not over yet (ongoing included), or the past ones.
      */
     public function inPeriod(GamePeriod $period): static
@@ -80,40 +94,39 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games of the Explorer's view among those the query already returns (what the user can see): the user's
-     * own (organized or registered for) in every state; otherwise those neither cancelled nor suspended, of every user,
-     * of the others, or played on the user's favorite items or on the items shared with them. A guest (null) has none
-     * of their own: "all" and "others" keep every game, the other views none.
+     * Keeps the games in this state, as `Game::status()` decides, except that the games to come include the ongoing
+     * ones; every state when null.
      */
-    public function inSearchScope(SearchScope $scope, ?User $user): static
+    public function withStatus(?GameStatus $status): static
     {
-        if ($scope === SearchScope::Mine) {
-            return $user === null ? $this->whereRaw('1 = 0') : $this->where(fn (self $query) => $query
-                ->organizedBy($user)
-                ->orWhereHas('players', fn (Builder $query) => $query->whereKey($user->getKey())));
-        }
-
-        $this->neitherCancelledNorSuspended();
-
-        return match (true) {
-            $scope === SearchScope::All, $user === null && $scope === SearchScope::Others => $this,
-            $user === null => $this->whereRaw('1 = 0'),
-            $scope === SearchScope::Others => $this->where($this->qualifyColumn('organizer_id'), '!=', $user->getKey()),
-            $scope === SearchScope::Favorites => $this->playedOnItems(fn (ItemBuilder $query) => $query->whereFavoritedBy($user)),
-            $scope === SearchScope::Shared => $this->playedOnItems(fn (ItemBuilder $query) => $query->whereHas('members', fn (Builder $query) => $query->whereKey($user->getKey()))),
+        return match ($status) {
+            null => $this,
+            GameStatus::Cancelled => $this->whereNotNull($this->qualifyColumn('cancelled_at')),
+            GameStatus::Past => $this->whereNull($this->qualifyColumn('cancelled_at'))->inPeriod(GamePeriod::Past),
+            GameStatus::Suspended => $this->whereNull($this->qualifyColumn('cancelled_at'))
+                ->whereNotNull($this->qualifyColumn('suspended_at'))
+                ->inPeriod(GamePeriod::Upcoming),
+            GameStatus::Upcoming => $this->neitherCancelledNorSuspended()->inPeriod(GamePeriod::Upcoming),
+            GameStatus::Ongoing => $this->neitherCancelledNorSuspended()
+                ->inPeriod(GamePeriod::Upcoming)
+                ->where($this->qualifyColumn('scheduled_at'), '<=', now()),
         };
     }
 
     /**
-     * Keeps the games whose group or collection matches the constraint.
-     *
-     * @param  callable(ItemBuilder<WordGroup|GroupCollection>): mixed  $constraint
+     * Keeps the games the user plays without organizing them, or those they organize; every game for `All`. A guest
+     * (null) plays and organizes nothing.
      */
-    private function playedOnItems(callable $constraint): static
+    public function withInvolvementOf(GameInvolvement $involvement, ?User $user): static
     {
-        return $this->where(fn (self $query) => $query
-            ->whereHas('wordGroup', $constraint)
-            ->orWhereHas('groupCollection', $constraint));
+        return match (true) {
+            $involvement === GameInvolvement::All => $this,
+            $user === null => $this->whereRaw('1 = 0'),
+            $involvement === GameInvolvement::Organized => $this->organizedBy($user),
+            $involvement === GameInvolvement::Registered => $this
+                ->where($this->qualifyColumn('organizer_id'), '!=', $user->getKey())
+                ->whereHas('players', fn (Builder $query) => $query->whereKey($user->getKey())),
+        };
     }
 
     /**
@@ -137,6 +150,21 @@ class GameBuilder extends Builder
     }
 
     /**
+     * Adds whether the user favorited the game (`is_favorite`); nothing for a guest.
+     */
+    public function withIsFavorite(?User $user): static
+    {
+        return $this->when($user, fn (self $query, User $user) => $query->withExists([
+            'favoritedBy as is_favorite' => fn (Builder $query) => $query->whereKey($user->getKey()),
+        ]));
+    }
+
+    public function whereFavoritedBy(User $user): static
+    {
+        return $this->whereHas('favoritedBy', fn (Builder $query) => $query->whereKey($user->getKey()));
+    }
+
+    /**
      * Adds whether the user is registered (`is_registered`); nothing for a guest.
      */
     public function withIsRegistered(?User $user): static
@@ -147,14 +175,15 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Orders by date, by seats left (which requires `withPlayersCount()`) or by the date the game was planned, then by
-     * date and id so that the order is stable.
+     * Orders by date, by seats left (which requires `withPlayersCount()`), by the date the game was planned or by
+     * popularity (the number of favorites), then by date and id so that the order is stable.
      */
     public function orderByGameSort(GameSort $sort, SortDirection $direction): static
     {
         match ($sort) {
             GameSort::Seats => $this->orderByRaw("({$this->qualifyColumn('capacity')} - players_count) {$direction->value}"),
             GameSort::Planned => $this->orderBy($this->qualifyColumn('created_at'), $direction->value),
+            GameSort::Popular => $this->withCount('favoritedBy')->orderBy('favorited_by_count', $direction->value),
             GameSort::Date => null,
         };
 

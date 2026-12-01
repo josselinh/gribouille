@@ -71,6 +71,19 @@ abstract class ItemBuilder extends Builder
         return $this->when($language, fn (self $query, Locale $language) => $query->where($this->qualifyColumn('language'), $language->value));
     }
 
+    /**
+     * Keeps the records in one of these languages; every language when none is given.
+     *
+     * @param  list<Locale>  $languages
+     */
+    public function inLanguages(array $languages): static
+    {
+        return $this->when($languages !== [], fn (self $query) => $query->whereIn(
+            $this->qualifyColumn('language'),
+            array_map(fn (Locale $language): string => $language->value, $languages),
+        ));
+    }
+
     public function createdBy(User $user): static
     {
         return $this->where($this->qualifyColumn('created_by'), $user->getKey());

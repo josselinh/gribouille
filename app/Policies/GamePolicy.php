@@ -23,6 +23,14 @@ class GamePolicy
     }
 
     /**
+     * Favoriting requires being able to see the game. Removing a favorite is always allowed.
+     */
+    public function favorite(User $user, Game $game): Response
+    {
+        return $this->view($user, $game);
+    }
+
+    /**
      * Anyone who can see the group or collection plans games on it, when others than its creator may see it (see
      * HasGames::allowsGames()). The number of games a user organizes at once is limited by the request.
      */

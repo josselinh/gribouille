@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Api;
 
+use App\Enums\Locale;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\Word;
@@ -276,5 +277,45 @@ class SearchControllerTest extends TestCase
         $this->actingAs($user)
             ->getJson('/api/search/group-collections?show=mine')
             ->assertJsonPath('data.*.id', [$ownCollection->id]);
+    }
+
+    public function test_filters_by_owner_and_favorites_combined_with_the_sorts_of_the_favorites(): void
+    {
+        $user = User::factory()->create();
+        $ownFavoriteOld = WordGroup::factory()->public()->createdBy($user)->create();
+        $ownFavoriteNew = WordGroup::factory()->public()->createdBy($user)->create();
+        $othersFavorite = WordGroup::factory()->public()->create();
+        $ownNotFavorite = WordGroup::factory()->public()->createdBy($user)->create();
+        $user->favoriteWordGroups()->attach($ownFavoriteOld, ['created_at' => now()->subWeek()]);
+        $user->favoriteWordGroups()->attach([$ownFavoriteNew->id, $othersFavorite->id]);
+
+        $this->actingAs($user)->getJson('/api/search/word-groups?owner=mine&favorites=1')
+            ->assertJsonPath('data.*.id', [$ownFavoriteNew->id, $ownFavoriteOld->id]);
+        $this->actingAs($user)->getJson('/api/search/word-groups?owner=others&favorites=1')
+            ->assertJsonPath('data.*.id', [$othersFavorite->id]);
+        $this->actingAs($user)->getJson('/api/search/word-groups?owner=mine')
+            ->assertJsonCount(3, 'data')
+            ->assertJsonFragment(['id' => $ownNotFavorite->id]);
+        $this->actingAs($user)->getJson('/api/search/word-groups?favorites=1&sort=popular')->assertJsonValidationErrors(['sort']);
+    }
+
+    public function test_guests_cannot_filter_by_owner_or_favorites(): void
+    {
+        $this->getJson('/api/search/word-groups?owner=mine')->assertJsonValidationErrors(['owner']);
+        $this->getJson('/api/search/word-groups?favorites=1')->assertJsonValidationErrors(['favorites']);
+        $this->getJson('/api/search/word-groups?owner=all&favorites=0')->assertOk();
+    }
+
+    public function test_filters_by_several_languages(): void
+    {
+        $french = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create();
+        $german = WordGroup::factory()->public()->inLanguage(Locale::De)->create();
+        WordGroup::factory()->public()->inLanguage(Locale::En)->create();
+
+        $response = $this->getJson('/api/search/word-groups?language[]=fr&language[]=de');
+
+        $response->assertJsonCount(2, 'data');
+        $this->assertEqualsCanonicalizing([$french->id, $german->id], $response->json('data.*.id'));
+        $this->getJson('/api/search/word-groups?language[]=fr&language[]=xx')->assertJsonValidationErrors(['language.1']);
     }
 }
