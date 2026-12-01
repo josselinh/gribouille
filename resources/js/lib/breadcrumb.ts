@@ -4,7 +4,7 @@ import { START_LOCATION, type LocationQuery, type RouteLocationNormalized, type 
 /**
  * Breadcrumb following the path the user actually took from the Explorer: "Explore › Christmas › Farm animals",
  * "Explore › Jane Smith › Farm animals". The pages that can be a step
- * (a group, a collection, a user, and the edit pages, always last) give their label with `useBreadcrumb()`.
+ * (a group, a collection, a game, a user, and the edit pages, always last) give their label with `useBreadcrumb()`.
  *
  * The steps before the current page are kept in the history state of its entry, not in the URL: they survive
  * back/forward and reloads, and shared links stay clean. Arriving without them (a link, a new tab), the trail
@@ -23,7 +23,7 @@ export interface Crumb {
 
 const HISTORY_KEY = 'breadcrumb';
 const ROOT_ROUTES: readonly string[] = ['explore'];
-const STEP_ROUTES: readonly string[] = ['word-groups.show', 'group-collections.show', 'users.show'];
+const STEP_ROUTES: readonly string[] = ['word-groups.show', 'group-collections.show', 'games.show', 'users.show'];
 const LAST_STEP_ROUTES: readonly string[] = ['word-groups.edit', 'group-collections.edit'];
 /** The root and the last steps before the current page: four levels at most with it. */
 const MAX_ANCESTORS = 3;
