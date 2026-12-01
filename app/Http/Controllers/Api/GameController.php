@@ -9,6 +9,7 @@ use App\Http\Requests\SearchGamesRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
 use App\Models\GroupCollection;
+use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,11 +66,11 @@ class GameController extends Controller
         return $this->schedule($request, $groupCollection);
     }
 
-    public function show(Game $game): GameResource
+    public function show(Request $request, Game $game): GameResource
     {
         Gate::authorize('view', $game);
 
-        return new GameResource($this->loadDetail($game));
+        return new GameResource($this->loadDetail($game, $request->user()));
     }
 
     /**
@@ -80,19 +81,19 @@ class GameController extends Controller
     {
         $game->publishLink($request->validated('url'));
 
-        return new GameResource($this->loadDetail($game));
+        return new GameResource($this->loadDetail($game, $request->user()));
     }
 
     /**
      * Cancels a game still to be played, telling its players; it stays listed as cancelled.
      */
-    public function cancel(Game $game): GameResource
+    public function cancel(Request $request, Game $game): GameResource
     {
         Gate::authorize('cancel', $game);
 
         $game->cancel();
 
-        return new GameResource($this->loadDetail($game));
+        return new GameResource($this->loadDetail($game, $request->user()));
     }
 
     /**
@@ -103,7 +104,7 @@ class GameController extends Controller
     {
         $newGame = $game->reschedule($request->gameAttributes());
 
-        return (new GameResource($this->loadDetail($newGame)))->response()->setStatusCode(201);
+        return (new GameResource($this->loadDetail($newGame, $request->user())))->response()->setStatusCode(201);
     }
 
     /**
@@ -123,16 +124,16 @@ class GameController extends Controller
     {
         $game = Game::plan($request->user(), $resource, $request->gameAttributes());
 
-        return (new GameResource($this->loadDetail($game)))->response()->setStatusCode(201);
+        return (new GameResource($this->loadDetail($game, $request->user())))->response()->setStatusCode(201);
     }
 
     /**
      * What the page of a game shows: its resource, its organizer and its players (those who can still see the
      * resource), in the order they registered.
      */
-    private function loadDetail(Game $game): Game
+    private function loadDetail(Game $game, ?User $user): Game
     {
-        $game->loadIsFavorite(request()->user());
+        $game->loadIsFavorite($user);
 
         return $game->load([
             'wordGroup',
