@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Enums\Locale;
+use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\Word;
@@ -176,5 +177,23 @@ class PageControllerTest extends TestCase
     public function test_application_pages_are_not_indexed(): void
     {
         $this->get('/groups/new')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+    }
+
+    public function test_a_game_is_named_after_its_item_without_being_indexed(): void
+    {
+        $game = Game::factory()->on(WordGroup::factory()->public()->create(['name' => 'Animals']))->create();
+
+        $this->get("/games/{$game->id}")
+            ->assertOk()
+            ->assertSee('<title>Skribbl.io game on Animals · Skribblio Tools</title>', false)
+            ->assertSee('<meta name="robots" content="noindex">', false);
+    }
+
+    public function test_a_game_of_a_hidden_item_is_not_found(): void
+    {
+        $game = Game::factory()->on(WordGroup::factory()->private()->openToContributions()->create(['name' => 'Secret list']))->create();
+
+        $this->get("/games/{$game->id}")->assertNotFound()->assertDontSee('Secret list');
+        $this->get('/games/not-a-uuid')->assertNotFound()->assertViewIs('app');
     }
 }
