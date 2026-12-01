@@ -99,7 +99,8 @@
         "failed": "Your registration could not be changed. Try again.",
         "unregistered": "You are no longer registered.",
         "confirmTitle": "Unregister from this game?",
-        "confirmMessage": "Your seat will be freed. You can register again while seats are left."
+        "confirmMessage": "Your seat will be freed. You can register again while seats are left.",
+        "dialogTitle": "Register for the game"
     },
     "reminders": {
         "legend": "Remind me",
@@ -108,7 +109,9 @@
         "hint": "In your notifications, and by email if you turned it on in your {preferences}.",
         "preferences": "preferences",
         "saved": "Your reminders are saved.",
-        "failed": "Your reminders could not be saved. Try again."
+        "failed": "Your reminders could not be saved. Try again.",
+        "button": "My reminders",
+        "save": "Save"
     },
     "calendar": {
         "title": "Add to my calendar",

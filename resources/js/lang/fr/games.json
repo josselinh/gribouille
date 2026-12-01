@@ -99,7 +99,8 @@
         "failed": "Votre inscription n’a pas pu être modifiée. Réessayez.",
         "unregistered": "Vous n’êtes plus inscrit.",
         "confirmTitle": "Se désinscrire de cette partie ?",
-        "confirmMessage": "Votre place sera libérée. Vous pourrez vous réinscrire tant qu’il reste de la place."
+        "confirmMessage": "Votre place sera libérée. Vous pourrez vous réinscrire tant qu’il reste de la place.",
+        "dialogTitle": "S’inscrire à la partie"
     },
     "reminders": {
         "legend": "Me rappeler",
@@ -108,7 +109,9 @@
         "hint": "Dans vos notifications, et par email si vous l’avez activé dans vos {preferences}.",
         "preferences": "préférences",
         "saved": "Vos rappels sont enregistrés.",
-        "failed": "Vos rappels n’ont pas pu être enregistrés. Réessayez."
+        "failed": "Vos rappels n’ont pas pu être enregistrés. Réessayez.",
+        "button": "Mes rappels",
+        "save": "Enregistrer"
     },
     "calendar": {
         "title": "Ajouter à mon agenda",

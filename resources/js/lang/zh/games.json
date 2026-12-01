@@ -99,7 +99,8 @@
         "failed": "无法更改你的报名，请重试。",
         "unregistered": "你已取消报名。",
         "confirmTitle": "取消报名这场游戏？",
-        "confirmMessage": "你的名额将被释放。只要还有名额，你可以再次报名。"
+        "confirmMessage": "你的名额将被释放。只要还有名额，你可以再次报名。",
+        "dialogTitle": "报名参加游戏"
     },
     "reminders": {
         "legend": "提醒我",
@@ -108,7 +109,9 @@
         "hint": "通过你的通知提醒；如果你在{preferences}中开启了，也会发送邮件。",
         "preferences": "偏好设置",
         "saved": "你的提醒已保存。",
-        "failed": "无法保存你的提醒，请重试。"
+        "failed": "无法保存你的提醒，请重试。",
+        "button": "我的提醒",
+        "save": "保存"
     },
     "calendar": {
         "title": "添加到我的日历",

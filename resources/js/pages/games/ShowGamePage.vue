@@ -23,6 +23,7 @@ import GameDateTime from '@/components/GameDateTime.vue';
 import GameFormDialog from '@/components/GameFormDialog.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import LanguageBadge from '@/components/LanguageBadge.vue';
+import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import UserLink from '@/components/UserLink.vue';
 import { useNow } from '@/composables/useNow';
@@ -39,7 +40,7 @@ import type { Game } from '@/types/models';
 /**
  * Page of a game: when it starts (in its organizer's time zone, and for the device), the group or collection it is
  * played on, its seats and text; how it works (the link of the room comes shortly before the start, the words may
- * change until then); registering, with the reminders, and the link once published, for its players; publishing the
+ * change until then); registering, the reminders chosen in a dialog, and the link once published, for its players; publishing the
  * link, changing the date, cancelling and deleting, for its organizer; adding it to a calendar; and its players.
  */
 const route = useRoute();
@@ -100,6 +101,34 @@ const isRegistering = ref(false);
 const canRemindDayBefore = computed(() => game.value !== null && canStillRemind(game.value, 'day', now.value));
 const canRemindHourBefore = computed(() => game.value !== null && canStillRemind(game.value, 'hour', now.value));
 
+/** Whether a reminder can still be offered, which the dialog of the reminders needs. */
+const canRemind = computed(() => isStillToBePlayed.value && (canRemindDayBefore.value || canRemindHourBefore.value));
+/** The dialog of the reminders: before registering, or to change them once registered. */
+const remindersDialog = ref<'register' | 'edit' | null>(null);
+const isRemindersDialogOpen = computed({
+    get: () => remindersDialog.value !== null,
+    set: (isOpen) => {
+        if (!isOpen) {
+            remindersDialog.value = null;
+        }
+    },
+});
+
+/** "Register" asks for the reminders first, while one can still be sent; it registers at once otherwise. */
+function startRegistration(): void {
+    if (canRemind.value) {
+        reminders.value = { remind_day_before: false, remind_hour_before: false };
+        remindersDialog.value = 'register';
+    } else {
+        void register();
+    }
+}
+
+function editReminders(): void {
+    reminders.value = { ...(game.value?.registration ?? { remind_day_before: false, remind_hour_before: false }) };
+    remindersDialog.value = 'edit';
+}
+
 async function register(): Promise<void> {
     if (!game.value) {
         return;
@@ -107,9 +136,11 @@ async function register(): Promise<void> {
     isRegistering.value = true;
     try {
         await registerForGame(game.value.id, reminders.value);
+        remindersDialog.value = null;
         await load();
         showToast(t('games.registration.done'));
     } catch (error) {
+        remindersDialog.value = null;
         showToast(errorMessage(error, t('games.registration.failed')), 'error');
         await load();
     } finally {
@@ -121,13 +152,21 @@ async function saveReminders(): Promise<void> {
     if (!game.value || !isRegistered.value) {
         return;
     }
+    isRegistering.value = true;
     try {
-        reminders.value = await updateGameReminders(game.value.id, reminders.value);
+        const saved = await updateGameReminders(game.value.id, reminders.value);
+        game.value.registration = saved;
+        remindersDialog.value = null;
         showToast(t('games.reminders.saved'));
     } catch {
-        reminders.value = { ...(game.value.registration ?? reminders.value) };
         showToast(t('games.reminders.failed'), 'error');
+    } finally {
+        isRegistering.value = false;
     }
+}
+
+function confirmReminders(): void {
+    void (remindersDialog.value === 'register' ? register() : saveReminders());
 }
 
 const isConfirmingUnregister = ref(false);
@@ -385,29 +424,20 @@ const inputClass =
                     <p v-if="isRegistered" class="text-sm font-medium text-emerald-700 dark:text-emerald-400">
                         {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registration.registered') }}
                     </p>
-                    <fieldset v-if="isStillToBePlayed && (canRemindDayBefore || canRemindHourBefore)">
-                        <legend class="text-sm font-medium">{{ $t('games.reminders.legend') }}</legend>
-                        <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                            <label v-if="canRemindDayBefore" class="flex items-center gap-2">
-                                <input v-model="reminders.remind_day_before" type="checkbox" @change="saveReminders" />
-                                {{ $t('games.reminders.day') }}
-                            </label>
-                            <label v-if="canRemindHourBefore" class="flex items-center gap-2">
-                                <input v-model="reminders.remind_hour_before" type="checkbox" @change="saveReminders" />
-                                {{ $t('games.reminders.hour') }}
-                            </label>
-                        </div>
-                        <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                            <i18n-t keypath="games.reminders.hint" scope="global">
-                                <template #preferences>
-                                    <RouterLink :to="{ name: 'preferences' }" class="underline">{{ $t('games.reminders.preferences') }}</RouterLink>
-                                </template>
-                            </i18n-t>
-                        </p>
-                    </fieldset>
                     <div class="flex flex-wrap gap-2">
-                        <button v-if="game.can.register" type="button" :disabled="isRegistering" :class="primaryButtonClass" @click="register">
+                        <button
+                            v-if="game.can.register"
+                            type="button"
+                            :disabled="isRegistering"
+                            :class="primaryButtonClass"
+                            :aria-haspopup="canRemind ? 'dialog' : undefined"
+                            @click="startRegistration"
+                        >
                             {{ $t('games.registration.register') }}
+                        </button>
+                        <button v-if="isRegistered && game.can.update_registration && canRemind" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="editReminders">
+                            <AppIcon name="bell" />
+                            {{ $t('games.reminders.button') }}
                         </button>
                         <button v-if="game.can.unregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
                             {{ $t('games.registration.unregister') }}
@@ -458,6 +488,42 @@ const inputClass =
             </section>
 
             <GameFormDialog v-if="game.can.reschedule" v-model:open="isRescheduling" :game="game" @saved="onRescheduled" />
+            <ModalDialog
+                v-model:open="isRemindersDialogOpen"
+                :title="remindersDialog === 'register' ? $t('games.registration.dialogTitle') : $t('games.reminders.button')"
+                :is-dismissible="!isRegistering"
+            >
+                <form id="game-reminders" class="text-zinc-900 dark:text-zinc-100" @submit.prevent="confirmReminders">
+                    <fieldset>
+                        <legend class="text-sm font-medium">{{ $t('games.reminders.legend') }}</legend>
+                        <div class="mt-2 space-y-2 text-sm">
+                            <label v-if="canRemindDayBefore" class="flex items-center gap-2">
+                                <input v-model="reminders.remind_day_before" type="checkbox" />
+                                {{ $t('games.reminders.day') }}
+                            </label>
+                            <label v-if="canRemindHourBefore" class="flex items-center gap-2">
+                                <input v-model="reminders.remind_hour_before" type="checkbox" />
+                                {{ $t('games.reminders.hour') }}
+                            </label>
+                        </div>
+                    </fieldset>
+                    <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+                        <i18n-t keypath="games.reminders.hint" scope="global">
+                            <template #preferences>
+                                <RouterLink :to="{ name: 'preferences' }" class="underline">{{ $t('games.reminders.preferences') }}</RouterLink>
+                            </template>
+                        </i18n-t>
+                    </p>
+                </form>
+                <template #actions>
+                    <button type="button" :disabled="isRegistering" :class="secondaryButtonClass" class="w-full sm:w-auto" @click="remindersDialog = null">
+                        {{ $t('common.cancel') }}
+                    </button>
+                    <button type="submit" form="game-reminders" :disabled="isRegistering" :class="primaryButtonClass" class="w-full sm:w-auto">
+                        {{ remindersDialog === 'register' ? $t('games.registration.register') : $t('games.reminders.save') }}
+                    </button>
+                </template>
+            </ModalDialog>
             <ConfirmDialog
                 v-model:open="isConfirmingUnregister"
                 :title="$t('games.registration.confirmTitle')"
