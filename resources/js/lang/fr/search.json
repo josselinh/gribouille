@@ -9,7 +9,9 @@
         "typePrefix": "Type :",
         "show": "Afficher",
         "showPrefix": "Afficher :",
-        "sort": "Trier par"
+        "sortWordGroups": "Trier les groupes par",
+        "sortGroupCollections": "Trier les collections par",
+        "sortGames": "Trier les parties par"
     },
     "types": {
         "all": "Tout",
@@ -22,9 +24,7 @@
         "others": "Ceux des autres",
         "mine": "Les miens",
         "favorites": "Mes favoris",
-        "shared": "Partagés avec moi",
-        "organized": "Organisées par moi",
-        "registered": "Où je suis inscrit"
+        "shared": "Partagés avec moi"
     },
     "sorts": {
         "recent": "Mise à jour",
@@ -34,7 +34,8 @@
         "favorited": "Mise en favori",
         "shared": "Partage",
         "date": "Date",
-        "seats": "Places restantes"
+        "seats": "Places restantes",
+        "planned": "Planification"
     },
     "directions": {
         "recent": {
@@ -68,6 +69,10 @@
         "seats": {
             "asc": "Le moins de places d’abord",
             "desc": "Le plus de places d’abord"
+        },
+        "planned": {
+            "asc": "Planifiées il y a le plus longtemps d’abord",
+            "desc": "Planifiées récemment d’abord"
         }
     },
     "emptyGroupCollections": "Aucune collection trouvée.",

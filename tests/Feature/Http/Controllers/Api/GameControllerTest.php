@@ -249,23 +249,50 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?q=anim')->assertJsonPath('data.*.id', [$roomy->id]);
     }
 
-    public function test_lists_the_games_the_user_organizes_or_plays_in_every_state(): void
+    public function test_mine_lists_the_games_the_user_organizes_or_plays_in_every_state(): void
     {
         $user = User::factory()->create();
-        $organized = Game::factory()->on(WordGroup::factory()->public()->create())->organizedBy($user)->cancelled()->create();
-        $played = Game::factory()->suspended()->create();
+        $organized = Game::factory()->on(WordGroup::factory()->public()->create())->organizedBy($user)->cancelled()->startingAt(now()->addDays(2))->create();
+        $played = Game::factory()->suspended()->startingAt(now()->addDay())->create();
         $played->players()->attach($user);
         Game::factory()->create();
 
-        $this->actingAs($user)->getJson('/api/games?show=organized')->assertJsonPath('data.*.id', [$organized->id]);
-        $this->actingAs($user)->getJson('/api/games?show=registered')
-            ->assertJsonCount(2, 'data')
+        $this->actingAs($user)->getJson('/api/games?show=mine')
+            ->assertJsonPath('data.*.id', [$played->id, $organized->id])
             ->assertJsonPath('data.0.is_registered', true);
     }
 
-    public function test_guests_only_list_every_game(): void
+    public function test_others_favorites_and_shared_list_the_games_of_others_and_of_the_users_favorite_or_shared_items(): void
     {
-        $this->getJson('/api/games?show=registered')->assertJsonValidationErrors(['show' => __('search.login_required.show')]);
+        $user = User::factory()->create();
+        $favorite = WordGroup::factory()->public()->create();
+        $favorite->favoritedBy()->attach($user);
+        $shared = GroupCollection::factory()->private()->openToContributions()->create();
+        $shared->members()->attach($user);
+        $onFavorite = Game::factory()->on($favorite)->create();
+        $onShared = Game::factory()->on($shared)->create();
+        Game::factory()->on($favorite)->cancelled()->create();
+        $own = Game::factory()->on(WordGroup::factory()->public()->create())->organizedBy($user)->create();
+
+        $this->actingAs($user)->getJson('/api/games?show=favorites')->assertJsonPath('data.*.id', [$onFavorite->id]);
+        $this->actingAs($user)->getJson('/api/games?show=shared')->assertJsonPath('data.*.id', [$onShared->id]);
+        $this->actingAs($user)->getJson('/api/games?show=others')
+            ->assertJsonCount(2, 'data')
+            ->assertJsonMissing(['id' => $own->id]);
+    }
+
+    public function test_sorts_by_the_date_the_games_were_planned(): void
+    {
+        $plannedFirst = Game::factory()->create(['created_at' => now()->subDay()]);
+        $plannedLast = Game::factory()->create();
+
+        $this->getJson('/api/games?sort=planned')->assertJsonPath('data.*.id', [$plannedLast->id, $plannedFirst->id]);
+    }
+
+    public function test_guests_only_list_every_game_or_those_of_others(): void
+    {
+        $this->getJson('/api/games?show=others')->assertOk();
+        $this->getJson('/api/games?show=mine')->assertJsonValidationErrors(['show' => __('search.login_required.show')]);
     }
 
     public function test_lists_every_game_of_a_resource_and_hides_those_of_a_hidden_one(): void

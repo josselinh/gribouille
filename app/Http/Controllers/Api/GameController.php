@@ -23,8 +23,8 @@ use Illuminate\Support\Facades\Gate;
 class GameController extends Controller
 {
     /**
-     * The games the user can see, to come or past: every game neither cancelled nor suspended, or the user's own in
-     * every state, those of one group or collection in every state.
+     * The games the user can see, to come or past, in one of the Explorer's views (the user's own in every state, the
+     * others neither cancelled nor suspended), or those of one group or collection in every state.
      */
     public function index(SearchGamesRequest $request): AnonymousResourceCollection
     {
@@ -34,7 +34,7 @@ class GameController extends Controller
         $games = Game::query()
             ->visibleTo($user)
             ->when($resource, fn ($query, WordGroup|GroupCollection $resource) => $query->playedOn($resource))
-            ->when($resource === null, fn ($query) => $query->inGameScope($request->scope(), $user))
+            ->when($resource === null, fn ($query) => $query->inSearchScope($request->scope(), $user))
             ->inLanguage($request->language())
             ->inPeriod($request->period())
             ->resourceNameContains($request->search())

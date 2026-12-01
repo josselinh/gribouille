@@ -19,7 +19,7 @@ const exploreLinks = [
     { query: { type: 'group-collections', show: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
     { query: { show: 'favorites' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
     { query: { show: 'shared' }, label: 'layout.userMenu.shared', icon: 'shared' },
-    { query: { type: 'games', show: 'registered' }, label: 'layout.userMenu.games', icon: 'games' },
+    { query: { type: 'games', show: 'mine' }, label: 'layout.userMenu.games', icon: 'games' },
 ] as const;
 
 const accountLinks = [

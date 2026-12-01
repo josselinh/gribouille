@@ -142,7 +142,9 @@ class SearchControllerTest extends TestCase
     #[TestWith(['show=all&sort=favorited'])]
     #[TestWith(['show=favorites&sort=shared'])]
     #[TestWith(['sort=shared'])]
-    public function test_rejects_the_date_of_the_favorite_or_of_the_sharing_outside_their_lists_with_422(string $query): void
+    #[TestWith(['show=favorites&sort=popular'])]
+    #[TestWith(['show=shared&sort=largest'])]
+    public function test_rejects_a_sort_the_list_does_not_offer_with_422(string $query): void
     {
         $this->actingAs(User::factory()->create())
             ->getJson("/api/search/word-groups?{$query}")

@@ -13,6 +13,9 @@ enum GameSort: string
     /** By number of seats left, the most first by default. */
     case Seats = 'seats';
 
+    /** By the date the game was planned, the most recently planned first by default. */
+    case Planned = 'planned';
+
     /**
      * Direction used when none is given.
      */

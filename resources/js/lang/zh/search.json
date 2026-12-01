@@ -9,7 +9,9 @@
         "typePrefix": "类型：",
         "show": "显示",
         "showPrefix": "显示：",
-        "sort": "排序方式"
+        "sortWordGroups": "词组排序方式",
+        "sortGroupCollections": "合集排序方式",
+        "sortGames": "游戏排序方式"
     },
     "types": {
         "all": "全部",
@@ -22,9 +24,7 @@
         "others": "他人的",
         "mine": "我的",
         "favorites": "我的收藏",
-        "shared": "与我共享",
-        "organized": "我组织的",
-        "registered": "我报名的"
+        "shared": "与我共享"
     },
     "sorts": {
         "recent": "更新时间",
@@ -34,7 +34,8 @@
         "favorited": "收藏时间",
         "shared": "共享时间",
         "date": "日期",
-        "seats": "剩余名额"
+        "seats": "剩余名额",
+        "planned": "安排时间"
     },
     "directions": {
         "recent": {
@@ -68,6 +69,10 @@
         "seats": {
             "asc": "剩余名额最少的在前",
             "desc": "剩余名额最多的在前"
+        },
+        "planned": {
+            "asc": "最早安排的在前",
+            "desc": "最近安排的在前"
         }
     },
     "emptyGroupCollections": "未找到合集。",

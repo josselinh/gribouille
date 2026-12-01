@@ -3,9 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Enums\GamePeriod;
-use App\Enums\GameScope;
 use App\Enums\GameSort;
 use App\Enums\Locale;
+use App\Enums\SearchScope;
 use App\Enums\SortDirection;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Listing the games the current user can see: those to come or the past ones, of one group or collection or of every
- * one (searched by its name), in one language or all, every game or the user's own (organized, registered for).
+ * one (searched by its name), in one language or all, in one of the Explorer's views (see `GameBuilder::inSearchScope()`).
  */
 class SearchGamesRequest extends FormRequest
 {
@@ -46,7 +46,7 @@ class SearchGamesRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:255'],
             'language' => ['nullable', Rule::enum(Locale::class)],
             'when' => ['nullable', Rule::enum(GamePeriod::class)],
-            'show' => ['nullable', $this->user() ? Rule::enum(GameScope::class) : Rule::enum(GameScope::class)->only(GameScope::All)],
+            'show' => ['nullable', $this->user() ? Rule::enum(SearchScope::class) : Rule::enum(SearchScope::class)->only([SearchScope::All, SearchScope::Others])],
             'sort' => ['nullable', Rule::enum(GameSort::class)],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
             'word_group_id' => ['nullable', 'uuid'],
@@ -56,7 +56,7 @@ class SearchGamesRequest extends FormRequest
     }
 
     /**
-     * Guests organize and play nothing.
+     * Guests have no games, favorites or shared items of their own.
      *
      * @return array<string, string>
      */
@@ -82,9 +82,9 @@ class SearchGamesRequest extends FormRequest
         return GamePeriod::tryFrom((string) $this->validated('when')) ?? GamePeriod::Upcoming;
     }
 
-    public function scope(): GameScope
+    public function scope(): SearchScope
     {
-        return GameScope::tryFrom((string) $this->validated('show')) ?? GameScope::All;
+        return SearchScope::tryFrom((string) $this->validated('show')) ?? SearchScope::All;
     }
 
     public function sort(): GameSort

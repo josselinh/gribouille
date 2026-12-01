@@ -9,7 +9,9 @@
         "typePrefix": "Type:",
         "show": "Show",
         "showPrefix": "Show:",
-        "sort": "Sort by"
+        "sortWordGroups": "Sort the groups by",
+        "sortGroupCollections": "Sort the collections by",
+        "sortGames": "Sort the games by"
     },
     "types": {
         "all": "All",
@@ -22,9 +24,7 @@
         "others": "Others’",
         "mine": "Mine",
         "favorites": "My favorites",
-        "shared": "Shared with me",
-        "organized": "Organized by me",
-        "registered": "Registered"
+        "shared": "Shared with me"
     },
     "sorts": {
         "recent": "Updated",
@@ -34,7 +34,8 @@
         "favorited": "Favorited",
         "shared": "Shared",
         "date": "Date",
-        "seats": "Seats left"
+        "seats": "Seats left",
+        "planned": "Planned"
     },
     "directions": {
         "recent": {
@@ -68,6 +69,10 @@
         "seats": {
             "asc": "Fewest seats left first",
             "desc": "Most seats left first"
+        },
+        "planned": {
+            "asc": "Earliest planned first",
+            "desc": "Latest planned first"
         }
     },
     "emptyGroupCollections": "No collection found.",

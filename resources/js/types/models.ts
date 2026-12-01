@@ -269,11 +269,8 @@ export interface ItemAccess {
 /** Where a game stands (`App\Enums\GameStatus`). */
 export type GameStatus = 'upcoming' | 'ongoing' | 'past' | 'cancelled' | 'suspended';
 
-/** Which games a list shows among those the user can see (`App\Enums\GameScope`). */
-export type GameScope = 'all' | 'organized' | 'registered';
-
-/** Order of a list of games (`App\Enums\GameSort`): by date, or by seats left. */
-export type GameSort = 'date' | 'seats';
+/** Order of a list of games (`App\Enums\GameSort`): by date, by seats left, or by the date it was planned. */
+export type GameSort = 'date' | 'seats' | 'planned';
 
 /** Games to come (ongoing included) or past ones. */
 export type GamePeriod = 'upcoming' | 'past';

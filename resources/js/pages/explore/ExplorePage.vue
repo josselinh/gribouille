@@ -10,37 +10,33 @@ import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import CardListSection from '@/components/CardListSection.vue';
 import GameCard from '@/components/GameCard.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
+import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { CONTENT_LOCALES, preferredContentLanguage } from '@/lib/contentLanguage';
+import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
-import type { GameScope, GameSort, Locale, SearchScope, SearchSort, SortDirection } from '@/types/models';
+import type { GameSort, Locale, SearchScope, SearchSort, SortDirection } from '@/types/models';
 
 type TypeFilter = 'all' | 'word-groups' | 'group-collections' | 'games';
-/** The "Show" filter: of groups and collections, or of games. */
-type ShowFilter = SearchScope | GameScope;
-/** The sort: of groups and collections, or of games. */
-type SortFilter = SearchSort | GameSort;
 /** Language of the lists shown, or every language. */
 type LanguageFilter = Locale | 'all';
+/** A section of the page, each sorted on its own (`{section}_sort` and `{section}_direction` in the URL). */
+type Section = 'groups' | 'collections' | 'games';
 
 /** With "All", each section shows a preview; filtering on a type shows a full paginated list. */
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
 const SCOPES = ['all', 'others', 'mine', 'favorites', 'shared'] as const satisfies readonly SearchScope[];
-/** The user's own items, favorites and items shared with them: in every language by default. */
+/** The user's own items and games, favorites and items shared with them: in every language by default. */
 const PERSONAL_SCOPES: readonly SearchScope[] = ['mine', 'favorites', 'shared'];
-const SORTS = ['recent', 'popular', 'largest', 'name', 'favorited', 'shared'] as const satisfies readonly SearchSort[];
-/** Games: every game neither cancelled nor suspended, or the user's own (organized, registered for) in every state. */
-const GAME_SCOPES = ['all', 'organized', 'registered'] as const satisfies readonly GameScope[];
-const PERSONAL_GAME_SCOPES: readonly ShowFilter[] = ['organized', 'registered'];
-const GAME_SORTS = ['date', 'seats'] as const satisfies readonly GameSort[];
+const GAME_SORTS = ['date', 'seats', 'planned'] as const satisfies readonly GameSort[];
 /**
  * Direction of each sort when none is chosen, matching `SearchSort::defaultDirection()` and, for the games to come,
  * `GameSort::defaultDirection()` (the past games are always the most recent first); left out of the URL.
  */
-const DEFAULT_DIRECTIONS: Record<SortFilter, SortDirection> = {
+const DEFAULT_DIRECTIONS: Record<SearchSort | GameSort, SortDirection> = {
     recent: 'desc',
     popular: 'desc',
     largest: 'desc',
@@ -49,27 +45,19 @@ const DEFAULT_DIRECTIONS: Record<SortFilter, SortDirection> = {
     shared: 'desc',
     date: 'asc',
     seats: 'desc',
+    planned: 'desc',
 };
 
 /**
- * Sorts offered with a scope, matching `SearchScope::sorts()`: the date of the favorite or of the sharing only in their
- * lists; the games' own sorts for games.
+ * Sorts of the groups and collections offered with a view, matching `SearchScope::sorts()`: the favorites and the
+ * items shared with the user have their own, the first being the default (`SearchScope::defaultSort()`).
  */
-function sortsFor(show: ShowFilter, isGames: boolean): SortFilter[] {
-    if (isGames) {
-        return [...GAME_SORTS];
-    }
-
-    return SORTS.filter((sort) => (sort === 'favorited' ? show === 'favorites' : sort === 'shared' ? show === 'shared' : true));
-}
-
-/** Sort used when none is chosen, matching `SearchScope::defaultSort()`, the date for games; left out of the URL. */
-function defaultSort(show: ShowFilter, isGames: boolean): SortFilter {
-    return isGames ? 'date' : show === 'favorites' ? 'favorited' : show === 'shared' ? 'shared' : 'recent';
-}
-
-function scopesFor(isGames: boolean): readonly ShowFilter[] {
-    return isGames ? GAME_SCOPES : SCOPES;
+function itemSortsFor(show: SearchScope): SearchSort[] {
+    return show === 'favorites'
+        ? ['favorited', 'recent', 'name']
+        : show === 'shared'
+          ? ['shared', 'recent', 'name']
+          : ['recent', 'popular', 'largest', 'name'];
 }
 
 const { t } = useI18n();
@@ -91,27 +79,22 @@ const languageOptions = computed(() => [
     ...CONTENT_LOCALES.map((value) => ({ value, label: t(`languages.names.${value}`) })),
     { value: 'all' as const, label: t('languages.filter.all') },
 ]);
-const showOptions = computed(() => scopesFor(isGames.value).map((value) => ({ value, label: t(`search.show.${value}`) })));
-const sortOptions = computed(() => sortsFor(show.value, isGames.value).map((value) => ({ value, label: t(`search.sorts.${value}`) })));
+const showOptions = computed(() => SCOPES.map((value) => ({ value, label: t(`search.show.${value}`) })));
 
 /**
  * Without a search, the page is a catalogue to discover what other users share,
- * so it shows their groups and collections by default.
+ * so it shows their groups, collections and games by default.
  */
-function defaultShow(search: string, isGames: boolean): ShowFilter {
-    return search || isGames || !isMember.value ? 'all' : 'others';
-}
-
-function isPersonal(show: ShowFilter): boolean {
-    return PERSONAL_SCOPES.includes(show as SearchScope) || PERSONAL_GAME_SCOPES.includes(show);
+function defaultShow(search: string): SearchScope {
+    return search || !isMember.value ? 'all' : 'others';
 }
 
 /**
  * The user's content language by default (the interface's for a visitor), every language for the user's own
  * items, favorites and items shared with them, so that none seems lost; left out of the URL.
  */
-function defaultLanguage(show: ShowFilter): LanguageFilter {
-    return isPersonal(show) ? 'all' : preferredContentLanguage();
+function defaultLanguage(show: SearchScope): LanguageFilter {
+    return PERSONAL_SCOPES.includes(show) ? 'all' : preferredContentLanguage();
 }
 
 const route = useRoute();
@@ -125,24 +108,46 @@ function queryValue<T extends string>(key: string, allowed: readonly T[], fallba
 
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
 const type = computed(() => queryValue<TypeFilter>('type', ['all', 'word-groups', 'group-collections', 'games'], 'all'));
-const isGames = computed(() => type.value === 'games');
-const show = computed(() =>
-    isMember.value ? queryValue<ShowFilter>('show', scopesFor(isGames.value), defaultShow(q.value, isGames.value)) : 'all',
-);
-/** The catalogue: no search, and no list of the user's own items, favorites, items shared with them or games. */
-const isCatalogue = computed(() => q.value === '' && !isPersonal(show.value));
+const show = computed(() => (isMember.value ? queryValue<SearchScope>('show', SCOPES, defaultShow(q.value)) : 'all'));
+/** The catalogue: no search, and no list of the user's own items and games, favorites or items shared with them. */
+const isCatalogue = computed(() => q.value === '' && !PERSONAL_SCOPES.includes(show.value));
 const language = computed(() => queryValue<LanguageFilter>('lang', [...CONTENT_LOCALES, 'all'], defaultLanguage(show.value)));
-const sort = computed(() => queryValue<SortFilter>('sort', sortsFor(show.value, isGames.value), defaultSort(show.value, isGames.value)));
-const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 'desc'], DEFAULT_DIRECTIONS[sort.value]));
+const contentLanguage = computed(() => (language.value === 'all' ? null : language.value));
 
-/** Choosing a sort applies its natural direction; choosing the active one again reverses it. */
-function chooseSort(option: SortFilter): Promise<unknown> {
-    return updateQuery(
-        option === sort.value
-            ? { direction: direction.value === 'asc' ? 'desc' : 'asc' }
-            : { sort: option, direction: DEFAULT_DIRECTIONS[option] },
+/**
+ * The order of a section, in the URL (`{section}_sort`, `{section}_direction`) except the default one: the sorts it
+ * offers, the first being the default, and choosing one, which goes back to its first page.
+ */
+function useSectionOrder<T extends SearchSort | GameSort>(section: Section, sorts: () => T[]) {
+    const sort = computed(() => queryValue<T>(`${section}_sort`, sorts(), sorts()[0]!));
+    const direction = computed(() => queryValue<SortDirection>(`${section}_direction`, ['asc', 'desc'], DEFAULT_DIRECTIONS[sort.value]));
+    const criteria = computed<SortCriterion<T>[]>(() =>
+        sorts().map((value) => ({
+            value,
+            label: t(`search.sorts.${value}`),
+            directionLabels: { asc: t(`search.directions.${value}.asc`), desc: t(`search.directions.${value}.desc`) },
+        })),
     );
+
+    function choose(option: T, newDirection: SortDirection): Promise<unknown> {
+        const isDefault = option === sorts()[0] && newDirection === DEFAULT_DIRECTIONS[option];
+
+        return router.push({
+            query: {
+                ...route.query,
+                page: undefined,
+                [`${section}_sort`]: isDefault ? undefined : option,
+                [`${section}_direction`]: isDefault || newDirection === DEFAULT_DIRECTIONS[option] ? undefined : newDirection,
+            },
+        });
+    }
+
+    return { sort, direction, criteria, choose };
 }
+
+const groupsOrder = useSectionOrder<SearchSort>('groups', () => itemSortsFor(show.value));
+const collectionsOrder = useSectionOrder<SearchSort>('collections', () => itemSortsFor(show.value));
+const gamesOrder = useSectionOrder<GameSort>('games', () => [...GAME_SORTS]);
 
 usePageTitle(() => (q.value ? t('search.resultsFor', { q: q.value }) : t('search.title')));
 
@@ -150,48 +155,38 @@ const searchInput = ref(q.value);
 watch(q, (value) => (searchInput.value = value));
 
 /**
- * Updates the filters in the URL, which reloads the results; always goes back to the first page.
- * Default values are left out of the URL: the default scope depends on whether there is a search, and the
- * default language and sort on the scope, so only a language or a sort chosen in the URL is kept when the scope
- * changes (a sort that the new scope does not offer is dropped, with its direction).
+ * Updates the filters in the URL, which reloads the results; always goes back to the first pages.
+ * Default values are left out of the URL: the default view depends on whether there is a search, and the
+ * default language and sorts of the groups and collections on the view, so only a language chosen in the URL is kept
+ * when the view changes, and a sort only when the new view offers it.
  */
 function updateQuery(changes: LocationQueryRaw): Promise<unknown> {
     const query: LocationQueryRaw = {
+        ...route.query,
         q: q.value || undefined,
         type: type.value,
         lang: route.query.lang === language.value ? language.value : undefined,
         show: show.value,
-        sort: route.query.sort === sort.value ? sort.value : undefined,
-        direction: route.query.direction === direction.value ? direction.value : undefined,
         ...changes,
         page: undefined,
         past_page: undefined,
     };
-    const nextIsGames = query.type === 'games';
-    // Groups, collections and games have their own views and sorts: switching between them keeps only those they share.
-    if (!scopesFor(nextIsGames).includes(query.show as ShowFilter)) {
-        query.show = undefined;
-    }
-    const nextShow = (query.show as ShowFilter | undefined) ?? defaultShow(typeof query.q === 'string' ? query.q : '', nextIsGames);
+    const nextSearch = typeof query.q === 'string' ? query.q : '';
+    const nextShow = (query.show as SearchScope | undefined) ?? defaultShow(nextSearch);
     if (query.type === 'all') {
         query.type = undefined;
     }
     if (query.lang === defaultLanguage(nextShow)) {
         query.lang = undefined;
     }
-    if (query.show === defaultShow(typeof query.q === 'string' ? query.q : '', nextIsGames)) {
+    if (query.show === defaultShow(nextSearch)) {
         query.show = undefined;
     }
-    if (query.sort !== undefined && !sortsFor(nextShow, nextIsGames).includes(query.sort as SortFilter)) {
-        query.sort = undefined;
-        query.direction = undefined;
-    }
-    const nextSort = (query.sort as SortFilter | undefined) ?? defaultSort(nextShow, nextIsGames);
-    if (query.direction === DEFAULT_DIRECTIONS[nextSort]) {
-        query.direction = undefined;
-    }
-    if (query.sort === defaultSort(nextShow, nextIsGames)) {
-        query.sort = undefined;
+    for (const section of ['groups', 'collections'] as const) {
+        if (!itemSortsFor(nextShow).includes(query[`${section}_sort`] as SearchSort)) {
+            query[`${section}_sort`] = undefined;
+            query[`${section}_direction`] = undefined;
+        }
     }
 
     return router.push({ query });
@@ -199,67 +194,60 @@ function updateQuery(changes: LocationQueryRaw): Promise<unknown> {
 
 const wordGroups = usePaginatedList(
     (page) =>
-        type.value === 'group-collections' || isGames.value
-            ? Promise.resolve(null)
-            : fetchWordGroupSearchResults({
+        type.value === 'all' || type.value === 'word-groups'
+            ? fetchWordGroupSearchResults({
                   q: q.value,
-                  show: show.value as SearchScope,
-                  language: language.value === 'all' ? null : language.value,
-                  sort: sort.value as SearchSort,
-                  direction: direction.value,
+                  show: show.value,
+                  language: contentLanguage.value,
+                  sort: groupsOrder.sort.value,
+                  direction: groupsOrder.direction.value,
                   page: type.value === 'all' ? 1 : page,
                   perPage: type.value === 'all' ? PREVIEW_SIZE : PAGE_SIZE,
-              }),
+              })
+            : Promise.resolve(null),
     'page',
-    [q, type, language, show, sort, direction],
+    [q, type, language, show, groupsOrder.sort, groupsOrder.direction],
 );
 
 const groupCollections = usePaginatedList(
     (page) =>
-        type.value === 'word-groups' || isGames.value
-            ? Promise.resolve(null)
-            : fetchGroupCollectionSearchResults({
+        type.value === 'all' || type.value === 'group-collections'
+            ? fetchGroupCollectionSearchResults({
                   q: q.value,
-                  show: show.value as SearchScope,
-                  language: language.value === 'all' ? null : language.value,
-                  sort: sort.value as SearchSort,
-                  direction: direction.value,
+                  show: show.value,
+                  language: contentLanguage.value,
+                  sort: collectionsOrder.sort.value,
+                  direction: collectionsOrder.direction.value,
                   page: type.value === 'all' ? 1 : page,
                   perPage: type.value === 'all' ? PREVIEW_SIZE : PAGE_SIZE,
-              }),
-    'page',
-    [q, type, language, show, sort, direction],
-);
-
-/** Games to come, with the chosen sort, then the past ones, the most recent first, each with its page in the URL. */
-const upcomingGames = usePaginatedList(
-    (page) =>
-        isGames.value
-            ? fetchGames({
-                  q: q.value,
-                  when: 'upcoming',
-                  show: show.value as GameScope,
-                  language: language.value === 'all' ? null : language.value,
-                  sort: sort.value as GameSort,
-                  direction: direction.value,
-                  page,
-                  perPage: PAGE_SIZE,
               })
             : Promise.resolve(null),
     'page',
-    [q, type, language, show, sort, direction],
+    [q, type, language, show, collectionsOrder.sort, collectionsOrder.direction],
+);
+
+/** Games to come, in the view and with the chosen sort, then, with the Games type only, the past ones, most recent first. */
+const upcomingGames = usePaginatedList(
+    (page) =>
+        type.value === 'all' || type.value === 'games'
+            ? fetchGames({
+                  q: q.value,
+                  when: 'upcoming',
+                  show: show.value,
+                  language: contentLanguage.value,
+                  sort: gamesOrder.sort.value,
+                  direction: gamesOrder.direction.value,
+                  page: type.value === 'all' ? 1 : page,
+                  perPage: type.value === 'all' ? PREVIEW_SIZE : PAGE_SIZE,
+              })
+            : Promise.resolve(null),
+    'page',
+    [q, type, language, show, gamesOrder.sort, gamesOrder.direction],
 );
 const pastGames = usePaginatedList(
     (page) =>
-        isGames.value
-            ? fetchGames({
-                  q: q.value,
-                  when: 'past',
-                  show: show.value as GameScope,
-                  language: language.value === 'all' ? null : language.value,
-                  page,
-                  perPage: PAGE_SIZE,
-              })
+        type.value === 'games'
+            ? fetchGames({ q: q.value, when: 'past', show: show.value, language: contentLanguage.value, page, perPage: PAGE_SIZE })
             : Promise.resolve(null),
     'past_page',
     [q, type, language, show],
@@ -285,7 +273,7 @@ const pillClass = (isActive: boolean) =>
             {{ q ? $t('search.resultsFor', { q }) : $t('search.title') }}
         </h1>
         <p v-if="isCatalogue" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {{ isGames ? $t('search.games.catalogueDescription') : $t('search.catalogueDescription') }}
+            {{ type === 'games' ? $t('search.games.catalogueDescription') : $t('search.catalogueDescription') }}
         </p>
 
         <form role="search" class="mt-4" @submit.prevent="updateQuery({ q: searchInput.trim() || undefined })">
@@ -359,49 +347,38 @@ const pillClass = (isActive: boolean) =>
                     </label>
                 </ScrollingRow>
             </fieldset>
-            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('search.filters.sort') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('words.sort.prefix') }}</span>
-                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <template v-for="option in sortOptions" :key="option.value">
-                        <!-- The active sort shows its direction with an arrow; clicking it again reverses it. -->
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1"
-                            :class="pillClass(sort === option.value)"
-                            :aria-pressed="sort === option.value"
-                            :title="sort === option.value ? `${$t(`search.directions.${sort}.${direction}`)} · ${$t('words.sort.reverse')}` : undefined"
-                            @click="chooseSort(option.value)"
-                        >
-                            {{ option.label }}
-                            <template v-if="sort === option.value">
-                                <AppIcon :name="direction === 'asc' ? 'arrow-up' : 'arrow-down'" class="size-3.5!" />
-                                <span class="sr-only">{{ $t(`search.directions.${sort}.${direction}`) }} {{ $t('words.sort.reverseHint') }}</span>
-                            </template>
-                        </button>
-                    </template>
-                </ScrollingRow>
-            </fieldset>
         </div>
 
-        <div v-if="isGames" class="mt-8 space-y-10">
+        <div class="mt-8 space-y-10">
             <CardListSection
+                v-if="type === 'all' || type === 'games'"
                 section-id="upcoming-games"
-                :title="$t('search.games.upcoming')"
+                :title="type === 'games' ? $t('search.games.upcoming') : $t('search.types.games')"
                 :result="upcomingGames.result.value"
                 :is-loading="upcomingGames.isLoading.value"
                 :has-failed="upcomingGames.hasFailed.value"
                 :empty-message="$t('search.games.empty')"
-                :paginated="true"
+                :see-all="seeAll('games', upcomingGames.result.value?.meta.total, $t('search.seeAll.games', { count: upcomingGames.result.value?.meta.total ?? 0 }))"
+                :paginated="type === 'games'"
                 @retry="upcomingGames.reload"
             >
+                <template #actions>
+                    <SortControl
+                        :criteria="gamesOrder.criteria.value"
+                        :sort="gamesOrder.sort.value"
+                        :direction="gamesOrder.direction.value"
+                        :default-directions="DEFAULT_DIRECTIONS"
+                        :legend="$t('search.filters.sortGames')"
+                        @sort="gamesOrder.choose"
+                    />
+                </template>
                 <template #item="{ item }">
                     <GameCard :game="item" />
                 </template>
             </CardListSection>
 
             <CardListSection
-                v-if="pastGames.result.value?.meta.total"
+                v-if="type === 'games' && pastGames.result.value?.meta.total"
                 section-id="past-games"
                 :title="$t('search.games.past')"
                 :result="pastGames.result.value"
@@ -415,11 +392,9 @@ const pillClass = (isActive: boolean) =>
                     <GameCard :game="item" />
                 </template>
             </CardListSection>
-        </div>
 
-        <div v-else class="mt-8 space-y-10">
             <CardListSection
-                v-if="type !== 'group-collections'"
+                v-if="type === 'all' || type === 'word-groups'"
                 section-id="word-groups"
                 :title="$t('search.types.wordGroups')"
                 :result="wordGroups.result.value"
@@ -430,13 +405,23 @@ const pillClass = (isActive: boolean) =>
                 :paginated="type !== 'all'"
                 @retry="wordGroups.reload"
             >
+                <template #actions>
+                    <SortControl
+                        :criteria="groupsOrder.criteria.value"
+                        :sort="groupsOrder.sort.value"
+                        :direction="groupsOrder.direction.value"
+                        :default-directions="DEFAULT_DIRECTIONS"
+                        :legend="$t('search.filters.sortWordGroups')"
+                        @sort="groupsOrder.choose"
+                    />
+                </template>
                 <template #item="{ item }">
                     <WordGroupCard :word-group="item" />
                 </template>
             </CardListSection>
 
             <CardListSection
-                v-if="type !== 'word-groups'"
+                v-if="type === 'all' || type === 'group-collections'"
                 section-id="group-collections"
                 :title="$t('search.types.groupCollections')"
                 :result="groupCollections.result.value"
@@ -453,6 +438,16 @@ const pillClass = (isActive: boolean) =>
                 :paginated="type !== 'all'"
                 @retry="groupCollections.reload"
             >
+                <template #actions>
+                    <SortControl
+                        :criteria="collectionsOrder.criteria.value"
+                        :sort="collectionsOrder.sort.value"
+                        :direction="collectionsOrder.direction.value"
+                        :default-directions="DEFAULT_DIRECTIONS"
+                        :legend="$t('search.filters.sortGroupCollections')"
+                        @sort="collectionsOrder.choose"
+                    />
+                </template>
                 <template #item="{ item }">
                     <GroupCollectionCard :group-collection="item" />
                 </template>

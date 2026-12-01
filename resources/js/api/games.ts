@@ -1,13 +1,16 @@
 import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
-import type { FavoriteKind, Game, GamePeriod, GameScope, GameSort, Locale, SortDirection } from '@/types/models';
+import type { FavoriteKind, Game, GamePeriod, GameSort, Locale, SearchScope, SortDirection } from '@/types/models';
 
 export interface GameListParams {
     /** Searched in the names of the groups and collections. */
     q?: string;
     when: GamePeriod;
-    /** Every game neither cancelled nor suspended, or the user's own in every state; ignored with `resource`. */
-    show?: GameScope;
+    /**
+     * The Explorer's view: the user's own games (organized, registered for) in every state, or those neither cancelled
+     * nor suspended, of everyone, of the others, or played on the user's favorite or shared items; ignored with `resource`.
+     */
+    show?: SearchScope;
     /** Every language when null. */
     language?: Locale | null;
     sort?: GameSort;
