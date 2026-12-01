@@ -10,6 +10,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import DuplicateButton from '@/components/DuplicateButton.vue';
 import ExportPanel from '@/components/ExportPanel.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
+import GamesSection from '@/components/GamesSection.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
@@ -31,7 +32,7 @@ import type { Word, WordGroup } from '@/types/models';
 
 /**
  * Page of a group, made for reading: its title, the pending access requests (creator only), the export, the actions that do not change it (duplicate, add to a
- * collection, leave) and its words with their votes. Changing it happens on its edit page (`EditWordGroupPage`),
+ * collection, leave), its words with their votes, then its games (`GamesSection`). Changing it happens on its edit page (`EditWordGroupPage`),
  * reached through "Manage" (creator) or "Contribute" (contributors).
  */
 const route = useRoute();
@@ -236,6 +237,8 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
                     <PaginationNav class="mt-4" :current-page="words.meta.current_page" :last-page="words.meta.last_page" />
                 </template>
             </section>
+
+            <GamesSection class="mt-8" kind="word-groups" :id="wordGroup.id" :can-schedule="wordGroup.can.schedule_game" />
         </template>
     </AppLayout>
 </template>

@@ -17,7 +17,7 @@ declare module 'vue-router' {
         /** Requires a logged-in user with a verified email address. */
         requiresVerified?: boolean;
         /**
-         * Open to visitors (public groups and collections, Explorer): actions that need an account are hidden
+         * Open to visitors (public groups, collections and their games, Explorer): actions that need an account are hidden
          * or replaced by an invitation to log in. The other app pages require a verified user.
          */
         isPublic?: boolean;
@@ -70,6 +70,12 @@ export const router = createRouter({
             name: 'group-collections.edit',
             component: () => import('@/pages/group-collections/EditGroupCollectionPage.vue'),
             meta: { requiresVerified: true },
+        },
+        {
+            path: '/games/:id',
+            name: 'games.show',
+            component: () => import('@/pages/games/ShowGamePage.vue'),
+            meta: { isPublic: true },
         },
         {
             path: '/explore',

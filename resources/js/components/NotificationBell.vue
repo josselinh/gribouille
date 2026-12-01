@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRouter, type RouteLocationRaw } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import RelativeTime from '@/components/RelativeTime.vue';
+import { formatGameStart } from '@/lib/games';
 import { itemKey } from '@/lib/i18n';
 import { useNotificationsStore } from '@/stores/notifications';
 import type { AppNotification } from '@/types/models';
 
 /**
  * Bell of the header, with the number of unread notifications; it opens their list, loaded on each opening. A
- * notification is marked as read when clicked, and leads to the page of its item, if it may name it.
+ * notification is marked as read when clicked, and leads to the page of its item (group, collection or game), if it may
+ * name it and it still exists.
  */
 const notifications = useNotificationsStore();
 const router = useRouter();
@@ -46,7 +48,7 @@ function onFocusOut(event: FocusEvent): void {
 
 /** Message of a notification, whose `user` and `item` parts are filled by the template. */
 function keypath(notification: AppNotification): string {
-    const item = notification.item ? itemKey(notification.item.kind) : null;
+    const item = notification.item && notification.item.kind !== 'games' ? itemKey(notification.item.kind) : null;
 
     switch (notification.type) {
         case 'access_requested':
@@ -59,17 +61,40 @@ function keypath(notification: AppNotification): string {
             return `notifications.shareTypeChanged.${notification.share_type}.${item}`;
         case 'item_favorited':
             return `notifications.itemFavorited.${item}`;
+        case 'game_registered':
+            return 'notifications.games.registered';
+        case 'game_link_published':
+            return 'notifications.games.linkPublished';
+        case 'game_cancelled':
+            return notification.game?.rescheduled_to_id ? 'notifications.games.rescheduled' : 'notifications.games.cancelled';
+        case 'game_suspended':
+            return 'notifications.games.suspended';
+        case 'game_deleted':
+            return 'notifications.games.deleted';
+        case 'game_reminder':
+            return `notifications.games.reminder.${notification.game?.reminder ?? 'day'}`;
     }
+}
+
+/** Where a notification leads: the page of its item, of the game replacing a rescheduled one; nowhere for a deleted game. */
+function destination(notification: AppNotification): RouteLocationRaw | null {
+    const item = notification.item;
+    if (item === null || item.id === null) {
+        return null;
+    }
+    if (item.kind === 'games') {
+        return { name: 'games.show', params: { id: notification.game?.rescheduled_to_id ?? item.id } };
+    }
+
+    return { name: item.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show', params: { id: item.id } };
 }
 
 async function open(notification: AppNotification): Promise<void> {
     void notifications.markAsRead(notification);
-    if (notification.item) {
+    const to = destination(notification);
+    if (to) {
         close();
-        await router.push({
-            name: notification.item.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show',
-            params: { id: notification.item.id },
-        });
+        await router.push(to);
     }
 }
 </script>
@@ -119,7 +144,7 @@ async function open(notification: AppNotification): Promise<void> {
                         <button
                             type="button"
                             class="flex w-full gap-3 px-4 py-3 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
-                            :class="notification.item ? 'cursor-pointer' : 'cursor-default'"
+                            :class="destination(notification) ? 'cursor-pointer' : 'cursor-default'"
                             @click="open(notification)"
                         >
                             <span
@@ -135,6 +160,9 @@ async function open(notification: AppNotification): Promise<void> {
                                     </template>
                                     <template #item>
                                         <strong class="font-semibold">{{ notification.item?.name }}</strong>
+                                    </template>
+                                    <template v-if="notification.game" #date>
+                                        {{ formatGameStart(notification.game.scheduled_at, notification.game.timezone) }}
                                     </template>
                                 </i18n-t>
                                 <span v-if="notification.created_at" class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">

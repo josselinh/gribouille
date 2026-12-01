@@ -51,5 +51,17 @@
     "itemFavorited": {
         "wordGroup": "{user} 收藏了你的词组 {item}",
         "groupCollection": "{user} 收藏了你的合集 {item}"
+    },
+    "games": {
+        "registered": "{user} 报名了你在 {item} 上 {date} 的游戏",
+        "linkPublished": "{user} 发布了 {item} 上 {date} 的游戏的链接",
+        "cancelled": "{user} 取消了 {item} 上 {date} 的游戏",
+        "rescheduled": "{user} 将 {item} 上 {date} 的游戏改到了其他日期",
+        "suspended": "{item} 上 {date} 的游戏已暂停",
+        "deleted": "{item} 上 {date} 的游戏已被删除",
+        "reminder": {
+            "day": "提醒：{item} 上的游戏将于 {date} 开始",
+            "hour": "提醒：{item} 上的游戏将在一小时内开始，{date}"
+        }
     }
 }

@@ -36,6 +36,7 @@ Route::controller(PageController::class)->group(function () {
     // After `/groups/new` and `/collections/new`, which they would match.
     Route::get('/groups/{wordGroupId}', 'wordGroup');
     Route::get('/collections/{groupCollectionId}', 'groupCollection');
+    Route::get('/games/{gameId}', 'game');
 
     Route::fallback('fallback');
 });

@@ -8,6 +8,7 @@ export type IconName =
     | 'arrow-down'
     | 'arrow-up'
     | 'bell'
+    | 'calendar'
     | 'check'
     | 'contribute'
     | 'copy'
@@ -15,10 +16,12 @@ export type IconName =
     | 'duplicate'
     | 'export'
     | 'favorites'
+    | 'games'
     | 'group-collections'
     | 'info'
     | 'invite'
     | 'leave'
+    | 'link'
     | 'manage'
     | 'plus'
     | 'preferences'
@@ -131,6 +134,17 @@ defineProps<{
         </template>
         <template v-else-if="name === 'favorites'">
             <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z" />
+        </template>
+        <template v-else-if="name === 'calendar'">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M3 10h18M8 3v4M16 3v4" />
+        </template>
+        <template v-else-if="name === 'games'">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" />
+        </template>
+        <template v-else-if="name === 'link'">
+            <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
         </template>
         <template v-else-if="name === 'shared'">
             <circle cx="9" cy="8" r="3.5" />

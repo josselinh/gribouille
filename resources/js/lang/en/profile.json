@@ -66,7 +66,12 @@
             "access_request_decided": "One of your requests is accepted or refused",
             "share_type_changed": "Your type of sharing of a group or collection changes",
             "word_group_favorited": "Someone adds one of your groups to their favorites",
-            "group_collection_favorited": "Someone adds one of your collections to their favorites"
+            "group_collection_favorited": "Someone adds one of your collections to their favorites",
+            "games": "Games",
+            "game_registrations": "Players register for one of your games (one email a day at most per game)",
+            "game_link_published": "The link of a game you registered for is published",
+            "game_cancelled": "A game you registered for is cancelled, moved, suspended or deleted",
+            "game_reminders": "The reminders you ask for before a game"
         }
     }
 }

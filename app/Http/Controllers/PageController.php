@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\InterfaceLocale;
 use App\Http\Pages\IndexedLocales;
 use App\Http\Pages\PageMeta;
+use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -112,6 +113,26 @@ class PageController extends Controller
             indexable: ! $groupCollection->isPrivate() && $groupsCount > 0,
             locale: $locale,
             interfaceLocale: $interfaceLocale,
+        ));
+    }
+
+    /**
+     * Named after its group or collection and described by its date, for the previews of a shared link; never indexed,
+     * as a game is soon over. Not found when the viewer cannot see it.
+     */
+    public function game(Request $request, string $gameId): Response
+    {
+        $this->interfaceLocale($request);
+        $game = Str::isUuid($gameId) ? Game::query()->with(['wordGroup', 'groupCollection'])->find($gameId) : null;
+        if ($game === null || ! $game->isVisibleTo($this->viewer($request))) {
+            return $this->notFound();
+        }
+
+        $name = $game->resource()->name;
+
+        return $this->render(new PageMeta(
+            title: __('seo.game.title', ['name' => $name]),
+            description: __('seo.game.description', ['name' => $name, 'date' => $game->formattedStart()]),
         ));
     }
 
