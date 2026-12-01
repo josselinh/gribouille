@@ -14,14 +14,17 @@
     "types": {
         "all": "全部",
         "wordGroups": "词组",
-        "groupCollections": "合集"
+        "groupCollections": "合集",
+        "games": "游戏"
     },
     "show": {
         "all": "全部",
         "others": "他人的",
         "mine": "我的",
         "favorites": "我的收藏",
-        "shared": "与我共享"
+        "shared": "与我共享",
+        "organized": "我组织的",
+        "registered": "我报名的"
     },
     "sorts": {
         "recent": "更新时间",
@@ -29,7 +32,9 @@
         "largest": "规模",
         "name": "名称",
         "favorited": "收藏时间",
-        "shared": "共享时间"
+        "shared": "共享时间",
+        "date": "日期",
+        "seats": "剩余名额"
     },
     "directions": {
         "recent": {
@@ -55,11 +60,26 @@
         "shared": {
             "asc": "最早共享的在前",
             "desc": "最近共享的在前"
+        },
+        "date": {
+            "asc": "最近的在前",
+            "desc": "最远的在前"
+        },
+        "seats": {
+            "asc": "剩余名额最少的在前",
+            "desc": "剩余名额最多的在前"
         }
     },
     "emptyGroupCollections": "未找到合集。",
     "seeAll": {
         "wordGroups": "查看全部 {count} 个词组 →",
-        "groupCollections": "查看全部 {count} 个合集 →"
+        "groupCollections": "查看全部 {count} 个合集 →",
+        "games": "查看全部 {count} 场游戏 →"
+    },
+    "games": {
+        "catalogueDescription": "在你可以查看的列表上找到一场游戏并加入。",
+        "upcoming": "即将进行的游戏",
+        "past": "过去的游戏",
+        "empty": "暂无即将进行的游戏。"
     }
 }

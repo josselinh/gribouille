@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/auth';
 
 /**
  * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the
- * user's own groups or collections, their favorites or what is shared with them, the pages of the account and
+ * user's own groups or collections, their favorites, what is shared with them or their games, the pages of the account and
  * logout.
  */
 const auth = useAuthStore();
@@ -19,6 +19,7 @@ const exploreLinks = [
     { query: { type: 'group-collections', show: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
     { query: { show: 'favorites' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
     { query: { show: 'shared' }, label: 'layout.userMenu.shared', icon: 'shared' },
+    { query: { type: 'games', show: 'registered' }, label: 'layout.userMenu.games', icon: 'games' },
 ] as const;
 
 const accountLinks = [

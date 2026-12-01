@@ -20,6 +20,7 @@
         }
     },
     "latest": {
+        "games": "接下来的游戏",
         "groupCollections": "最新分享的合集",
         "wordGroups": "最新分享的词组"
     },

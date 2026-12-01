@@ -20,6 +20,7 @@
         }
     },
     "latest": {
+        "games": "Prochaines parties",
         "groupCollections": "Dernières collections partagées",
         "wordGroups": "Derniers groupes partagés"
     },

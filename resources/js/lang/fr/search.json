@@ -14,14 +14,17 @@
     "types": {
         "all": "Tout",
         "wordGroups": "Groupes",
-        "groupCollections": "Collections"
+        "groupCollections": "Collections",
+        "games": "Parties"
     },
     "show": {
         "all": "Tous",
         "others": "Ceux des autres",
         "mine": "Les miens",
         "favorites": "Mes favoris",
-        "shared": "Partagés avec moi"
+        "shared": "Partagés avec moi",
+        "organized": "Organisées par moi",
+        "registered": "Où je suis inscrit"
     },
     "sorts": {
         "recent": "Mise à jour",
@@ -29,7 +32,9 @@
         "largest": "Taille",
         "name": "Nom",
         "favorited": "Mise en favori",
-        "shared": "Partage"
+        "shared": "Partage",
+        "date": "Date",
+        "seats": "Places restantes"
     },
     "directions": {
         "recent": {
@@ -55,11 +60,26 @@
         "shared": {
             "asc": "Les plus anciens partages d’abord",
             "desc": "Les derniers partages d’abord"
+        },
+        "date": {
+            "asc": "Les plus proches d’abord",
+            "desc": "Les plus lointaines d’abord"
+        },
+        "seats": {
+            "asc": "Le moins de places d’abord",
+            "desc": "Le plus de places d’abord"
         }
     },
     "emptyGroupCollections": "Aucune collection trouvée.",
     "seeAll": {
         "wordGroups": "Voir les {count} groupes →",
-        "groupCollections": "Voir les {count} collections →"
+        "groupCollections": "Voir les {count} collections →",
+        "games": "Voir les {count} parties →"
+    },
+    "games": {
+        "catalogueDescription": "Trouvez une partie à rejoindre, planifiée sur les listes que vous pouvez voir.",
+        "upcoming": "Parties à venir",
+        "past": "Parties passées",
+        "empty": "Aucune partie à venir."
     }
 }

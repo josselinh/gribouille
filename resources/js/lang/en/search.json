@@ -14,14 +14,17 @@
     "types": {
         "all": "All",
         "wordGroups": "Groups",
-        "groupCollections": "Collections"
+        "groupCollections": "Collections",
+        "games": "Games"
     },
     "show": {
         "all": "All",
         "others": "Others’",
         "mine": "Mine",
         "favorites": "My favorites",
-        "shared": "Shared with me"
+        "shared": "Shared with me",
+        "organized": "Organized by me",
+        "registered": "Registered"
     },
     "sorts": {
         "recent": "Updated",
@@ -29,7 +32,9 @@
         "largest": "Size",
         "name": "Name",
         "favorited": "Favorited",
-        "shared": "Shared"
+        "shared": "Shared",
+        "date": "Date",
+        "seats": "Seats left"
     },
     "directions": {
         "recent": {
@@ -55,11 +60,26 @@
         "shared": {
             "asc": "Oldest shared first",
             "desc": "Latest shared first"
+        },
+        "date": {
+            "asc": "Soonest first",
+            "desc": "Latest first"
+        },
+        "seats": {
+            "asc": "Fewest seats left first",
+            "desc": "Most seats left first"
         }
     },
     "emptyGroupCollections": "No collection found.",
     "seeAll": {
         "wordGroups": "See the {count} groups →",
-        "groupCollections": "See the {count} collections →"
+        "groupCollections": "See the {count} collections →",
+        "games": "See the {count} games →"
+    },
+    "games": {
+        "catalogueDescription": "Find a game to join, planned on the lists you can see.",
+        "upcoming": "Games to come",
+        "past": "Past games",
+        "empty": "No game to come."
     }
 }
