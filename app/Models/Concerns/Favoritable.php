@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Exposes whether a user favorited the model, as an `is_favorite` attribute computed in the same query.
- * The using model defines a `favoritedBy()` belongs-to-many relation to User and uses HasVisibility.
+ * The using model defines a `favoritedBy()` belongs-to-many relation to User and uses HasVisibility, or overrides
+ * `isOwnFavorite()` and `notifyFavoritedBy()` (a game, whose owner is its organizer).
  */
 trait Favoritable
 {
@@ -27,14 +28,30 @@ trait Favoritable
     {
         $changes = $this->favoritedBy()->syncWithoutDetaching([$user->getKey()]);
 
-        if ($changes['attached'] === [] || $this->isCreatedBy($user)) {
+        if ($changes['attached'] === [] || $this->isOwnFavorite($user)) {
             return;
         }
 
         $cooldownKey = 'favorited-notification:'.$this->getMorphClass().":{$this->getKey()}:{$user->getKey()}";
         if (Cache::add($cooldownKey, true, self::FAVORITED_NOTIFICATION_COOLDOWN)) {
-            $this->creator->notify(new ItemFavorited($this, $user));
+            $this->notifyFavoritedBy($user);
         }
+    }
+
+    /**
+     * Whether the user owns the item (its creator), whom favoriting it does not notify.
+     */
+    protected function isOwnFavorite(User $user): bool
+    {
+        return $this->isCreatedBy($user);
+    }
+
+    /**
+     * Tells the owner of the item that the user added it to their favorites.
+     */
+    protected function notifyFavoritedBy(User $user): void
+    {
+        $this->creator->notify(new ItemFavorited($this, $user));
     }
 
     /**

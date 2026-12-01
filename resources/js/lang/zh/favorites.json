@@ -1,15 +1,19 @@
 {
     "added": {
         "wordGroup": "词组“{name}”已加入收藏。",
-        "groupCollection": "合集“{name}”已加入收藏。"
+        "groupCollection": "合集“{name}”已加入收藏。",
+        "game": "“{name}”上的游戏已加入收藏。"
     },
     "removed": {
         "wordGroup": "词组“{name}”已取消收藏。",
-        "groupCollection": "合集“{name}”已取消收藏。"
+        "groupCollection": "合集“{name}”已取消收藏。",
+        "game": "“{name}”上的游戏已从收藏中移除。"
     },
     "failed": "无法更新你的收藏，请重试。",
     "add": "加入收藏",
     "remove": "取消收藏",
     "addNamed": "将 {name} 加入收藏",
-    "removeNamed": "取消收藏 {name}"
+    "removeNamed": "取消收藏 {name}",
+    "addNamedGame": "将 {name} 上 {date} 的游戏加入收藏",
+    "removeNamedGame": "将 {name} 上 {date} 的游戏从收藏中移除"
 }

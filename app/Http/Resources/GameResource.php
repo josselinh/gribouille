@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Game;
+use App\Models\User;
+use App\Models\WordGroup;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * A game, with its group or collection (`resource`) and the seats taken (`players_count`). `can` tells the SPA which
+ * actions the current user may perform. The names of the users (`organizer`, `players`, only on the detail endpoint)
+ * are never given to guests. On the detail endpoint, `registration` holds the current user's reminders (null when they
+ * are not registered) and `skribbl_url` the link of the room, given to the players only, while the game is on.
+ *
+ * @mixin Game
+ */
+class GameResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        /** @var ?User $user */
+        $user = $request->user();
+        $resource = $this->resource->resource();
+        $isDetail = $this->relationLoaded('players');
+        $registration = $isDetail && $user !== null ? $this->registrationOf($user) : null;
+
+        return [
+            'id' => $this->id,
+            'status' => $this->status()->value,
+            'language' => $this->language->value,
+            'scheduled_at' => $this->scheduled_at->toIso8601String(),
+            'ends_at' => $this->ends_at->toIso8601String(),
+            'duration_minutes' => (int) $this->scheduled_at->diffInMinutes($this->ends_at),
+            'timezone' => $this->timezone,
+            'capacity' => $this->capacity,
+            'players_count' => $this->seatsTaken(),
+            'description' => $this->description,
+            'resource' => [
+                'kind' => $resource instanceof WordGroup ? 'word-groups' : 'group-collections',
+                'id' => $resource->getKey(),
+                'name' => $resource->name,
+            ],
+            'organizer' => $this->when($user !== null, fn (): mixed => $this->whenLoaded('organizer', fn (): array => [
+                'id' => $this->organizer->id,
+                'name' => $this->organizer->name,
+            ])),
+            'players' => $this->when($user !== null && $isDetail, fn (): array => $this->players
+                ->map(fn (User $player): array => ['id' => $player->id, 'name' => $player->name])
+                ->all()),
+            'is_registered' => $this->whenHas('is_registered', fn (mixed $isRegistered): bool => (bool) $isRegistered),
+            'is_favorite' => $this->whenHas('is_favorite', fn (mixed $isFavorite): bool => (bool) $isFavorite),
+            'registration' => $this->when($user !== null && $isDetail, fn (): ?array => $registration === null ? null : [
+                'remind_day_before' => $registration->remind_day_before,
+                'remind_hour_before' => $registration->remind_hour_before,
+            ]),
+            'skribbl_url' => $this->when($isDetail, fn (): ?string => $registration !== null && $this->showsLinkToPlayers() ? $this->skribbl_url : null),
+            'link_opens_at' => $this->linkOpensAt()->toIso8601String(),
+            'rescheduled_to_id' => $this->rescheduled_to_id,
+            'cancelled_at' => $this->cancelled_at?->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'can' => [
+                'register' => Gate::allows('register', $this->resource),
+                'update_registration' => Gate::allows('updateRegistration', $this->resource),
+                'unregister' => Gate::allows('unregister', $this->resource),
+                'publish_link' => Gate::allows('publishLink', $this->resource),
+                'cancel' => Gate::allows('cancel', $this->resource),
+                'reschedule' => Gate::allows('reschedule', $this->resource),
+                'delete' => Gate::allows('delete', $this->resource),
+            ],
+        ];
+    }
+
+    /**
+     * The link is shown while the game is on, neither cancelled nor suspended.
+     */
+    private function showsLinkToPlayers(): bool
+    {
+        return $this->isLinkTime() && ! $this->isCancelled() && ! $this->isSuspended();
+    }
+}

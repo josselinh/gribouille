@@ -17,7 +17,12 @@ export type EmailNotification =
     | 'access_request_decided'
     | 'share_type_changed'
     | 'word_group_favorited'
-    | 'group_collection_favorited';
+    | 'group_collection_favorited'
+    | 'game_favorited'
+    | 'game_registrations'
+    | 'game_link_published'
+    | 'game_cancelled'
+    | 'game_reminders';
 
 /** The current user (GET /api/user). Other users are only exposed as `Pick<User, 'id' | 'name'>`. */
 export interface User {
@@ -73,6 +78,8 @@ export interface WordGroup {
         /** Whether the user changes and deletes every word, not only their own (creator, or member with a full sharing). */
         manage_contributions: boolean;
         duplicate: boolean;
+        /** Whether the user can plan a game on it (they see it, and others than its creator may). */
+        schedule_game: boolean;
         /** Only when listed through a collection: whether the user can remove it from that collection. */
         remove_from_collection?: boolean;
     };
@@ -142,6 +149,8 @@ export interface GroupCollection {
         /** Whether the user removes every group, not only those they added (creator, or member with a full sharing). */
         manage_contributions: boolean;
         duplicate: boolean;
+        /** Whether the user can plan a game on it (they see it, and others than its creator may). */
+        schedule_game: boolean;
     };
 }
 
@@ -184,7 +193,18 @@ export interface AccessRequest {
 }
 
 /** Kind of a notification of the app (`App\Enums\AppNotificationType`). */
-export type AppNotificationType = 'access_requested' | 'access_request_decided' | 'share_type_changed' | 'item_favorited';
+export type AppNotificationType =
+    | 'access_requested'
+    | 'access_request_decided'
+    | 'share_type_changed'
+    | 'item_favorited'
+    | 'game_registered'
+    | 'game_link_published'
+    | 'game_cancelled'
+    | 'game_suspended'
+    | 'game_deleted'
+    | 'game_reminder'
+    | 'game_favorited';
 
 /**
  * A notification of the app (bell of the header), with the current names of its item and of the user who acted
@@ -194,14 +214,26 @@ export interface AppNotification {
     id: string;
     type: AppNotificationType;
     actor: Pick<User, 'id' | 'name'> | null;
-    /** Null when the notification must not name the item (a refused request sent from a collection). */
-    item: { kind: FavoriteKind; id: string; name: string } | null;
+    /**
+     * Null when the notification must not name the item (a refused request sent from a collection). For a game, its
+     * group or collection's name, and no id once the game was deleted.
+     */
+    item: { kind: FavoriteKind; id: string; name: string } | { kind: 'games'; id: string | null; name: string } | null;
     /** Access requests and their decisions. */
     purpose: AccessPurpose | null;
     /** Decisions only. */
     accepted: boolean | null;
     /** Changes of the type of sharing only. */
     share_type: ShareType | null;
+    /** Notifications about a game: when it starts, in its organizer's time zone. */
+    game: {
+        scheduled_at: string;
+        timezone: string;
+        /** Reminders only. */
+        reminder: 'day' | 'hour' | null;
+        /** A cancelled game replaced by another one. */
+        rescheduled_to_id: string | null;
+    } | null;
     read_at: string | null;
     created_at: string | null;
 }
@@ -234,4 +266,61 @@ export interface ItemMember extends Pick<User, 'id' | 'name'> {
 export interface ItemAccess {
     pending_requests: AccessRequest[];
     members: ItemMember[];
+}
+
+/** Where a game stands (`App\Enums\GameStatus`). */
+export type GameStatus = 'upcoming' | 'ongoing' | 'past' | 'cancelled' | 'suspended';
+
+/** Order of a list of games (`App\Enums\GameSort`): by date, by seats left, or by the date it was planned. */
+export type GameSort = 'date' | 'seats' | 'planned' | 'popular';
+
+/** The user's part in the games kept (`App\Enums\GameInvolvement`): every game, played without organizing it, or organized. */
+export type GameInvolvement = 'all' | 'registered' | 'organized';
+
+/** Games to come (ongoing included) or past ones. */
+export type GamePeriod = 'upcoming' | 'past';
+
+/** A game of Skribbl.io planned on a group or a collection. */
+export interface Game {
+    id: string;
+    status: GameStatus;
+    /** Its group or collection's. */
+    language: Locale;
+    scheduled_at: string;
+    ends_at: string;
+    duration_minutes: number;
+    /** The organizer's time zone (IANA), in which the game is presented. */
+    timezone: string;
+    capacity: number;
+    /** Seats taken, the organizer's included. */
+    players_count: number;
+    description: string | null;
+    resource: { kind: FavoriteKind; id: string; name: string };
+    /** Left out for visitors. */
+    organizer?: Pick<User, 'id' | 'name'>;
+    /** Detail only, left out for visitors: in the order they registered. */
+    players?: Pick<User, 'id' | 'name'>[];
+    /** Lists only, for logged-in users. */
+    is_registered?: boolean;
+    /** Whether the current user favorited it; left out for visitors. */
+    is_favorite?: boolean;
+    /** Detail only, for logged-in users: the user's reminders, null when they are not registered. */
+    registration?: { remind_day_before: boolean; remind_hour_before: boolean } | null;
+    /** Detail only: the link of the room, given to the players while the game is on, once published. */
+    skribbl_url?: string | null;
+    /** When the organizer can publish the link. */
+    link_opens_at: string;
+    /** The game replacing this one, when rescheduled. */
+    rescheduled_to_id: string | null;
+    cancelled_at: string | null;
+    created_at: string | null;
+    can: {
+        register: boolean;
+        update_registration: boolean;
+        unregister: boolean;
+        publish_link: boolean;
+        cancel: boolean;
+        reschedule: boolean;
+        delete: boolean;
+    };
 }

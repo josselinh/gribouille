@@ -66,7 +66,13 @@
             "access_request_decided": "你的某个请求被接受或拒绝",
             "share_type_changed": "你在某个词组或合集中的共享方式发生变化",
             "word_group_favorited": "有人收藏了你的某个词组",
-            "group_collection_favorited": "有人收藏了你的某个合集"
+            "group_collection_favorited": "有人收藏了你的某个合集",
+            "game_favorited": "有人收藏了你的游戏",
+            "games": "游戏",
+            "game_registrations": "有玩家报名你的游戏（每场游戏每天最多一封邮件）",
+            "game_link_published": "你报名的游戏发布了链接",
+            "game_cancelled": "你报名的游戏被取消、改期、暂停或删除",
+            "game_reminders": "你在游戏前要求的提醒"
         }
     }
 }

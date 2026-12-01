@@ -7,6 +7,7 @@ import duplication from './duplication.json';
 import editing from './editing.json';
 import exports from './exports.json';
 import favorites from './favorites.json';
+import games from './games.json';
 import groupCollections from './groupCollections.json';
 import guest from './guest.json';
 import home from './home.json';
@@ -33,6 +34,7 @@ export default {
     editing,
     exports,
     favorites,
+    games,
     groupCollections,
     guest,
     home,

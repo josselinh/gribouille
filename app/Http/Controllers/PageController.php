@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\InterfaceLocale;
 use App\Http\Pages\IndexedLocales;
 use App\Http\Pages\PageMeta;
+use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -27,14 +28,22 @@ class PageController extends Controller
      */
     private const int DESCRIPTION_ITEMS = 8;
 
+    /**
+     * Filters of the Explorer showing what belongs to the user (their items, favorites, games, the items shared with
+     * them), which search engines must not index; `show` for former links.
+     *
+     * @var list<string>
+     */
+    private const array PERSONAL_EXPLORER_FILTERS = ['show', 'favorites', 'groups_owner', 'collections_owner', 'games_involvement'];
+
     public function home(Request $request): Response
     {
         return $this->render(new PageMeta(path: '/', indexable: true, interfaceLocale: $this->interfaceLocale($request)));
     }
 
     /**
-     * The Explorer is indexed as a catalogue, without its filters; a search (`q`) or a personal view (`show`: the
-     * user's own items, favorites, items shared with them) is not.
+     * The Explorer is indexed as a catalogue, without its filters; a search (`q`) or a personal filter (the user's own
+     * items or games, favorites, items shared with them) is not.
      */
     public function explore(Request $request): Response
     {
@@ -44,7 +53,7 @@ class PageController extends Controller
             title: __('seo.explore.title'),
             description: __('seo.explore.description'),
             path: '/explore',
-            indexable: ! $request->filled('q') && ! $request->filled('show'),
+            indexable: ! $request->filled('q') && ! $request->hasAny(self::PERSONAL_EXPLORER_FILTERS),
             interfaceLocale: $interfaceLocale,
         ));
     }
@@ -112,6 +121,26 @@ class PageController extends Controller
             indexable: ! $groupCollection->isPrivate() && $groupsCount > 0,
             locale: $locale,
             interfaceLocale: $interfaceLocale,
+        ));
+    }
+
+    /**
+     * Named after its group or collection and described by its date, for the previews of a shared link; never indexed,
+     * as a game is soon over. Not found when the viewer cannot see it.
+     */
+    public function game(Request $request, string $gameId): Response
+    {
+        $this->interfaceLocale($request);
+        $game = Str::isUuid($gameId) ? Game::query()->with(['wordGroup', 'groupCollection'])->find($gameId) : null;
+        if ($game === null || ! $game->isVisibleTo($this->viewer($request))) {
+            return $this->notFound();
+        }
+
+        $name = $game->resource()->name;
+
+        return $this->render(new PageMeta(
+            title: __('seo.game.title', ['name' => $name]),
+            description: __('seo.game.description', ['name' => $name, 'date' => $game->formattedStart()]),
         ));
     }
 

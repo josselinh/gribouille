@@ -48,6 +48,7 @@ class WordGroupControllerTest extends TestCase
                 'add_word' => false,
                 'manage_contributions' => false,
                 'duplicate' => false,
+                'schedule_game' => false,
             ]);
     }
 
@@ -124,7 +125,7 @@ class WordGroupControllerTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.id', $wordGroup->id)
             ->assertJsonPath('data.creator', ['id' => $wordGroup->creator->id, 'name' => $wordGroup->creator->name])
-            ->assertJsonPath('data.can', ['update' => false, 'delete' => false, 'share' => false, 'manage_access' => false, 'leave' => false, 'add_word' => true, 'manage_contributions' => false, 'duplicate' => true]);
+            ->assertJsonPath('data.can', ['update' => false, 'delete' => false, 'share' => false, 'manage_access' => false, 'leave' => false, 'add_word' => true, 'manage_contributions' => false, 'duplicate' => true, 'schedule_game' => true]);
     }
 
     public function test_show_returns_404_for_private_group_of_another_user(): void

@@ -1,0 +1,148 @@
+{
+    "status": {
+        "upcoming": "À venir",
+        "ongoing": "En cours",
+        "past": "Terminée",
+        "cancelled": "Annulée",
+        "suspended": "Suspendue"
+    },
+    "date": {
+        "local": "{time} chez vous"
+    },
+    "duration": {
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hoursMinutes": "{hours} h {minutes}"
+    },
+    "seats": "{taken} / {capacity} joueurs",
+    "registered": "Inscrit",
+    "organizedBy": "Organisée par {user}",
+    "playedOn": {
+        "wordGroup": "Sur le groupe {item}",
+        "groupCollection": "Sur la collection {item}",
+        "wordGroupLabel": "Groupe :",
+        "groupCollectionLabel": "Collection :"
+    },
+    "section": {
+        "title": "Parties",
+        "empty": "Aucune partie prévue pour l’instant.",
+        "schedule": "Planifier une partie",
+        "past": "Parties passées"
+    },
+    "form": {
+        "title": {
+            "schedule": "Planifier une partie",
+            "reschedule": "Changer la date de la partie"
+        },
+        "rescheduleNotice": "Cette partie sera annulée et ses joueurs prévenus, avec un lien vers la nouvelle. Ils devront s’y inscrire à nouveau.",
+        "date": "Date",
+        "time": "Heure",
+        "timezone": "Dans votre fuseau horaire ({zone}), indiqué avec la partie.",
+        "duration": "Durée",
+        "capacity": "Joueurs",
+        "capacityHint": "Vous compris, {max} au maximum (la limite de Skribbl.io).",
+        "description": "Quelques mots (facultatif)",
+        "descriptionPlaceholder": "Thème, règles, qui est bienvenu…",
+        "processing": "Enregistrement…",
+        "submit": {
+            "schedule": "Planifier la partie",
+            "reschedule": "Déplacer la partie"
+        },
+        "failed": "La partie n’a pas pu être enregistrée. Réessayez.",
+        "scheduled": "Votre partie est planifiée.",
+        "rescheduled": "La partie a été déplacée. Ses joueurs ont été prévenus."
+    },
+    "show": {
+        "title": "Partie du {date}",
+        "pageTitle": "Partie de Skribbl.io sur {name}",
+        "notFound": {
+            "title": "Partie introuvable",
+            "description": "Cette partie n’existe pas, ou vous ne pouvez pas voir la liste sur laquelle elle se joue."
+        },
+        "loadFailed": "La partie n’a pas pu être chargée.",
+        "duration": "Dure {duration}",
+        "cancelled": "Cette partie a été annulée par son organisateur.",
+        "rescheduled": "Cette partie a été déplacée à une autre date.",
+        "seeNewGame": "Voir la nouvelle partie",
+        "suspended": "Cette partie est suspendue : son organisateur n’a plus accès à la liste, ou la liste n’est plus partagée. Elle reprendra si l’accès est rétabli."
+    },
+    "join": {
+        "title": "Rejoindre la partie",
+        "howLink": "Le lien vers la partie sera disponible ici à son ouverture, {minutes} minutes avant son début, pour les joueurs inscrits uniquement : l’organisateur crée alors le salon Skribbl.io et publie son lien.",
+        "howWords": {
+            "wordGroup": "Les mots du groupe peuvent varier d’ici le début de la partie.",
+            "groupCollection": "Les groupes et les mots de la collection peuvent varier d’ici le début de la partie."
+        },
+        "open": "Ouvrir la partie sur Skribbl.io",
+        "notYet": "Lien pas encore disponible",
+        "opensAt": "prévu à partir du {time}"
+    },
+    "publish": {
+        "label": "Lien de votre salon Skribbl.io",
+        "hint": "Créez un salon privé sur Skribbl.io, puis collez son lien ici : les joueurs seront prévenus.",
+        "submit": "Publier le lien",
+        "update": "Changer le lien",
+        "published": "Le lien est publié. Les joueurs ont été prévenus.",
+        "failed": "Le lien n’a pas pu être publié. Réessayez.",
+        "later": "Vous pourrez publier le lien de votre salon {minutes} minutes avant le début."
+    },
+    "registration": {
+        "guest": "Inscrivez-vous sur le site ou connectez-vous pour participer à cette partie.",
+        "verifyEmail": "Confirmez votre adresse email pour vous inscrire à cette partie.",
+        "organizer": "Vous organisez cette partie.",
+        "registered": "Vous êtes inscrit.",
+        "register": "S’inscrire",
+        "unregister": "Se désinscrire",
+        "full": "Cette partie est complète.",
+        "closed": "Les inscriptions sont closes.",
+        "done": "Vous êtes inscrit à la partie.",
+        "failed": "Votre inscription n’a pas pu être modifiée. Réessayez.",
+        "unregistered": "Vous n’êtes plus inscrit.",
+        "confirmTitle": "Se désinscrire de cette partie ?",
+        "confirmMessage": "Votre place sera libérée. Vous pourrez vous réinscrire tant qu’il reste de la place.",
+        "dialogTitle": "S’inscrire à la partie"
+    },
+    "reminders": {
+        "legend": "Me rappeler",
+        "day": "La veille",
+        "hour": "Une heure avant",
+        "hint": "Dans vos notifications, et par email si vous l’avez activé dans vos {preferences}.",
+        "preferences": "préférences",
+        "saved": "Vos rappels sont enregistrés.",
+        "failed": "Vos rappels n’ont pas pu être enregistrés. Réessayez.",
+        "button": "Mes rappels",
+        "save": "Enregistrer"
+    },
+    "calendar": {
+        "title": "Ajouter à mon agenda",
+        "google": "Google Agenda",
+        "ics": "Autre agenda (.ics)",
+        "eventTitle": "Partie de Skribbl.io : {name}",
+        "eventDetails": "Le lien vers la partie sera disponible sur sa page peu avant son début : {url}"
+    },
+    "reschedule": {
+        "button": "Changer la date"
+    },
+    "cancel": {
+        "button": "Annuler la partie",
+        "confirmTitle": "Annuler cette partie ?",
+        "confirmMessage": "Ses joueurs seront prévenus. La partie restera visible, marquée comme annulée.",
+        "processing": "Annulation…",
+        "done": "La partie a été annulée. Ses joueurs ont été prévenus.",
+        "failed": "La partie n’a pas pu être annulée. Réessayez."
+    },
+    "delete": {
+        "button": "Supprimer",
+        "confirmTitle": "Supprimer cette partie ?",
+        "confirmMessage": "Elle ne sera plus visible. C’est définitif.",
+        "confirmMessageActive": "Ses joueurs seront prévenus et elle ne sera plus visible. C’est définitif.",
+        "processing": "Suppression…",
+        "done": "La partie a été supprimée.",
+        "failed": "La partie n’a pas pu être supprimée. Réessayez."
+    },
+    "players": {
+        "title": "Joueurs",
+        "organizer": "organisateur",
+        "count": "{n} joueur inscrit | {n} joueurs inscrits"
+    }
+}

@@ -1,15 +1,19 @@
 {
     "added": {
         "wordGroup": "Group “{name}” added to favorites.",
-        "groupCollection": "Collection “{name}” added to favorites."
+        "groupCollection": "Collection “{name}” added to favorites.",
+        "game": "Game on “{name}” added to favorites."
     },
     "removed": {
         "wordGroup": "Group “{name}” removed from favorites.",
-        "groupCollection": "Collection “{name}” removed from favorites."
+        "groupCollection": "Collection “{name}” removed from favorites.",
+        "game": "Game on “{name}” removed from favorites."
     },
     "failed": "Could not update your favorites, please try again.",
     "add": "Add to favorites",
     "remove": "Remove from favorites",
     "addNamed": "Add {name} to favorites",
-    "removeNamed": "Remove {name} from favorites"
+    "removeNamed": "Remove {name} from favorites",
+    "addNamedGame": "Add the game of {date} on {name} to favorites",
+    "removeNamedGame": "Remove the game of {date} on {name} from favorites"
 }

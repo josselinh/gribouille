@@ -1,0 +1,108 @@
+import { i18n, intlLocale } from '@/lib/i18n';
+import type { Game } from '@/types/models';
+
+/** Limits of a game, matching `App\Models\Game`. */
+export const GAME_MIN_CAPACITY = 2;
+/** Skribbl.io's limit of players in a private room. */
+export const GAME_MAX_CAPACITY = 20;
+export const GAME_DEFAULT_CAPACITY = 8;
+export const GAME_DURATIONS_MINUTES = [15, 30, 45, 60, 90, 120, 180, 240] as const;
+export const GAME_DEFAULT_DURATION_MINUTES = 60;
+export const GAME_MAX_MONTHS_AHEAD = 3;
+export const GAME_DESCRIPTION_MAX_LENGTH = 500;
+/** How long before the start the organizer can publish the link of the room. */
+export const GAME_LINK_OPENS_MINUTES_BEFORE = 30;
+
+/**
+ * Until when before the start each reminder can still be asked for, matching the windows of `SendGameReminders`: the
+ * day before is sent from 24 h until 23 h before the start, the hour before from 60 until 45 minutes before.
+ */
+const REMINDER_LATEST_MS = { day: 23 * 60 * 60_000, hour: 45 * 60_000 } as const;
+
+/** Whether the reminder can still be sent before the game starts. */
+export function canStillRemind(game: Pick<Game, 'scheduled_at'>, reminder: 'day' | 'hour', now: Date = new Date()): boolean {
+    return new Date(game.scheduled_at).getTime() - now.getTime() > REMINDER_LATEST_MS[reminder];
+}
+
+/** The time zone of the device (IANA), in which a new game is presented. */
+export function deviceTimeZone(): string {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/** The city of a time zone, e.g. "New York" for "America/New_York". */
+export function timeZoneCity(timeZone: string): string {
+    return (timeZone.split('/').pop() ?? timeZone).replaceAll('_', ' ');
+}
+
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(timeZone: string, withDate: boolean): Intl.DateTimeFormat {
+    const key = `${intlLocale()}|${timeZone}|${withDate}`;
+    let cached = dateTimeFormatters.get(key);
+    if (!cached) {
+        cached = new Intl.DateTimeFormat(intlLocale(), {
+            ...(withDate ? { weekday: 'long', day: 'numeric', month: 'long' } : {}),
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone,
+        });
+        dateTimeFormatters.set(key, cached);
+    }
+
+    return cached;
+}
+
+/** When a game starts, in the given time zone: "Saturday 12 December, 20:00". */
+export function formatGameStart(isoDate: string, timeZone: string): string {
+    return formatter(timeZone, true).format(new Date(isoDate));
+}
+
+/**
+ * When a game starts for the device, when its time zone shows another time than the game's: "14:00", or "Saturday 12
+ * December, 02:00" on another day. Null when the device shows the same time.
+ */
+export function formatLocalGameStart(isoDate: string, timeZone: string): string | null {
+    const local = deviceTimeZone();
+    const date = new Date(isoDate);
+    if (formatter(local, true).format(date) === formatter(timeZone, true).format(date)) {
+        return null;
+    }
+    const sameDay = calendarDay(date, local) === calendarDay(date, timeZone);
+
+    return sameDay ? formatter(local, false).format(date) : formatter(local, true).format(date);
+}
+
+/** The calendar day of a date in a time zone, e.g. "2026-12-12". */
+function calendarDay(date: Date, timeZone: string): string {
+    return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(date);
+}
+
+/** "1 h 30", "45 min". */
+export function formatDuration(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+
+    return hours === 0
+        ? i18n.global.t('games.duration.minutes', { minutes })
+        : i18n.global.t(rest === 0 ? 'games.duration.hours' : 'games.duration.hoursMinutes', { hours, minutes: String(rest).padStart(2, '0') });
+}
+
+/** Dates of an event for Google Calendar: `20270115T183000Z/20270115T193000Z`. */
+function googleDates(game: Pick<Game, 'scheduled_at' | 'ends_at'>): string {
+    const format = (isoDate: string) => new Date(isoDate).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+    return `${format(game.scheduled_at)}/${format(game.ends_at)}`;
+}
+
+/** Address adding the game to Google Calendar, with a link to its page. */
+export function googleCalendarUrl(game: Game, pageUrl: string): string {
+    const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: i18n.global.t('games.calendar.eventTitle', { name: game.resource.name }),
+        dates: googleDates(game),
+        details: [game.description, i18n.global.t('games.calendar.eventDetails', { url: pageUrl })].filter(Boolean).join('\n\n'),
+        ctz: game.timezone,
+    });
+
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}

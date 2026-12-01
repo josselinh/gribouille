@@ -15,4 +15,8 @@ return [
     'group_collection' => [
         'description' => '适用于 Skribbl.io 的 :count 个词语组合集：:groups',
     ],
+    'game' => [
+        'title' => '使用 :name 的 Skribbl.io 游戏',
+        'description' => '一场使用“:name”词语的 Skribbl.io 游戏，时间为 :date。报名即可在游戏开放时获得链接。',
+    ],
 ];

@@ -1,27 +1,20 @@
 {
     "title": "探索",
     "resultsFor": "“{q}”的搜索结果",
-    "catalogueDescription": "发现其他用户共享的词组和合集，或按名称搜索。",
+    "catalogueDescription": "发现社区分享的游戏、词组和合集，或按名称搜索。",
     "placeholder": "按名称搜索…",
     "submit": "搜索",
     "filters": {
         "type": "类型",
         "typePrefix": "类型：",
-        "show": "显示",
-        "showPrefix": "显示：",
-        "sort": "排序方式"
+        "sortWordGroups": "词组排序方式",
+        "sortGroupCollections": "合集排序方式",
+        "sortGames": "游戏排序方式"
     },
     "types": {
-        "all": "全部",
         "wordGroups": "词组",
-        "groupCollections": "合集"
-    },
-    "show": {
-        "all": "全部",
-        "others": "他人的",
-        "mine": "我的",
-        "favorites": "我的收藏",
-        "shared": "与我共享"
+        "groupCollections": "合集",
+        "games": "游戏"
     },
     "sorts": {
         "recent": "更新时间",
@@ -29,7 +22,10 @@
         "largest": "规模",
         "name": "名称",
         "favorited": "收藏时间",
-        "shared": "共享时间"
+        "shared": "共享时间",
+        "date": "日期",
+        "seats": "剩余名额",
+        "planned": "安排时间"
     },
     "directions": {
         "recent": {
@@ -55,11 +51,63 @@
         "shared": {
             "asc": "最早共享的在前",
             "desc": "最近共享的在前"
+        },
+        "date": {
+            "asc": "最近的在前",
+            "desc": "最远的在前"
+        },
+        "seats": {
+            "asc": "剩余名额最少的在前",
+            "desc": "剩余名额最多的在前"
+        },
+        "planned": {
+            "asc": "最早安排的在前",
+            "desc": "最近安排的在前"
         }
     },
     "emptyGroupCollections": "未找到合集。",
     "seeAll": {
         "wordGroups": "查看全部 {count} 个词组 →",
-        "groupCollections": "查看全部 {count} 个合集 →"
+        "groupCollections": "查看全部 {count} 个合集 →",
+        "games": "查看全部 {count} 场游戏 →"
+    },
+    "games": {
+        "empty": "未找到游戏。"
+    },
+    "sectionFilters": {
+        "owner": {
+            "legend": "显示",
+            "prefix": "显示：",
+            "wordGroups": {
+                "others": "他人的",
+                "mine": "我的",
+                "shared": "与我共享"
+            },
+            "groupCollections": {
+                "others": "他人的",
+                "mine": "我的",
+                "shared": "与我共享"
+            }
+        },
+        "involvement": {
+            "legend": "我的游戏",
+            "prefix": "显示：",
+            "registered": "我报名的",
+            "organized": "我组织的"
+        },
+        "status": {
+            "legend": "状态",
+            "prefix": "状态：",
+            "upcoming": "即将进行",
+            "ongoing": "进行中",
+            "past": "已结束",
+            "cancelled": "已取消",
+            "suspended": "已暂停"
+        }
+    },
+    "favoritesFilter": {
+        "legend": "收藏",
+        "prefix": "收藏：",
+        "favorites": "我的收藏"
     }
 }

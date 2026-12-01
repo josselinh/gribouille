@@ -9,6 +9,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import DuplicateButton from '@/components/DuplicateButton.vue';
 import ExportPanel from '@/components/ExportPanel.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
+import GamesSection from '@/components/GamesSection.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
@@ -41,7 +42,7 @@ import type { GroupCollectionDetail } from '@/types/models';
 /**
  * Page of a collection, made for reading: its title, the pending access requests (creator only), the export, the actions
  * that do not change it (duplicate, leave) and the groups the user can see (nothing tells that others are hidden), with a
- * search, a filter (members only) and a sorting, applied by the page itself as the groups are not paginated.
+ * search, a filter (members only) and a sorting, applied by the page itself as the groups are not paginated, then its games (`GamesSection`).
  * Changing it happens on its edit page
  * (`EditGroupCollectionPage`), reached through "Manage" (creator) or "Contribute" (contributors).
  */
@@ -267,6 +268,8 @@ watch(
                     </li>
                 </ul>
             </section>
+
+            <GamesSection class="mt-8" kind="group-collections" :id="groupCollection.id" :can-schedule="groupCollection.can.schedule_game" />
         </template>
     </AppLayout>
 </template>

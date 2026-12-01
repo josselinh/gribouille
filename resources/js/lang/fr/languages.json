@@ -22,8 +22,7 @@
     },
     "filter": {
         "label": "Langue des listes",
-        "prefix": "Langue :",
-        "all": "Toutes"
+        "prefix": "Langue :"
     },
     "preference": {
         "title": "Langue des listes",

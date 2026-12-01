@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Enums\Locale;
+use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\Word;
@@ -117,6 +118,9 @@ class PageControllerTest extends TestCase
             ->assertDontSee('noindex');
         $this->get('/explore?q=noel')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
         $this->get('/explore?show=favorites')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/explore?favorites=1')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/explore?type=games&games_involvement=registered')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/explore?groups_owner=mine')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
     }
 
     public function test_explore_is_in_english_by_default_and_names_its_french_version(): void
@@ -176,5 +180,23 @@ class PageControllerTest extends TestCase
     public function test_application_pages_are_not_indexed(): void
     {
         $this->get('/groups/new')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+    }
+
+    public function test_a_game_is_named_after_its_item_without_being_indexed(): void
+    {
+        $game = Game::factory()->on(WordGroup::factory()->public()->create(['name' => 'Animals']))->create();
+
+        $this->get("/games/{$game->id}")
+            ->assertOk()
+            ->assertSee('<title>Skribbl.io game on Animals · Skribblio Tools</title>', false)
+            ->assertSee('<meta name="robots" content="noindex">', false);
+    }
+
+    public function test_a_game_of_a_hidden_item_is_not_found(): void
+    {
+        $game = Game::factory()->on(WordGroup::factory()->private()->openToContributions()->create(['name' => 'Secret list']))->create();
+
+        $this->get("/games/{$game->id}")->assertNotFound()->assertDontSee('Secret list');
+        $this->get('/games/not-a-uuid')->assertNotFound()->assertViewIs('app');
     }
 }

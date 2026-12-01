@@ -1,0 +1,563 @@
+<script setup lang="ts">
+import { isAxiosError } from 'axios';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import {
+    cancelGame,
+    deleteGame,
+    fetchGame,
+    gameCalendarFileUrl,
+    publishGameLink,
+    registerForGame,
+    unregisterFromGame,
+    updateGameReminders,
+    type GameReminders,
+} from '@/api/games';
+import AppIcon from '@/components/AppIcon.vue';
+import AppLayout from '@/components/AppLayout.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import CountBadge from '@/components/CountBadge.vue';
+import FavoriteButton from '@/components/FavoriteButton.vue';
+import GameDateTime from '@/components/GameDateTime.vue';
+import GameFormDialog from '@/components/GameFormDialog.vue';
+import GameStatusBadge from '@/components/GameStatusBadge.vue';
+import LanguageBadge from '@/components/LanguageBadge.vue';
+import ModalDialog from '@/components/ModalDialog.vue';
+import ScrollingRow from '@/components/ScrollingRow.vue';
+import UserLink from '@/components/UserLink.vue';
+import { useNow } from '@/composables/useNow';
+import { usePageTitle } from '@/composables/usePageTitle';
+import { useToasts } from '@/composables/useToasts';
+import { useBreadcrumb } from '@/lib/breadcrumb';
+import { dangerButtonClass, labelHiddenOnPhonesClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { canStillRemind, deviceTimeZone, formatDuration, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, googleCalendarUrl } from '@/lib/games';
+import { itemKey } from '@/lib/i18n';
+import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { useAuthStore } from '@/stores/auth';
+import type { Game } from '@/types/models';
+
+/**
+ * Page of a game: when it starts (in its organizer's time zone, and for the device), the group or collection it is
+ * played on, its seats and text; how it works (the link of the room comes shortly before the start, the words may
+ * change until then); registering, the reminders chosen in a dialog, and the link once published, for its players; publishing the
+ * link, changing the date, cancelling and deleting, for its organizer; adding it to a calendar; and its players.
+ */
+const route = useRoute();
+const router = useRouter();
+const auth = useAuthStore();
+const { showToast } = useToasts();
+const { t } = useI18n();
+const now = useNow();
+
+const gameId = computed(() => String(route.params.id));
+const game = ref<Game | null>(null);
+const status = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
+
+/** Visitors (and unverified users, treated the same way by the API) see no names and cannot register. */
+const isMember = computed(() => auth.isVerified);
+const isOrganizer = computed(() => game.value !== null && game.value.organizer?.id === auth.user?.id);
+const isRegistered = computed(() => game.value?.registration != null);
+const resourceKey = computed(() => (game.value ? itemKey(game.value.resource.kind) : 'wordGroup'));
+const resourceRoute = computed(() =>
+    game.value
+        ? { name: game.value.resource.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show', params: { id: game.value.resource.id } }
+        : { name: 'home' },
+);
+const shortTitle = computed(() => (game.value ? t('games.show.title', { date: formatGameStart(game.value.scheduled_at, game.value.timezone) }) : null));
+/** Like the title the server gives the page (`seo.game.title`), for the previews of a shared link. */
+usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.resource.name }) : null));
+useBreadcrumb(() => shortTitle.value);
+
+const isStillToBePlayed = computed(() => game.value !== null && ['upcoming', 'ongoing', 'suspended'].includes(game.value.status));
+const isLinkTime = computed(() => game.value !== null && new Date(game.value.link_opens_at) <= now.value && game.value.status !== 'past');
+
+async function load(): Promise<void> {
+    status.value = 'loading';
+    try {
+        game.value = await fetchGame(gameId.value);
+        reminders.value = { ...(game.value.registration ?? { remind_day_before: false, remind_hour_before: false }) };
+        linkInput.value = game.value.skribbl_url ?? '';
+        status.value = 'loaded';
+    } catch (error) {
+        status.value = isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'failed';
+    }
+}
+
+watch(gameId, load, { immediate: true });
+
+/** The message of a refusal (game full meanwhile…), or a generic one. */
+function errorMessage(error: unknown, fallback: string): string {
+    if (isAxiosError(error) && error.response?.data?.message && [403, 422].includes(error.response.status)) {
+        return String(error.response.data.message);
+    }
+
+    return fallback;
+}
+
+/* Registration and reminders. */
+const reminders = ref<GameReminders>({ remind_day_before: false, remind_hour_before: false });
+const isRegistering = ref(false);
+const canRemindDayBefore = computed(() => game.value !== null && canStillRemind(game.value, 'day', now.value));
+const canRemindHourBefore = computed(() => game.value !== null && canStillRemind(game.value, 'hour', now.value));
+
+/** Whether a reminder can still be offered, which the dialog of the reminders needs. */
+const canRemind = computed(() => isStillToBePlayed.value && (canRemindDayBefore.value || canRemindHourBefore.value));
+/** The dialog of the reminders: before registering, or to change them once registered. */
+const remindersDialog = ref<'register' | 'edit' | null>(null);
+const isRemindersDialogOpen = computed({
+    get: () => remindersDialog.value !== null,
+    set: (isOpen) => {
+        if (!isOpen) {
+            remindersDialog.value = null;
+        }
+    },
+});
+
+/** "Register" asks for the reminders first, while one can still be sent; it registers at once otherwise. */
+function startRegistration(): void {
+    if (canRemind.value) {
+        reminders.value = { remind_day_before: false, remind_hour_before: false };
+        remindersDialog.value = 'register';
+    } else {
+        void register();
+    }
+}
+
+function editReminders(): void {
+    reminders.value = { ...(game.value?.registration ?? { remind_day_before: false, remind_hour_before: false }) };
+    remindersDialog.value = 'edit';
+}
+
+async function register(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isRegistering.value = true;
+    try {
+        await registerForGame(game.value.id, reminders.value);
+        remindersDialog.value = null;
+        await load();
+        showToast(t('games.registration.done'));
+    } catch (error) {
+        remindersDialog.value = null;
+        showToast(errorMessage(error, t('games.registration.failed')), 'error');
+        await load();
+    } finally {
+        isRegistering.value = false;
+    }
+}
+
+async function saveReminders(): Promise<void> {
+    if (!game.value || !isRegistered.value) {
+        return;
+    }
+    isRegistering.value = true;
+    try {
+        const saved = await updateGameReminders(game.value.id, reminders.value);
+        game.value.registration = saved;
+        remindersDialog.value = null;
+        showToast(t('games.reminders.saved'));
+    } catch {
+        showToast(t('games.reminders.failed'), 'error');
+    } finally {
+        isRegistering.value = false;
+    }
+}
+
+function confirmReminders(): void {
+    void (remindersDialog.value === 'register' ? register() : saveReminders());
+}
+
+const isConfirmingUnregister = ref(false);
+const isUnregistering = ref(false);
+
+async function unregister(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isUnregistering.value = true;
+    try {
+        await unregisterFromGame(game.value.id);
+        isConfirmingUnregister.value = false;
+        await load();
+        showToast(t('games.registration.unregistered'));
+    } catch (error) {
+        showToast(errorMessage(error, t('games.registration.failed')), 'error');
+    } finally {
+        isUnregistering.value = false;
+    }
+}
+
+/* The link of the room, published by the organizer. */
+const linkInput = ref('');
+const linkError = ref<string | null>(null);
+const isPublishing = ref(false);
+
+async function publishLink(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isPublishing.value = true;
+    linkError.value = null;
+    try {
+        game.value = await publishGameLink(game.value.id, linkInput.value);
+        showToast(t('games.publish.published'));
+    } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 422) {
+            linkError.value = String(error.response.data?.errors?.url?.[0] ?? error.response.data?.message);
+        } else {
+            linkError.value = errorMessage(error, t('games.publish.failed'));
+        }
+    } finally {
+        isPublishing.value = false;
+    }
+}
+
+/* Calendars. */
+const pageUrl = computed(() => (game.value ? new URL(router.resolve({ name: 'games.show', params: { id: game.value.id } }).href, window.location.origin).href : ''));
+
+/* The organizer's actions. */
+const isRescheduling = ref(false);
+const isConfirmingCancel = ref(false);
+const isCancelling = ref(false);
+const isConfirmingDelete = ref(false);
+const isDeleting = ref(false);
+const actionError = ref<string | null>(null);
+
+async function onRescheduled(newGame: Game): Promise<void> {
+    await router.push({ name: 'games.show', params: { id: newGame.id } });
+    showToast(t('games.form.rescheduled'));
+}
+
+async function cancel(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isCancelling.value = true;
+    actionError.value = null;
+    try {
+        await cancelGame(game.value.id);
+        isConfirmingCancel.value = false;
+        await load();
+        showToast(t('games.cancel.done'));
+    } catch (error) {
+        actionError.value = errorMessage(error, t('games.cancel.failed'));
+    } finally {
+        isCancelling.value = false;
+    }
+}
+
+async function remove(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isDeleting.value = true;
+    actionError.value = null;
+    try {
+        const destination = resourceRoute.value;
+        await deleteGame(game.value.id);
+        isConfirmingDelete.value = false;
+        await router.push(destination);
+        showToast(t('games.delete.done'));
+    } catch (error) {
+        actionError.value = errorMessage(error, t('games.delete.failed'));
+    } finally {
+        isDeleting.value = false;
+    }
+}
+
+const hasActions = computed(() => game.value !== null && (game.value.can.reschedule || game.value.can.cancel || game.value.can.delete));
+const inputClass =
+    'block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none aria-invalid:border-red-500';
+</script>
+
+<template>
+    <AppLayout>
+        <p v-if="status === 'loading'" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+
+        <div v-else-if="status === 'not-found'" class="mt-4">
+            <h1 class="text-2xl font-semibold">{{ $t('games.show.notFound.title') }}</h1>
+            <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('games.show.notFound.description') }}</p>
+        </div>
+
+        <p v-else-if="status === 'failed'" class="mt-4 text-red-600 dark:text-red-400">
+            {{ $t('games.show.loadFailed') }}
+            <button type="button" class="underline" @click="load">{{ $t('common.retry') }}</button>
+        </p>
+
+        <template v-else-if="game">
+            <!-- Title card, built like ItemHeader. -->
+            <div class="mt-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                <header class="flex items-start gap-2 rounded-t-xl border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 px-4 py-3">
+                    <LanguageBadge class="mt-1.5" :language="game.language" />
+                    <h1 class="min-w-0 flex-1 text-2xl font-semibold break-words">
+                        <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
+                    </h1>
+                    <div v-if="game.is_favorite !== undefined" class="flex shrink-0 items-center pt-0.5">
+                        <FavoriteButton
+                            v-model="game.is_favorite"
+                            kind="games"
+                            :id="game.id"
+                            :name="game.resource.name"
+                            :date="formatGameStart(game.scheduled_at, game.timezone)"
+                        />
+                    </div>
+                </header>
+                <div class="space-y-2 px-4 py-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <CountBadge :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
+                        <GameStatusBadge :status="game.status" />
+                    </div>
+                    <div class="space-y-0.5 text-sm text-zinc-600 dark:text-zinc-400">
+                        <p>
+                            <i18n-t :keypath="`games.playedOn.${resourceKey}`" scope="global">
+                                <template #item>
+                                    <RouterLink :to="resourceRoute" class="font-medium text-brand-700 dark:text-brand-300 underline hover:text-brand-800 dark:hover:text-brand-200">
+                                        {{ game.resource.name }}
+                                    </RouterLink>
+                                </template>
+                            </i18n-t>
+                        </p>
+                        <p v-if="game.organizer">
+                            <i18n-t keypath="games.organizedBy" scope="global">
+                                <template #user><UserLink :user="game.organizer" /></template>
+                            </i18n-t>
+                        </p>
+                        <p>{{ $t('games.show.duration', { duration: formatDuration(game.duration_minutes) }) }}</p>
+                    </div>
+                    <p v-if="game.description" class="text-sm whitespace-pre-line break-words">{{ game.description }}</p>
+                </div>
+                <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
+                    <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
+                        <button v-if="game.can.reschedule" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isRescheduling = true">
+                            <AppIcon name="calendar" />
+                            {{ $t('games.reschedule.button') }}
+                        </button>
+                        <button v-if="game.can.cancel" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingCancel = true">
+                            <AppIcon name="leave" />
+                            <span :class="labelHiddenOnPhonesClass">{{ $t('games.cancel.button') }}</span>
+                        </button>
+                        <button v-if="game.can.delete" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingDelete = true">
+                            <AppIcon name="delete" />
+                            <span :class="labelHiddenOnPhonesClass">{{ $t('games.delete.button') }}</span>
+                        </button>
+                    </ScrollingRow>
+                </div>
+            </div>
+
+            <p
+                v-if="game.status === 'cancelled'"
+                role="status"
+                class="mt-4 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-800 dark:text-red-300"
+            >
+                {{ game.rescheduled_to_id ? $t('games.show.rescheduled') : $t('games.show.cancelled') }}
+                <RouterLink v-if="game.rescheduled_to_id" :to="{ name: 'games.show', params: { id: game.rescheduled_to_id } }" class="font-medium underline">
+                    {{ $t('games.show.seeNewGame') }}
+                </RouterLink>
+            </p>
+            <p
+                v-else-if="game.status === 'suspended'"
+                role="status"
+                class="mt-4 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-800 dark:text-amber-300"
+            >
+                {{ $t('games.show.suspended') }}
+            </p>
+
+            <!-- Joining the game: how it works, the link, registering and the reminders. -->
+            <section class="mt-4" :class="listPanelClass" aria-labelledby="game-join-title">
+                <div :class="listPanelHeaderClass">
+                    <h2 id="game-join-title" class="text-lg font-semibold">{{ $t('games.join.title') }}</h2>
+                </div>
+
+                <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+                    <li>{{ $t('games.join.howLink', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
+                    <li>{{ $t(`games.join.howWords.${resourceKey}`) }}</li>
+                </ul>
+
+                <!-- The link, for the players. -->
+                <div v-if="isRegistered && isStillToBePlayed" class="mt-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4">
+                    <a
+                        v-if="game.skribbl_url"
+                        :href="game.skribbl_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        :class="primaryButtonClass"
+                    >
+                        <AppIcon name="link" />
+                        {{ $t('games.join.open') }}
+                    </a>
+                    <p v-else class="text-sm">
+                        <span class="font-medium">{{ $t('games.join.notYet') }}</span>
+                        <span v-if="!isLinkTime" class="text-zinc-500 dark:text-zinc-400">
+                            · {{ $t('games.join.opensAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
+                        </span>
+                    </p>
+
+                    <!-- Publishing it, for the organizer. -->
+                    <form v-if="game.can.publish_link" class="mt-4" novalidate @submit.prevent="publishLink">
+                        <label for="game-link" class="block text-sm font-medium">{{ $t('games.publish.label') }}</label>
+                        <p id="game-link-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.publish.hint') }}</p>
+                        <div class="mt-2 flex flex-col gap-2 sm:flex-row">
+                            <input
+                                id="game-link"
+                                v-model="linkInput"
+                                type="url"
+                                inputmode="url"
+                                placeholder="https://skribbl.io/?…"
+                                :class="inputClass"
+                                :aria-invalid="linkError ? true : undefined"
+                                aria-describedby="game-link-hint game-link-error"
+                            />
+                            <button type="submit" :disabled="isPublishing || !linkInput.trim()" :class="primaryButtonClass">
+                                {{ game.skribbl_url ? $t('games.publish.update') : $t('games.publish.submit') }}
+                            </button>
+                        </div>
+                        <p v-if="linkError" id="game-link-error" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ linkError }}</p>
+                    </form>
+                    <p v-else-if="isOrganizer && !isLinkTime" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                        {{ $t('games.publish.later', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}
+                    </p>
+                </div>
+
+                <!-- Registering. -->
+                <template v-if="!isMember">
+                    <p v-if="isStillToBePlayed" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                        {{ auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest') }}
+                    </p>
+                </template>
+                <div v-else-if="isRegistered || game.can.register" class="mt-4 space-y-3">
+                    <p v-if="isRegistered" class="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                        {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registration.registered') }}
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            v-if="game.can.register"
+                            type="button"
+                            :disabled="isRegistering"
+                            :class="primaryButtonClass"
+                            :aria-haspopup="canRemind ? 'dialog' : undefined"
+                            @click="startRegistration"
+                        >
+                            {{ $t('games.registration.register') }}
+                        </button>
+                        <button v-if="isRegistered && game.can.update_registration && canRemind" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="editReminders">
+                            <AppIcon name="bell" />
+                            {{ $t('games.reminders.button') }}
+                        </button>
+                        <button v-if="game.can.unregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
+                            {{ $t('games.registration.unregister') }}
+                        </button>
+                    </div>
+                </div>
+                <p v-else-if="isStillToBePlayed && game.status !== 'suspended'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                    {{ game.players_count >= game.capacity ? $t('games.registration.full') : $t('games.registration.closed') }}
+                </p>
+
+                <!-- Calendars. -->
+                <div v-if="isStillToBePlayed" class="mt-6">
+                    <h3 class="text-sm font-medium">{{ $t('games.calendar.title') }}</h3>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <a :href="googleCalendarUrl(game, pageUrl)" target="_blank" rel="noopener noreferrer" :class="secondaryButtonClass">
+                            <AppIcon name="calendar" />
+                            {{ $t('games.calendar.google') }}
+                        </a>
+                        <a :href="gameCalendarFileUrl(game.id)" download :class="secondaryButtonClass">
+                            <AppIcon name="export" />
+                            {{ $t('games.calendar.ics') }}
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Players. -->
+            <section class="mt-8" :class="listPanelClass" aria-labelledby="game-players-title">
+                <div :class="listPanelHeaderClass">
+                    <h2 id="game-players-title" class="text-lg font-semibold">
+                        {{ $t('games.players.title') }}
+                        <span class="font-normal text-zinc-500 dark:text-zinc-400">({{ game.players_count }} / {{ game.capacity }})</span>
+                    </h2>
+                </div>
+                <ul v-if="game.players" class="mt-4 flex flex-wrap gap-2">
+                    <li
+                        v-for="player in game.players"
+                        :key="player.id"
+                        class="rounded-full border border-zinc-200 dark:border-zinc-800 px-3 py-1 text-sm"
+                    >
+                        <UserLink :user="player" />
+                        <span v-if="player.id === game.organizer?.id" class="text-zinc-500 dark:text-zinc-400"> · {{ $t('games.players.organizer') }}</span>
+                    </li>
+                </ul>
+                <p v-else class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                    {{ $t('games.players.count', { n: game.players_count }, game.players_count) }}
+                </p>
+            </section>
+
+            <GameFormDialog v-if="game.can.reschedule" v-model:open="isRescheduling" :game="game" @saved="onRescheduled" />
+            <ModalDialog
+                v-model:open="isRemindersDialogOpen"
+                :title="remindersDialog === 'register' ? $t('games.registration.dialogTitle') : $t('games.reminders.button')"
+                :is-dismissible="!isRegistering"
+            >
+                <form id="game-reminders" class="text-zinc-900 dark:text-zinc-100" @submit.prevent="confirmReminders">
+                    <fieldset>
+                        <legend class="text-sm font-medium">{{ $t('games.reminders.legend') }}</legend>
+                        <div class="mt-2 space-y-2 text-sm">
+                            <label v-if="canRemindDayBefore" class="flex items-center gap-2">
+                                <input v-model="reminders.remind_day_before" type="checkbox" />
+                                {{ $t('games.reminders.day') }}
+                            </label>
+                            <label v-if="canRemindHourBefore" class="flex items-center gap-2">
+                                <input v-model="reminders.remind_hour_before" type="checkbox" />
+                                {{ $t('games.reminders.hour') }}
+                            </label>
+                        </div>
+                    </fieldset>
+                    <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+                        <i18n-t keypath="games.reminders.hint" scope="global">
+                            <template #preferences>
+                                <RouterLink :to="{ name: 'preferences' }" class="underline">{{ $t('games.reminders.preferences') }}</RouterLink>
+                            </template>
+                        </i18n-t>
+                    </p>
+                </form>
+                <template #actions>
+                    <button type="button" :disabled="isRegistering" :class="secondaryButtonClass" class="w-full sm:w-auto" @click="remindersDialog = null">
+                        {{ $t('common.cancel') }}
+                    </button>
+                    <button type="submit" form="game-reminders" :disabled="isRegistering" :class="primaryButtonClass" class="w-full sm:w-auto">
+                        {{ remindersDialog === 'register' ? $t('games.registration.register') : $t('games.reminders.save') }}
+                    </button>
+                </template>
+            </ModalDialog>
+            <ConfirmDialog
+                v-model:open="isConfirmingUnregister"
+                :title="$t('games.registration.confirmTitle')"
+                :message="$t('games.registration.confirmMessage')"
+                :confirm-label="$t('games.registration.unregister')"
+                :is-processing="isUnregistering"
+                @confirm="unregister"
+            />
+            <ConfirmDialog
+                v-model:open="isConfirmingCancel"
+                :title="$t('games.cancel.confirmTitle')"
+                :message="$t('games.cancel.confirmMessage')"
+                :confirm-label="$t('games.cancel.button')"
+                :processing-label="$t('games.cancel.processing')"
+                :is-processing="isCancelling"
+                :error="actionError"
+                @confirm="cancel"
+            />
+            <ConfirmDialog
+                v-model:open="isConfirmingDelete"
+                :title="$t('games.delete.confirmTitle')"
+                :message="isStillToBePlayed ? $t('games.delete.confirmMessageActive') : $t('games.delete.confirmMessage')"
+                :confirm-label="$t('games.delete.button')"
+                :processing-label="$t('games.delete.processing')"
+                :is-processing="isDeleting"
+                :error="actionError"
+                @confirm="remove"
+            />
+        </template>
+    </AppLayout>
+</template>

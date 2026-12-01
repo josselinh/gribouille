@@ -1,0 +1,148 @@
+{
+    "status": {
+        "upcoming": "To come",
+        "ongoing": "Ongoing",
+        "past": "Over",
+        "cancelled": "Cancelled",
+        "suspended": "Suspended"
+    },
+    "date": {
+        "local": "{time} for you"
+    },
+    "duration": {
+        "minutes": "{minutes} min",
+        "hours": "{hours} h",
+        "hoursMinutes": "{hours} h {minutes}"
+    },
+    "seats": "{taken} / {capacity} players",
+    "registered": "Registered",
+    "organizedBy": "Organized by {user}",
+    "playedOn": {
+        "wordGroup": "On the group {item}",
+        "groupCollection": "On the collection {item}",
+        "wordGroupLabel": "Group:",
+        "groupCollectionLabel": "Collection:"
+    },
+    "section": {
+        "title": "Games",
+        "empty": "No game planned yet.",
+        "schedule": "Plan a game",
+        "past": "Past games"
+    },
+    "form": {
+        "title": {
+            "schedule": "Plan a game",
+            "reschedule": "Change the date of the game"
+        },
+        "rescheduleNotice": "This game will be cancelled and its players told, with a link to the new one. They will have to register again.",
+        "date": "Date",
+        "time": "Time",
+        "timezone": "In your time zone ({zone}), shown with the game.",
+        "duration": "Duration",
+        "capacity": "Players",
+        "capacityHint": "You included, {max} at most (the limit of Skribbl.io).",
+        "description": "A few words (optional)",
+        "descriptionPlaceholder": "Theme, rules, who is welcome…",
+        "processing": "Saving…",
+        "submit": {
+            "schedule": "Plan the game",
+            "reschedule": "Move the game"
+        },
+        "failed": "The game could not be saved. Try again.",
+        "scheduled": "Your game is planned.",
+        "rescheduled": "The game was moved. Its players were told."
+    },
+    "show": {
+        "title": "Game of {date}",
+        "pageTitle": "Skribbl.io game on {name}",
+        "notFound": {
+            "title": "Game not found",
+            "description": "This game does not exist, or you cannot see the list it is played on."
+        },
+        "loadFailed": "The game could not be loaded.",
+        "duration": "Lasts {duration}",
+        "cancelled": "This game was cancelled by its organizer.",
+        "rescheduled": "This game was moved to another date.",
+        "seeNewGame": "See the new game",
+        "suspended": "This game is suspended: its organizer can no longer access the list, or the list is no longer shared. It will resume if access is restored."
+    },
+    "join": {
+        "title": "Join the game",
+        "howLink": "The link to the game will be available here when it opens, {minutes} minutes before it starts, for the registered players only: the organizer creates the Skribbl.io room then and publishes its link.",
+        "howWords": {
+            "wordGroup": "The words of the group may change until the game starts.",
+            "groupCollection": "The groups and words of the collection may change until the game starts."
+        },
+        "open": "Open the game on Skribbl.io",
+        "notYet": "Link not available yet",
+        "opensAt": "expected from {time}"
+    },
+    "publish": {
+        "label": "Link of your Skribbl.io room",
+        "hint": "Create a private room on Skribbl.io, then paste its link here: the players will be told.",
+        "submit": "Publish the link",
+        "update": "Change the link",
+        "published": "The link is published. The players were told.",
+        "failed": "The link could not be published. Try again.",
+        "later": "You will be able to publish the link of your room {minutes} minutes before the start."
+    },
+    "registration": {
+        "guest": "Sign up or log in to register for this game.",
+        "verifyEmail": "Confirm your email address to register for this game.",
+        "organizer": "You organize this game.",
+        "registered": "You are registered.",
+        "register": "Register",
+        "unregister": "Unregister",
+        "full": "This game is full.",
+        "closed": "Registrations are closed.",
+        "done": "You are registered for the game.",
+        "failed": "Your registration could not be changed. Try again.",
+        "unregistered": "You are no longer registered.",
+        "confirmTitle": "Unregister from this game?",
+        "confirmMessage": "Your seat will be freed. You can register again while seats are left.",
+        "dialogTitle": "Register for the game"
+    },
+    "reminders": {
+        "legend": "Remind me",
+        "day": "The day before",
+        "hour": "An hour before",
+        "hint": "In your notifications, and by email if you turned it on in your {preferences}.",
+        "preferences": "preferences",
+        "saved": "Your reminders are saved.",
+        "failed": "Your reminders could not be saved. Try again.",
+        "button": "My reminders",
+        "save": "Save"
+    },
+    "calendar": {
+        "title": "Add to my calendar",
+        "google": "Google Calendar",
+        "ics": "Other calendar (.ics)",
+        "eventTitle": "Skribbl.io game: {name}",
+        "eventDetails": "The link to the game will be available on its page shortly before it starts: {url}"
+    },
+    "reschedule": {
+        "button": "Change the date"
+    },
+    "cancel": {
+        "button": "Cancel the game",
+        "confirmTitle": "Cancel this game?",
+        "confirmMessage": "Its players will be told. The game will stay listed as cancelled.",
+        "processing": "Cancelling…",
+        "done": "The game was cancelled. Its players were told.",
+        "failed": "The game could not be cancelled. Try again."
+    },
+    "delete": {
+        "button": "Delete",
+        "confirmTitle": "Delete this game?",
+        "confirmMessage": "It will no longer be listed. This cannot be undone.",
+        "confirmMessageActive": "Its players will be told and it will no longer be listed. This cannot be undone.",
+        "processing": "Deleting…",
+        "done": "The game was deleted.",
+        "failed": "The game could not be deleted. Try again."
+    },
+    "players": {
+        "title": "Players",
+        "organizer": "organizer",
+        "count": "{n} player registered | {n} players registered"
+    }
+}

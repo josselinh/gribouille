@@ -66,7 +66,13 @@
             "access_request_decided": "Une de vos demandes est acceptée ou refusée",
             "share_type_changed": "Votre type de partage d’un groupe ou d’une collection change",
             "word_group_favorited": "Quelqu’un ajoute l’un de vos groupes à ses favoris",
-            "group_collection_favorited": "Quelqu’un ajoute l’une de vos collections à ses favoris"
+            "group_collection_favorited": "Quelqu’un ajoute l’une de vos collections à ses favoris",
+            "game_favorited": "Quelqu’un met l’une de vos parties en favoris",
+            "games": "Parties",
+            "game_registrations": "Des joueurs s’inscrivent à l’une de vos parties (un email par jour au plus et par partie)",
+            "game_link_published": "Le lien d’une partie à laquelle vous êtes inscrit est publié",
+            "game_cancelled": "Une partie à laquelle vous êtes inscrit est annulée, déplacée, suspendue ou supprimée",
+            "game_reminders": "Les rappels que vous demandez avant une partie"
         }
     }
 }

@@ -18,8 +18,8 @@ use Illuminate\Support\Str;
  * Sharing of a private group or collection, or of a public one whose contributions are restricted to its
  * members: a secret link lets other users request access (to see the item, or to contribute to it), the
  * creator accepts (the requester becomes a member, with a partial or full sharing, see ShareType) or refuses,
- * and can change the type of sharing or revoke access later. The using
- * model also uses HasVisibility and AcceptsContributions, and defines `members()` and `accessRequests()`
+ * and can change the type of sharing or revoke access later; the games a member organizes on the item follow their
+ * access (see HasGames). The using model also uses HasVisibility, AcceptsContributions and HasGames, and defines `members()` and `accessRequests()`
  * relations.
  *
  * @property ?string $share_token
@@ -112,6 +112,8 @@ trait Shareable
             $this->members()->syncWithoutDetaching([$accessRequest->user_id => ['share_type' => $shareType->value]]);
             $accessRequest->update(['status' => AccessRequestStatus::Accepted, 'decided_at' => now()]);
         });
+        $this->forgetAccessOf($accessRequest->requester);
+        $this->refreshGamesSuspension($accessRequest->requester);
 
         $this->markRequestNotificationsAsRead($accessRequest);
         $accessRequest->requester->notify(new AccessRequestDecided($accessRequest->setRelation('item', $this)));
@@ -198,6 +200,8 @@ trait Shareable
             unset($this->shareTypeCache[$user->getKey()]);
             $this->accessRequests()->where('user_id', $user->getKey())->delete();
         });
+        $this->forgetAccessOf($user);
+        $this->refreshGamesSuspension($user);
     }
 
     /**

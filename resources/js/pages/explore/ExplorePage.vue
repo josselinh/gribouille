@@ -2,89 +2,93 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { fetchGames } from '@/api/games';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults } from '@/api/search';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import CardListSection from '@/components/CardListSection.vue';
+import FilterPills from '@/components/FilterPills.vue';
+import GameCard from '@/components/GameCard.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
+import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { CONTENT_LOCALES, preferredContentLanguage } from '@/lib/contentLanguage';
+import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
-import type { Locale, SearchScope, SearchSort, SortDirection } from '@/types/models';
+import type { GameInvolvement, GameSort, GameStatus, Locale, SearchScope, SearchSort, SortDirection } from '@/types/models';
 
-type TypeFilter = 'all' | 'word-groups' | 'group-collections';
-/** Language of the lists shown, or every language. */
-type LanguageFilter = Locale | 'all';
+/**
+ * The Explorer: the games, groups and collections the user can see, searched by name (`q`). At the top, the types
+ * shown and the languages, several of each at once (`type=games,word-groups`, `lang=fr,en`), and, for members, only
+ * their favorites (`favorites=1`). Each section then has its own filters (`games_involvement`, `games_status`,
+ * `groups_owner`, `collections_owner`, a single pill checked at most, none meaning every item) and its sort
+ * (`{section}_sort`, `{section}_direction`). One type shows its full list, paginated; several show a preview of each.
+ * Default values stay out of the URL.
+ */
 
-/** With "All", each section shows a preview; filtering on a type shows a full paginated list. */
+/** A type of the Explorer, in the order of the pills, of the sections and in the URL. */
+type TypeName = 'games' | 'word-groups' | 'group-collections';
+/** A section of the page, each filtered and sorted on its own (`{section}_…` in the URL). */
+type Section = 'groups' | 'collections' | 'games';
+/** Whose groups or collections a section shows. */
+type OwnerFilter = Exclude<SearchScope, 'favorites'>;
+/** The state of the games a section shows (the games to come including the ongoing ones), or every state. */
+type GameStatusFilter = GameStatus | 'all';
+
+const TYPE_NAMES = ['games', 'word-groups', 'group-collections'] as const satisfies readonly TypeName[];
+/** With several types, each section shows a preview; one type shows its full list. */
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
-const SCOPES = ['all', 'others', 'mine', 'favorites', 'shared'] as const satisfies readonly SearchScope[];
-/** The user's own items, favorites and items shared with them: in every language by default. */
-const PERSONAL_SCOPES: readonly SearchScope[] = ['mine', 'favorites', 'shared'];
-const SORTS = ['recent', 'popular', 'largest', 'name', 'favorited', 'shared'] as const satisfies readonly SearchSort[];
-/** Direction of each sort when none is chosen, matching `SearchSort::defaultDirection()`; left out of the URL. */
-const DEFAULT_DIRECTIONS: Record<SearchSort, SortDirection> = {
+const GAME_SORTS = ['date', 'seats', 'planned', 'popular'] as const satisfies readonly GameSort[];
+/** The pills of the filters; `all`, the value when none is checked, has no pill. */
+const OWNER_FILTERS = ['others', 'mine', 'shared'] as const satisfies readonly OwnerFilter[];
+const GAME_INVOLVEMENTS = ['registered', 'organized'] as const satisfies readonly GameInvolvement[];
+const GAME_STATUS_FILTERS = ['upcoming', 'ongoing', 'past', 'cancelled', 'suspended'] as const satisfies readonly GameStatus[];
+/**
+ * Direction of each sort when none is chosen, matching `SearchSort::defaultDirection()` and `GameSort::defaultDirection()`
+ * (the past games by date the most recent first); left out of the URL.
+ */
+const DEFAULT_DIRECTIONS: Record<SearchSort | GameSort, SortDirection> = {
     recent: 'desc',
     popular: 'desc',
     largest: 'desc',
     name: 'asc',
     favorited: 'desc',
     shared: 'desc',
+    date: 'asc',
+    seats: 'desc',
+    planned: 'desc',
 };
 
-/** Sorts offered with a scope, matching `SearchScope::sorts()`: the date of the favorite or of the sharing only in their lists. */
-function sortsFor(show: SearchScope): SearchSort[] {
-    return SORTS.filter((sort) => (sort === 'favorited' ? show === 'favorites' : sort === 'shared' ? show === 'shared' : true));
-}
+/**
+ * Sorts of a section of groups or collections, matching `SearchScope::sorts()`: the favorites and the items shared
+ * with the user have their own; the first one is the default.
+ */
+function itemSortsFor(owner: OwnerFilter, onlyFavorites: boolean): SearchSort[] {
+    if (onlyFavorites) {
+        return ['favorited', 'recent', 'name'];
+    }
 
-/** Sort used when none is chosen, matching `SearchScope::defaultSort()`; left out of the URL. */
-function defaultSort(show: SearchScope): SearchSort {
-    return show === 'favorites' ? 'favorited' : show === 'shared' ? 'shared' : 'recent';
+    return owner === 'shared' ? ['shared', 'recent', 'name'] : ['recent', 'popular', 'largest', 'name'];
 }
 
 const { t } = useI18n();
 const auth = useAuthStore();
+const route = useRoute();
+const router = useRouter();
 
 /**
- * Visitors (and users whose email is not verified, whom the API treats the same way) only see public items:
- * they have no own items, favorites or items shared with them to show.
+ * Visitors (and users whose email is not verified, whom the API treats the same way) only see public items: they have
+ * no favorites, items or games of their own, so the filters about them are left out.
  */
 const isMember = computed(() => auth.isVerified);
 
-const typeOptions = computed(() => [
-    { value: 'all' as const, label: t('search.types.all') },
-    { value: 'word-groups' as const, label: t('search.types.wordGroups') },
-    { value: 'group-collections' as const, label: t('search.types.groupCollections') },
-]);
-const languageOptions = computed(() => [
-    ...CONTENT_LOCALES.map((value) => ({ value, label: t(`languages.names.${value}`) })),
-    { value: 'all' as const, label: t('languages.filter.all') },
-]);
-const showOptions = computed(() => SCOPES.map((value) => ({ value, label: t(`search.show.${value}`) })));
-const sortOptions = computed(() => sortsFor(show.value).map((value) => ({ value, label: t(`search.sorts.${value}`) })));
-
-/**
- * Without a search, the page is a catalogue to discover what other users share,
- * so it shows their groups and collections by default.
- */
-function defaultShow(search: string): SearchScope {
-    return search || !isMember.value ? 'all' : 'others';
-}
-
-/**
- * The user's content language by default (the interface's for a visitor), every language for the user's own
- * items, favorites and items shared with them, so that none seems lost; left out of the URL.
- */
-function defaultLanguage(show: SearchScope): LanguageFilter {
-    return PERSONAL_SCOPES.includes(show) ? 'all' : preferredContentLanguage();
-}
-
-const route = useRoute();
-const router = useRouter();
+const TYPE_LABELS: Record<TypeName, string> = { games: 'search.types.games', 'word-groups': 'search.types.wordGroups', 'group-collections': 'search.types.groupCollections' };
+const typeOptions = computed(() => TYPE_NAMES.map((value) => ({ value, label: t(TYPE_LABELS[value]) })));
+const languageOptions = computed(() => CONTENT_LOCALES.map((value) => ({ value, label: t(`languages.names.${value}`) })));
 
 function queryValue<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
     const value = route.query[key];
@@ -92,108 +96,221 @@ function queryValue<T extends string>(key: string, allowed: readonly T[], fallba
     return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
-const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
-const type = computed(() => queryValue<TypeFilter>('type', ['all', 'word-groups', 'group-collections'], 'all'));
-const show = computed(() => (isMember.value ? queryValue<SearchScope>('show', SCOPES, defaultShow(q.value)) : 'all'));
-/** The catalogue: no search, and no list of the user's own items, favorites or items shared with them. */
-const isCatalogue = computed(() => q.value === '' && !PERSONAL_SCOPES.includes(show.value));
-const language = computed(() => queryValue<LanguageFilter>('lang', [...CONTENT_LOCALES, 'all'], defaultLanguage(show.value)));
-const sort = computed(() => queryValue<SearchSort>('sort', sortsFor(show.value), defaultSort(show.value)));
-const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 'desc'], DEFAULT_DIRECTIONS[sort.value]));
+/**
+ * Several values of the URL, separated by commas (`lang=fr,en`), in the order of `allowed`; `all` stands for all of
+ * them (former links); the fallback when none is valid.
+ */
+function queryList<T extends string>(key: string, allowed: readonly T[], fallback: readonly T[]): T[] {
+    const value = route.query[key];
+    if (typeof value !== 'string') {
+        return [...fallback];
+    }
+    if (value === 'all') {
+        return [...allowed];
+    }
+    const values = value.split(',');
+    const chosen = allowed.filter((option) => values.includes(option));
 
-/** Choosing a sort applies its natural direction; choosing the active one again reverses it. */
-function chooseSort(option: SearchSort): Promise<unknown> {
-    return updateQuery(
-        option === sort.value
-            ? { direction: direction.value === 'asc' ? 'desc' : 'asc' }
-            : { sort: option, direction: DEFAULT_DIRECTIONS[option] },
-    );
+    return chosen.length > 0 ? chosen : [...fallback];
 }
+
+/** Several values for the URL, in the order of `allowed`; left out when they are the default ones. */
+function listQueryValue<T extends string>(values: readonly T[], allowed: readonly T[], defaults: readonly T[]): string | undefined {
+    const ordered = allowed.filter((option) => values.includes(option));
+    const isDefault = ordered.length === defaults.length && ordered.every((option) => defaults.includes(option));
+
+    return isDefault ? undefined : ordered.join(',');
+}
+
+/** Changes the URL, which reloads the lists, going back to their first page. */
+function pushQuery(changes: LocationQueryRaw): Promise<unknown> {
+    return router.push({ query: { ...route.query, ...changes, page: undefined } });
+}
+
+const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
+/** The types chosen, all of them by default. */
+const types = computed(() => queryList<TypeName>('type', TYPE_NAMES, TYPE_NAMES));
+/** The only type chosen, which shows its full list; null when several are chosen, each showing a preview. */
+const singleType = computed(() => (types.value.length === 1 ? types.value[0]! : null));
+/** The default language: the one of the lists (the user's, or the interface's for a visitor). */
+const defaultLanguages = computed<Locale[]>(() => [preferredContentLanguage()]);
+const languages = computed(() => queryList<Locale>('lang', CONTENT_LOCALES, defaultLanguages.value));
+/** The languages the API filters on; none when all of them are chosen. */
+const contentLanguages = computed(() => (languages.value.length === CONTENT_LOCALES.length ? [] : languages.value));
+/** Only the user's favorites, in every section. */
+const onlyFavorites = computed(() => isMember.value && route.query.favorites === '1');
+
+/** Checks or unchecks a type or a language; the last one checked stays checked. */
+function toggleListValue<T extends string>(key: 'type' | 'lang', chosen: readonly T[], value: T, allowed: readonly T[], defaults: readonly T[], event: Event): void {
+    const next = chosen.includes(value) ? chosen.filter((option) => option !== value) : [...chosen, value];
+    if (next.length === 0) {
+        (event.target as HTMLInputElement).checked = true;
+
+        return;
+    }
+    void pushQuery({ [key]: listQueryValue(next, allowed, defaults) });
+}
+
+function toggleType(value: TypeName, event: Event): void {
+    toggleListValue('type', types.value, value, TYPE_NAMES, TYPE_NAMES, event);
+}
+
+function toggleLanguage(value: Locale, event: Event): void {
+    toggleListValue('lang', languages.value, value, CONTENT_LOCALES, defaultLanguages.value, event);
+}
+
+/**
+ * Removes from the query the sorts of the groups and collections that the filters it holds no longer offer.
+ */
+function withoutStaleItemSorts(query: LocationQueryRaw): LocationQueryRaw {
+    const favorites = isMember.value && query.favorites === '1';
+    for (const section of ['groups', 'collections'] as const) {
+        const owner = (query[`${section}_owner`] as OwnerFilter | undefined) ?? 'all';
+        if (typeof query[`${section}_sort`] === 'string' && !itemSortsFor(owner, favorites).includes(query[`${section}_sort`] as SearchSort)) {
+            query[`${section}_sort`] = undefined;
+            query[`${section}_direction`] = undefined;
+        }
+    }
+
+    return query;
+}
+
+function toggleFavorites(isChecked: boolean): void {
+    void router.push({ query: withoutStaleItemSorts({ ...route.query, favorites: isChecked ? '1' : undefined, page: undefined }) });
+}
+
+/**
+ * A filter of a section, in the URL (`key`) except its default value; members only, unless `forEveryone`.
+ */
+function useSectionFilter<T extends string>(key: string, allowed: readonly T[], fallback: T, forEveryone = false) {
+    return computed<T>({
+        get: () => (forEveryone || isMember.value ? queryValue<T>(key, allowed, fallback) : fallback),
+        set: (value) => {
+            void router.push({ query: withoutStaleItemSorts({ ...route.query, [key]: value === fallback ? undefined : value, page: undefined }) });
+        },
+    });
+}
+
+const groupsOwner = useSectionFilter<OwnerFilter>('groups_owner', OWNER_FILTERS, 'all');
+const collectionsOwner = useSectionFilter<OwnerFilter>('collections_owner', OWNER_FILTERS, 'all');
+const gamesInvolvement = useSectionFilter<GameInvolvement>('games_involvement', GAME_INVOLVEMENTS, 'all');
+const gamesStatus = useSectionFilter<GameStatusFilter>('games_status', ['all', ...GAME_STATUS_FILTERS], 'upcoming', true);
+
+/**
+ * The order of a section, in the URL (`{section}_sort`, `{section}_direction`) except the default one: the sorts it
+ * offers, the first being the default, and choosing one.
+ */
+function useSectionOrder<T extends SearchSort | GameSort>(
+    section: Section,
+    sorts: () => T[],
+    defaultDirection: (sort: T) => SortDirection = (sort) => DEFAULT_DIRECTIONS[sort],
+) {
+    const sort = computed(() => queryValue<T>(`${section}_sort`, sorts(), sorts()[0]!));
+    const direction = computed(() => queryValue<SortDirection>(`${section}_direction`, ['asc', 'desc'], defaultDirection(sort.value)));
+    const defaultDirections = computed(() => Object.fromEntries(sorts().map((value) => [value, defaultDirection(value)])) as Record<T, SortDirection>);
+    const criteria = computed<SortCriterion<T>[]>(() =>
+        sorts().map((value) => ({
+            value,
+            label: t(`search.sorts.${value}`),
+            directionLabels: { asc: t(`search.directions.${value}.asc`), desc: t(`search.directions.${value}.desc`) },
+        })),
+    );
+
+    function choose(option: T, newDirection: SortDirection): Promise<unknown> {
+        const isDefault = option === sorts()[0] && newDirection === defaultDirection(option);
+
+        return pushQuery({
+            [`${section}_sort`]: isDefault ? undefined : option,
+            [`${section}_direction`]: isDefault || newDirection === defaultDirection(option) ? undefined : newDirection,
+        });
+    }
+
+    return { sort, direction, defaultDirections, criteria, choose };
+}
+
+const groupsOrder = useSectionOrder<SearchSort>('groups', () => itemSortsFor(groupsOwner.value, onlyFavorites.value));
+const collectionsOrder = useSectionOrder<SearchSort>('collections', () => itemSortsFor(collectionsOwner.value, onlyFavorites.value));
+const gamesOrder = useSectionOrder<GameSort>(
+    'games',
+    () => [...GAME_SORTS],
+    (sort) => (sort === 'date' && gamesStatus.value === 'past' ? 'desc' : DEFAULT_DIRECTIONS[sort]),
+);
+
+const ownerOptions = (kind: 'wordGroups' | 'groupCollections') =>
+    OWNER_FILTERS.map((value) => ({ value, label: t(`search.sectionFilters.owner.${kind}.${value}`) }));
+const involvementOptions = computed(() => GAME_INVOLVEMENTS.map((value) => ({ value, label: t(`search.sectionFilters.involvement.${value}`) })));
+const statusOptions = computed(() => GAME_STATUS_FILTERS.map((value) => ({ value, label: t(`search.sectionFilters.status.${value}`) })));
 
 usePageTitle(() => (q.value ? t('search.resultsFor', { q: q.value }) : t('search.title')));
 
 const searchInput = ref(q.value);
 watch(q, (value) => (searchInput.value = value));
 
-/**
- * Updates the filters in the URL, which reloads the results; always goes back to the first page.
- * Default values are left out of the URL: the default scope depends on whether there is a search, and the
- * default language and sort on the scope, so only a language or a sort chosen in the URL is kept when the scope
- * changes (a sort that the new scope does not offer is dropped, with its direction).
- */
-function updateQuery(changes: LocationQueryRaw): Promise<unknown> {
-    const query: LocationQueryRaw = {
-        q: q.value || undefined,
-        type: type.value,
-        lang: route.query.lang === language.value ? language.value : undefined,
-        show: show.value,
-        sort: route.query.sort === sort.value ? sort.value : undefined,
-        direction: route.query.direction === direction.value ? direction.value : undefined,
-        ...changes,
-        page: undefined,
-    };
-    const nextShow = query.show as SearchScope;
-    if (query.type === 'all') {
-        query.type = undefined;
-    }
-    if (query.lang === defaultLanguage(nextShow)) {
-        query.lang = undefined;
-    }
-    if (query.show === defaultShow(typeof query.q === 'string' ? query.q : '')) {
-        query.show = undefined;
-    }
-    if (query.sort !== undefined && !sortsFor(nextShow).includes(query.sort as SearchSort)) {
-        query.sort = undefined;
-        query.direction = undefined;
-    }
-    const nextSort = (query.sort as SearchSort | undefined) ?? defaultSort(nextShow);
-    if (query.direction === DEFAULT_DIRECTIONS[nextSort]) {
-        query.direction = undefined;
-    }
-    if (query.sort === defaultSort(nextShow)) {
-        query.sort = undefined;
-    }
-
-    return router.push({ query });
+/** The page and the size of a section's list: its full list when it is the only type, a preview otherwise. */
+function pageOf(page: number): { page: number; perPage: number } {
+    return singleType.value ? { page, perPage: PAGE_SIZE } : { page: 1, perPage: PREVIEW_SIZE };
 }
+
+const games = usePaginatedList(
+    (page) =>
+        types.value.includes('games')
+            ? fetchGames({
+                  q: q.value,
+                  when: 'upcoming',
+                  status: gamesStatus.value,
+                  involvement: isMember.value ? gamesInvolvement.value : undefined,
+                  favorites: onlyFavorites.value,
+                  languages: contentLanguages.value,
+                  sort: gamesOrder.sort.value,
+                  direction: gamesOrder.direction.value,
+                  ...pageOf(page),
+              })
+            : Promise.resolve(null),
+    'page',
+    [q, types, languages, onlyFavorites, gamesStatus, gamesInvolvement, gamesOrder.sort, gamesOrder.direction],
+);
 
 const wordGroups = usePaginatedList(
     (page) =>
-        type.value === 'group-collections'
-            ? Promise.resolve(null)
-            : fetchWordGroupSearchResults({
+        types.value.includes('word-groups')
+            ? fetchWordGroupSearchResults({
                   q: q.value,
-                  show: show.value,
-                  language: language.value === 'all' ? null : language.value,
-                  sort: sort.value,
-                  direction: direction.value,
-                  page: type.value === 'all' ? 1 : page,
-                  perPage: type.value === 'all' ? PREVIEW_SIZE : PAGE_SIZE,
-              }),
+                  show: 'all',
+                  owner: isMember.value ? groupsOwner.value : undefined,
+                  favorites: onlyFavorites.value,
+                  language: null,
+                  languages: contentLanguages.value,
+                  sort: groupsOrder.sort.value,
+                  direction: groupsOrder.direction.value,
+                  ...pageOf(page),
+              })
+            : Promise.resolve(null),
     'page',
-    [q, type, language, show, sort, direction],
+    [q, types, languages, onlyFavorites, groupsOwner, groupsOrder.sort, groupsOrder.direction],
 );
 
 const groupCollections = usePaginatedList(
     (page) =>
-        type.value === 'word-groups'
-            ? Promise.resolve(null)
-            : fetchGroupCollectionSearchResults({
+        types.value.includes('group-collections')
+            ? fetchGroupCollectionSearchResults({
                   q: q.value,
-                  show: show.value,
-                  language: language.value === 'all' ? null : language.value,
-                  sort: sort.value,
-                  direction: direction.value,
-                  page: type.value === 'all' ? 1 : page,
-                  perPage: type.value === 'all' ? PREVIEW_SIZE : PAGE_SIZE,
-              }),
+                  show: 'all',
+                  owner: isMember.value ? collectionsOwner.value : undefined,
+                  favorites: onlyFavorites.value,
+                  language: null,
+                  languages: contentLanguages.value,
+                  sort: collectionsOrder.sort.value,
+                  direction: collectionsOrder.direction.value,
+                  ...pageOf(page),
+              })
+            : Promise.resolve(null),
     'page',
-    [q, type, language, show, sort, direction],
+    [q, types, languages, onlyFavorites, collectionsOwner, collectionsOrder.sort, collectionsOrder.direction],
 );
 
-/** In preview mode ("All"), link to the full list of one type when there are more results. */
-function seeAll(listType: Exclude<TypeFilter, 'all'>, total: number | undefined, label: string) {
-    return type.value === 'all' && total !== undefined && total > PREVIEW_SIZE
+/** In preview mode (several types), link to the full list of one type when there are more results. */
+function seeAll(listType: TypeName, total: number | undefined, label: string) {
+    return singleType.value === null && total !== undefined && total > PREVIEW_SIZE
         ? { label, to: { query: { ...route.query, type: listType, page: undefined } } }
         : undefined;
 }
@@ -210,11 +327,11 @@ const pillClass = (isActive: boolean) =>
         <h1 class="text-2xl font-semibold">
             {{ q ? $t('search.resultsFor', { q }) : $t('search.title') }}
         </h1>
-        <p v-if="isCatalogue" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+        <p v-if="!q" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             {{ $t('search.catalogueDescription') }}
         </p>
 
-        <form role="search" class="mt-4" @submit.prevent="updateQuery({ q: searchInput.trim() || undefined })">
+        <form role="search" class="mt-4" @submit.prevent="pushQuery({ q: searchInput.trim() || undefined })">
             <label for="search" class="sr-only">{{ $t('layout.header.searchLabel') }}</label>
             <div class="flex gap-2">
                 <div class="relative w-full">
@@ -236,83 +353,104 @@ const pillClass = (isActive: boolean) =>
             </div>
         </form>
 
-        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-x-8">
+        <div class="mt-4 flex flex-col gap-3">
+            <!-- The types, the favorites (members), then the languages, each on its own line. -->
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('search.filters.type') }}</legend>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.typePrefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in typeOptions" :key="option.value" :class="pillClass(type === option.value)">
+                    <label v-for="option in typeOptions" :key="option.value" :class="pillClass(types.includes(option.value))">
                         <input
-                            type="radio"
+                            type="checkbox"
                             name="type"
                             class="sr-only"
-                            :checked="type === option.value"
-                            @change="updateQuery({ type: option.value })"
+                            :checked="types.includes(option.value)"
+                            @change="toggleType(option.value, $event)"
                         />
                         {{ option.label }}
                     </label>
                 </ScrollingRow>
+            </fieldset>
+            <!-- A single pill, like those of the type and the language: filled while only the favorites are shown. -->
+            <fieldset v-if="isMember" class="flex min-w-0 max-w-full items-center gap-2">
+                <legend class="sr-only">{{ $t('search.favoritesFilter.legend') }}</legend>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.favoritesFilter.prefix') }}</span>
+                <label :class="pillClass(onlyFavorites)">
+                    <input
+                        type="checkbox"
+                        name="favorites"
+                        class="sr-only"
+                        :checked="onlyFavorites"
+                        @change="toggleFavorites(($event.target as HTMLInputElement).checked)"
+                    />
+                    {{ $t('search.favoritesFilter.favorites') }}
+                </label>
             </fieldset>
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('languages.filter.label') }}</legend>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('languages.filter.prefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in languageOptions" :key="option.value" :class="pillClass(language === option.value)">
+                    <label v-for="option in languageOptions" :key="option.value" :class="pillClass(languages.includes(option.value))">
                         <input
-                            type="radio"
+                            type="checkbox"
                             name="lang"
                             class="sr-only"
-                            :checked="language === option.value"
-                            @change="updateQuery({ lang: option.value })"
+                            :checked="languages.includes(option.value)"
+                            @change="toggleLanguage(option.value, $event)"
                         />
                         {{ option.label }}
                     </label>
-                </ScrollingRow>
-            </fieldset>
-            <fieldset v-if="isMember" class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('search.filters.show') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.showPrefix') }}</span>
-                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in showOptions" :key="option.value" :class="pillClass(show === option.value)">
-                        <input
-                            type="radio"
-                            name="show"
-                            class="sr-only"
-                            :checked="show === option.value"
-                            @change="updateQuery({ show: option.value })"
-                        />
-                        {{ option.label }}
-                    </label>
-                </ScrollingRow>
-            </fieldset>
-            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('search.filters.sort') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('words.sort.prefix') }}</span>
-                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <template v-for="option in sortOptions" :key="option.value">
-                        <!-- The active sort shows its direction with an arrow; clicking it again reverses it. -->
-                        <button
-                            type="button"
-                            class="inline-flex items-center gap-1"
-                            :class="pillClass(sort === option.value)"
-                            :aria-pressed="sort === option.value"
-                            :title="sort === option.value ? `${$t(`search.directions.${sort}.${direction}`)} · ${$t('words.sort.reverse')}` : undefined"
-                            @click="chooseSort(option.value)"
-                        >
-                            {{ option.label }}
-                            <template v-if="sort === option.value">
-                                <AppIcon :name="direction === 'asc' ? 'arrow-up' : 'arrow-down'" class="size-3.5!" />
-                                <span class="sr-only">{{ $t(`search.directions.${sort}.${direction}`) }} {{ $t('words.sort.reverseHint') }}</span>
-                            </template>
-                        </button>
-                    </template>
                 </ScrollingRow>
             </fieldset>
         </div>
 
         <div class="mt-8 space-y-10">
             <CardListSection
-                v-if="type !== 'group-collections'"
+                v-if="types.includes('games')"
+                section-id="games"
+                :title="$t('search.types.games')"
+                :result="games.result.value"
+                :is-loading="games.isLoading.value"
+                :has-failed="games.hasFailed.value"
+                :empty-message="$t('search.games.empty')"
+                :see-all="seeAll('games', games.result.value?.meta.total, $t('search.seeAll.games', { count: games.result.value?.meta.total ?? 0 }))"
+                :paginated="singleType !== null"
+                @retry="games.reload"
+            >
+                <template #filters>
+                    <FilterPills
+                        v-if="isMember"
+                        v-model="gamesInvolvement"
+                        none-value="all"
+                        name="games-involvement"
+                        :options="involvementOptions"
+                        :legend="$t('search.sectionFilters.involvement.legend')"
+                        :prefix="$t('search.sectionFilters.involvement.prefix')"
+                    />
+                    <FilterPills
+                        v-model="gamesStatus"
+                        none-value="all"
+                        name="games-status"
+                        :options="statusOptions"
+                        :legend="$t('search.sectionFilters.status.legend')"
+                        :prefix="$t('search.sectionFilters.status.prefix')"
+                    />
+                    <SortControl
+                        :criteria="gamesOrder.criteria.value"
+                        :sort="gamesOrder.sort.value"
+                        :direction="gamesOrder.direction.value"
+                        :default-directions="gamesOrder.defaultDirections.value"
+                        :legend="$t('search.filters.sortGames')"
+                        @sort="gamesOrder.choose"
+                    />
+                </template>
+                <template #item="{ item }">
+                    <GameCard :game="item" />
+                </template>
+            </CardListSection>
+
+            <CardListSection
+                v-if="types.includes('word-groups')"
                 section-id="word-groups"
                 :title="$t('search.types.wordGroups')"
                 :result="wordGroups.result.value"
@@ -320,16 +458,35 @@ const pillClass = (isActive: boolean) =>
                 :has-failed="wordGroups.hasFailed.value"
                 :empty-message="$t('wordGroups.search.empty')"
                 :see-all="seeAll('word-groups', wordGroups.result.value?.meta.total, $t('search.seeAll.wordGroups', { count: wordGroups.result.value?.meta.total ?? 0 }))"
-                :paginated="type !== 'all'"
+                :paginated="singleType !== null"
                 @retry="wordGroups.reload"
             >
+                <template #filters>
+                    <FilterPills
+                        v-if="isMember"
+                        v-model="groupsOwner"
+                        none-value="all"
+                        name="groups-owner"
+                        :options="ownerOptions('wordGroups')"
+                        :legend="$t('search.sectionFilters.owner.legend')"
+                        :prefix="$t('search.sectionFilters.owner.prefix')"
+                    />
+                    <SortControl
+                        :criteria="groupsOrder.criteria.value"
+                        :sort="groupsOrder.sort.value"
+                        :direction="groupsOrder.direction.value"
+                        :default-directions="groupsOrder.defaultDirections.value"
+                        :legend="$t('search.filters.sortWordGroups')"
+                        @sort="groupsOrder.choose"
+                    />
+                </template>
                 <template #item="{ item }">
                     <WordGroupCard :word-group="item" />
                 </template>
             </CardListSection>
 
             <CardListSection
-                v-if="type !== 'word-groups'"
+                v-if="types.includes('group-collections')"
                 section-id="group-collections"
                 :title="$t('search.types.groupCollections')"
                 :result="groupCollections.result.value"
@@ -343,9 +500,28 @@ const pillClass = (isActive: boolean) =>
                         $t('search.seeAll.groupCollections', { count: groupCollections.result.value?.meta.total ?? 0 }),
                     )
                 "
-                :paginated="type !== 'all'"
+                :paginated="singleType !== null"
                 @retry="groupCollections.reload"
             >
+                <template #filters>
+                    <FilterPills
+                        v-if="isMember"
+                        v-model="collectionsOwner"
+                        none-value="all"
+                        name="collections-owner"
+                        :options="ownerOptions('groupCollections')"
+                        :legend="$t('search.sectionFilters.owner.legend')"
+                        :prefix="$t('search.sectionFilters.owner.prefix')"
+                    />
+                    <SortControl
+                        :criteria="collectionsOrder.criteria.value"
+                        :sort="collectionsOrder.sort.value"
+                        :direction="collectionsOrder.direction.value"
+                        :default-directions="collectionsOrder.defaultDirections.value"
+                        :legend="$t('search.filters.sortGroupCollections')"
+                        @sort="collectionsOrder.choose"
+                    />
+                </template>
                 <template #item="{ item }">
                     <GroupCollectionCard :group-collection="item" />
                 </template>

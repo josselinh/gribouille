@@ -12,8 +12,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * Searches, by name, the groups and collections the current user can see (their own and public ones), in one
- * language or in all of them, among everything, the user's own items, other users', their favorites or the items
- * shared with them.
+ * language, several or all of them, among everything, the user's own items, other users', their favorites or the items
+ * shared with them; or, for the Explorer's sections, by owner and among their favorites (see `SearchRequest`).
  * Names starting with the search come first, then the chosen sort (the scope's default: most recently updated,
  * favorited or shared).
  */
@@ -22,8 +22,9 @@ class SearchController extends Controller
     public function wordGroups(SearchRequest $request): AnonymousResourceCollection
     {
         $wordGroups = WordGroup::visibleTo($request->user())
-            ->inSearchScope($request->scope(), $request->user())
-            ->inLanguage($request->language())
+            ->inSearchScope($request->ownerScope(), $request->user())
+            ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($request->user()))
+            ->inLanguages($request->languages())
             ->nameContains($request->search())
             ->with('creator')
             ->withCount('words')
@@ -39,8 +40,9 @@ class SearchController extends Controller
     public function groupCollections(SearchRequest $request): AnonymousResourceCollection
     {
         $groupCollections = GroupCollection::visibleTo($request->user())
-            ->inSearchScope($request->scope(), $request->user())
-            ->inLanguage($request->language())
+            ->inSearchScope($request->ownerScope(), $request->user())
+            ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($request->user()))
+            ->inLanguages($request->languages())
             ->nameContains($request->search())
             ->with('creator')
             ->withCount('wordGroups')

@@ -51,5 +51,18 @@
     "itemFavorited": {
         "wordGroup": "{user} added your group {item} to their favorites",
         "groupCollection": "{user} added your collection {item} to their favorites"
+    },
+    "games": {
+        "registered": "{user} registered for your game of {date} on {item}",
+        "linkPublished": "{user} published the link of the game of {date} on {item}",
+        "cancelled": "{user} cancelled the game of {date} on {item}",
+        "rescheduled": "{user} moved the game of {date} on {item} to another date",
+        "suspended": "The game of {date} on {item} is suspended",
+        "deleted": "The game of {date} on {item} was deleted",
+        "reminder": {
+            "day": "Reminder: the game on {item} starts {date}",
+            "hour": "Reminder: the game on {item} starts within the hour, {date}"
+        },
+        "favorited": "{user} added your game of {date} on {item} to their favorites"
     }
 }

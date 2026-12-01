@@ -8,7 +8,7 @@ import type { PaginatedResponse } from '@/types/api';
 /**
  * Section listing groups or collections as cards, in a list panel (`@/lib/sections`): a header with the title and
  * the total on the left and optional actions at the end,
- * the cards rendered through the `item` slot, then a "see all" link (preview) and/or the pagination.
+ * the filters under it (`filters` slot), the cards rendered through the `item` slot, then a "see all" link (preview) and/or the pagination.
  * Used by the Explorer, the home page and the user pages.
  */
 withDefaults(
@@ -36,6 +36,8 @@ defineEmits<{
 defineSlots<{
     item(props: { item: T }): unknown;
     actions?(): unknown;
+    /** Filters of the list, under its header. */
+    filters?(): unknown;
     empty?(): unknown;
 }>();
 </script>
@@ -48,6 +50,9 @@ defineSlots<{
                 <span v-if="result" class="font-normal text-zinc-500 dark:text-zinc-400">({{ result.meta.total }})</span>
             </h2>
             <slot name="actions" />
+        </div>
+        <div v-if="$slots.filters" class="mt-4 flex flex-col gap-3">
+            <slot name="filters" />
         </div>
 
         <p v-if="isLoading && !result" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AppNotificationResource;
 use App\Listeners\PruneAppNotifications;
+use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -17,7 +18,8 @@ use Illuminate\Notifications\DatabaseNotification;
 
 /**
  * The current user's notifications in the app (the bell of the header), most recent first. A notification
- * about a group or collection deleted since is deleted too, so that none leads nowhere.
+ * about a group, a collection or a game deleted since is deleted too, so that none leads nowhere; one telling that a
+ * game was deleted names no item to lead to, and keeps the name it had.
  */
 class NotificationController extends Controller
 {
@@ -62,8 +64,9 @@ class NotificationController extends Controller
     }
 
     /**
-     * Deletes the notifications whose group or collection no longer exists, and gives the other ones the
-     * item's current name (`item_name`).
+     * Deletes the notifications whose group, collection or game no longer exists, and gives the other ones the
+     * item's current name (`item_name`; for a game, the name of its group or collection). A notification naming no item
+     * (a deleted game) keeps the name it holds.
      *
      * @param  Collection<int, DatabaseNotification>  $notifications
      * @return Collection<int, DatabaseNotification>
@@ -73,10 +76,13 @@ class NotificationController extends Controller
         $itemNames = [
             'word-groups' => WordGroup::query()->whereKey($this->itemIds($notifications, 'word-groups'))->pluck('name', 'id'),
             'group-collections' => GroupCollection::query()->whereKey($this->itemIds($notifications, 'group-collections'))->pluck('name', 'id'),
+            'games' => Game::query()->whereKey($this->itemIds($notifications, 'games'))->with(['wordGroup:id,name', 'groupCollection:id,name'])->get()
+                ->mapWithKeys(fn (Game $game): array => [$game->getKey() => $game->resource()->name]),
         ];
 
         [$existing, $missing] = $notifications->partition(
-            fn (DatabaseNotification $notification) => isset($itemNames[$notification->data['kind'] ?? ''][$notification->data['item_id'] ?? '']),
+            fn (DatabaseNotification $notification) => ($notification->data['item_id'] ?? null) === null
+                || isset($itemNames[$notification->data['kind'] ?? ''][$notification->data['item_id']]),
         );
         if ($missing->isNotEmpty()) {
             DatabaseNotification::query()->whereKey($missing->modelKeys())->delete();
@@ -84,7 +90,9 @@ class NotificationController extends Controller
 
         return $existing->each(fn (DatabaseNotification $notification) => $notification->setAttribute(
             'item_name',
-            $itemNames[$notification->data['kind']][$notification->data['item_id']],
+            $notification->data['item_id'] === null
+                ? $notification->data['item_name'] ?? null
+                : $itemNames[$notification->data['kind']][$notification->data['item_id']],
         ))->values();
     }
 
@@ -95,7 +103,7 @@ class NotificationController extends Controller
     private function itemIds(Collection $notifications, string $kind): array
     {
         return $notifications
-            ->filter(fn (DatabaseNotification $notification) => ($notification->data['kind'] ?? null) === $kind)
+            ->filter(fn (DatabaseNotification $notification) => ($notification->data['kind'] ?? null) === $kind && ($notification->data['item_id'] ?? null) !== null)
             ->map(fn (DatabaseNotification $notification) => $notification->data['item_id'])
             ->unique()
             ->values()

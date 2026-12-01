@@ -7,17 +7,21 @@ use App\Enums\Locale;
 use App\Enums\ShareType;
 use App\Enums\Visibility;
 use App\Enums\WordVote;
+use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
 use Database\Seeders\Concerns\SeedsCommunity;
+use DateTimeInterface;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 
 /**
  * Brings the seeded communities to life, after them: the demo account (test@example.com, password "password",
  * French interface) with its own lists in French and English, the sharing of private items and of items open to
  * their members only (partial and full members), access requests pending, accepted and refused, votes (some words
- * scored low enough to be left out of the export), renamed words, and favorites. Everything goes through the
+ * scored low enough to be left out of the export), renamed words, favorites, and games (organized, played, opening,
+ * rescheduled, suspended, deleted). Everything goes through the
  * models, so the notifications of the app are stored as they would be: the demo account gets some of each type.
  *
  * It can run again: it first deletes the demo account.
@@ -41,6 +45,10 @@ class CommunityActivitySeeder extends Seeder
         'Personnages célèbres' => [
             'language' => Locale::Fr, 'author' => 'test', 'visibility' => Visibility::Private, 'open' => true, 'days_ago' => 4,
             'words' => ['Napoléon', 'Cléopâtre', 'Jules César', 'Jeanne d\'Arc', 'Mozart', 'Einstein', 'Picasso', 'Marie Curie', 'Gandhi', 'Charlie Chaplin', 'Léonard de Vinci', 'Christophe Colomb', 'Elvis Presley', 'Molière'],
+        ],
+        'Jeux de société' => [
+            'language' => Locale::Fr, 'author' => 'test', 'visibility' => Visibility::Private, 'open' => true, 'days_ago' => 6,
+            'words' => ['dé', 'pion', 'plateau', 'carte', 'échiquier', 'domino', 'sablier', 'jeton', 'puzzle', 'loto', 'mikado', 'billes'],
         ],
         'Space' => [
             'language' => Locale::En, 'author' => 'test', 'visibility' => Visibility::Public, 'open' => true, 'members_only' => true, 'days_ago' => 9,
@@ -114,6 +122,7 @@ class CommunityActivitySeeder extends Seeder
         $this->seedVotes();
         $this->seedRenamings();
         $this->seedFavorites();
+        $this->seedGames();
     }
 
     /**
@@ -236,6 +245,68 @@ class CommunityActivitySeeder extends Seeder
         foreach (['camille', 'hugo', 'lea', 'emma'] as $key) {
             $holidays->addToFavoritesOf($this->user($key));
         }
+    }
+
+    /**
+     * Games the demo account organizes or plays, each telling it something: registrations to its game and favorites, a link
+     * published, a game rescheduled, one suspended (its organizer losing access to the group), one deleted, and a reminder.
+     */
+    private function seedGames(): void
+    {
+        $test = $this->user('test');
+
+        $holidays = $this->plan($this->wordGroup('Vacances à la mer', Locale::Fr), 'test', now()->addDays(3)->setTime(19, 0), 'Europe/Paris');
+        foreach (['camille', 'hugo', 'lea'] as $key) {
+            $holidays->register($this->user($key));
+        }
+        $holidays->addToFavoritesOf($this->user('ines'));
+        $holidays->addToFavoritesOf($this->user('theo'));
+
+        $movies = $this->plan($this->wordGroup('Movies', Locale::En), 'jack', now()->addMinutes(10), 'America/New_York');
+        $movies->register($test, remindHourBefore: true);
+        $movies->publishLink('https://skribbl.io/?MoViEs42');
+
+        $farm = $this->plan($this->wordGroup('Farm animals', Locale::En), 'emma', now()->addDays(2)->setTime(18, 0), 'Europe/London');
+        $farm->register($test, remindDayBefore: true);
+        $farm->reschedule($this->gameAttributes(now()->addDays(9)->setTime(18, 0), 'Europe/London'));
+
+        $boardGames = $this->wordGroup('Jeux de société', Locale::Fr);
+        $this->share($boardGames, 'theo');
+        $this->plan($boardGames, 'theo', now()->addDays(5)->setTime(20, 0), 'Europe/Paris')->register($test);
+        $boardGames->revokeAccess($this->user('theo'));
+
+        $animals = $this->plan($this->wordGroup('Animaux sauvages', Locale::Fr), 'camille', now()->addDays(4)->setTime(21, 0), 'Europe/Paris');
+        $animals->register($test);
+        $animals->notifyDeletion($this->user('camille'));
+        $animals->delete();
+
+        $this->plan($this->wordGroup('Movies', Locale::En), 'emma', now()->addMinutes(50), 'Europe/London')
+            ->register($test, remindHourBefore: true);
+        Artisan::call('games:send-reminders');
+    }
+
+    /**
+     * A game of an hour for eight players, organized by the user.
+     */
+    private function plan(WordGroup|GroupCollection $resource, string $key, DateTimeInterface $scheduledAt, string $timezone): Game
+    {
+        return Game::plan($this->user($key), $resource, $this->gameAttributes($scheduledAt, $timezone));
+    }
+
+    /**
+     * @return array{scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}
+     */
+    private function gameAttributes(DateTimeInterface $scheduledAt, string $timezone): array
+    {
+        $scheduledAt = now()->setTimestamp($scheduledAt->getTimestamp())->startOfMinute();
+
+        return [
+            'scheduled_at' => $scheduledAt,
+            'ends_at' => $scheduledAt->copy()->addHour(),
+            'timezone' => $timezone,
+            'capacity' => 8,
+            'description' => null,
+        ];
     }
 
     /**

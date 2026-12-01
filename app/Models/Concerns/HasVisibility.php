@@ -93,6 +93,14 @@ trait HasVisibility
     }
 
     /**
+     * Forgets what was cached about the user's access, once it changed.
+     */
+    protected function forgetAccessOf(User $user): void
+    {
+        unset($this->sharedWithCache[$user->getKey()], $this->memberCache[$user->getKey()]);
+    }
+
+    /**
      * Casts the visibility column to the Visibility enum on every model using the trait.
      */
     protected function initializeHasVisibility(): void

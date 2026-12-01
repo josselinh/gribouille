@@ -36,20 +36,17 @@ enum SearchScope: string
     }
 
     /**
-     * Sorts offered with this scope: the date of the favorite or of the sharing only makes sense in the list
-     * of the favorites or of the items shared with the user.
+     * Sorts offered with this scope: the favorites and the items shared with the user are sorted by the date they
+     * became so, by update or by name; the other lists by update, popularity, size or name.
      *
      * @return list<SearchSort>
      */
     public function sorts(): array
     {
-        return array_values(array_filter(
-            SearchSort::cases(),
-            fn (SearchSort $sort): bool => match ($sort) {
-                SearchSort::Favorited => $this === self::Favorites,
-                SearchSort::Shared => $this === self::Shared,
-                default => true,
-            },
-        ));
+        return match ($this) {
+            self::Favorites => [SearchSort::Favorited, SearchSort::Recent, SearchSort::Name],
+            self::Shared => [SearchSort::Shared, SearchSort::Recent, SearchSort::Name],
+            self::All, self::Others, self::Mine => [SearchSort::Recent, SearchSort::Popular, SearchSort::Largest, SearchSort::Name],
+        };
     }
 }

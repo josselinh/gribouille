@@ -7,6 +7,7 @@ use App\Models\Builders\WordGroupBuilder;
 use App\Models\Concerns\AcceptsContributions;
 use App\Models\Concerns\Favoritable;
 use App\Models\Concerns\HasCopyName;
+use App\Models\Concerns\HasGames;
 use App\Models\Concerns\HasLanguage;
 use App\Models\Concerns\HasVisibility;
 use App\Models\Concerns\Shareable;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 class WordGroup extends Model
 {
     /** @use HasFactory<WordGroupFactory> */
-    use AcceptsContributions, Favoritable, HasCopyName, HasFactory, HasLanguage, HasUuids, HasVisibility, Shareable;
+    use AcceptsContributions, Favoritable, HasCopyName, HasFactory, HasGames, HasLanguage, HasUuids, HasVisibility, Shareable;
 
     /**
      * Default values, matching the database defaults: groups are closed to contributions.

@@ -9,7 +9,9 @@ use Illuminate\Notifications\DatabaseNotification;
 /**
  * A notification of the app, with the current names of its item (`item_name`) and of the user who acted
  * (`actor_name`, null once their account is deleted), set by NotificationController. The item is left out when
- * the notification must not name it (a refused request sent from a collection).
+ * the notification must not name it (a refused request sent from a collection). A notification about a game names it
+ * by its group or collection (`item.kind` "games", `item.name` the item's name) and gives its date and time zone; one
+ * telling that a game was deleted gives no `item.id`.
  *
  * @mixin DatabaseNotification
  */
@@ -18,7 +20,7 @@ class AppNotificationResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @return array{id: string, type: string, actor: ?array{id: string, name: string}, item: ?array{kind: string, id: string, name: string}, purpose: ?string, accepted: ?bool, share_type: ?string, read_at: ?string, created_at: ?string}
+     * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
@@ -32,6 +34,12 @@ class AppNotificationResource extends JsonResource
             'purpose' => $data['purpose'] ?? null,
             'accepted' => $data['accepted'] ?? null,
             'share_type' => $data['share_type'] ?? null,
+            'game' => ($data['kind'] ?? null) === 'games' ? [
+                'scheduled_at' => $data['scheduled_at'],
+                'timezone' => $data['timezone'],
+                'reminder' => $data['reminder'] ?? null,
+                'rescheduled_to_id' => $data['rescheduled_to_id'] ?? null,
+            ] : null,
             'read_at' => $this->read_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
