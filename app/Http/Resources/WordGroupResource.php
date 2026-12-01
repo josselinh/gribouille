@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Game;
 use App\Models\WordGroup;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -51,6 +52,7 @@ class WordGroupResource extends JsonResource
                 'add_word' => Gate::allows('addWord', $this->resource),
                 'manage_contributions' => Gate::allows('manageContributions', $this->resource),
                 'duplicate' => Gate::allows('duplicate', $this->resource),
+                'schedule_game' => Gate::allows('create', [Game::class, $this->resource]),
                 'remove_from_collection' => $this->whenPivotLoaded('groups_collections', fn (): bool => Gate::allows('detachWordGroup', [$this->pivot->pivotParent, $this->resource])),
             ],
         ];

@@ -18,4 +18,12 @@ return [
     'contributions_members_only' => 'contributions from members only',
     'copy_word_groups' => 'copy the groups',
     'share_type' => 'type of sharing',
+    'scheduled_at' => 'date and time',
+    'duration_minutes' => 'duration',
+    'capacity' => 'number of players',
+    'timezone' => 'time zone',
+    'description' => 'description',
+    'skribbl_url' => 'link of the room',
+    'remind_day_before' => 'reminder the day before',
+    'remind_hour_before' => 'reminder the hour before',
 ];

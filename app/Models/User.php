@@ -8,11 +8,13 @@ use App\Enums\Locale;
 use App\Enums\Role;
 use App\Enums\Style;
 use App\Enums\Theme;
+use App\Models\Builders\UserBuilder;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -23,6 +25,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'theme', 'style', 'locale', 'content_locale', 'email_notifications'])]
 #[Hidden(['password', 'remember_token'])]
+#[UseEloquentBuilder(UserBuilder::class)]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -150,5 +153,15 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function sharedGroupCollections(): BelongsToMany
     {
         return $this->belongsToMany(GroupCollection::class, 'group_collection_members')->withTimestamps();
+    }
+
+    /**
+     * Games organized by the user.
+     *
+     * @return HasMany<Game, $this>
+     */
+    public function organizedGames(): HasMany
+    {
+        return $this->hasMany(Game::class, 'organizer_id');
     }
 }

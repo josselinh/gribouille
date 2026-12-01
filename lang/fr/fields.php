@@ -18,4 +18,12 @@ return [
     'contributions_members_only' => 'contributions des membres uniquement',
     'copy_word_groups' => 'copier les groupes',
     'share_type' => 'type de partage',
+    'scheduled_at' => 'date et heure',
+    'duration_minutes' => 'durée',
+    'capacity' => 'nombre de joueurs',
+    'timezone' => 'fuseau horaire',
+    'description' => 'description',
+    'skribbl_url' => 'lien du salon',
+    'remind_day_before' => 'rappel la veille',
+    'remind_hour_before' => 'rappel une heure avant',
 ];

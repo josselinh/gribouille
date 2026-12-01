@@ -18,4 +18,12 @@ return [
     'contributions_members_only' => '仅限成员贡献',
     'copy_word_groups' => '同时复制词组',
     'share_type' => '共享方式',
+    'scheduled_at' => '日期和时间',
+    'duration_minutes' => '时长',
+    'capacity' => '玩家人数',
+    'timezone' => '时区',
+    'description' => '说明',
+    'skribbl_url' => '房间链接',
+    'remind_day_before' => '提前一天提醒',
+    'remind_hour_before' => '提前一小时提醒',
 ];
