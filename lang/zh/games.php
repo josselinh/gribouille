@@ -22,4 +22,51 @@ return [
         'title' => 'Skribbl.io 游戏：:name',
         'description' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
     ],
+    'mail' => [
+        'greeting' => ':name，你好：',
+        'open' => '查看游戏',
+        'outro' => '你可以在偏好设置中选择接收哪些邮件。',
+        'link_published' => [
+            'subject' => '“:name”上的游戏即将开始',
+            'line' => '“:name”上 :date 的游戏的组织者已发布加入链接。',
+            'action' => '加入游戏',
+        ],
+        'cancelled' => [
+            'subject' => '“:name”上的游戏已取消',
+            'line' => '“:name”上 :date 的游戏已被组织者取消。',
+        ],
+        'rescheduled' => [
+            'subject' => '“:name”上的游戏已改期',
+            'line' => '“:name”上 :date 的游戏已改至 :new_date。你没有报名新的游戏：如果时间合适，请重新报名。',
+            'action' => '查看新的游戏',
+        ],
+        'suspended' => [
+            'subject' => '“:name”上的游戏已暂停',
+            'line' => '“:name”上 :date 的游戏已暂停：组织者已无法访问该列表，或该列表不再共享。访问恢复后游戏将继续。',
+        ],
+        'deleted' => [
+            'subject' => '“:name”上的游戏已删除',
+            'line' => '“:name”上 :date 的游戏已被删除。',
+        ],
+        'reminder' => [
+            'day' => [
+                'subject' => '明天：“:name”上的游戏',
+                'line' => '提醒：“:name”上的游戏将于 :date 开始。',
+            ],
+            'hour' => [
+                'subject' => '一小时内：“:name”上的游戏',
+                'line' => '提醒：“:name”上的游戏将于 :date 开始，不到一小时。',
+            ],
+            'link' => '加入链接将在游戏开始前不久显示在其页面上。',
+        ],
+        'digest' => [
+            'subject' => '你在“:name”上的游戏有新玩家|你在“:name”上的游戏有 :count 名新玩家',
+            'line' => ':players 报名了你在“:name”上 :date 的游戏。|:players 报名了你在“:name”上 :date 的游戏。',
+            'seats' => '现已占用 :capacity 个名额中的 :taken 个。',
+        ],
+    ],
+    'command' => [
+        'reminders_sent' => '已发送 :count 条提醒。',
+        'digests_sent' => '已汇总 :count 场游戏。',
+    ],
 ];

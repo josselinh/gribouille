@@ -22,4 +22,51 @@ return [
         'title' => 'Partie de Skribbl.io : :name',
         'description' => 'Le lien vers la partie sera disponible sur sa page peu avant son début : :url',
     ],
+    'mail' => [
+        'greeting' => 'Bonjour :name,',
+        'open' => 'Voir la partie',
+        'outro' => 'Vous pouvez choisir les emails que vous recevez dans vos préférences.',
+        'link_published' => [
+            'subject' => 'La partie sur « :name » ouvre',
+            'line' => 'L’organisateur de la partie du :date sur « :name » a publié le lien pour la rejoindre.',
+            'action' => 'Rejoindre la partie',
+        ],
+        'cancelled' => [
+            'subject' => 'Partie annulée sur « :name »',
+            'line' => 'La partie du :date sur « :name » a été annulée par son organisateur.',
+        ],
+        'rescheduled' => [
+            'subject' => 'Partie reprogrammée sur « :name »',
+            'line' => 'La partie du :date sur « :name » a été déplacée au :new_date. Vous n’êtes pas inscrit à la nouvelle partie : inscrivez-vous à nouveau si elle vous convient.',
+            'action' => 'Voir la nouvelle partie',
+        ],
+        'suspended' => [
+            'subject' => 'Partie suspendue sur « :name »',
+            'line' => 'La partie du :date sur « :name » est suspendue : son organisateur n’a plus accès à la liste, ou la liste n’est plus partagée. Elle reprendra si l’accès est rétabli.',
+        ],
+        'deleted' => [
+            'subject' => 'Partie supprimée sur « :name »',
+            'line' => 'La partie du :date sur « :name » a été supprimée.',
+        ],
+        'reminder' => [
+            'day' => [
+                'subject' => 'Demain : partie sur « :name »',
+                'line' => 'Rappel : la partie sur « :name » commence le :date.',
+            ],
+            'hour' => [
+                'subject' => 'Dans l’heure : partie sur « :name »',
+                'line' => 'Rappel : la partie sur « :name » commence le :date, dans moins d’une heure.',
+            ],
+            'link' => 'Le lien pour la rejoindre apparaîtra sur sa page peu avant son début.',
+        ],
+        'digest' => [
+            'subject' => 'Un nouveau joueur pour votre partie sur « :name »|:count nouveaux joueurs pour votre partie sur « :name »',
+            'line' => ':players s’est inscrit à votre partie du :date sur « :name ».|:players se sont inscrits à votre partie du :date sur « :name ».',
+            'seats' => ':taken places sur :capacity sont maintenant prises.',
+        ],
+    ],
+    'command' => [
+        'reminders_sent' => ':count rappel(s) envoyé(s).',
+        'digests_sent' => ':count partie(s) récapitulée(s).',
+    ],
 ];

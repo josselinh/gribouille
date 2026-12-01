@@ -5,10 +5,17 @@ namespace App\Models;
 use App\Enums\GameStatus;
 use App\Models\Builders\GameBuilder;
 use App\Models\Concerns\HasLanguage;
+use App\Notifications\Games\GameCancelled;
+use App\Notifications\Games\GameDeleted;
+use App\Notifications\Games\GameLinkPublished;
+use App\Notifications\Games\GameRegistered;
+use App\Notifications\Games\GameSuspended;
 use Carbon\CarbonImmutable;
 use Database\Factories\GameFactory;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * A game of Skribbl.io planned on a group or a collection (its resource) by a user who can see it, its organizer. The
@@ -135,6 +143,56 @@ class Game extends Model
     }
 
     /**
+     * Plans a game on the group or collection, organized by the user, who is registered for it.
+     *
+     * @param  array{scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
+     */
+    public static function plan(User $organizer, WordGroup|GroupCollection $resource, array $attributes): self
+    {
+        return DB::transaction(function () use ($organizer, $resource, $attributes): self {
+            $game = $resource->games()->make($attributes);
+            $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $resource->language])->save();
+            $game->players()->attach($organizer->getKey());
+
+            return $game;
+        });
+    }
+
+    /**
+     * Publishes (or replaces) the link of the Skribbl.io room; the players are told when it changes.
+     */
+    public function publishLink(string $url): void
+    {
+        $this->forceFill(['skribbl_url' => $url])->save();
+        if ($this->wasChanged('skribbl_url')) {
+            Notification::send($this->playersToNotify(), new GameLinkPublished($this));
+        }
+    }
+
+    /**
+     * Cancels the game, replaced by the given one when rescheduled, and tells its players.
+     */
+    public function cancel(?self $rescheduledTo = null): void
+    {
+        $this->forceFill(['cancelled_at' => now(), 'rescheduled_to_id' => $rescheduledTo?->getKey()])->save();
+        Notification::send($this->playersToNotify(), new GameCancelled($this));
+    }
+
+    /**
+     * Plans the game replacing this one, on the same group or collection and by the same organizer, and cancels this
+     * one: its players are not registered for the new game, but told where it is.
+     *
+     * @param  array{scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
+     */
+    public function reschedule(array $attributes): self
+    {
+        $newGame = self::plan($this->organizer, $this->resource(), $attributes);
+        $this->cancel($newGame);
+
+        return $newGame;
+    }
+
+    /**
      * The group or the collection the game is played on.
      */
     public function resource(): WordGroup|GroupCollection
@@ -242,6 +300,34 @@ class Game extends Model
     }
 
     /**
+     * When the game starts, written in the current language and in the organizer's time zone, which it names, e.g.
+     * "Friday, January 15, 2027 7:30 PM (Europe/Paris)": the emails are read anywhere.
+     */
+    public function formattedStart(): string
+    {
+        return self::formatStart($this->scheduled_at, $this->timezone);
+    }
+
+    public static function formatStart(Carbon|CarbonImmutable $scheduledAt, string $timezone): string
+    {
+        $date = $scheduledAt->copy()->setTimezone($timezone)->locale(app()->getLocale())->isoFormat('LLLL');
+
+        return "{$date} ({$timezone})";
+    }
+
+    /**
+     * The players to tell about the game: those who can still see its resource, and its organizer unless left out.
+     *
+     * @return EloquentCollection<int, User>
+     */
+    public function playersToNotify(bool $withOrganizer = false): EloquentCollection
+    {
+        return $this->visiblePlayers()
+            ->when(! $withOrganizer, fn ($query) => $query->whereKeyNot($this->organizer_id))
+            ->get();
+    }
+
+    /**
      * When the organizer can publish the link of the room.
      */
     public function linkOpensAt(): CarbonImmutable
@@ -259,11 +345,12 @@ class Game extends Model
 
     /**
      * Registers the user (not already registered) with the reminders they asked for, unless the game is full: the game
-     * is locked meanwhile, so that two users cannot take the last seat. Returns whether they are registered.
+     * is locked meanwhile, so that two users cannot take the last seat. The organizer is told in the app. Returns whether
+     * they are registered.
      */
     public function register(User $user, bool $remindDayBefore = false, bool $remindHourBefore = false): bool
     {
-        return DB::transaction(function () use ($user, $remindDayBefore, $remindHourBefore): bool {
+        $isRegistered = DB::transaction(function () use ($user, $remindDayBefore, $remindHourBefore): bool {
             self::query()->whereKey($this->getKey())->lockForUpdate()->first();
             unset($this->players_count);
             if (! $this->hasSeatsLeft()) {
@@ -277,6 +364,11 @@ class Game extends Model
 
             return true;
         });
+        if ($isRegistered && ! $this->isOrganizedBy($user)) {
+            $this->organizer->notify(new GameRegistered($this, $user));
+        }
+
+        return $isRegistered;
     }
 
     /**
@@ -303,7 +395,8 @@ class Game extends Model
 
     /**
      * Suspends the game, or lifts its suspension, as the situation of its resource and organizer requires. Only a game
-     * still to be played changes. Returns whether it was just suspended.
+     * still to be played changes; its players, organizer included, are told when it gets suspended. Returns whether it
+     * was just suspended.
      */
     public function refreshSuspension(): bool
     {
@@ -316,7 +409,24 @@ class Game extends Model
             return false;
         }
         $this->forceFill(['suspended_at' => $shouldBeSuspended ? now() : null])->save();
+        if ($shouldBeSuspended) {
+            Notification::send($this->playersToNotify(withOrganizer: true), new GameSuspended($this));
+        }
 
         return $shouldBeSuspended;
+    }
+
+    /**
+     * Before the game is deleted (by its organizer, or with its group, collection or organizer's account), tells its
+     * players, its organizer included, except the user deleting it. Nothing is said about a game no longer to be played.
+     */
+    public function notifyDeletion(User $deletedBy): void
+    {
+        if (! $this->isActive()) {
+            return;
+        }
+
+        $players = $this->playersToNotify(withOrganizer: true)->reject(fn (User $player): bool => $player->is($deletedBy));
+        Notification::send($players, GameDeleted::of($this));
     }
 }

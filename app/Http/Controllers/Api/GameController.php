@@ -9,12 +9,11 @@ use App\Http\Requests\SearchGamesRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
 use App\Models\GroupCollection;
-use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -70,47 +69,47 @@ class GameController extends Controller
     }
 
     /**
-     * Publishes (or replaces) the link of the Skribbl.io room, shown to the players while the game is on.
+     * Publishes (or replaces) the link of the Skribbl.io room, shown to the players while the game is on; they are told
+     * when it changes.
      */
     public function publishLink(PublishGameLinkRequest $request, Game $game): GameResource
     {
-        $game->forceFill(['skribbl_url' => $request->validated('url')])->save();
+        $game->publishLink($request->validated('url'));
 
         return new GameResource($this->loadDetail($game));
     }
 
     /**
-     * Cancels a game still to be played; it stays listed as cancelled.
+     * Cancels a game still to be played, telling its players; it stays listed as cancelled.
      */
     public function cancel(Game $game): GameResource
     {
         Gate::authorize('cancel', $game);
 
-        $game->forceFill(['cancelled_at' => now()])->save();
+        $game->cancel();
 
         return new GameResource($this->loadDetail($game));
     }
 
     /**
      * Cancels the game and plans the one replacing it, on the same group or collection, with the new date; the players
-     * of the first one are not registered for the second.
+     * of the first one are not registered for the second, but told where it is.
      */
     public function reschedule(ScheduleGameRequest $request, Game $game): JsonResponse
     {
-        $newGame = DB::transaction(function () use ($request, $game): Game {
-            $newGame = $this->createGame($request->user(), $game->resource(), $request->gameAttributes());
-            $game->forceFill(['cancelled_at' => now(), 'rescheduled_to_id' => $newGame->getKey()])->save();
-
-            return $newGame;
-        });
+        $newGame = $game->reschedule($request->gameAttributes());
 
         return (new GameResource($this->loadDetail($newGame)))->response()->setStatusCode(201);
     }
 
-    public function destroy(Game $game): Response
+    /**
+     * Deletes a game in any state; the players of a game still to be played are told.
+     */
+    public function destroy(Request $request, Game $game): Response
     {
         Gate::authorize('delete', $game);
 
+        $game->notifyDeletion($request->user());
         $game->delete();
 
         return response()->noContent();
@@ -118,21 +117,9 @@ class GameController extends Controller
 
     private function schedule(ScheduleGameRequest $request, WordGroup|GroupCollection $resource): JsonResponse
     {
-        $game = DB::transaction(fn (): Game => $this->createGame($request->user(), $resource, $request->gameAttributes()));
+        $game = Game::plan($request->user(), $resource, $request->gameAttributes());
 
         return (new GameResource($this->loadDetail($game)))->response()->setStatusCode(201);
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     */
-    private function createGame(User $organizer, WordGroup|GroupCollection $resource, array $attributes): Game
-    {
-        $game = $resource->games()->make($attributes);
-        $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $resource->language])->save();
-        $game->players()->attach($organizer->getKey());
-
-        return $game;
     }
 
     /**

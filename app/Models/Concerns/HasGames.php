@@ -50,10 +50,16 @@ trait HasGames
     }
 
     /**
-     * Changing who can see the item may suspend its games or let them resume.
+     * Changing who can see the item may suspend its games or let them resume. Deleting it deletes its games: their
+     * players are told, except its creator, who deletes it.
      */
     protected static function bootHasGames(): void
     {
+        static::deleting(function (self $item): void {
+            $item->games()->active()->with(['wordGroup', 'groupCollection'])->get()
+                ->each(fn (Game $game) => $game->notifyDeletion($item->creator));
+        });
+
         static::updated(function (self $item): void {
             if ($item->wasChanged(['visibility', 'accepts_contributions'])) {
                 $item->refreshGamesSuspension();

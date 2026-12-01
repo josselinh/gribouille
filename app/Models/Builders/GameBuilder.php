@@ -11,6 +11,7 @@ use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -140,5 +141,27 @@ class GameBuilder extends Builder
 
         return $this->orderBy($this->qualifyColumn('scheduled_at'), $sort === GameSort::Date ? $direction->value : SortDirection::Asc->value)
             ->orderBy($this->qualifyColumn('id'));
+    }
+
+    /**
+     * Keeps the games deleted with the user's account: those they organize, and those played on their groups and
+     * collections.
+     */
+    public function deletedWith(User $user): static
+    {
+        return $this->where(fn (self $query) => $query
+            ->where($this->qualifyColumn('organizer_id'), $user->getKey())
+            ->orWhereHas('wordGroup', fn (WordGroupBuilder $query) => $query->createdBy($user))
+            ->orWhereHas('groupCollection', fn (GroupCollectionBuilder $query) => $query->createdBy($user)));
+    }
+
+    /**
+     * Keeps the games starting within the period, neither cancelled nor suspended.
+     */
+    public function startingBetween(DateTimeInterface $from, DateTimeInterface $to): static
+    {
+        return $this->neitherCancelledNorSuspended()
+            ->where($this->qualifyColumn('scheduled_at'), '>', $from)
+            ->where($this->qualifyColumn('scheduled_at'), '<=', $to);
     }
 }

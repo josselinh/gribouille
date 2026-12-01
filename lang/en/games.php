@@ -22,4 +22,51 @@ return [
         'title' => 'Skribbl.io game: :name',
         'description' => 'The link to the game will be available on its page shortly before it starts: :url',
     ],
+    'mail' => [
+        'greeting' => 'Hello :name,',
+        'open' => 'See the game',
+        'outro' => 'You can choose which emails you receive in your preferences.',
+        'link_published' => [
+            'subject' => 'The game on “:name” is opening',
+            'line' => 'The organizer of the game of :date on “:name” published the link to join it.',
+            'action' => 'Join the game',
+        ],
+        'cancelled' => [
+            'subject' => 'Game cancelled on “:name”',
+            'line' => 'The game of :date on “:name” was cancelled by its organizer.',
+        ],
+        'rescheduled' => [
+            'subject' => 'Game rescheduled on “:name”',
+            'line' => 'The game of :date on “:name” was moved to :new_date. You are not registered for the new game: register again if it suits you.',
+            'action' => 'See the new game',
+        ],
+        'suspended' => [
+            'subject' => 'Game suspended on “:name”',
+            'line' => 'The game of :date on “:name” is suspended: its organizer can no longer access the list, or the list is no longer shared. It will resume if access is restored.',
+        ],
+        'deleted' => [
+            'subject' => 'Game deleted on “:name”',
+            'line' => 'The game of :date on “:name” was deleted.',
+        ],
+        'reminder' => [
+            'day' => [
+                'subject' => 'Tomorrow: game on “:name”',
+                'line' => 'Reminder: the game on “:name” starts on :date.',
+            ],
+            'hour' => [
+                'subject' => 'Within the hour: game on “:name”',
+                'line' => 'Reminder: the game on “:name” starts on :date, within the hour.',
+            ],
+            'link' => 'The link to join it will appear on its page shortly before it starts.',
+        ],
+        'digest' => [
+            'subject' => 'A new player for your game on “:name”|:count new players for your game on “:name”',
+            'line' => ':players registered for your game of :date on “:name”.|:players registered for your game of :date on “:name”.',
+            'seats' => ':taken of the :capacity seats are now taken.',
+        ],
+    ],
+    'command' => [
+        'reminders_sent' => ':count reminder(s) sent.',
+        'digests_sent' => ':count game(s) summarized.',
+    ],
 ];
