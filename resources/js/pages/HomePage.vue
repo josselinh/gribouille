@@ -54,7 +54,7 @@ const latestParams = (): SearchParams => ({
 });
 const latestGroupCollections = usePaginatedList(() => fetchGroupCollectionSearchResults(latestParams()), 'page', [language, show]);
 const latestWordGroups = usePaginatedList(() => fetchWordGroupSearchResults(latestParams()), 'page', [language, show]);
-/** The next games the user can see, their own included, neither cancelled nor suspended. */
+/** The next games the user can see, their own included, ongoing ones first, neither cancelled nor suspended. */
 const nextGames = usePaginatedList(
     () => fetchGames({ when: 'upcoming', language: language.value, page: 1, perPage: PREVIEW_SIZE }),
     'page',

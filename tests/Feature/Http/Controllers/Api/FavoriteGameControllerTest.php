@@ -52,7 +52,7 @@ class FavoriteGameControllerTest extends TestCase
         $game = Game::factory()->create();
 
         $this->putJson("/api/games/{$game->id}/favorite")->assertUnauthorized();
-        $this->getJson('/api/games?status=all&favorites=1')->assertJsonValidationErrors(['favorites']);
+        $this->getJson('/api/games?status=upcoming&favorites=1')->assertJsonValidationErrors(['favorites']);
     }
 
     public function test_lists_the_favorite_games_and_sorts_by_popularity(): void

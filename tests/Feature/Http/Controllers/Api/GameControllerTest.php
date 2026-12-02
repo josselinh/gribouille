@@ -292,12 +292,28 @@ class GameControllerTest extends TestCase
         $cancelled = Game::factory()->cancelled()->create();
         $suspended = Game::factory()->suspended()->create();
 
-        $this->getJson('/api/games?status=upcoming')->assertJsonPath('data.*.id', [$ongoing->id, $upcoming->id]);
+        $this->getJson('/api/games?status=upcoming')->assertJsonPath('data.*.id', [$upcoming->id]);
         $this->getJson('/api/games?status=ongoing')->assertJsonPath('data.*.id', [$ongoing->id]);
         $this->getJson('/api/games?status=past')->assertJsonPath('data.*.id', [$past->id]);
         $this->getJson('/api/games?status=cancelled')->assertJsonPath('data.*.id', [$cancelled->id]);
         $this->getJson('/api/games?status=suspended')->assertJsonPath('data.*.id', [$suspended->id]);
-        $this->getJson('/api/games?status=all')->assertJsonCount(5, 'data');
+        $this->getJson('/api/games?status[]=upcoming&status[]=ongoing')->assertJsonPath('data.*.id', [$ongoing->id, $upcoming->id]);
+    }
+
+    public function test_sorts_the_past_games_the_most_recent_first_only_when_they_are_alone(): void
+    {
+        $older = Game::factory()->startingAt(now()->subDays(3))->create();
+        $recent = Game::factory()->startingAt(now()->subDays(2))->create();
+        $upcoming = Game::factory()->startingAt(now()->addDay())->create();
+
+        $this->getJson('/api/games?status=past')->assertJsonPath('data.*.id', [$recent->id, $older->id]);
+        $this->getJson('/api/games?status[]=past&status[]=upcoming')->assertJsonPath('data.*.id', [$older->id, $recent->id, $upcoming->id]);
+    }
+
+    public function test_refuses_an_unknown_state(): void
+    {
+        $this->getJson('/api/games?status=all')->assertJsonValidationErrors(['status']);
+        $this->getJson('/api/games?status[]=upcoming&status[]=soon')->assertJsonValidationErrors(['status.1']);
     }
 
     public function test_filters_the_games_the_user_plays_without_organizing_them_or_organizes(): void
@@ -308,13 +324,13 @@ class GameControllerTest extends TestCase
         $organized = Game::factory()->on(WordGroup::factory()->public()->create())->organizedBy($user)->create();
         Game::factory()->create();
 
-        $this->actingAs($user)->getJson('/api/games?status=all&involvement=registered')->assertJsonPath('data.*.id', [$played->id]);
-        $this->actingAs($user)->getJson('/api/games?status=all&involvement=organized')->assertJsonPath('data.*.id', [$organized->id]);
+        $this->actingAs($user)->getJson('/api/games?status=upcoming&involvement=registered')->assertJsonPath('data.*.id', [$played->id]);
+        $this->actingAs($user)->getJson('/api/games?status=upcoming&involvement=organized')->assertJsonPath('data.*.id', [$organized->id]);
     }
 
     public function test_guests_cannot_filter_by_involvement(): void
     {
-        $this->getJson('/api/games?status=all&involvement=registered')->assertJsonValidationErrors(['involvement']);
+        $this->getJson('/api/games?status=upcoming&involvement=registered')->assertJsonValidationErrors(['involvement']);
     }
 
     public function test_filters_the_games_by_several_languages(): void

@@ -25,7 +25,7 @@ class GameController extends Controller
 {
     /**
      * The games the user can see, to come or past (neither cancelled nor suspended, or in every state for one group or
-     * collection), or in a state, filtered by the user's part in them and their favorites (see `SearchGamesRequest`).
+     * collection), or in some states, filtered by the user's part in them and their favorites (see `SearchGamesRequest`).
      */
     public function index(SearchGamesRequest $request): AnonymousResourceCollection
     {
@@ -36,7 +36,7 @@ class GameController extends Controller
             ->visibleTo($user)
             ->when($resource, fn ($query, WordGroup|GroupCollection $resource) => $query->playedOn($resource))
             ->when($resource === null && ! $request->filtersByStatus(), fn ($query) => $query->neitherCancelledNorSuspended())
-            ->when($request->filtersByStatus(), fn ($query) => $query->withStatus($request->status()))
+            ->when($request->filtersByStatus(), fn ($query) => $query->withStatuses($request->statuses()))
             ->withInvolvementOf($request->involvement(), $user)
             ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($user))
             ->inLanguages($request->languages())

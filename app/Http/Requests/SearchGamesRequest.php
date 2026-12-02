@@ -19,9 +19,10 @@ use Illuminate\Validation\Rule;
 /**
  * Listing the games the current user can see, of one group or collection or of every one (searched by its name), in one
  * or several languages or all: those to come or the past ones (`when`), the games of every item being neither cancelled
- * nor suspended; or, for the Explorer, those in a state (`status`: `all`, or a `GameStatus`, the games to come including
- * the ongoing ones, the cancelled and suspended games being shown to everyone). Logged-in users also keep the games they
- * play without organizing them or organize (`involvement`), or their favorites (`favorites`).
+ * nor suspended; or, for the Explorer, those in one or several states (`status=ongoing` or
+ * `status[]=upcoming&status[]=ongoing`, `GameStatus` values, the cancelled and suspended games being shown to everyone).
+ * Logged-in users also keep the games they play without organizing them or organize (`involvement`), or their favorites
+ * (`favorites`).
  */
 class SearchGamesRequest extends FormRequest
 {
@@ -51,7 +52,8 @@ class SearchGamesRequest extends FormRequest
             'language' => ['nullable', is_array($this->input('language')) ? 'array' : Rule::enum(Locale::class)],
             'language.*' => [Rule::enum(Locale::class)],
             'when' => ['nullable', Rule::enum(GamePeriod::class)],
-            'status' => ['nullable', Rule::in(['all', ...array_column(GameStatus::cases(), 'value')])],
+            'status' => ['nullable', is_array($this->input('status')) ? 'array' : Rule::enum(GameStatus::class)],
+            'status.*' => [Rule::enum(GameStatus::class)],
             'favorites' => ['nullable', 'boolean', ...($this->user() ? [] : [Rule::in([false, 0, '0', 'false'])])],
             'involvement' => ['nullable', $this->user() ? Rule::enum(GameInvolvement::class) : Rule::enum(GameInvolvement::class)->only(GameInvolvement::All)],
             'sort' => ['nullable', Rule::enum(GameSort::class)],
@@ -102,12 +104,13 @@ class SearchGamesRequest extends FormRequest
     }
 
     /**
-     * The games to come or the past ones; with a `status`, the past ones only for the past games.
+     * The games to come or the past ones; with a `status`, the past ones only when the past games alone are kept (which
+     * sorts them the most recent first by default).
      */
     public function period(): GamePeriod
     {
         if ($this->filtersByStatus()) {
-            return $this->status() === GameStatus::Past ? GamePeriod::Past : GamePeriod::Upcoming;
+            return $this->statuses() === [GameStatus::Past] ? GamePeriod::Past : GamePeriod::Upcoming;
         }
 
         return GamePeriod::tryFrom((string) $this->validated('when')) ?? GamePeriod::Upcoming;
@@ -118,15 +121,22 @@ class SearchGamesRequest extends FormRequest
      */
     public function filtersByStatus(): bool
     {
-        return $this->validated('status') !== null;
+        return $this->statuses() !== [];
     }
 
     /**
-     * The state kept, null for every state.
+     * The states kept, one (`status=ongoing`) or several (`status[]=upcoming&status[]=ongoing`).
+     *
+     * @return list<GameStatus>
      */
-    public function status(): ?GameStatus
+    public function statuses(): array
     {
-        return GameStatus::tryFrom((string) $this->validated('status'));
+        $statuses = $this->validated('status');
+
+        return array_values(array_unique(array_map(
+            fn (string $status): GameStatus => GameStatus::from($status),
+            is_array($statuses) ? $statuses : array_filter([$statuses]),
+        ), SORT_REGULAR));
     }
 
     /**

@@ -6,8 +6,8 @@ export interface GameListParams {
     /** Searched in the names of the groups and collections. */
     q?: string;
     when: GamePeriod;
-    /** The Explorer: the games in this state (`upcoming` including the ongoing ones), replacing `when`. */
-    status?: GameStatus | 'all';
+    /** The Explorer: the games in one of these states (sent as `status[]`), replacing `when`. */
+    status?: GameStatus[];
     /** The games the user plays without organizing them, or organizes (logged-in users). */
     involvement?: GameInvolvement;
     /** Only the user's favorite games (logged-in users). */

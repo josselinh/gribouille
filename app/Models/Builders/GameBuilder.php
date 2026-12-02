@@ -94,19 +94,32 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games in this state, as `Game::status()` decides, except that the games to come include the ongoing
-     * ones; every state when null.
+     * Keeps the games in one of these states, as `Game::status()` decides.
+     *
+     * @param  list<GameStatus>  $statuses
      */
-    public function withStatus(?GameStatus $status): static
+    public function withStatuses(array $statuses): static
+    {
+        return $this->where(function (self $query) use ($statuses): void {
+            foreach ($statuses as $status) {
+                $query->orWhere(fn (self $query) => $query->withStatus($status));
+            }
+        });
+    }
+
+    /**
+     * Keeps the games in this state, as `Game::status()` decides.
+     */
+    public function withStatus(GameStatus $status): static
     {
         return match ($status) {
-            null => $this,
             GameStatus::Cancelled => $this->whereNotNull($this->qualifyColumn('cancelled_at')),
             GameStatus::Past => $this->whereNull($this->qualifyColumn('cancelled_at'))->inPeriod(GamePeriod::Past),
             GameStatus::Suspended => $this->whereNull($this->qualifyColumn('cancelled_at'))
                 ->whereNotNull($this->qualifyColumn('suspended_at'))
                 ->inPeriod(GamePeriod::Upcoming),
-            GameStatus::Upcoming => $this->neitherCancelledNorSuspended()->inPeriod(GamePeriod::Upcoming),
+            GameStatus::Upcoming => $this->neitherCancelledNorSuspended()
+                ->where($this->qualifyColumn('scheduled_at'), '>', now()),
             GameStatus::Ongoing => $this->neitherCancelledNorSuspended()
                 ->inPeriod(GamePeriod::Upcoming)
                 ->where($this->qualifyColumn('scheduled_at'), '<=', now()),
