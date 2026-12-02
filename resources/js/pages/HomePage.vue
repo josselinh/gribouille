@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import { fetchGames } from '@/api/games';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type SearchParams } from '@/api/search';
-import AppIcon from '@/components/AppIcon.vue';
+import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
 import GameCard from '@/components/GameCard.vue';
@@ -14,19 +14,26 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { primaryButtonClass } from '@/lib/buttons';
 import { preferredContentLanguage } from '@/lib/contentLanguage';
+import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } from '@/lib/skribbl';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Home page, for visitors and logged-in users alike: what the site does, how it works, the next games, the latest
- * collections and groups (each only when there are some) in the language of the lists (`preferredContentLanguage()`), then the
- * questions people ask before using it, also read by search engines. The header already has the links to log in and
- * register.
+ * Home page, for visitors and logged-in users alike: what the site does, how it works (up to planning a game), the next
+ * games, the latest collections and groups (each only when there are some) in the language of the lists
+ * (`preferredContentLanguage()`), then the questions people ask before using it, also read by search engines. The header
+ * already has the links to log in and register.
  */
 const PREVIEW_SIZE = 3;
-const STEPS = ['find', 'together', 'play'] as const;
-const QUESTIONS = ['customWords', 'limits', 'account', 'together', 'free', 'languages'] as const;
+/** What can be done on the site, each with its icon: not an order to follow, several steps being optional. */
+const STEPS = [
+    { key: 'find', icon: 'search' },
+    { key: 'together', icon: 'shared' },
+    { key: 'play', icon: 'copy' },
+    { key: 'schedule', icon: 'calendar' },
+] as const satisfies readonly { key: string; icon: IconName }[];
+const QUESTIONS = ['customWords', 'limits', 'account', 'together', 'games', 'free', 'languages'] as const;
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -75,11 +82,17 @@ const seeAllWordGroups = computed(() => {
     return seeAll('word-groups', total, t('search.seeAll.wordGroups', { count: total ?? 0 }));
 });
 
-/** Skribbl.io's limits, quoted by the answers. */
+/** Skribbl.io's limits and those of the games, quoted by the answers. */
 const limits = computed(() => {
     const format = (value: number) => new Intl.NumberFormat(intlLocale()).format(value);
 
-    return { min: format(SKRIBBL_MIN_WORDS), length: format(SKRIBBL_MAX_WORD_LENGTH), max: format(SKRIBBL_MAX_CHARACTERS) };
+    return {
+        min: format(SKRIBBL_MIN_WORDS),
+        length: format(SKRIBBL_MAX_WORD_LENGTH),
+        max: format(SKRIBBL_MAX_CHARACTERS),
+        players: format(GAME_MAX_CAPACITY),
+        linkMinutes: format(GAME_LINK_OPENS_MINUTES_BEFORE),
+    };
 });
 </script>
 
@@ -98,22 +111,24 @@ const limits = computed(() => {
 
         <section aria-labelledby="how-it-works-title" class="mt-8">
             <h2 id="how-it-works-title" class="text-xl font-semibold">{{ $t('home.steps.title') }}</h2>
-            <ol class="mt-4 grid gap-4 sm:grid-cols-3">
+            <ul class="mt-4 grid gap-4 sm:grid-cols-2">
                 <li
-                    v-for="(step, index) in STEPS"
-                    :key="step"
-                    class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs"
+                    v-for="step in STEPS"
+                    :key="step.key"
+                    class="flex gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs"
                 >
+                    <!-- `card-strip`: tinted in turn by the "Colourful" style (app.css), like the title strips of cards. -->
                     <span
-                        aria-hidden="true"
-                        class="flex size-8 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950 font-semibold text-brand-700 dark:text-brand-300"
+                        class="card-strip flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300"
                     >
-                        {{ index + 1 }}
+                        <AppIcon :name="step.icon" class="size-5!" />
                     </span>
-                    <h3 class="mt-3 font-semibold">{{ $t(`home.steps.${step}.title`) }}</h3>
-                    <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`home.steps.${step}.description`) }}</p>
+                    <div>
+                        <h3 class="font-semibold">{{ $t(`home.steps.${step.key}.title`) }}</h3>
+                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`home.steps.${step.key}.description`) }}</p>
+                    </div>
                 </li>
-            </ol>
+            </ul>
         </section>
 
         <CardListSection

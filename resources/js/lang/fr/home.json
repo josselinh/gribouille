@@ -17,6 +17,10 @@
         "play": {
             "title": "Copiez et jouez",
             "description": "Exportez la liste en un clic et collez-la dans les mots personnalisés de votre partie Skribbl.io."
+        },
+        "schedule": {
+            "title": "Programmez une partie",
+            "description": "Fixez une date et laissez les joueurs s’inscrire : ils peuvent recevoir un rappel, et le lien du salon Skribbl.io leur arrive avant le début."
         }
     },
     "latest": {
@@ -41,6 +45,10 @@
         "together": {
             "question": "Peut-on créer une liste à plusieurs ?",
             "answer": "Oui : ouvrez-la aux contributions. Une liste publique peut accueillir les mots de tout le monde ou seulement de ceux que vous invitez, et une liste privée se partage avec un lien d’invitation. Les votes aident à repérer les meilleurs mots, et l’export peut laisser de côté ceux qui sont mal notés."
+        },
+        "games": {
+            "question": "Peut-on organiser une partie avec d’autres joueurs ?",
+            "answer": "Oui : depuis un groupe ou une collection, programmez une partie à la date de votre choix, jusqu’à {players} joueurs. Ils s’inscrivent, choisissent leurs rappels et l’ajoutent à leur agenda. Vous publiez le lien du salon Skribbl.io à partir de {linkMinutes} minutes avant le début, et seuls les inscrits le voient."
         },
         "free": {
             "question": "Est-ce gratuit ?",
