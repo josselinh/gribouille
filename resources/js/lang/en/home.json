@@ -17,6 +17,10 @@
         "play": {
             "title": "Copy and play",
             "description": "Export the list in one click and paste it into the custom words of your Skribbl.io game."
+        },
+        "schedule": {
+            "title": "Plan a game",
+            "description": "Pick a date and let players register: they can get a reminder, and the link of the Skribbl.io room reaches them before the start."
         }
     },
     "latest": {
@@ -41,6 +45,10 @@
         "together": {
             "question": "Can several people build a list together?",
             "answer": "Yes: open it to contributions. A public list can take everyone's words or only those of the people you invite, and a private list is shared with an invitation link. Votes help spot the best words, and the export can leave out the poorly rated ones."
+        },
+        "games": {
+            "question": "Can I organize a game with other players?",
+            "answer": "Yes: from a group or a collection, plan a game on the date of your choice, for up to {players} players. They register, choose their reminders and add it to their calendar. You publish the link of the Skribbl.io room from {linkMinutes} minutes before the start, and only the registered players see it."
         },
         "free": {
             "question": "Is it free?",
