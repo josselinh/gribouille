@@ -120,6 +120,12 @@ export const router = createRouter({
             meta: { requiresVerified: true },
         },
         {
+            path: '/emails',
+            name: 'emails',
+            component: () => import('@/pages/account/EmailsPage.vue'),
+            meta: { requiresVerified: true },
+        },
+        {
             path: '/users/:id',
             name: 'users.show',
             component: () => import('@/pages/users/UserPage.vue'),

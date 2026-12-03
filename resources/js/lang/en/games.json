@@ -116,7 +116,7 @@
         "day": "The day before",
         "hour": "An hour before",
         "hint": "In your notifications, and by email if you turned it on in your {preferences}.",
-        "preferences": "preferences",
+        "preferences": "email settings",
         "saved": "Your reminders are saved.",
         "failed": "Your reminders could not be saved. Try again.",
         "button": "My reminders",

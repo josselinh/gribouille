@@ -4,7 +4,8 @@
         "label": "My account",
         "profile": "Profile",
         "security": "Security",
-        "preferences": "Preferences"
+        "preferences": "Preferences",
+        "emails": "Emails"
     },
     "information": {
         "title": "Information",

@@ -499,7 +499,7 @@ const inputClass =
                     <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
                         <i18n-t keypath="games.reminders.hint" scope="global">
                             <template #preferences>
-                                <RouterLink :to="{ name: 'preferences' }" class="underline">{{ $t('games.reminders.preferences') }}</RouterLink>
+                                <RouterLink :to="{ name: 'emails' }" class="underline">{{ $t('games.reminders.preferences') }}</RouterLink>
                             </template>
                         </i18n-t>
                     </p>
