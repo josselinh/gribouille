@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
+import { useDropdownMenu } from '@/composables/useDropdownMenu';
+import { menuItemClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
 
 /**
@@ -12,7 +14,7 @@ import { useAuthStore } from '@/stores/auth';
 const auth = useAuthStore();
 const router = useRouter();
 
-const isOpen = ref(false);
+const { isOpen, close, toggle, onFocusOut, onKeydown } = useDropdownMenu();
 
 const exploreLinks = [
     { query: { type: 'word-groups', owner: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
@@ -41,18 +43,6 @@ const initials = computed(() =>
         .join(''),
 );
 
-function close(): void {
-    isOpen.value = false;
-}
-
-/** Closes the menu when the focus leaves it (click elsewhere, Tab). */
-function onFocusOut(event: FocusEvent): void {
-    const container = event.currentTarget as HTMLElement;
-    if (!container.contains(event.relatedTarget as Node | null)) {
-        close();
-    }
-}
-
 async function logout(): Promise<void> {
     close();
     await auth.logout();
@@ -61,14 +51,14 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-    <div class="relative" @focusout="onFocusOut" @keydown.esc="close">
+    <div class="relative" @focusout="onFocusOut" @keydown="onKeydown">
         <button
             type="button"
             class="flex items-center gap-2 rounded-full p-0.5 text-sm sm:py-1 sm:pr-2 sm:pl-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
             aria-haspopup="menu"
             :aria-expanded="isOpen"
             aria-controls="user-menu"
-            @click="isOpen = !isOpen"
+            @click="toggle"
         >
             <span
                 class="flex size-7 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white"
@@ -87,13 +77,13 @@ async function logout(): Promise<void> {
             role="menu"
             class="absolute right-0 z-20 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-1 shadow-lg"
         >
-            <p class="truncate border-b border-zinc-100 dark:border-zinc-800 px-4 py-2 text-xs text-zinc-500 dark:text-zinc-400">{{ auth.user?.email }}</p>
+            <p role="none" class="truncate border-b border-zinc-100 dark:border-zinc-800 px-4 py-2 text-xs text-zinc-500 dark:text-zinc-400">{{ auth.user?.email }}</p>
             <RouterLink
                 v-for="link in exploreLinks"
                 :key="link.label"
                 :to="{ name: 'explore', query: link.query }"
                 role="menuitem"
-                class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
+                :class="menuItemClass"
                 @click="close"
             >
                 <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
@@ -102,7 +92,7 @@ async function logout(): Promise<void> {
             <RouterLink
                 :to="{ name: 'games.mine' }"
                 role="menuitem"
-                class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
+                :class="menuItemClass"
                 @click="close"
             >
                 <AppIcon name="games" class="text-zinc-500 dark:text-zinc-400" />
@@ -113,8 +103,7 @@ async function logout(): Promise<void> {
                 :key="link.name"
                 :to="{ name: link.name }"
                 role="menuitem"
-                :class="{ 'border-t border-zinc-100 dark:border-zinc-800': index === 0 }"
-                class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
+                :class="[menuItemClass, { 'border-t border-zinc-100 dark:border-zinc-800': index === 0 }]"
                 @click="close"
             >
                 <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
@@ -123,7 +112,8 @@ async function logout(): Promise<void> {
             <button
                 type="button"
                 role="menuitem"
-                class="flex w-full items-center gap-2.5 border-t border-zinc-100 dark:border-zinc-800 px-4 py-2 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
+                class="w-full border-t border-zinc-100 dark:border-zinc-800 text-left"
+                :class="menuItemClass"
                 @click="logout"
             >
                 <AppIcon name="leave" class="text-zinc-500 dark:text-zinc-400" />

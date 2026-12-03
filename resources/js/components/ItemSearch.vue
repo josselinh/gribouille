@@ -122,7 +122,7 @@ function select(item: T): void {
             <li v-for="item in results" :key="item.id" role="option" :aria-selected="isExcluded(item)">
                 <button
                     type="button"
-                    class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none disabled:cursor-default disabled:opacity-50"
+                    class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus-visible:bg-zinc-50 dark:focus-visible:bg-zinc-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 disabled:cursor-default disabled:opacity-50"
                     :disabled="isExcluded(item)"
                     @click="select(item)"
                 >

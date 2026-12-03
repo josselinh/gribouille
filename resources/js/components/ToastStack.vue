@@ -56,7 +56,7 @@ const toneClasses: Record<string, string> = {
         <TransitionGroup
             tag="ul"
             class="flex flex-col gap-2"
-            enter-from-class="translate-y-2 opacity-0"
+            enter-from-class="translate-y-2 opacity-0 motion-reduce:translate-y-0"
             leave-to-class="opacity-0"
             enter-active-class="transition duration-200"
             leave-active-class="transition duration-200"

@@ -202,7 +202,8 @@ const navButtonClass =
                         class="inline-flex size-6 items-center justify-center self-center rounded-full text-xs sm:self-start"
                         :class="[
                             dayKey(day) === todayKey ? 'bg-brand-600 font-semibold text-white' : '',
-                            dayKey(day) !== todayKey && (!isInMonth(day) || isPastDay(day)) ? 'text-zinc-400 dark:text-zinc-600' : '',
+                            dayKey(day) !== todayKey && (!isInMonth(day) || isPastDay(day)) ? 'text-zinc-600 dark:text-zinc-400' : '',
+                            dayKey(day) !== todayKey && isInMonth(day) && !isPastDay(day) ? 'font-medium' : '',
                         ]"
                     >
                         {{ day.getDate() }}

@@ -11,6 +11,13 @@ export const primaryButtonClass =
     'inline-flex items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:py-2';
 
 /**
+ * Classes of an item of a header menu (`CreateMenu`, `UserMenu`): the keyboard focus gets an inset ring, the light
+ * background alone being too faint against the menu to show it.
+ */
+export const menuItemClass =
+    'flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus-visible:bg-zinc-50 dark:focus-visible:bg-zinc-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
+
+/**
  * Label of a button that only shows its icon on phones (the actions row of the title of a page): the label stays read by
  * screen readers, and shown from `sm` (`max-sm:` rather than `sm:not-sr-only`, which would undo a `truncate`).
  */

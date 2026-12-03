@@ -19,7 +19,7 @@ const isOpen = ref(false);
 <template>
     <button
         type="button"
-        class="touch-target inline-flex shrink-0 items-center justify-center rounded-full p-0.5 text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
+        class="touch-target inline-flex shrink-0 items-center justify-center rounded-full p-0.5 text-zinc-500 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
         aria-haspopup="dialog"
         :aria-label="$t('words.info.label', { name: word.name })"
         @click="isOpen = true"
