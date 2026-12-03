@@ -34,7 +34,7 @@ const emit = defineEmits<{
 const access = ref<ItemAccess | null>(null);
 const hasFailed = ref(false);
 type Member = ItemMember;
-const shareTypes: ShareType[] = ['partial', 'full'];
+const shareTypes: ShareType[] = ['view', 'partial', 'full'];
 
 /** Member whose access is being confirmed for removal, in `ConfirmDialog`. */
 const memberBeingRevoked = ref<Member | null>(null);

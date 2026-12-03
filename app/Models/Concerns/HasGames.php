@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * The games planned on a group or a collection, used with HasVisibility and AcceptsContributions. A game needs people to
- * play with: it can only be planned on an item that others can see, public or shareable (private and open to
- * contributions). Its games are suspended while it is not, or while their organizer can no longer see it, and resume
+ * play with: it can only be planned on an item that others can see, public, or private and open to
+ * contributions. Its games are suspended while it is not, or while their organizer can no longer see it, and resume
  * when the situation is restored.
  */
 trait HasGames

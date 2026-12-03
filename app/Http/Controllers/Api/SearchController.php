@@ -45,7 +45,7 @@ class SearchController extends Controller
             ->inLanguages($request->languages())
             ->nameContains($request->search())
             ->with('creator')
-            ->withCount('wordGroups')
+            ->withVisibleWordGroupsCount($request->user())
             ->withIsFavorite($request->user())
             ->orderByNameRelevance($request->search())
             ->orderBySearchSort($request->sort(), $request->direction(), 'word_groups_count', $request->user())

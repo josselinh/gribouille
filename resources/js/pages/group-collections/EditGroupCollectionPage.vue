@@ -87,8 +87,8 @@ const settingsDraft = ref<NameVisibilityPayload | null>(null);
 const currentSettings = computed(() => settingsDraft.value ?? groupCollection.value);
 
 /**
- * Whether the settings keep the collection shareable (open to contributions, private or members only): "Invite" and the
- * type of sharing are offered. Unchecking "Open to contributions" hides them at once, even before saving.
+ * Whether the settings keep the collection shareable (private, or public and open to contributions from its members only):
+ * "Invite" is offered. Making it public and open to everyone, or closed, hides it at once, even before saving.
  */
 const isInvitationOffered = computed(
     () => (groupCollection.value?.can.share ?? false) && currentSettings.value !== null && isShareable(currentSettings.value),
@@ -279,7 +279,7 @@ const headingClass = 'text-lg font-semibold';
                         kind="group-collections"
                         :id="groupCollection.id"
                         :purpose="accessPurpose"
-                        :inactive-reason="isInvitationOffered || !currentSettings ? null : inactiveSharingReason(currentSettings)"
+                        :inactive-reason="currentSettings ? inactiveSharingReason(currentSettings) : null"
                         @members-count="membersCount = $event"
                     />
                 </section>

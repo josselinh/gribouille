@@ -42,8 +42,8 @@ class GroupCollectionPolicy
     }
 
     /**
-     * The creator can always add groups; the users who can see the collection too, while it is open to
-     * contributions (only its members when it is public and open to its members only).
+     * The creator can always add groups; other users too, while the collection is open to contributions: everyone
+     * when it is public and open to everyone, its members whose type of sharing allows it otherwise.
      */
     public function addWordGroup(User $user, GroupCollection $groupCollection): Response
     {
@@ -53,9 +53,7 @@ class GroupCollectionPolicy
 
         return $groupCollection->acceptsContributionFrom($user)
             ? Response::allow()
-            : Response::deny($groupCollection->restrictsContributionsToMembers()
-                ? __('group_collections.contributions_members_only')
-                : __('group_collections.contributions_closed'));
+            : Response::deny(__('group_collections.'.$groupCollection->contributionDenialKey()));
     }
 
     /**
@@ -102,8 +100,8 @@ class GroupCollectionPolicy
     }
 
     /**
-     * Only the creator can share the item while it is open to contributions, private or public open to its
-     * members only (get or regenerate its access request link).
+     * Only the creator can share the item while it is private, or public and open to contributions from its members
+     * only (get or regenerate its access request link).
      */
     public function share(User $user, GroupCollection $groupCollection): bool
     {

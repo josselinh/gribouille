@@ -35,8 +35,12 @@ class AcceptAccessRequestRequest extends FormRequest
         ];
     }
 
-    public function shareType(): ShareType
+    /**
+     * The type of sharing chosen by the creator, null to grant the item's default one (see
+     * Shareable::defaultShareType()).
+     */
+    public function shareType(): ?ShareType
     {
-        return ShareType::tryFrom((string) $this->validated('share_type')) ?? ShareType::Partial;
+        return ShareType::tryFrom((string) $this->validated('share_type'));
     }
 }

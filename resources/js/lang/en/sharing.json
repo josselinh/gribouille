@@ -16,8 +16,8 @@
         },
         "message": {
             "access": {
-                "wordGroup": "{name} will have access to the group “{item}” and can export its words. You can remove their access at any time.",
-                "groupCollection": "{name} will have access to the collection “{item}” and can export its words. You can remove their access at any time."
+                "wordGroup": "{name} will be able to view the group “{item}” and export its words, without contributing. You can let them contribute later by changing their type of sharing, and remove their access at any time.",
+                "groupCollection": "{name} will be able to view the collection “{item}” and export its words, without contributing. You can let them contribute later by changing their type of sharing, and remove their access at any time."
             },
             "contribution": {
                 "wordGroup": "{name} will be able to contribute to the group “{item}”. You can withdraw this permission at any time.",
@@ -119,6 +119,13 @@
     "shareType": {
         "label": "Type of sharing",
         "memberLabel": "Type of sharing of {name}",
+        "view": {
+            "label": "View",
+            "description": {
+                "wordGroup": "This person sees the group and exports its words, without contributing.",
+                "groupCollection": "This person sees the collection and exports its words, without contributing."
+            }
+        },
         "partial": {
             "label": "Partial",
             "description": {
@@ -138,10 +145,11 @@
             "groupCollection": "These rights only apply while the collection is open to contributions. The collection’s name, visibility, sharing and deletion stay with you."
         },
         "help": {
-            "wordGroup": "With a partial sharing, the person adds words and only edits or deletes their own. With a full sharing, they can also edit and delete other people’s, yours included. These rights only apply while the group is open to contributions.",
-            "groupCollection": "With a partial sharing, the person adds groups and only removes the ones they added. With a full sharing, they can also remove other people’s, yours included. These rights only apply while the collection is open to contributions."
+            "wordGroup": "With a view sharing, the person only sees the group. With a partial sharing, they also add words and only edit or delete their own. With a full sharing, they can also edit and delete other people’s, yours included. Contributing is only possible while the group is open to contributions.",
+            "groupCollection": "With a view sharing, the person only sees the collection. With a partial sharing, they also add groups and only remove the ones they added. With a full sharing, they can also remove other people’s, yours included. Contributing is only possible while the collection is open to contributions."
         },
         "changed": {
+            "view": "{name} now has a view sharing.",
             "partial": "{name} now has a partial sharing.",
             "full": "{name} now has a full sharing."
         },
@@ -149,10 +157,15 @@
             "title": "Change the type of sharing?",
             "processing": "Saving…",
             "button": {
+                "view": "Switch to view sharing",
                 "partial": "Switch to partial sharing",
                 "full": "Switch to full sharing"
             },
             "message": {
+                "view": {
+                    "wordGroup": "{name} will only be able to view the group, without contributing. Their words are kept. They will be notified by email if they turned it on.",
+                    "groupCollection": "{name} will only be able to view the collection, without contributing. The groups they added are kept. They will be notified by email if they turned it on."
+                },
                 "partial": {
                     "wordGroup": "{name} will only be able to edit and delete their own words. They will be notified by email if they turned it on.",
                     "groupCollection": "{name} will only be able to remove the groups they added. They will be notified by email if they turned it on."
@@ -165,8 +178,8 @@
         },
         "inactive": {
             "privateClosed": {
-                "wordGroup": "While the group is closed to contributions, these people have no access to it. You can still choose their type of sharing: it will apply when you reopen the group.",
-                "groupCollection": "While the collection is closed to contributions, these people have no access to it. You can still choose their type of sharing: it will apply when you reopen the collection."
+                "wordGroup": "While the group is closed to contributions, these people can only view it. Their type of sharing will apply when you reopen the group.",
+                "groupCollection": "While the collection is closed to contributions, these people can only view it. Their type of sharing will apply when you reopen the collection."
             },
             "publicClosed": {
                 "wordGroup": "While the group is closed to contributions, these people see it like everyone else, without contributing. Their type of sharing will apply if you reopen contributions to authorized people.",

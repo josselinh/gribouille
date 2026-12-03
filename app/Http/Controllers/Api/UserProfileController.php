@@ -43,9 +43,10 @@ class UserProfileController extends Controller
 
     public function groupCollections(Request $request, User $user): AnonymousResourceCollection
     {
-        $groupCollections = GroupCollection::visibleTo($this->viewer($request, $user))
+        $viewer = $this->viewer($request, $user);
+        $groupCollections = GroupCollection::visibleTo($viewer)
             ->createdBy($user)
-            ->withCount('wordGroups')
+            ->withVisibleWordGroupsCount($viewer)
             ->withIsFavorite($request->user())
             ->latestUpdatedFirst()
             ->paginate(self::PER_PAGE);

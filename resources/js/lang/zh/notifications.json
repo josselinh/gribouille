@@ -39,6 +39,10 @@
         "refusedHidden": "{user} 拒绝了你访问一个私有词组的请求"
     },
     "shareTypeChanged": {
+        "view": {
+            "wordGroup": "{user} 给了你词组 {item} 的仅查看共享权限",
+            "groupCollection": "{user} 给了你合集 {item} 的仅查看共享权限"
+        },
         "full": {
             "wordGroup": "{user} 给了你词组 {item} 的完全共享权限",
             "groupCollection": "{user} 给了你合集 {item} 的完全共享权限"

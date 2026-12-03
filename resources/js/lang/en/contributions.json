@@ -23,8 +23,8 @@
                 "groupCollection": "When closed, only you can change its groups; the ones already added are kept."
             },
             "privateClosed": {
-                "wordGroup": "When private and closed, the group is only visible to you: its members get their access back if it is reopened.",
-                "groupCollection": "When private and closed, the collection is only visible to you: its members get their access back if it is reopened."
+                "wordGroup": "When private and closed, the group stays visible to its members, who can no longer contribute: they get their rights back if it is reopened.",
+                "groupCollection": "When private and closed, the collection stays visible to its members, who can no longer contribute: they get their rights back if it is reopened."
             }
         },
         "everyone": {

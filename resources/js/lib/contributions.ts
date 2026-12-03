@@ -13,21 +13,21 @@ export function restrictsContributionsToMembers(item: {
 }
 
 /**
- * Whether the creator can share the item through an invitation link: open to contributions, and private or
- * public open to its members only (mirrors `Shareable::isShareable()` and the `share` policy).
+ * Whether the creator can share the item through an invitation link: private, or public and open to contributions
+ * from its members only (mirrors `Shareable::isShareable()` and the `share` policy).
  */
 export function isShareable(item: {
     visibility: Visibility;
     accepts_contributions: boolean;
     contributions_members_only: boolean;
 }): boolean {
-    return item.accepts_contributions && (item.visibility === 'private' || item.contributions_members_only);
+    return item.visibility === 'private' || (item.accepts_contributions && item.contributions_members_only);
 }
 
 /**
- * Why the members of an item that cannot be shared have no rights left, told under its members list: private and
- * closed (they no longer see it), public and closed (they see it like everyone, without contributing), public and
- * open to everyone (they contribute like everyone, their type of sharing aside). Null while it is shareable.
+ * Why the type of sharing of the members has no effect for now, told under its members list: private and closed
+ * (they only see it), public and closed (they see it like everyone, without contributing), public and open to
+ * everyone (they contribute like everyone, their type of sharing aside). Null while it applies.
  */
 export type InactiveSharingReason = 'privateClosed' | 'publicClosed' | 'openToEveryone';
 
@@ -36,12 +36,9 @@ export function inactiveSharingReason(item: {
     accepts_contributions: boolean;
     contributions_members_only: boolean;
 }): InactiveSharingReason | null {
-    if (isShareable(item)) {
-        return null;
-    }
     if (!item.accepts_contributions) {
         return item.visibility === 'private' ? 'privateClosed' : 'publicClosed';
     }
 
-    return 'openToEveryone';
+    return isShareable(item) ? null : 'openToEveryone';
 }

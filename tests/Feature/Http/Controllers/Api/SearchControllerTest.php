@@ -125,19 +125,19 @@ class SearchControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$favoritedLongAgo->id, $favoritedRecently->id]);
     }
 
-    public function test_group_collections_show_those_shared_with_the_user_and_still_visible_most_recently_shared_first(): void
+    public function test_group_collections_show_those_shared_with_the_user_most_recently_shared_first(): void
     {
         $user = User::factory()->create();
         $sharedLongAgo = GroupCollection::factory()->private()->openToContributions()->create(['updated_at' => now()]);
         $sharedRecently = GroupCollection::factory()->openToMembersOnly()->create(['updated_at' => now()->subMonth()]);
-        $closedSinceSharing = GroupCollection::factory()->private()->closedToContributions()->create();
+        $closedToContributions = GroupCollection::factory()->private()->closedToContributions()->create();
         GroupCollection::factory()->public()->create();
         $sharedLongAgo->members()->attach($user, ['created_at' => now()->subWeek()]);
         $sharedRecently->members()->attach($user, ['created_at' => now()]);
-        $closedSinceSharing->members()->attach($user);
+        $closedToContributions->members()->attach($user, ['created_at' => now()->subMonth(), 'share_type' => 'view']);
 
         $this->actingAs($user)->getJson('/api/search/group-collections?show=shared')
-            ->assertJsonPath('data.*.id', [$sharedRecently->id, $sharedLongAgo->id]);
+            ->assertJsonPath('data.*.id', [$sharedRecently->id, $sharedLongAgo->id, $closedToContributions->id]);
     }
 
     #[TestWith(['show=all&sort=favorited'])]
@@ -266,6 +266,25 @@ class SearchControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$publicCollection->id])
             ->assertJsonPath('data.0.creator.name', 'Bob')
             ->assertJsonPath('data.0.word_groups_count', 2);
+    }
+
+    public function test_group_collections_count_only_the_groups_the_user_can_see(): void
+    {
+        $user = User::factory()->create();
+        $sharedPrivateGroup = WordGroup::factory()->private()->create();
+        $sharedPrivateGroup->members()->attach($user);
+        $groupCollection = GroupCollection::factory()->public()
+            ->hasAttached([
+                WordGroup::factory()->public()->create(),
+                WordGroup::factory()->private()->createdBy($user)->create(),
+                $sharedPrivateGroup,
+                WordGroup::factory()->private()->create(),
+            ])
+            ->create();
+
+        $this->actingAs($user)->getJson('/api/search/group-collections')
+            ->assertJsonPath('data.*.id', [$groupCollection->id])
+            ->assertJsonPath('data.0.word_groups_count', 3);
     }
 
     public function test_group_collections_show_own_collections(): void

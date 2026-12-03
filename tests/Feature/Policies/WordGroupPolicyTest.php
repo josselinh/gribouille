@@ -53,7 +53,7 @@ class WordGroupPolicyTest extends TestCase
         $this->assertFalse(User::factory()->create()->can($ability, $wordGroup));
     }
 
-    public function test_closed_group_lets_only_its_creator_add_words(): void
+    public function test_closed_group_lets_only_its_creator_add_words_its_members_still_see_it_when_private(): void
     {
         $creator = User::factory()->create();
         $member = User::factory()->create();
@@ -63,7 +63,7 @@ class WordGroupPolicyTest extends TestCase
 
         $this->assertTrue($creator->can('addWord', $publicGroup));
         $this->assertFalse(User::factory()->create()->can('addWord', $publicGroup));
-        $this->assertFalse($member->can('view', $privateGroup));
+        $this->assertTrue($member->can('view', $privateGroup));
         $this->assertFalse($member->can('addWord', $privateGroup));
     }
 

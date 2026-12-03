@@ -63,6 +63,18 @@ class UserProfileControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$publicCollection->id, $sharedCollection->id]);
     }
 
+    public function test_group_collections_count_only_the_groups_the_viewer_can_see(): void
+    {
+        $viewer = User::factory()->create();
+        $alice = User::factory()->create();
+        GroupCollection::factory()->public()->createdBy($alice)
+            ->hasAttached([WordGroup::factory()->public()->create(), WordGroup::factory()->private()->createdBy($alice)->create()])
+            ->create();
+
+        $this->actingAs($viewer)->getJson("/api/users/{$alice->id}/group-collections")->assertJsonPath('data.0.word_groups_count', 1);
+        $this->actingAs($alice)->getJson("/api/users/{$alice->id}/group-collections")->assertJsonPath('data.0.word_groups_count', 1);
+    }
+
     public function test_own_page_lists_only_public_items_as_the_others_see_them(): void
     {
         $alice = User::factory()->create();

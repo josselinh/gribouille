@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'contributions_closed' => 'This collection is not open to contributions.',
     'contributions_members_only' => 'Only the members allowed by the creator can contribute to this collection.',
+    'contributions_view_only' => 'Your sharing of this collection only lets you view it. Its creator can let you contribute.',
     'not_a_member' => 'You are not a member of this collection.',
     'language_locked' => 'The language of a collection cannot be changed.',
     'word_groups' => [

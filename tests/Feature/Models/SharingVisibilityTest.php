@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Models;
 
+use App\Enums\ShareType;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class SharingVisibilityTest extends TestCase
@@ -81,7 +84,7 @@ class SharingVisibilityTest extends TestCase
         $this->assertFalse(WordGroup::visibleTo($member)->whereKey($privateGroup->id)->exists());
     }
 
-    public function test_members_no_longer_see_a_private_collection_closed_to_contributions_until_it_reopens(): void
+    public function test_members_still_see_a_private_collection_closed_to_contributions_without_contributing(): void
     {
         $member = User::factory()->create();
         $groupCollection = GroupCollection::factory()->private()->openToContributions()->create();
@@ -89,13 +92,27 @@ class SharingVisibilityTest extends TestCase
 
         $groupCollection->update(['accepts_contributions' => false]);
 
-        $this->assertFalse($groupCollection->fresh()->isVisibleTo($member));
-        $this->assertFalse(GroupCollection::visibleTo($member)->whereKey($groupCollection->id)->exists());
-        $this->assertTrue($groupCollection->fresh()->isVisibleTo($groupCollection->creator));
-
-        $groupCollection->update(['accepts_contributions' => true]);
-
         $this->assertTrue($groupCollection->fresh()->isVisibleTo($member));
         $this->assertTrue(GroupCollection::visibleTo($member)->whereKey($groupCollection->id)->exists());
+        $this->assertFalse($member->can('addWordGroup', $groupCollection->fresh()));
+        $this->assertFalse(GroupCollection::acceptingContributionsFrom($member)->whereKey($groupCollection->id)->exists());
+    }
+
+    public function test_member_with_a_view_sharing_sees_a_private_group_open_to_contributions_but_only_contributes_once_allowed(): void
+    {
+        Notification::fake();
+        $member = User::factory()->create();
+        $wordGroup = WordGroup::factory()->private()->openToContributions()->create();
+        $wordGroup->members()->attach($member, ['share_type' => ShareType::View->value]);
+
+        $this->assertTrue($wordGroup->fresh()->isVisibleTo($member));
+        $this->assertFalse($member->can('addWord', $wordGroup->fresh()));
+        $this->assertSame(__('word_groups.contributions_view_only'), Gate::forUser($member)->inspect('addWord', $wordGroup->fresh())->message());
+        $this->assertFalse(WordGroup::acceptingContributionsFrom($member)->whereKey($wordGroup->id)->exists());
+
+        $wordGroup->changeShareType($member, ShareType::Partial);
+
+        $this->assertTrue($member->can('addWord', $wordGroup->fresh()));
+        $this->assertTrue(WordGroup::acceptingContributionsFrom($member)->whereKey($wordGroup->id)->exists());
     }
 }

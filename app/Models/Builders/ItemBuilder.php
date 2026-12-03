@@ -5,6 +5,7 @@ namespace App\Models\Builders;
 use App\Enums\Locale;
 use App\Enums\SearchScope;
 use App\Enums\SearchSort;
+use App\Enums\ShareType;
 use App\Enums\SortDirection;
 use App\Enums\Visibility;
 use App\Models\Builders\Concerns\SearchesByName;
@@ -29,7 +30,7 @@ abstract class ItemBuilder extends Builder
 
     /**
      * Keeps the items the given user is allowed to see: public ones, their own, and the private ones shared with
-     * them while open to contributions (see HasVisibility::isVisibleTo()). Only the public ones for a guest (null).
+     * them (see HasVisibility::isVisibleTo()). Only the public ones for a guest (null).
      */
     public function visibleTo(?User $user): static
     {
@@ -40,15 +41,13 @@ abstract class ItemBuilder extends Builder
         return $this->where(fn (self $query) => $query
             ->where($this->qualifyColumn('visibility'), Visibility::Public)
             ->orWhere($this->qualifyColumn('created_by'), $user->getKey())
-            ->orWhere(fn (self $query) => $query
-                ->where($this->qualifyColumn('accepts_contributions'), true)
-                ->whereHas('members', fn (Builder $query) => $query->whereKey($user->getKey()))));
+            ->orWhereHas('members', fn (Builder $query) => $query->whereKey($user->getKey())));
     }
 
     /**
      * Keeps the items the user can add content to, as `acceptsContributionFrom()` decides: their own items, and the
-     * items they can see that are open to contributions (and, when public and open to its members only, of which they
-     * are a member).
+     * items open to contributions that are public and open to everyone, or of which they are a member whose type of
+     * sharing allows contributing (private, or public and open to its members only).
      */
     public function acceptingContributionsFrom(User $user): static
     {
@@ -56,11 +55,13 @@ abstract class ItemBuilder extends Builder
             ->where($this->qualifyColumn('created_by'), $user->getKey())
             ->orWhere(fn (self $query) => $query
                 ->where($this->qualifyColumn('accepts_contributions'), true)
-                ->visibleTo($user)
                 ->where(fn (self $query) => $query
-                    ->where($this->qualifyColumn('visibility'), Visibility::Private)
-                    ->orWhere($this->qualifyColumn('contributions_members_only'), false)
-                    ->orWhereHas('members', fn (Builder $query) => $query->whereKey($user->getKey())))));
+                    ->where(fn (self $query) => $query
+                        ->where($this->qualifyColumn('visibility'), Visibility::Public)
+                        ->where($this->qualifyColumn('contributions_members_only'), false))
+                    ->orWhereHas('members', fn (Builder $query) => $query
+                        ->whereKey($user->getKey())
+                        ->where('share_type', '!=', ShareType::View->value)))));
     }
 
     /**

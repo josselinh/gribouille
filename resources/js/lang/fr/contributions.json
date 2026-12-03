@@ -23,8 +23,8 @@
                 "groupCollection": "Fermée, vous seul pouvez modifier ses groupes ; ceux déjà ajoutés sont conservés."
             },
             "privateClosed": {
-                "wordGroup": "Privé et fermé, le groupe n’est visible que par vous : ses membres retrouvent leur accès s’il est rouvert.",
-                "groupCollection": "Privée et fermée, la collection n’est visible que par vous : ses membres retrouvent leur accès si elle est rouverte."
+                "wordGroup": "Privé et fermé, le groupe reste visible par ses membres, qui ne peuvent plus y contribuer : ils retrouvent leurs droits s’il est rouvert.",
+                "groupCollection": "Privée et fermée, la collection reste visible par ses membres, qui ne peuvent plus y contribuer : ils retrouvent leurs droits si elle est rouverte."
             }
         },
         "everyone": {

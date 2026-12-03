@@ -164,9 +164,31 @@ class ShareInvitationControllerTest extends TestCase
         $this->assertTrue($requester->can('addWord', $wordGroup->fresh()));
     }
 
-    public function test_link_of_an_item_closed_to_contributions_returns_404(): void
+    public function test_link_of_a_private_item_closed_to_contributions_lets_users_request_access(): void
     {
+        Notification::fake();
         $wordGroup = WordGroup::factory()->private()->closedToContributions()->create();
+        $token = $wordGroup->ensureShareToken();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->getJson("/api/share/word-groups/{$token}")->assertOk()->assertJsonPath('data.status', 'none');
+        $this->actingAs($user)->postJson("/api/share/word-groups/{$token}/access-request")->assertOk()->assertJsonPath('data.status', 'pending');
+    }
+
+    public function test_link_of_a_private_collection_closed_to_contributions_lets_users_request_access(): void
+    {
+        Notification::fake();
+        $groupCollection = GroupCollection::factory()->private()->closedToContributions()->create();
+        $token = $groupCollection->ensureShareToken();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->getJson("/api/share/group-collections/{$token}")->assertOk()->assertJsonPath('data.status', 'none');
+        $this->actingAs($user)->postJson("/api/share/group-collections/{$token}/access-request")->assertOk()->assertJsonPath('data.status', 'pending');
+    }
+
+    public function test_link_of_a_public_item_closed_to_contributions_returns_404(): void
+    {
+        $wordGroup = WordGroup::factory()->public()->closedToContributions()->create();
         $token = $wordGroup->ensureShareToken();
         $user = User::factory()->create();
 
