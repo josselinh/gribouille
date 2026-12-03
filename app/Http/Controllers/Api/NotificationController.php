@@ -64,6 +64,16 @@ class NotificationController extends Controller
     }
 
     /**
+     * Mark all of the current user's notifications as read.
+     */
+    public function markAllAsRead(Request $request): Response
+    {
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+
+        return response()->noContent();
+    }
+
+    /**
      * Deletes the notifications whose group, collection or game no longer exists, and gives the other ones the
      * item's current name (`item_name`; for a game, the name of its group or collection). A notification naming no item
      * (a deleted game) keeps the name it holds.

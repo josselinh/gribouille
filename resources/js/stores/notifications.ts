@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { fetchNotifications, fetchUnreadNotificationCount, markNotificationAsRead } from '@/api/notifications';
+import { fetchNotifications, fetchUnreadNotificationCount, markAllNotificationsAsRead, markNotificationAsRead } from '@/api/notifications';
 import { useToasts } from '@/composables/useToasts';
 import { i18n } from '@/lib/i18n';
 import type { AppNotification } from '@/types/models';
@@ -61,6 +61,21 @@ export const useNotificationsStore = defineStore('notifications', () => {
         }
     }
 
+    /** Optimistic too: the listed notifications show as read at once, and as they were if the server refuses. */
+    async function markAllAsRead(): Promise<void> {
+        const unread = (notifications.value ?? []).filter((notification) => notification.read_at === null);
+        const previousCount = unreadCount.value;
+        const readAt = new Date().toISOString();
+        unread.forEach((notification) => (notification.read_at = readAt));
+        unreadCount.value = 0;
+        try {
+            await markAllNotificationsAsRead();
+        } catch {
+            unread.forEach((notification) => (notification.read_at = null));
+            unreadCount.value = previousCount;
+        }
+    }
+
     function onVisibilityChange(): void {
         if (document.visibilityState === 'visible') {
             void refreshCount();
@@ -104,5 +119,5 @@ export const useNotificationsStore = defineStore('notifications', () => {
         notifications.value = null;
     }
 
-    return { unreadCount, notifications, isLoading, hasFailed, refreshCount, load, markAsRead, start, stop };
+    return { unreadCount, notifications, isLoading, hasFailed, refreshCount, load, markAsRead, markAllAsRead, start, stop };
 });

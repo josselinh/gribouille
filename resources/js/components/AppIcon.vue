@@ -10,6 +10,8 @@ export type IconName =
     | 'bell'
     | 'calendar'
     | 'check'
+    | 'clock'
+    | 'close'
     | 'contribute'
     | 'copy'
     | 'delete'
@@ -73,6 +75,13 @@ defineProps<{
         <template v-else-if="name === 'add-to-collection'">
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
             <path d="M12 10v6M9 13h6" />
+        </template>
+        <template v-else-if="name === 'close'">
+            <path d="M6 6l12 12M18 6 6 18" />
+        </template>
+        <template v-else-if="name === 'clock'">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
         </template>
         <template v-else-if="name === 'info'">
             <circle cx="12" cy="12" r="9" />
