@@ -53,7 +53,7 @@ async function toggleEmail(notification: EmailNotification, isWanted: boolean): 
 
 <template>
     <AppLayout>
-        <div class="mx-auto max-w-lg">
+        <div>
             <h1 class="text-2xl font-semibold">{{ $t('profile.preferences.emails.title') }}</h1>
             <AccountNav class="mt-4" />
 

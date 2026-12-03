@@ -73,7 +73,7 @@ async function changeStyle(newStyle: Style): Promise<void> {
 
 <template>
     <AppLayout>
-        <div class="mx-auto max-w-lg">
+        <div>
             <h1 class="text-2xl font-semibold">{{ $t('profile.preferences.title') }}</h1>
             <AccountNav class="mt-4" />
 
