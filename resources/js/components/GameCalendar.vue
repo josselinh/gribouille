@@ -169,8 +169,8 @@ const navButtonClass =
             </li>
         </ul>
 
-        <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
-            <div class="flex items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 px-4 py-3">
+        <div>
+            <div class="flex items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
                 <button type="button" :class="navButtonClass" :disabled="!canGoBack" :aria-label="$t('home.calendar.previousMonth')" @click="moveMonth(-1)">
                     <span aria-hidden="true">‹</span>
                 </button>
@@ -241,7 +241,7 @@ const navButtonClass =
             </div>
 
             <!-- The games of the selected day. -->
-            <div class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-4" aria-live="polite">
+            <div class="border-t border-zinc-200 dark:border-zinc-800 pt-4" aria-live="polite">
                 <p v-if="status === 'failed'" role="alert" class="text-sm text-red-600 dark:text-red-400">
                     {{ $t('home.calendar.loadFailed') }}
                     <button type="button" class="underline" @click="load">{{ $t('common.retry') }}</button>
