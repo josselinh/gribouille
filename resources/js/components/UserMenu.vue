@@ -5,8 +5,8 @@ import AppIcon from '@/components/AppIcon.vue';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the games the
- * user registered for, their own groups or collections, their favorites or the groups and collections shared with them,
+ * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the user's own
+ * groups or collections, their favorites or the groups and collections shared with them,
  * then the pages of the account and logout.
  */
 const auth = useAuthStore();
@@ -15,7 +15,6 @@ const router = useRouter();
 const isOpen = ref(false);
 
 const exploreLinks = [
-    { query: { type: 'games', games_involvement: 'registered' }, label: 'layout.userMenu.games', icon: 'games' },
     { query: { type: 'word-groups', groups_owner: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
     { query: { type: 'group-collections', collections_owner: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
     { query: { favorites: '1' }, label: 'layout.userMenu.favorites', icon: 'favorites' },

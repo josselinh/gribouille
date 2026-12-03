@@ -1,20 +1,18 @@
 {
     "title": "Explore",
     "resultsFor": "Results for “{q}”",
-    "catalogueDescription": "Discover the games, groups and collections shared by the community, or search for them by name.",
+    "catalogueDescription": "Discover the groups and collections shared by the community, or search for them by name.",
     "placeholder": "Search by name…",
     "submit": "Search",
     "filters": {
         "type": "Type",
         "typePrefix": "Type:",
         "sortWordGroups": "Sort the groups by",
-        "sortGroupCollections": "Sort the collections by",
-        "sortGames": "Sort the games by"
+        "sortGroupCollections": "Sort the collections by"
     },
     "types": {
         "wordGroups": "Groups",
-        "groupCollections": "Collections",
-        "games": "Games"
+        "groupCollections": "Collections"
     },
     "sorts": {
         "recent": "Updated",
@@ -22,10 +20,7 @@
         "largest": "Size",
         "name": "Name",
         "favorited": "Favorited",
-        "shared": "Shared",
-        "date": "Date",
-        "seats": "Seats left",
-        "planned": "Planned"
+        "shared": "Shared"
     },
     "directions": {
         "recent": {
@@ -51,28 +46,12 @@
         "shared": {
             "asc": "Oldest shared first",
             "desc": "Latest shared first"
-        },
-        "date": {
-            "asc": "Soonest first",
-            "desc": "Latest first"
-        },
-        "seats": {
-            "asc": "Fewest seats left first",
-            "desc": "Most seats left first"
-        },
-        "planned": {
-            "asc": "Earliest planned first",
-            "desc": "Latest planned first"
         }
     },
     "emptyGroupCollections": "No collection found.",
     "seeAll": {
         "wordGroups": "See the {count} groups →",
-        "groupCollections": "See the {count} collections →",
-        "games": "See the {count} games →"
-    },
-    "games": {
-        "empty": "No game found."
+        "groupCollections": "See the {count} collections →"
     },
     "sectionFilters": {
         "owner": {
@@ -88,21 +67,6 @@
                 "mine": "Mine",
                 "shared": "Shared with me"
             }
-        },
-        "involvement": {
-            "legend": "My games",
-            "prefix": "Show:",
-            "registered": "Where I am registered",
-            "organized": "That I organize"
-        },
-        "status": {
-            "legend": "State",
-            "prefix": "State:",
-            "upcoming": "To come",
-            "ongoing": "Ongoing",
-            "past": "Over",
-            "cancelled": "Cancelled",
-            "suspended": "Suspended"
         }
     },
     "favoritesFilter": {

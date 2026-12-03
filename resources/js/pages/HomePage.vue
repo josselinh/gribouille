@@ -62,7 +62,7 @@ const nextGames = usePaginatedList(
 );
 
 /** A link to the Explorer's full list of one kind, when there are more items than the preview shows. */
-function seeAll(type: 'word-groups' | 'group-collections' | 'games', total: number | undefined, label: string) {
+function seeAll(type: 'word-groups' | 'group-collections', total: number | undefined, label: string) {
     return total !== undefined && total > PREVIEW_SIZE ? { label, to: { name: 'explore', query: { type } } } : undefined;
 }
 
@@ -70,11 +70,6 @@ const seeAllGroupCollections = computed(() => {
     const total = latestGroupCollections.result.value?.meta.total;
 
     return seeAll('group-collections', total, t('search.seeAll.groupCollections', { count: total ?? 0 }));
-});
-const seeAllGames = computed(() => {
-    const total = nextGames.result.value?.meta.total;
-
-    return seeAll('games', total, t('search.seeAll.games', { count: total ?? 0 }));
 });
 const seeAllWordGroups = computed(() => {
     const total = latestWordGroups.result.value?.meta.total;
@@ -139,7 +134,6 @@ const limits = computed(() => {
             :result="nextGames.result.value"
             :is-loading="nextGames.isLoading.value"
             :has-failed="nextGames.hasFailed.value"
-            :see-all="seeAllGames"
             :paginated="false"
             @retry="nextGames.reload"
         >
