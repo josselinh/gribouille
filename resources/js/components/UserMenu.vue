@@ -6,8 +6,8 @@ import { useAuthStore } from '@/stores/auth';
 
 /**
  * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the user's own
- * groups or collections, their favorites or the groups and collections shared with them,
- * then the pages of the account and logout.
+ * groups or collections, their favorites or the groups and collections shared with them, their games, then the pages of
+ * the account and logout.
  */
 const auth = useAuthStore();
 const router = useRouter();
@@ -98,6 +98,15 @@ async function logout(): Promise<void> {
             >
                 <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
                 {{ $t(link.label) }}
+            </RouterLink>
+            <RouterLink
+                :to="{ name: 'games.mine' }"
+                role="menuitem"
+                class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
+                @click="close"
+            >
+                <AppIcon name="games" class="text-zinc-500 dark:text-zinc-400" />
+                {{ $t('layout.userMenu.games') }}
             </RouterLink>
             <RouterLink
                 v-for="(link, index) in accountLinks"

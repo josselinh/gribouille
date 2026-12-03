@@ -2,8 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { fetchGames, fetchGamesBetween } from '@/api/games';
-import AppIcon from '@/components/AppIcon.vue';
-import GameStatusBadge from '@/components/GameStatusBadge.vue';
+import GameListRow from '@/components/GameListRow.vue';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import { useNow } from '@/composables/useNow';
 import { GAME_MAX_MONTHS_AHEAD } from '@/lib/games';
@@ -129,7 +128,7 @@ async function load(): Promise<void> {
 
 async function loadOngoing(): Promise<void> {
     try {
-        ongoingGames.value = (await fetchGames({ when: 'upcoming', status: ['ongoing'], page: 1, perPage: 24 })).data;
+        ongoingGames.value = (await fetchGames({ status: ['ongoing'], page: 1, perPage: 24 })).data;
     } catch {
         ongoingGames.value = [];
     }
@@ -251,26 +250,7 @@ const navButtonClass =
                     <h4 class="text-sm font-semibold first-letter:uppercase">{{ dayLabelFormat.format(selectedDay) }}</h4>
                     <ul v-if="selectedGames.length" class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
                         <li v-for="game in selectedGames" :key="game.id">
-                            <RouterLink
-                                :to="{ name: 'games.show', params: { id: game.id } }"
-                                class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
-                                :class="{ 'opacity-60': game.status === 'past' }"
-                            >
-                                <span class="w-12 shrink-0 font-medium tabular-nums">{{ formatTime(game.scheduled_at) }}</span>
-                                <span class="min-w-0 flex-1 truncate">{{ game.title }}</span>
-                                <span class="flex shrink-0 items-center gap-1.5">
-                                    <LanguageBadge :language="game.language" />
-                                    <span class="hidden text-zinc-500 dark:text-zinc-400 sm:inline">{{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}</span>
-                                    <GameStatusBadge :status="game.status" />
-                                    <span
-                                        v-if="game.is_registered"
-                                        class="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-950 px-2 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300"
-                                    >
-                                        {{ $t('games.registered') }}
-                                    </span>
-                                    <AppIcon name="arrow-down" class="-rotate-90 text-zinc-400 dark:text-zinc-500" />
-                                </span>
-                            </RouterLink>
+                            <GameListRow :game="game" />
                         </li>
                     </ul>
                     <p v-else class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">

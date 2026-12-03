@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ListGamesBetweenRequest;
+use App\Http\Requests\ListGamesRequest;
 use App\Http\Requests\PlanGameRequest;
 use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
-use App\Http\Requests\SearchGamesRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
 use App\Models\User;
@@ -24,25 +24,20 @@ use Illuminate\Support\Facades\Gate;
 class GameController extends Controller
 {
     /**
-     * The games the user can see, to come or past (not cancelled), or in some states, filtered by the user's part in
-     * them (see `SearchGamesRequest`).
+     * The games the user can see in some states, by date, filtered by the user's part in them (see `ListGamesRequest`).
      */
-    public function index(SearchGamesRequest $request): AnonymousResourceCollection
+    public function index(ListGamesRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
 
         $games = Game::query()
             ->visibleTo($user)
-            ->when(! $request->filtersByStatus(), fn ($query) => $query->notCancelled())
-            ->when($request->filtersByStatus(), fn ($query) => $query->withStatuses($request->statuses()))
+            ->withStatuses($request->statuses())
             ->withInvolvementOf($request->involvement(), $user)
-            ->inLanguages($request->languages())
-            ->when(! $request->filtersByStatus(), fn ($query) => $query->inPeriod($request->period()))
-            ->titleContains($request->search())
-            ->with(['wordGroups', 'organizer'])
             ->withPlayersCount()
             ->withIsRegistered($user)
-            ->orderByGameSort($request->sort(), $request->direction())
+            ->orderBy('scheduled_at', $request->direction()->value)
+            ->orderBy('id')
             ->paginate($request->perPage())
             ->withQueryString();
 

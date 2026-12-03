@@ -15,6 +15,7 @@
     },
     "seats": "{taken} / {capacity} joueurs",
     "registered": "Inscrit",
+    "moved": "Déplacée",
     "organizedBy": "Organisée par {user}",
     "form": {
         "title": {
@@ -167,5 +168,22 @@
         "plan": "Planifier cette partie",
         "planGuest": "Connectez-vous pour planifier cette partie.",
         "planVerify": "Confirmez votre adresse email pour planifier cette partie."
+    },
+    "mine": {
+        "title": "Mes parties",
+        "involvementLabel": "Quelles parties",
+        "involvement": {
+            "registered": "Où je suis inscrit",
+            "organized": "Que j’organise"
+        },
+        "upcoming": "En cours et à venir",
+        "upcomingEmpty": {
+            "registered": "Vous n’êtes inscrit à aucune partie à venir. Trouvez-en une dans le calendrier de l’accueil.",
+            "organized": "Vous n’organisez aucune partie à venir."
+        },
+        "past": "Passées et annulées",
+        "pastEmpty": "Aucune partie passée ou annulée.",
+        "more": "Voir plus",
+        "loadFailed": "Les parties n’ont pas pu être chargées."
     }
 }

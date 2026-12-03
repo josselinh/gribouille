@@ -4,10 +4,7 @@ namespace App\Models\Builders;
 
 use App\Enums\GameInvolvement;
 use App\Enums\GamePeriod;
-use App\Enums\GameSort;
 use App\Enums\GameStatus;
-use App\Enums\Locale;
-use App\Enums\SortDirection;
 use App\Enums\Visibility;
 use App\Models\Game;
 use App\Models\User;
@@ -31,27 +28,6 @@ class GameBuilder extends Builder
                 ->orWhere($this->qualifyColumn('organizer_id'), $user->getKey())
                 ->orWhereHas('players', fn (Builder $query) => $query->whereKey($user->getKey()))
                 ->orWhereHas('viewers', fn (Builder $query) => $query->whereKey($user->getKey()))));
-    }
-
-    /**
-     * Keeps the games in this language; every language when null.
-     */
-    public function inLanguage(?Locale $language): static
-    {
-        return $this->when($language, fn (self $query, Locale $language) => $query->where($this->qualifyColumn('language'), $language->value));
-    }
-
-    /**
-     * Keeps the records in one of these languages; every language when none is given.
-     *
-     * @param  list<Locale>  $languages
-     */
-    public function inLanguages(array $languages): static
-    {
-        return $this->when($languages !== [], fn (self $query) => $query->whereIn(
-            $this->qualifyColumn('language'),
-            array_map(fn (Locale $language): string => $language->value, $languages),
-        ));
     }
 
     /**
@@ -127,18 +103,6 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games whose title contains the search.
-     */
-    public function titleContains(?string $search): static
-    {
-        $search = trim((string) $search);
-
-        return $this->when($search !== '', fn (self $query) => $query->where(
-            $this->qualifyColumn('title'), 'like', '%'.addcslashes($search, '\\%_').'%',
-        ));
-    }
-
-    /**
      * Adds the number of seats taken (`players_count`), the organizer included.
      */
     public function withPlayersCount(): static
@@ -154,22 +118,6 @@ class GameBuilder extends Builder
         return $this->when($user, fn (self $query, User $user) => $query->withExists([
             'players as is_registered' => fn (Builder $query) => $query->whereKey($user->getKey()),
         ]));
-    }
-
-    /**
-     * Orders by date, by seats left (which requires `withPlayersCount()`), or by the date the game was planned, then
-     * by date and id so that the order is stable.
-     */
-    public function orderByGameSort(GameSort $sort, SortDirection $direction): static
-    {
-        match ($sort) {
-            GameSort::Seats => $this->orderByRaw("({$this->qualifyColumn('capacity')} - players_count) {$direction->value}"),
-            GameSort::Planned => $this->orderBy($this->qualifyColumn('created_at'), $direction->value),
-            GameSort::Date => null,
-        };
-
-        return $this->orderBy($this->qualifyColumn('scheduled_at'), $sort === GameSort::Date ? $direction->value : SortDirection::Asc->value)
-            ->orderBy($this->qualifyColumn('id'));
     }
 
     /**

@@ -15,6 +15,7 @@
     },
     "seats": "{taken} / {capacity} players",
     "registered": "Registered",
+    "moved": "Moved",
     "organizedBy": "Organized by {user}",
     "form": {
         "title": {
@@ -167,5 +168,22 @@
         "plan": "Plan this game",
         "planGuest": "Log in to plan this game.",
         "planVerify": "Verify your email address to plan this game."
+    },
+    "mine": {
+        "title": "My games",
+        "involvementLabel": "Which games",
+        "involvement": {
+            "registered": "Registered for",
+            "organized": "Organized by me"
+        },
+        "upcoming": "Ongoing and to come",
+        "upcomingEmpty": {
+            "registered": "You are not registered for any game to come. Find one in the calendar of the home page.",
+            "organized": "You organize no game to come."
+        },
+        "past": "Past and cancelled",
+        "pastEmpty": "No past or cancelled game.",
+        "more": "Show more",
+        "loadFailed": "The games could not be loaded."
     }
 }

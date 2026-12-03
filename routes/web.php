@@ -29,6 +29,7 @@ Route::controller(PageController::class)->group(function () {
     Route::get('/collections/{id}/edit', 'application');
     Route::get('/share/{type}/{token}', 'application')->where('type', 'groups|collections|games');
     Route::get('/games/prepare', 'application');
+    Route::get('/my-games', 'application');
     Route::get('/users/{id}', 'application');
     Route::get('/profile', 'application');
     Route::get('/security', 'application');

@@ -1,40 +1,24 @@
 import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
-import type { Game, GameInvolvement, GamePeriod, GameSort, GameStatus, Locale, SortDirection, Visibility } from '@/types/models';
+import type { Game, GameInvolvement, GameStatus, Locale, Visibility } from '@/types/models';
 
 export interface GameListParams {
-    /** Searched in the titles. */
-    q?: string;
-    when: GamePeriod;
-    /** The Explorer: the games in one of these states (sent as `status[]`), replacing `when`. */
+    /** The games in one of these states (sent as `status[]`); those to come and ongoing by default. */
     status?: GameStatus[];
     /** The games the user plays without organizing them, or organizes (logged-in users). */
     involvement?: GameInvolvement;
-    /** Every language when null. */
-    language?: Locale | null;
-    /** Several languages (sent as `language[]`), replacing `language` when not empty. */
-    languages?: Locale[];
-    sort?: GameSort;
-    direction?: SortDirection;
     page: number;
     /** 12 by default, 24 at most. */
     perPage?: number;
 }
 
-/** Games the current user can see, to come (soonest first by default) or past (most recent first). */
+/**
+ * Games the current user can see in some states, by date: the soonest first when the games to come are listed, the most
+ * recent first otherwise.
+ */
 export async function fetchGames(params: GameListParams): Promise<PaginatedResponse<Game>> {
     const { data } = await http.get<PaginatedResponse<Game>>('/api/games', {
-        params: {
-            q: params.q || undefined,
-            when: params.when,
-            status: params.status,
-            involvement: params.involvement,
-            language: params.languages?.length ? params.languages : (params.language ?? undefined),
-            sort: params.sort,
-            direction: params.direction,
-            page: params.page,
-            per_page: params.perPage,
-        },
+        params: { status: params.status, involvement: params.involvement, page: params.page, per_page: params.perPage },
     });
 
     return data;

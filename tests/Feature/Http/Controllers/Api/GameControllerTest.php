@@ -345,34 +345,6 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games/between?from=2027-01-02&to=2027-01-01')->assertUnprocessable()->assertJsonValidationErrors('to');
     }
 
-    public function test_lists_the_past_games_most_recent_first(): void
-    {
-        $older = Game::factory()->startingAt(now()->subDays(5))->create();
-        $recent = Game::factory()->past()->create();
-        Game::factory()->create();
-
-        $this->getJson('/api/games?when=past')->assertJsonPath('data.*.id', [$recent->id, $older->id]);
-    }
-
-    public function test_sorts_by_seats_left_and_filters_by_language_and_title(): void
-    {
-        $roomy = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::Fr)->create())->withCapacity(10)->create(['title' => 'Soirée animaux']);
-        $crowded = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::Fr)->create())->withCapacity(3)->create(['title' => 'Métiers']);
-        Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::En)->create())->create();
-
-        $this->getJson('/api/games?language=fr&sort=seats')->assertJsonPath('data.*.id', [$roomy->id, $crowded->id]);
-        $this->getJson('/api/games?language=fr&sort=seats&direction=asc')->assertJsonPath('data.*.id', [$crowded->id, $roomy->id]);
-        $this->getJson('/api/games?q=anim')->assertJsonPath('data.*.id', [$roomy->id]);
-    }
-
-    public function test_sorts_by_the_date_the_games_were_planned(): void
-    {
-        $plannedFirst = Game::factory()->create(['created_at' => now()->subDay()]);
-        $plannedLast = Game::factory()->create();
-
-        $this->getJson('/api/games?sort=planned')->assertJsonPath('data.*.id', [$plannedLast->id, $plannedFirst->id]);
-    }
-
     public function test_lists_the_private_games_the_user_organizes_plays_or_opened_the_link_of(): void
     {
         $user = User::factory()->create();
@@ -425,6 +397,25 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?status[]=past&status[]=upcoming')->assertJsonPath('data.*.id', [$older->id, $recent->id, $upcoming->id]);
     }
 
+    public function test_lists_the_past_and_cancelled_games_a_user_played_the_most_recent_first(): void
+    {
+        $user = User::factory()->create();
+        $older = Game::factory()->startingAt(now()->subDays(3))->create();
+        $moved = Game::factory()->startingAt(now()->addDays(2))->create();
+        $recent = Game::factory()->past()->create();
+        foreach ([$older, $moved, $recent] as $game) {
+            $game->players()->attach($user);
+        }
+        $moved->reschedule(['scheduled_at' => now()->addDays(9), 'ends_at' => now()->addDays(9)->addHour(), 'timezone' => 'UTC', 'capacity' => 8, 'description' => null]);
+        Game::factory()->past()->create();
+
+        $this->actingAs($user)->getJson('/api/games?involvement=registered&status[]=past&status[]=cancelled')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$moved->id, $recent->id, $older->id])
+            ->assertJsonPath('data.0.status', 'cancelled')
+            ->assertJsonPath('data.0.rescheduled_to_id', $moved->fresh()->rescheduled_to_id);
+    }
+
     public function test_refuses_an_unknown_state(): void
     {
         $this->getJson('/api/games?status=all')->assertJsonValidationErrors(['status']);
@@ -446,14 +437,5 @@ class GameControllerTest extends TestCase
     public function test_guests_cannot_filter_by_involvement(): void
     {
         $this->getJson('/api/games?status=upcoming&involvement=registered')->assertJsonValidationErrors(['involvement']);
-    }
-
-    public function test_filters_the_games_by_several_languages(): void
-    {
-        $french = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::Fr)->create())->create();
-        Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::De)->create())->create();
-        $english = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::En)->create())->startingAt(now()->addDays(40))->create();
-
-        $this->getJson('/api/games?language[]=fr&language[]=en')->assertJsonPath('data.*.id', [$french->id, $english->id]);
     }
 }

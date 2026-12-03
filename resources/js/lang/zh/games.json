@@ -15,6 +15,7 @@
     },
     "seats": "{taken} / {capacity} 名玩家",
     "registered": "已报名",
+    "moved": "已改期",
     "organizedBy": "由 {user} 组织",
     "form": {
         "title": {
@@ -167,5 +168,22 @@
         "plan": "安排这场游戏",
         "planGuest": "登录后即可安排这场游戏。",
         "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
+    },
+    "mine": {
+        "title": "我的游戏",
+        "involvementLabel": "哪些游戏",
+        "involvement": {
+            "registered": "我报名的",
+            "organized": "我组织的"
+        },
+        "upcoming": "进行中和即将开始",
+        "upcomingEmpty": {
+            "registered": "你没有报名任何即将开始的游戏。可以在首页的日历中找一场。",
+            "organized": "你没有组织即将开始的游戏。"
+        },
+        "past": "已结束和已取消",
+        "pastEmpty": "没有已结束或已取消的游戏。",
+        "more": "显示更多",
+        "loadFailed": "无法加载游戏。"
     }
 }

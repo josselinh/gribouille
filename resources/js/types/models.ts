@@ -264,14 +264,8 @@ export interface ItemAccess {
 /** Where a game stands (`App\Enums\GameStatus`). */
 export type GameStatus = 'upcoming' | 'ongoing' | 'past' | 'cancelled';
 
-/** Order of a list of games (`App\Enums\GameSort`): by date, by seats left, or by the date it was planned. */
-export type GameSort = 'date' | 'seats' | 'planned';
-
-/** The user's part in the games kept (`App\Enums\GameInvolvement`): every game, played without organizing it, or organized. */
+/** The user's part in the games listed (`App\Enums\GameInvolvement`): every game, played without organizing it, or organized. */
 export type GameInvolvement = 'all' | 'registered' | 'organized';
-
-/** Games to come (ongoing included) or past ones. */
-export type GamePeriod = 'upcoming' | 'past';
 
 /** A game of Skribbl.io prepared on groups. */
 export interface Game {

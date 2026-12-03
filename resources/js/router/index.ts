@@ -72,6 +72,12 @@ export const router = createRouter({
             meta: { requiresVerified: true },
         },
         {
+            path: '/my-games',
+            name: 'games.mine',
+            component: () => import('@/pages/games/MyGamesPage.vue'),
+            meta: { requiresVerified: true },
+        },
+        {
             path: '/games/prepare',
             name: 'games.prepare',
             component: () => import('@/pages/games/PrepareGamePage.vue'),
