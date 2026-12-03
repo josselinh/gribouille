@@ -12,6 +12,7 @@ import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
+import { explorerPillClass } from '@/lib/buttons';
 import { CONTENT_LOCALES, preferredContentLanguage } from '@/lib/contentLanguage';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
@@ -242,11 +243,6 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
         : undefined;
 }
 
-const pillClass = (isActive: boolean) =>
-    [
-        'touch-target shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-sm transition',
-        isActive ? 'border-brand-600 bg-brand-600 text-white' : 'border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800',
-    ].join(' ');
 </script>
 
 <template>
@@ -286,7 +282,7 @@ const pillClass = (isActive: boolean) =>
                 <legend class="sr-only">{{ $t('search.filters.type') }}</legend>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.typePrefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in typeOptions" :key="option.value" :class="pillClass(types.includes(option.value))">
+                    <label v-for="option in typeOptions" :key="option.value" :class="explorerPillClass(types.includes(option.value))">
                         <input
                             type="checkbox"
                             name="type"
@@ -302,7 +298,7 @@ const pillClass = (isActive: boolean) =>
                 <legend class="sr-only">{{ $t('search.filters.owner.legend') }}</legend>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.owner.prefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in ownerOptions" :key="option.value" :class="pillClass(owner === option.value)">
+                    <label v-for="option in ownerOptions" :key="option.value" :class="explorerPillClass(owner === option.value)">
                         <input
                             type="checkbox"
                             name="owner"
@@ -318,7 +314,7 @@ const pillClass = (isActive: boolean) =>
                 <legend class="sr-only">{{ $t('languages.filter.label') }}</legend>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('languages.filter.prefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in languageOptions" :key="option.value" :class="pillClass(languages.includes(option.value))">
+                    <label v-for="option in languageOptions" :key="option.value" :class="explorerPillClass(languages.includes(option.value))">
                         <input
                             type="checkbox"
                             name="lang"
@@ -335,6 +331,7 @@ const pillClass = (isActive: boolean) =>
                 :sort="sort"
                 :direction="direction"
                 :default-directions="defaultDirections"
+                size="large"
                 :legend="$t('search.filters.sort')"
                 @sort="chooseSort"
             />
