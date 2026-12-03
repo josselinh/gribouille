@@ -200,4 +200,9 @@ class PageControllerTest extends TestCase
         $this->get("/games/{$game->id}")->assertNotFound()->assertDontSee('Secret night');
         $this->get('/games/not-a-uuid')->assertNotFound()->assertViewIs('app');
     }
+
+    public function test_the_page_planning_a_game_is_not_taken_for_a_game(): void
+    {
+        $this->get('/games/plan?lang=en&groups=a,b')->assertOk()->assertViewIs('app');
+    }
 }

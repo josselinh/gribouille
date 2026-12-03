@@ -57,8 +57,7 @@
         "duration": "Lasts {duration}",
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
-        "seeNewGame": "See the new game",
-        "wordGroups": "Words from the group | Words from the groups"
+        "seeNewGame": "See the new game"
     },
     "join": {
         "title": "Join the game",
@@ -80,8 +79,7 @@
     "registration": {
         "guest": "Sign up or log in to register for this game.",
         "verifyEmail": "Confirm your email address to register for this game.",
-        "organizer": "You organize this game.",
-        "registered": "You are registered.",
+        "organizer": "You organize this game",
         "register": "Register",
         "unregister": "Unregister",
         "full": "This game is full.",
@@ -132,13 +130,11 @@
         "failed": "The game could not be deleted. Try again."
     },
     "words": {
-        "title": "Words of the game",
-        "description": "Copy them into the custom words field of the Skribbl.io room when you create it."
+        "title": "Words of the game"
     },
     "players": {
         "title": "Players",
-        "organizer": "organizer",
-        "count": "{n} player registered | {n} players registered"
+        "organizer": "organizer"
     },
     "share": {
         "title": "Share the game",
@@ -164,10 +160,24 @@
         "selected": "No group | 1 group | {n} groups",
         "wordsCount": "no word | 1 word | {n} words",
         "remove": "Remove {name}",
+        "removeButton": "Remove",
+        "removeConfirm": {
+            "title": "Remove {name}?",
+            "message": "Its words will no longer be in the game. You can add the group again."
+        },
         "export": "Export for Skribbl.io",
         "plan": "Plan this game",
         "planGuest": "Log in to plan this game.",
         "planVerify": "Verify your email address to plan this game."
+    },
+    "plan": {
+        "description": "Choose when you play the words you gathered: the game gets its own page, where players register.",
+        "content": "Words of the game",
+        "change": "Change the groups",
+        "details": "Date and details",
+        "empty": "No groups to plan a game with. Gather them first.",
+        "prepare": "Prepare a game",
+        "loadFailed": "The groups could not be loaded."
     },
     "mine": {
         "title": "My games",

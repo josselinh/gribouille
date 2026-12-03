@@ -22,6 +22,7 @@ import { useListSearch } from '@/composables/useListSearch';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { secondaryButtonClass } from '@/lib/buttons';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
+import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { useAuthStore } from '@/stores/auth';
@@ -170,8 +171,10 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
             <section class="mt-8" :class="listPanelClass" aria-labelledby="group-words-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="group-words-title" class="text-lg font-semibold">
-                        {{ $t('common.words') }}
-                        <span v-if="words" class="font-normal text-zinc-500 dark:text-zinc-400">({{ words.meta.total }})</span>
+                        {{ $t('wordGroups.show.content') }}
+                        <span v-if="words" class="font-normal text-zinc-500 dark:text-zinc-400">
+                            ({{ $t('words.count', { n: new Intl.NumberFormat(intlLocale()).format(words.meta.total) }, words.meta.total) }})
+                        </span>
                     </h2>
                 </div>
 

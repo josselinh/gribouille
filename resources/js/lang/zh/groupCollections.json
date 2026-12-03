@@ -7,6 +7,7 @@
         "name": "合集名称"
     },
     "show": {
+        "content": "合集的词语",
         "notFound": {
             "title": "未找到合集",
             "description": "该合集不存在，或你没有访问权限。"

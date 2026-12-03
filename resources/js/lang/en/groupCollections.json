@@ -7,6 +7,7 @@
         "name": "Collection name"
     },
     "show": {
+        "content": "Words of the collection",
         "notFound": {
             "title": "Collection not found",
             "description": "This collection does not exist or you do not have access to it."

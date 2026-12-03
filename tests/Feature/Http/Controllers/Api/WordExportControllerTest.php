@@ -42,10 +42,23 @@ class WordExportControllerTest extends TestCase
 
         $this->actingAs($user)->getJson("/api/export/word-groups?{$query}")
             ->assertOk()
-            ->assertExactJson(['data' => ['word_groups' => [
-                ['id' => $own->id, 'name' => 'Mine', 'language' => 'en', 'words' => []],
-                ['id' => $pets->id, 'name' => 'Pets', 'language' => 'fr', 'words' => [['name' => 'chat', 'score' => 0]]],
-            ]]]);
+            ->assertJsonPath('data.word_groups.*.id', [$own->id, $pets->id])
+            ->assertJsonPath('data.word_groups.*.language', ['en', 'fr'])
+            ->assertJsonPath('data.word_groups.*.words', [[], [['name' => 'chat', 'score' => 0]]]);
+    }
+
+    public function test_word_groups_export_describes_each_group_for_its_card(): void
+    {
+        $creator = User::factory()->create(['name' => 'Jane']);
+        $wordGroup = WordGroup::factory()->public()->createdBy($creator)->create();
+        Word::factory()->count(2)->for($wordGroup)->create();
+        $query = http_build_query(['ids' => [$wordGroup->id]]);
+
+        $this->actingAs(User::factory()->create())->getJson("/api/export/word-groups?{$query}")
+            ->assertJsonPath('data.word_groups.0.visibility', 'public')
+            ->assertJsonPath('data.word_groups.0.creator.name', 'Jane')
+            ->assertJsonPath('data.word_groups.0.words_count', 2)
+            ->assertJsonPath('data.word_groups.0.is_favorite', false);
     }
 
     public function test_word_groups_export_shows_the_public_groups_only_to_guests_and_validates_the_ids(): void

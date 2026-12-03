@@ -287,8 +287,8 @@ export interface Game {
     /** Seats taken, the organizer's included. */
     players_count: number;
     description: string | null;
-    /** The groups its words come from that the user can see, sorted by name (detail, and lists). */
-    word_groups?: Pick<WordGroup, 'id' | 'name'>[];
+    /** Detail only: the groups its words come from that the user can see, sorted by name, with their number of words. */
+    word_groups?: WordGroup[];
     /** Left out for visitors. */
     organizer?: Pick<User, 'id' | 'name'>;
     /** Detail only, left out for visitors: in the order they registered. */

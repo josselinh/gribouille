@@ -11,6 +11,7 @@ use App\Http\Requests\ScheduleGameRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -164,13 +165,13 @@ class GameController extends Controller
     }
 
     /**
-     * What the page of a game shows: its groups (those the user can see), its organizer and its players, in the order
-     * they registered.
+     * What the page of a game shows: its groups (those the user can see, with their creator, their number of words and
+     * whether the user made them a favorite), its organizer and its players, in the order they registered.
      */
     private function loadDetail(Game $game, ?User $user): Game
     {
         return $game->load([
-            'wordGroups',
+            'wordGroups' => fn (BelongsToMany $query) => $query->with('creator')->withCount('words')->withIsFavorite($user),
             'organizer',
             'players' => fn ($query) => $query->orderBy('game_registrations.created_at'),
         ])->loadCount('players');

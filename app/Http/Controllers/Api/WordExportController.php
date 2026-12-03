@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ExportWordGroupsRequest;
+use App\Http\Resources\WordGroupResource;
 use App\Models\GroupCollection;
 use App\Models\Word;
 use App\Models\WordGroup;
@@ -31,22 +32,24 @@ class WordExportController extends Controller
 
     /**
      * The requested groups that the current user can see (`ids[]`, at most `Game::MAX_WORD_GROUPS`), sorted by name, each
-     * with its language and its words sorted by name; those that do not exist or are hidden are left out, without
-     * telling which.
+     * described like everywhere else (`WordGroupResource`, for the cards of a prepared game) with its words sorted by
+     * name, `words_count` counting them; those that do not exist or are hidden are left out, without telling which.
      */
     public function wordGroups(ExportWordGroupsRequest $request): JsonResponse
     {
         $wordGroups = WordGroup::query()
             ->whereKey($request->wordGroupIds())
             ->visibleTo($request->user())
-            ->with(['words' => fn (HasMany $query) => $query->forExport()])
+            ->with(['creator', 'words' => fn (HasMany $query) => $query->forExport()])
+            ->withIsFavorite($request->user())
             ->orderBy('name')
             ->get();
 
         return response()->json(['data' => [
             'word_groups' => $wordGroups->map(fn (WordGroup $wordGroup): array => [
-                ...self::exportedWordGroup($wordGroup),
-                'language' => $wordGroup->language->value,
+                ...(new WordGroupResource($wordGroup))->resolve($request),
+                'words_count' => $wordGroup->words->count(),
+                'words' => self::exportedWords($wordGroup->words),
             ]),
         ]]);
     }

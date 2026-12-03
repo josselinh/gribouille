@@ -12,6 +12,16 @@ export const GAME_MAX_MONTHS_AHEAD = 3;
 export const GAME_DESCRIPTION_MAX_LENGTH = 500;
 /** How long before the start the organizer can publish the link of the room. */
 export const GAME_LINK_OPENS_MINUTES_BEFORE = 30;
+/** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
+export const GAME_MAX_WORD_GROUPS = 50;
+
+/** The groups of a prepared game, as its address gives them (`?groups=id,id`), as many as a game takes. */
+export function preparedWordGroupIds(groups: unknown): string[] {
+    return String(groups ?? '')
+        .split(',')
+        .filter(Boolean)
+        .slice(0, GAME_MAX_WORD_GROUPS);
+}
 
 /**
  * Until when before the start each reminder can still be asked for, matching the windows of `SendGameReminders`: the
