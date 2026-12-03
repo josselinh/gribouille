@@ -7,12 +7,12 @@ use App\Models\User;
 /**
  * The "open to contributions" option of a group (others add words) or a collection (others add groups),
  * used with HasVisibility and Shareable. Its creator always manages the content. When the option is on,
- * the users who can see the item add to it and manage their own contributions; when it is off, their
+ * the users allowed to contribute add to it and manage their own contributions; when it is off, their
  * contributions are kept but only the creator can change them.
  *
- * On a public item, `contributions_members_only` restricts the contributions to its members: the users
- * the creator accepted through the share link. It has no effect on a private item, whose viewers are
- * already the users granted access.
+ * On a private item, the contributors are its members whose type of sharing allows it (not a view sharing). On a
+ * public item, `contributions_members_only` restricts the contributions to such members: the users the creator
+ * accepted through the share link; otherwise everyone contributes.
  *
  * @property bool $accepts_contributions
  * @property bool $contributions_members_only
@@ -57,13 +57,32 @@ trait AcceptsContributions
     }
 
     /**
-     * Whether the item is open to contributions from the user, who is not necessarily its creator.
+     * Whether the item is open to contributions from the user, who is not necessarily its creator: everyone on a
+     * public item open to everyone, a member whose type of sharing allows it otherwise.
      */
     private function isContributor(User $user): bool
     {
-        return $this->accepts_contributions
-            && $this->isVisibleTo($user)
-            && (! $this->restrictsContributionsToMembers() || $this->isMember($user));
+        if (! $this->accepts_contributions) {
+            return false;
+        }
+        if (! $this->isPrivate() && ! $this->contributions_members_only) {
+            return true;
+        }
+
+        return $this->shareTypeOf($user)?->allowsContributing() ?? false;
+    }
+
+    /**
+     * Why the user, who sees the item, cannot contribute to it: the translation key of the reason, in the
+     * `word_groups` or `group_collections` file.
+     */
+    public function contributionDenialKey(): string
+    {
+        return match (true) {
+            ! $this->accepts_contributions => 'contributions_closed',
+            $this->restrictsContributionsToMembers() => 'contributions_members_only',
+            default => 'contributions_view_only',
+        };
     }
 
     protected function initializeAcceptsContributions(): void

@@ -17,7 +17,8 @@ use Illuminate\Support\Str;
 /**
  * Sharing of a private group or collection, or of a public one whose contributions are restricted to its
  * members: a secret link lets other users request access (to see the item, or to contribute to it), the
- * creator accepts (the requester becomes a member, with a partial or full sharing, see ShareType) or refuses,
+ * creator accepts (the requester becomes a member, with a view sharing on a private item and a partial sharing on a
+ * public one unless the creator chooses otherwise, see ShareType) or refuses,
  * and can change the type of sharing or revoke access later; the games a member organizes on the item follow their
  * access (see HasGames). The using model also uses HasVisibility, AcceptsContributions and HasGames, and defines `members()` and `accessRequests()`
  * relations.
@@ -104,10 +105,21 @@ trait Shareable
     }
 
     /**
-     * Grants access to the requester, with the given type of sharing, and notifies them.
+     * Type of sharing granted by accepting a request: a view sharing on a private item (the creator lets the member
+     * contribute later, by changing it), a partial sharing on a public one, where the request is about contributing.
      */
-    public function acceptAccessRequest(WordGroupAccessRequest|GroupCollectionAccessRequest $accessRequest, ShareType $shareType = ShareType::Partial): void
+    public function defaultShareType(): ShareType
     {
+        return $this->isPrivate() ? ShareType::View : ShareType::Partial;
+    }
+
+    /**
+     * Grants access to the requester, with the given type of sharing (see defaultShareType() when null), and notifies
+     * them.
+     */
+    public function acceptAccessRequest(WordGroupAccessRequest|GroupCollectionAccessRequest $accessRequest, ?ShareType $shareType = null): void
+    {
+        $shareType ??= $this->defaultShareType();
         DB::transaction(function () use ($accessRequest, $shareType): void {
             $this->members()->syncWithoutDetaching([$accessRequest->user_id => ['share_type' => $shareType->value]]);
             $accessRequest->update(['status' => AccessRequestStatus::Accepted, 'decided_at' => now()]);
@@ -155,17 +167,17 @@ trait Shareable
     }
 
     /**
-     * Whether the item can be shared through its link: open to contributions, and private or public open to its
-     * members only. Otherwise its members have no access left (a private item closed to contributions is only
-     * visible to its creator), and they get it back when the item becomes shareable again.
+     * Whether the item can be shared through its link: private (its members see it, and contribute while it is open
+     * to contributions if their type of sharing allows it), or public open to contributions from its members only.
+     * The members of a public item that is not have no rights left, and get them back when it becomes shareable again.
      */
     public function isShareable(): bool
     {
-        return $this->accepts_contributions && ($this->isPrivate() || $this->contributions_members_only);
+        return $this->isPrivate() || ($this->accepts_contributions && $this->contributions_members_only);
     }
 
     /**
-     * Whether the user is a member with a full sharing that still applies (the item is shareable).
+     * Whether the user is a member with a full sharing (it applies while the item is open to their contributions).
      */
     public function sharesFullyWith(User $user): bool
     {

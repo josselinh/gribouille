@@ -39,6 +39,10 @@
         "refusedHidden": "{user} a refusé votre demande d’accès à un groupe privé"
     },
     "shareTypeChanged": {
+        "view": {
+            "wordGroup": "{user} vous a donné un partage en consultation du groupe {item}",
+            "groupCollection": "{user} vous a donné un partage en consultation de la collection {item}"
+        },
         "full": {
             "wordGroup": "{user} vous a donné un partage total du groupe {item}",
             "groupCollection": "{user} vous a donné un partage total de la collection {item}"

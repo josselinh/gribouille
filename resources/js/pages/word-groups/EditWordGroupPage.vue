@@ -106,8 +106,8 @@ const settingsDraft = ref<NameVisibilityPayload | null>(null);
 const currentSettings = computed(() => settingsDraft.value ?? wordGroup.value);
 
 /**
- * Whether the settings keep the group shareable (open to contributions, private or members only): "Invite" and the
- * type of sharing are offered. Unchecking "Open to contributions" hides them at once, even before saving.
+ * Whether the settings keep the group shareable (private, or public and open to contributions from its members only):
+ * "Invite" is offered. Making it public and open to everyone, or closed, hides it at once, even before saving.
  */
 const isInvitationOffered = computed(
     () => (wordGroup.value?.can.share ?? false) && currentSettings.value !== null && isShareable(currentSettings.value),
@@ -255,7 +255,7 @@ const headingClass = 'text-lg font-semibold';
                         kind="word-groups"
                         :id="wordGroup.id"
                         :purpose="accessPurpose"
-                        :inactive-reason="isInvitationOffered || !currentSettings ? null : inactiveSharingReason(currentSettings)"
+                        :inactive-reason="currentSettings ? inactiveSharingReason(currentSettings) : null"
                         @members-count="membersCount = $event"
                     />
                 </section>

@@ -6,8 +6,8 @@ return [
     'already_decided' => 'This request has already been handled.',
 
     'not_shareable' => [
-        'word_group' => 'Open the group to contributions to accept this request.',
-        'group_collection' => 'Open the collection to contributions to accept this request.',
+        'word_group' => 'Make the group private, or open it to contributions from authorized people, to accept this request.',
+        'group_collection' => 'Make the collection private, or open it to contributions from authorized people, to accept this request.',
     ],
 
     /*
@@ -45,6 +45,10 @@ return [
             'line' => ':creator refused your request to contribute :target.',
         ],
         'share_type' => [
+            'view' => [
+                'word_group' => 'View sharing: you can see the group and export its words. Its creator can let you contribute later.',
+                'group_collection' => 'View sharing: you can see the collection and export its words. Its creator can let you contribute later.',
+            ],
             'full' => [
                 'word_group' => 'Full sharing: while the group is open to contributions, you can edit and delete all its words, including other people\'s.',
                 'group_collection' => 'Full sharing: while the collection is open to contributions, you can remove all its groups, including those added by others.',

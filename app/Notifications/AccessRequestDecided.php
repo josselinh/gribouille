@@ -93,9 +93,10 @@ class AccessRequestDecided extends Notification implements ShouldQueue
         }
 
         $item = $this->accessRequest->item;
-        if ($item->shareTypeOf($notifiable) === ShareType::Full) {
+        $shareType = $item->shareTypeOf($notifiable);
+        if ($shareType === ShareType::Full || $shareType === ShareType::View) {
             $kind = $item instanceof WordGroup ? 'word_group' : 'group_collection';
-            $mail->line(__("access_requests.mail.share_type.full.{$kind}"));
+            $mail->line(__("access_requests.mail.share_type.{$shareType->value}.{$kind}"));
         }
 
         return $mail->action(__('access_requests.mail.open'), url($this->accessRequest->itemPath()));

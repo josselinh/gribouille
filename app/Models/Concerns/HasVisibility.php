@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Shared behavior of the models that have a creator and a public/private visibility, and can be shared:
- * a private item is visible to its creator and, while it is open to contributions, to the users granted access
- * (members). The using model also uses AcceptsContributions and defines a `members()` belongs-to-many
+ * a private item is visible to its creator and to the users granted access (members), whether or not it is open to
+ * contributions. The using model also uses AcceptsContributions and defines a `members()` belongs-to-many
  * relation to User. Being a member of a collection gives no access to the private groups it contains.
  *
  * @property Visibility $visibility
@@ -83,13 +83,12 @@ trait HasVisibility
     }
 
     /**
-     * Whether the user was granted access to this private item: they are a member and the item is still open
-     * to contributions (a private item closed to contributions is only visible to its creator; reopening it
-     * gives its members their access back).
+     * Whether the user was granted access to this private item: they are a member, whatever their type of sharing
+     * (a member with a view sharing only sees it).
      */
     protected function isSharedWith(User $user): bool
     {
-        return $this->accepts_contributions && $this->isMember($user);
+        return $this->isMember($user);
     }
 
     /**

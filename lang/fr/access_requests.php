@@ -6,8 +6,8 @@ return [
     'already_decided' => 'Cette demande a déjà été traitée.',
 
     'not_shareable' => [
-        'word_group' => 'Ouvrez le groupe aux contributions pour accepter cette demande.',
-        'group_collection' => 'Ouvrez la collection aux contributions pour accepter cette demande.',
+        'word_group' => 'Rendez le groupe privé, ou ouvrez-le aux contributions des personnes autorisées, pour accepter cette demande.',
+        'group_collection' => 'Rendez la collection privée, ou ouvrez-la aux contributions des personnes autorisées, pour accepter cette demande.',
     ],
 
     /*
@@ -45,6 +45,10 @@ return [
             'line' => ':creator a refusé votre demande de contribution :target.',
         ],
         'share_type' => [
+            'view' => [
+                'word_group' => 'Partage en consultation : vous pouvez voir le groupe et exporter ses mots. Son créateur pourra vous laisser contribuer plus tard.',
+                'group_collection' => 'Partage en consultation : vous pouvez voir la collection et exporter ses mots. Son créateur pourra vous laisser contribuer plus tard.',
+            ],
             'full' => [
                 'word_group' => 'Partage total : tant que le groupe est ouvert aux contributions, vous pouvez modifier et supprimer tous ses mots, y compris ceux des autres.',
                 'group_collection' => 'Partage total : tant que la collection est ouverte aux contributions, vous pouvez retirer tous ses groupes, y compris ceux ajoutés par d\'autres.',

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\Locale;
+use App\Enums\ShareType;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -81,7 +82,7 @@ class WordGroupCollectionTargetControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$ownCollection->id, $openCollection->id, $membersOnlyCollection->id]);
     }
 
-    public function test_finds_a_private_collection_shared_with_the_user_while_it_is_open(): void
+    public function test_finds_a_private_collection_shared_with_the_user_while_it_is_open_to_their_contributions(): void
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
@@ -89,6 +90,8 @@ class WordGroupCollectionTargetControllerTest extends TestCase
         $sharedCollection->members()->attach($user);
         $closedSharedCollection = GroupCollection::factory()->private()->closedToContributions()->create(['name' => 'Shared closed']);
         $closedSharedCollection->members()->attach($user);
+        $viewSharedCollection = GroupCollection::factory()->private()->openToContributions()->create(['name' => 'Shared to view']);
+        $viewSharedCollection->members()->attach($user, ['share_type' => ShareType::View->value]);
 
         $this->actingAs($user)
             ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?q=shar")

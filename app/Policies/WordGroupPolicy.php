@@ -33,8 +33,8 @@ class WordGroupPolicy
     }
 
     /**
-     * The creator can always add words; the users who can see the group too, while it is open to contributions
-     * (only its members when it is public and open to its members only).
+     * The creator can always add words; other users too, while the group is open to contributions: everyone when it
+     * is public and open to everyone, its members whose type of sharing allows it otherwise.
      */
     public function addWord(User $user, WordGroup $wordGroup): Response
     {
@@ -44,9 +44,7 @@ class WordGroupPolicy
 
         return $wordGroup->acceptsContributionFrom($user)
             ? Response::allow()
-            : Response::deny($wordGroup->restrictsContributionsToMembers()
-                ? __('word_groups.contributions_members_only')
-                : __('word_groups.contributions_closed'));
+            : Response::deny(__('word_groups.'.$wordGroup->contributionDenialKey()));
     }
 
     /**
@@ -76,8 +74,8 @@ class WordGroupPolicy
     }
 
     /**
-     * Only the creator can share the item while it is open to contributions, private or public open to its
-     * members only (get or regenerate its access request link).
+     * Only the creator can share the item while it is private, or public and open to contributions from its members
+     * only (get or regenerate its access request link).
      */
     public function share(User $user, WordGroup $wordGroup): bool
     {

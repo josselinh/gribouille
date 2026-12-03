@@ -99,19 +99,45 @@ class AccessRequestControllerTest extends TestCase
         $this->assertStringNotContainsString('Secret', implode(' ', [$mail->subject, ...$mail->introLines]));
     }
 
-    public function test_accept_grants_the_chosen_type_of_sharing_partial_by_default(): void
+    public function test_accept_grants_the_chosen_type_of_sharing_view_by_default_on_a_private_item(): void
     {
         Notification::fake();
         $creator = User::factory()->create();
         $wordGroup = WordGroup::factory()->private()->openToContributions()->createdBy($creator)->create();
         $fullRequest = WordGroupAccessRequest::factory()->for($wordGroup, 'item')->create();
-        $partialRequest = WordGroupAccessRequest::factory()->for($wordGroup, 'item')->create();
+        $viewRequest = WordGroupAccessRequest::factory()->for($wordGroup, 'item')->create();
 
         $this->actingAs($creator)->postJson("/api/access-requests/word-groups/{$fullRequest->id}/accept", ['share_type' => 'full'])->assertNoContent();
-        $this->actingAs($creator)->postJson("/api/access-requests/word-groups/{$partialRequest->id}/accept")->assertNoContent();
+        $this->actingAs($creator)->postJson("/api/access-requests/word-groups/{$viewRequest->id}/accept")->assertNoContent();
 
         $this->assertSame(ShareType::Full, $wordGroup->fresh()->shareTypeOf($fullRequest->requester));
-        $this->assertSame(ShareType::Partial, $wordGroup->fresh()->shareTypeOf($partialRequest->requester));
+        $this->assertSame(ShareType::View, $wordGroup->fresh()->shareTypeOf($viewRequest->requester));
+        $this->assertFalse($viewRequest->requester->can('addWord', $wordGroup->fresh()));
+    }
+
+    public function test_accept_grants_a_partial_sharing_by_default_on_a_public_item_open_to_its_members_only(): void
+    {
+        Notification::fake();
+        $creator = User::factory()->create();
+        $wordGroup = WordGroup::factory()->openToMembersOnly()->createdBy($creator)->create();
+        $accessRequest = WordGroupAccessRequest::factory()->for($wordGroup, 'item')->create();
+
+        $this->actingAs($creator)->postJson("/api/access-requests/word-groups/{$accessRequest->id}/accept")->assertNoContent();
+
+        $this->assertSame(ShareType::Partial, $wordGroup->fresh()->shareTypeOf($accessRequest->requester));
+    }
+
+    public function test_accept_gives_a_view_access_to_a_private_item_closed_to_contributions(): void
+    {
+        Notification::fake();
+        $creator = User::factory()->create();
+        $wordGroup = WordGroup::factory()->private()->closedToContributions()->createdBy($creator)->create();
+        $accessRequest = WordGroupAccessRequest::factory()->for($wordGroup, 'item')->create();
+
+        $this->actingAs($creator)->postJson("/api/access-requests/word-groups/{$accessRequest->id}/accept")->assertNoContent();
+
+        $this->assertTrue($wordGroup->fresh()->isVisibleTo($accessRequest->requester));
+        $this->assertSame(ShareType::View, $wordGroup->fresh()->shareTypeOf($accessRequest->requester));
     }
 
     public function test_accept_with_an_unknown_type_of_sharing_returns_422(): void
@@ -129,10 +155,23 @@ class AccessRequestControllerTest extends TestCase
         $this->assertTrue($accessRequest->fresh()->isPending());
     }
 
-    public function test_accept_returns_422_while_the_item_is_closed_to_contributions_but_refusing_works(): void
+    public function test_accept_gives_a_view_access_to_a_private_collection_closed_to_contributions(): void
+    {
+        Notification::fake();
+        $creator = User::factory()->create();
+        $groupCollection = GroupCollection::factory()->private()->closedToContributions()->createdBy($creator)->create();
+        $accessRequest = GroupCollectionAccessRequest::factory()->for($groupCollection, 'item')->create();
+
+        $this->actingAs($creator)->postJson("/api/access-requests/group-collections/{$accessRequest->id}/accept")->assertNoContent();
+
+        $this->assertTrue($groupCollection->fresh()->isVisibleTo($accessRequest->requester));
+        $this->assertSame(ShareType::View, $groupCollection->fresh()->shareTypeOf($accessRequest->requester));
+    }
+
+    public function test_accept_returns_422_while_the_item_cannot_be_shared_but_refusing_works(): void
     {
         $creator = User::factory()->create();
-        $wordGroup = WordGroup::factory()->private()->closedToContributions()->createdBy($creator)->create();
+        $wordGroup = WordGroup::factory()->public()->closedToContributions()->createdBy($creator)->create();
         $acceptedRequest = WordGroupAccessRequest::factory()->for($wordGroup, 'item')->create();
         $refusedRequest = WordGroupAccessRequest::factory()->for($wordGroup, 'item')->create();
 

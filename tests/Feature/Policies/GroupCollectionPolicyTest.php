@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Policies;
 
+use App\Enums\ShareType;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
@@ -85,6 +87,31 @@ class GroupCollectionPolicyTest extends TestCase
         $this->assertTrue($contributor->can('addWordGroup', $groupCollection));
         $this->assertTrue($contributor->can('attachWordGroup', [$groupCollection, $ownPrivateGroup]));
         $this->assertFalse($contributor->can('attachWordGroup', [$groupCollection, WordGroup::factory()->private()->create()]));
+    }
+
+    public function test_member_with_a_view_sharing_sees_a_private_collection_but_only_adds_groups_once_allowed(): void
+    {
+        Notification::fake();
+        $member = User::factory()->create();
+        $groupCollection = GroupCollection::factory()->private()->openToContributions()->create();
+        $groupCollection->members()->attach($member, ['share_type' => ShareType::View->value]);
+
+        $this->assertTrue($member->can('view', $groupCollection));
+        $this->assertSame(__('group_collections.contributions_view_only'), Gate::forUser($member)->inspect('addWordGroup', $groupCollection)->message());
+
+        $groupCollection->changeShareType($member, ShareType::Partial);
+
+        $this->assertTrue($member->can('addWordGroup', $groupCollection->fresh()));
+    }
+
+    public function test_closed_private_collection_stays_visible_to_its_members_without_letting_them_add_groups(): void
+    {
+        $member = User::factory()->create();
+        $groupCollection = GroupCollection::factory()->private()->closedToContributions()->create();
+        $groupCollection->members()->attach($member);
+
+        $this->assertTrue($member->can('view', $groupCollection));
+        $this->assertSame(__('group_collections.contributions_closed'), Gate::forUser($member)->inspect('addWordGroup', $groupCollection)->message());
     }
 
     public function test_open_private_collection_does_not_let_users_who_cannot_see_it_add_groups(): void

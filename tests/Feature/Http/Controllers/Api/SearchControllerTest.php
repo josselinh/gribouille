@@ -125,19 +125,19 @@ class SearchControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$favoritedLongAgo->id, $favoritedRecently->id]);
     }
 
-    public function test_group_collections_show_those_shared_with_the_user_and_still_visible_most_recently_shared_first(): void
+    public function test_group_collections_show_those_shared_with_the_user_most_recently_shared_first(): void
     {
         $user = User::factory()->create();
         $sharedLongAgo = GroupCollection::factory()->private()->openToContributions()->create(['updated_at' => now()]);
         $sharedRecently = GroupCollection::factory()->openToMembersOnly()->create(['updated_at' => now()->subMonth()]);
-        $closedSinceSharing = GroupCollection::factory()->private()->closedToContributions()->create();
+        $closedToContributions = GroupCollection::factory()->private()->closedToContributions()->create();
         GroupCollection::factory()->public()->create();
         $sharedLongAgo->members()->attach($user, ['created_at' => now()->subWeek()]);
         $sharedRecently->members()->attach($user, ['created_at' => now()]);
-        $closedSinceSharing->members()->attach($user);
+        $closedToContributions->members()->attach($user, ['created_at' => now()->subMonth(), 'share_type' => 'view']);
 
         $this->actingAs($user)->getJson('/api/search/group-collections?show=shared')
-            ->assertJsonPath('data.*.id', [$sharedRecently->id, $sharedLongAgo->id]);
+            ->assertJsonPath('data.*.id', [$sharedRecently->id, $sharedLongAgo->id, $closedToContributions->id]);
     }
 
     #[TestWith(['show=all&sort=favorited'])]

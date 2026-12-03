@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Decisions of the creator of a group or collection on the access requests it received (an acceptance grants a
- * partial sharing unless `share_type` says otherwise). The requests reach the creator through the notifications.
+ * view sharing on a private item and a partial sharing on a public one, unless `share_type` says otherwise). The requests reach the creator through the notifications.
  */
 class AccessRequestController extends Controller
 {
@@ -40,7 +40,7 @@ class AccessRequestController extends Controller
     /**
      * @throws ValidationException
      */
-    private function decide(WordGroupAccessRequest|GroupCollectionAccessRequest $accessRequest, bool $accept, ShareType $shareType = ShareType::Partial): Response
+    private function decide(WordGroupAccessRequest|GroupCollectionAccessRequest $accessRequest, bool $accept, ?ShareType $shareType = null): Response
     {
         Gate::authorize('manageAccess', $accessRequest->item);
 

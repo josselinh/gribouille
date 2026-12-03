@@ -251,10 +251,10 @@ export interface ShareInvitation {
 }
 
 /**
- * What the creator lets a member do while the item is open to contributions (`App\Enums\ShareType`): manage
- * their own contributions only, or everyone's.
+ * What the creator lets a member do (`App\Enums\ShareType`): only see the item, or, while it is open to
+ * contributions, manage their own contributions only, or everyone's.
  */
-export type ShareType = 'partial' | 'full';
+export type ShareType = 'view' | 'partial' | 'full';
 
 /** A member of a shared item, as listed to its creator. */
 export interface ItemMember extends Pick<User, 'id' | 'name'> {

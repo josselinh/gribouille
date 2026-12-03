@@ -15,7 +15,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
- * Tells a member that the creator changed their type of sharing (partial or full) of a group or collection.
+ * Tells a member that the creator changed their type of sharing (view, partial or full) of a group or collection.
  *
  * Dropped when the item or the member was deleted before it was sent.
  */

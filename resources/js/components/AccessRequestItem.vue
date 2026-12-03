@@ -14,8 +14,10 @@ import type { ValidationErrorResponse } from '@/types/api';
 import type { AccessRequest, ShareType } from '@/types/models';
 
 /**
- * One pending access (or contribution) request with its Accept and Refuse buttons; accepting asks for the type of
- * sharing (partial by default) and the decision is confirmed in a notification.
+ * One pending access (or contribution) request with its Accept and Refuse buttons. Accepting a contribution request
+ * asks for the type of sharing (partial by default); accepting an access request to a private item gives a view
+ * sharing, which the creator changes later in the members list to let the person contribute. The decision is
+ * confirmed in a notification.
  */
 const props = defineProps<{
     accessRequest: AccessRequest;
@@ -53,7 +55,8 @@ async function decide(accept: boolean): Promise<void> {
     hasFailed.value = false;
     failureMessage.value = null;
     try {
-        await decideAccessRequest(props.accessRequest, accept, accept ? shareType.value : undefined);
+        const isShareTypeChosen = accept && props.accessRequest.purpose === 'contribution';
+        await decideAccessRequest(props.accessRequest, accept, isShareTypeChosen ? shareType.value : undefined);
         isConfirmingAcceptance.value = false;
         emit('decided', props.accessRequest, accept);
         /* The server marked the creator's notification about the request as read. */
@@ -116,7 +119,7 @@ async function decide(accept: boolean): Promise<void> {
             :error="hasFailed ? (failureMessage ?? $t('common.unexpectedError')) : null"
             @confirm="decide(true)"
         >
-            <ShareTypeField v-model="shareType" :kind="accessRequest.kind" />
+            <ShareTypeField v-if="accessRequest.purpose === 'contribution'" v-model="shareType" :kind="accessRequest.kind" />
         </ConfirmDialog>
     </li>
 </template>

@@ -16,8 +16,8 @@
         },
         "message": {
             "access": {
-                "wordGroup": "{name} aura accès au groupe « {item} » et pourra exporter ses mots. Vous pourrez lui retirer l'accès à tout moment.",
-                "groupCollection": "{name} aura accès à la collection « {item} » et pourra exporter ses mots. Vous pourrez lui retirer l'accès à tout moment."
+                "wordGroup": "{name} pourra consulter le groupe « {item} » et exporter ses mots, sans y contribuer. Vous pourrez lui permettre de contribuer plus tard en changeant son type de partage, et lui retirer l’accès à tout moment.",
+                "groupCollection": "{name} pourra consulter la collection « {item} » et exporter ses mots, sans y contribuer. Vous pourrez lui permettre de contribuer plus tard en changeant son type de partage, et lui retirer l’accès à tout moment."
             },
             "contribution": {
                 "wordGroup": "{name} pourra contribuer au groupe « {item} ». Vous pourrez lui retirer cette autorisation à tout moment.",
@@ -119,6 +119,13 @@
     "shareType": {
         "label": "Type de partage",
         "memberLabel": "Type de partage de {name}",
+        "view": {
+            "label": "Consultation",
+            "description": {
+                "wordGroup": "Cette personne voit le groupe et exporte ses mots, sans y contribuer.",
+                "groupCollection": "Cette personne voit la collection et exporte ses mots, sans y contribuer."
+            }
+        },
         "partial": {
             "label": "Partiel",
             "description": {
@@ -138,10 +145,11 @@
             "groupCollection": "Ces droits ne valent que tant que la collection est ouverte aux contributions. Le nom, la visibilité, le partage et la suppression de la collection restent à vous."
         },
         "help": {
-            "wordGroup": "Avec un partage partiel, la personne ajoute des mots et ne modifie ou ne supprime que les siens. Avec un partage total, elle peut aussi modifier et supprimer ceux des autres, y compris les vôtres. Ces droits ne s’appliquent que tant que le groupe est ouvert aux contributions.",
-            "groupCollection": "Avec un partage partiel, la personne ajoute des groupes et ne retire que ceux qu’elle a ajoutés. Avec un partage total, elle peut aussi retirer ceux des autres, y compris les vôtres. Ces droits ne s’appliquent que tant que la collection est ouverte aux contributions."
+            "wordGroup": "Avec un partage en consultation, la personne voit seulement le groupe. Avec un partage partiel, elle ajoute aussi des mots et ne modifie ou ne supprime que les siens. Avec un partage total, elle peut aussi modifier et supprimer ceux des autres, y compris les vôtres. Contribuer n’est possible que tant que le groupe est ouvert aux contributions.",
+            "groupCollection": "Avec un partage en consultation, la personne voit seulement la collection. Avec un partage partiel, elle ajoute aussi des groupes et ne retire que ceux qu’elle a ajoutés. Avec un partage total, elle peut aussi retirer ceux des autres, y compris les vôtres. Contribuer n’est possible que tant que la collection est ouverte aux contributions."
         },
         "changed": {
+            "view": "{name} a maintenant un partage en consultation.",
             "partial": "{name} a maintenant un partage partiel.",
             "full": "{name} a maintenant un partage total."
         },
@@ -149,10 +157,15 @@
             "title": "Changer le type de partage ?",
             "processing": "Modification…",
             "button": {
+                "view": "Passer en partage en consultation",
                 "partial": "Passer en partage partiel",
                 "full": "Passer en partage total"
             },
             "message": {
+                "view": {
+                    "wordGroup": "{name} pourra seulement consulter le groupe, sans y contribuer. Ses mots sont conservés. Cette personne sera prévenue par email si elle l’a activé.",
+                    "groupCollection": "{name} pourra seulement consulter la collection, sans y contribuer. Les groupes qu’elle a ajoutés sont conservés. Cette personne sera prévenue par email si elle l’a activé."
+                },
                 "partial": {
                     "wordGroup": "{name} ne pourra plus modifier ni supprimer que ses propres mots. Cette personne sera prévenue par email si elle l’a activé.",
                     "groupCollection": "{name} ne pourra plus retirer que les groupes qu’elle a ajoutés. Cette personne sera prévenue par email si elle l’a activé."
@@ -165,8 +178,8 @@
         },
         "inactive": {
             "privateClosed": {
-                "wordGroup": "Tant que le groupe est fermé aux contributions, ces personnes n’y ont pas accès. Vous pouvez quand même choisir leur type de partage : il s’appliquera quand vous rouvrirez le groupe.",
-                "groupCollection": "Tant que la collection est fermée aux contributions, ces personnes n’y ont pas accès. Vous pouvez quand même choisir leur type de partage : il s’appliquera quand vous rouvrirez la collection."
+                "wordGroup": "Tant que le groupe est fermé aux contributions, ces personnes peuvent seulement le consulter. Leur type de partage s’appliquera quand vous rouvrirez le groupe.",
+                "groupCollection": "Tant que la collection est fermée aux contributions, ces personnes peuvent seulement la consulter. Leur type de partage s’appliquera quand vous rouvrirez la collection."
             },
             "publicClosed": {
                 "wordGroup": "Tant que le groupe est fermé aux contributions, ces personnes le voient comme tout le monde, sans pouvoir y contribuer. Leur type de partage s’appliquera si vous rouvrez les contributions aux personnes autorisées.",
