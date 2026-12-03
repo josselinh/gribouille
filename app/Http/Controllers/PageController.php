@@ -29,12 +29,13 @@ class PageController extends Controller
     private const int DESCRIPTION_ITEMS = 8;
 
     /**
-     * Filters of the Explorer showing what belongs to the user (their items, favorites, games, the items shared with
-     * them), which search engines must not index; `show` for former links.
+     * Filters of the Explorer showing what belongs to the user (their items, favorites, the items shared with them),
+     * which search engines must not index; `show`, `groups_owner`, `collections_owner` and `games_involvement` for
+     * former links.
      *
      * @var list<string>
      */
-    private const array PERSONAL_EXPLORER_FILTERS = ['show', 'favorites', 'groups_owner', 'collections_owner', 'games_involvement'];
+    private const array PERSONAL_EXPLORER_FILTERS = ['show', 'favorites', 'owner', 'groups_owner', 'collections_owner', 'games_involvement'];
 
     public function home(Request $request): Response
     {
@@ -43,7 +44,7 @@ class PageController extends Controller
 
     /**
      * The Explorer is indexed as a catalogue, without its filters; a search (`q`) or a personal filter (the user's own
-     * items or games, favorites, items shared with them) is not.
+     * items, favorites, items shared with them) is not.
      */
     public function explore(Request $request): Response
     {

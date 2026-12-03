@@ -7,8 +7,14 @@
     "filters": {
         "type": "Type",
         "typePrefix": "Type :",
-        "sortWordGroups": "Trier les groupes par",
-        "sortGroupCollections": "Trier les collections par"
+        "sort": "Trier par",
+        "owner": {
+            "legend": "Afficher",
+            "prefix": "Afficher :",
+            "others": "Ceux des autres",
+            "mine": "Les miens",
+            "shared": "Partagés avec moi"
+        }
     },
     "types": {
         "wordGroups": "Groupes",
@@ -52,22 +58,6 @@
     "seeAll": {
         "wordGroups": "Voir les {count} groupes →",
         "groupCollections": "Voir les {count} collections →"
-    },
-    "sectionFilters": {
-        "owner": {
-            "legend": "Afficher",
-            "prefix": "Afficher :",
-            "wordGroups": {
-                "others": "Ceux des autres",
-                "mine": "Les miens",
-                "shared": "Partagés avec moi"
-            },
-            "groupCollections": {
-                "others": "Celles des autres",
-                "mine": "Les miennes",
-                "shared": "Partagées avec moi"
-            }
-        }
     },
     "favoritesFilter": {
         "legend": "Favoris",

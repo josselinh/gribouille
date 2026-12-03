@@ -15,11 +15,11 @@ const router = useRouter();
 const isOpen = ref(false);
 
 const exploreLinks = [
-    { query: { type: 'word-groups', groups_owner: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
-    { query: { type: 'group-collections', collections_owner: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
+    { query: { type: 'word-groups', owner: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
+    { query: { type: 'group-collections', owner: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
     { query: { favorites: '1' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
     {
-        query: { type: 'word-groups,group-collections', groups_owner: 'shared', collections_owner: 'shared' },
+        query: { type: 'word-groups,group-collections', owner: 'shared' },
         label: 'layout.userMenu.shared',
         icon: 'shared',
     },

@@ -7,8 +7,14 @@
     "filters": {
         "type": "类型",
         "typePrefix": "类型：",
-        "sortWordGroups": "词组排序方式",
-        "sortGroupCollections": "合集排序方式"
+        "sort": "排序方式",
+        "owner": {
+            "legend": "显示",
+            "prefix": "显示：",
+            "others": "他人的",
+            "mine": "我的",
+            "shared": "与我共享"
+        }
     },
     "types": {
         "wordGroups": "词组",
@@ -52,22 +58,6 @@
     "seeAll": {
         "wordGroups": "查看全部 {count} 个词组 →",
         "groupCollections": "查看全部 {count} 个合集 →"
-    },
-    "sectionFilters": {
-        "owner": {
-            "legend": "显示",
-            "prefix": "显示：",
-            "wordGroups": {
-                "others": "他人的",
-                "mine": "我的",
-                "shared": "与我共享"
-            },
-            "groupCollections": {
-                "others": "他人的",
-                "mine": "我的",
-                "shared": "与我共享"
-            }
-        }
     },
     "favoritesFilter": {
         "legend": "收藏",

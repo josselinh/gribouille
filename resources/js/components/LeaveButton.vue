@@ -48,7 +48,7 @@ async function confirmLeave(): Promise<void> {
         await leaveItem(props.kind, props.id);
         isConfirming.value = false;
         if (props.visibility === 'private') {
-            await router.push({ name: 'explore', query: { type: props.kind, [props.kind === 'word-groups' ? 'groups_owner' : 'collections_owner']: 'shared' } });
+            await router.push({ name: 'explore', query: { type: props.kind, owner: 'shared' } });
         } else {
             emit('left');
         }
