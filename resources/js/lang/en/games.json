@@ -53,6 +53,7 @@
         "rescheduled": "The game was moved. Its players were told.",
         "gameTitle": "Title",
         "gameTitleHint": "Shown to everyone who sees the game, e.g. “Animals evening”.",
+        "defaultTitle": "{user}'s game",
         "visibility": {
             "public": "Listed for every user, who can register.",
             "private": "Seen only by you, its players and those you send its link to."

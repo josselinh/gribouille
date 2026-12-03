@@ -7,6 +7,7 @@ import FormField from '@/components/FormField.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
+import { useAuthStore } from '@/stores/auth';
 import {
     deviceTimeZone,
     formatDuration,
@@ -36,6 +37,7 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [game: Game] }>();
 
 const { t } = useI18n();
+const auth = useAuthStore();
 const timezone = deviceTimeZone();
 
 /** A date input's value (`YYYY-MM-DD`) in the device's time zone. */
@@ -60,6 +62,17 @@ function initialStart(): Date {
     return start;
 }
 
+/** Title offered to a planned game, "{user}'s game", which the organizer keeps or replaces. */
+const defaultTitle = computed(() => t('games.form.defaultTitle', { user: auth.user?.name ?? '' }));
+
+/** Selects the offered title when the field gets the focus, so that typing replaces it. */
+function selectDefaultTitle(event: FocusEvent): void {
+    const input = event.target as HTMLInputElement;
+    if (input.value === defaultTitle.value) {
+        input.select();
+    }
+}
+
 function initialData() {
     const start = initialStart();
 
@@ -69,7 +82,7 @@ function initialData() {
         duration_minutes: props.game?.duration_minutes ?? GAME_DEFAULT_DURATION_MINUTES,
         capacity: props.game?.capacity ?? GAME_DEFAULT_CAPACITY,
         description: props.game?.description ?? '',
-        title: '',
+        title: defaultTitle.value,
         visibility: 'public' as Visibility,
     };
 }
@@ -143,6 +156,7 @@ const inputClass =
                     :hint="$t('games.form.gameTitleHint')"
                     :error="form.errors.value.title"
                     required
+                    @focusin="selectDefaultTitle"
                 />
                 <VisibilityField
                     v-model="form.data.visibility"
