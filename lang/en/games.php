@@ -28,7 +28,7 @@ return [
     'mail' => [
         'greeting' => 'Hello :name,',
         'open' => 'See the game',
-        'outro' => 'You can choose which emails you receive in your preferences.',
+        'outro' => 'You can choose which emails you receive in your email settings.',
         'link_published' => [
             'subject' => 'The game “:name” is opening',
             'line' => 'The organizer of the game “:name” of :date published the link to join it.',

@@ -16,18 +16,6 @@
     "seats": "{taken} / {capacity} players",
     "registered": "Registered",
     "organizedBy": "Organized by {user}",
-    "playedOn": {
-        "wordGroup": "On the group {item}",
-        "groupCollection": "On the collection {item}",
-        "wordGroupLabel": "Group:",
-        "groupCollectionLabel": "Collection:"
-    },
-    "section": {
-        "title": "Games",
-        "empty": "No game planned yet.",
-        "schedule": "Plan a game",
-        "past": "Past games"
-    },
     "form": {
         "title": {
             "schedule": "Plan a game",
@@ -59,7 +47,6 @@
         }
     },
     "show": {
-        "title": "Game of {date}",
         "pageTitle": "Skribbl.io game: {name}",
         "notFound": {
             "title": "Game not found",
@@ -75,14 +62,10 @@
     "join": {
         "title": "Join the game",
         "howLink": "The link to the game will be available here when it opens, {minutes} minutes before it starts, for the registered players only: the organizer creates the Skribbl.io room then and publishes its link.",
-        "howWords": {
-            "wordGroup": "The words of the group may change until the game starts.",
-            "groupCollection": "The groups and words of the collection may change until the game starts."
-        },
+        "howWords": "The words of the groups may change until the game starts.",
         "open": "Open the game on Skribbl.io",
         "notYet": "Link not available yet",
-        "opensAt": "expected from {time}",
-        "howWordsOfGroups": "The words of the groups may change until the game starts."
+        "opensAt": "expected from {time}"
     },
     "publish": {
         "label": "Link of your Skribbl.io room",

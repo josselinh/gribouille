@@ -4,7 +4,8 @@
         "label": "我的账号",
         "profile": "资料",
         "security": "安全",
-        "preferences": "偏好设置"
+        "preferences": "偏好设置",
+        "emails": "邮件"
     },
     "information": {
         "title": "个人信息",

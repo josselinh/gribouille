@@ -7,24 +7,23 @@
     "steps": {
         "title": "Comment ça marche",
         "find": {
-            "title": "Trouvez ou créez",
-            "description": "Parcourez les listes partagées par la communauté, ou créez la vôtre sur le thème de votre choix."
+            "title": "Trouvez ou créez des groupes",
+            "description": "Parcourez les groupes de mots partagés par la communauté, ou créez les vôtres sur le thème de votre choix."
         },
         "together": {
-            "title": "Complétez-la à plusieurs",
-            "description": "Ouvrez votre liste aux contributions : vos amis ajoutent des mots et votent pour les meilleurs."
+            "title": "Complétez-les à plusieurs",
+            "description": "Ouvrez un groupe aux contributions : vos amis ajoutent des mots et votent pour les meilleurs. Réunissez des groupes en collections pour les retrouver."
+        },
+        "prepare": {
+            "title": "Préparez une partie",
+            "description": "Choisissez la langue de la partie, puis ajoutez des groupes un par un ou des collections entières : leurs mots forment une seule liste."
         },
         "play": {
-            "title": "Copiez et jouez",
-            "description": "Exportez la liste en un clic et collez-la dans les mots personnalisés de votre partie Skribbl.io."
-        },
-        "schedule": {
-            "title": "Programmez une partie",
-            "description": "Fixez une date et laissez les joueurs s’inscrire : ils peuvent recevoir un rappel, et le lien du salon Skribbl.io leur arrive avant le début."
+            "title": "Jouez maintenant ou plus tard",
+            "description": "Copiez la liste dans les mots personnalisés d’un salon Skribbl.io, ou planifiez la partie : les joueurs s’inscrivent, reçoivent un rappel et le lien du salon avant le début."
         }
     },
     "latest": {
-        "games": "Prochaines parties",
         "groupCollections": "Dernières collections partagées",
         "wordGroups": "Derniers groupes partagés"
     },
@@ -48,7 +47,7 @@
         },
         "games": {
             "question": "Peut-on organiser une partie avec d’autres joueurs ?",
-            "answer": "Oui : depuis un groupe ou une collection, programmez une partie à la date de votre choix, jusqu’à {players} joueurs. Ils s’inscrivent, choisissent leurs rappels et l’ajoutent à leur agenda. Vous publiez le lien du salon Skribbl.io à partir de {linkMinutes} minutes avant le début, et seuls les inscrits le voient."
+            "answer": "Oui : préparez une partie, puis planifiez-la à la date de votre choix, jusqu’à {players} joueurs. Rendez-la publique, ou privée et partagez son lien. Les joueurs s’inscrivent, choisissent leurs rappels et l’ajoutent à leur agenda. Vous publiez le lien du salon Skribbl.io à partir de {linkMinutes} minutes avant le début, et seuls les inscrits le voient."
         },
         "free": {
             "question": "Est-ce gratuit ?",
@@ -58,5 +57,17 @@
             "question": "Dans quelles langues sont les listes ?",
             "answer": "Les listes de mots sont en anglais, en français ou en allemand, une seule langue par liste. L’interface est disponible en anglais, en français et en chinois."
         }
+    },
+    "calendar": {
+        "title": "Parties",
+        "ongoing": "En cours",
+        "until": "jusqu’à {time}",
+        "previousMonth": "Mois précédent",
+        "nextMonth": "Mois suivant",
+        "gamesCount": "aucune partie | 1 partie | {n} parties",
+        "more": "+{n} autres",
+        "dayEmpty": "Aucune partie ce jour-là.",
+        "monthEmpty": "Aucune partie planifiée ce mois-ci pour l’instant. Préparez-en une !",
+        "loadFailed": "Les parties n’ont pas pu être chargées."
     }
 }

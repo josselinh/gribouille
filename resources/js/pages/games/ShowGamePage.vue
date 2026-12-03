@@ -355,7 +355,7 @@ const inputClass =
 
                 <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
                     <li>{{ $t('games.join.howLink', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
-                    <li>{{ $t('games.join.howWordsOfGroups') }}</li>
+                    <li>{{ $t('games.join.howWords') }}</li>
                 </ul>
 
                 <!-- The link, for the players. -->

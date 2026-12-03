@@ -7,24 +7,23 @@
     "steps": {
         "title": "使用方法",
         "find": {
-            "title": "查找或创建",
-            "description": "浏览社区分享的列表，或按你喜欢的主题创建自己的列表。"
+            "title": "查找或创建词组",
+            "description": "浏览社区分享的词组，或按你喜欢的主题创建自己的词组。"
         },
         "together": {
             "title": "一起完善",
-            "description": "开放列表供他人贡献：朋友们可以添加词语，并为最好的词语投票。"
+            "description": "开放词组供他人贡献：朋友们可以添加词语，并为最好的词语投票。把词组汇集到合集中，方便再次找到。"
+        },
+        "prepare": {
+            "title": "准备游戏",
+            "description": "选择游戏语言，然后逐个添加词组或整个合集：它们的词语组成一个列表。"
         },
         "play": {
-            "title": "复制开玩",
-            "description": "一键导出列表，粘贴到 Skribbl.io 游戏的自定义词语中。"
-        },
-        "schedule": {
-            "title": "安排游戏",
-            "description": "定好日期，让玩家报名：他们可以收到提醒，并在开始前拿到 Skribbl.io 房间的链接。"
+            "title": "现在玩或稍后玩",
+            "description": "将列表复制到 Skribbl.io 房间的自定义词语中，或安排这场游戏：玩家报名、收到提醒，并在开始前拿到房间链接。"
         }
     },
     "latest": {
-        "games": "接下来的游戏",
         "groupCollections": "最新分享的合集",
         "wordGroups": "最新分享的词组"
     },
@@ -48,7 +47,7 @@
         },
         "games": {
             "question": "可以和其他玩家一起组织游戏吗？",
-            "answer": "可以：在词组或合集页面上，选择日期安排一场游戏，最多 {players} 名玩家。玩家报名后可以选择提醒方式，并将游戏添加到日历。你可以在开始前 {linkMinutes} 分钟起发布 Skribbl.io 房间的链接，只有已报名的玩家能看到。"
+            "answer": "可以：准备一场游戏，然后选择日期安排它，最多 {players} 名玩家。可以设为公开，或设为私密并分享链接。玩家报名后可以选择提醒方式，并将游戏添加到日历。你可以在开始前 {linkMinutes} 分钟起发布 Skribbl.io 房间的链接，只有已报名的玩家能看到。"
         },
         "free": {
             "question": "免费吗？",
@@ -58,5 +57,17 @@
             "question": "列表使用哪些语言？",
             "answer": "词语列表为英语、法语或德语，每个列表只使用一种语言。界面提供英语、法语和中文。"
         }
+    },
+    "calendar": {
+        "title": "游戏",
+        "ongoing": "进行中",
+        "until": "至 {time}",
+        "previousMonth": "上个月",
+        "nextMonth": "下个月",
+        "gamesCount": "没有游戏 | 1 场游戏 | {n} 场游戏",
+        "more": "另有 {n} 场",
+        "dayEmpty": "这一天没有游戏。",
+        "monthEmpty": "本月还没有安排游戏。来准备一场吧！",
+        "loadFailed": "无法加载游戏。"
     }
 }

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'not_allowed_on_private_item' => 'Impossible de planifier une partie sur un élément que seul son créateur peut voir. Rendez-le public ou ouvrez-le aux contributions d’abord.',
     'already_registered' => 'Vous êtes déjà inscrit à cette partie.',
     'not_registered' => 'Vous n’êtes pas inscrit à cette partie.',
     'registrations_closed' => 'Les inscriptions à cette partie sont closes.',
@@ -11,12 +10,16 @@ return [
     'not_active' => 'Cette partie est terminée ou annulée.',
     'organizer_stays' => 'L’organisateur d’une partie ne peut pas s’en désinscrire. Annulez-la plutôt.',
     'organizer_only' => 'Seul l’organisateur de la partie peut faire cela.',
+    'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'link_not_yet' => 'Le lien peut être publié de :minutes minutes avant le début de la partie jusqu’à sa fin.',
     'validation' => [
+        'period_too_long' => 'La période ne peut pas dépasser :days jours.',
         'in_the_past' => 'La partie doit commencer dans le futur.',
         'too_far' => 'Une partie se planifie au plus :months mois à l’avance.',
         'too_many' => 'Vous organisez déjà :max parties à venir. Attendez que l’une d’elles se termine, ou annulez-en une.',
         'skribbl_url' => 'Collez le lien de votre salon Skribbl.io, par exemple https://skribbl.io/?AbCd1234.',
+        'word_group_not_found' => 'L’un des groupes n’existe pas ou vous ne pouvez pas le voir.',
+        'word_group_wrong_language' => 'Le groupe « :name » est en :group_language, alors que la partie est en :language.',
     ],
     'calendar' => [
         'title' => 'Partie de Skribbl.io : :name',
@@ -25,39 +28,39 @@ return [
     'mail' => [
         'greeting' => 'Bonjour :name,',
         'open' => 'Voir la partie',
-        'outro' => 'Vous pouvez choisir les emails que vous recevez dans vos préférences.',
+        'outro' => 'Vous pouvez choisir les emails que vous recevez dans vos réglages d’emails.',
         'link_published' => [
-            'subject' => 'La partie sur « :name » ouvre',
-            'line' => 'L’organisateur de la partie du :date sur « :name » a publié le lien pour la rejoindre.',
+            'subject' => 'La partie « :name » ouvre',
+            'line' => 'L’organisateur de la partie « :name » du :date a publié le lien pour la rejoindre.',
             'action' => 'Rejoindre la partie',
         ],
         'cancelled' => [
-            'subject' => 'Partie annulée sur « :name »',
-            'line' => 'La partie du :date sur « :name » a été annulée par son organisateur.',
+            'subject' => 'Partie « :name » annulée',
+            'line' => 'La partie « :name » du :date a été annulée par son organisateur.',
         ],
         'rescheduled' => [
-            'subject' => 'Partie reprogrammée sur « :name »',
-            'line' => 'La partie du :date sur « :name » a été déplacée au :new_date. Vous n’êtes pas inscrit à la nouvelle partie : inscrivez-vous à nouveau si elle vous convient.',
+            'subject' => 'Partie « :name » reprogrammée',
+            'line' => 'La partie « :name » du :date a été déplacée au :new_date. Vous n’êtes pas inscrit à la nouvelle partie : inscrivez-vous à nouveau si elle vous convient.',
             'action' => 'Voir la nouvelle partie',
         ],
         'deleted' => [
-            'subject' => 'Partie supprimée sur « :name »',
-            'line' => 'La partie du :date sur « :name » a été supprimée.',
+            'subject' => 'Partie « :name » supprimée',
+            'line' => 'La partie « :name » du :date a été supprimée.',
         ],
         'reminder' => [
             'day' => [
-                'subject' => 'Demain : partie sur « :name »',
-                'line' => 'Rappel : la partie sur « :name » commence le :date.',
+                'subject' => 'Demain : partie « :name »',
+                'line' => 'Rappel : la partie « :name » commence le :date.',
             ],
             'hour' => [
-                'subject' => 'Dans l’heure : partie sur « :name »',
-                'line' => 'Rappel : la partie sur « :name » commence le :date, dans moins d’une heure.',
+                'subject' => 'Dans l’heure : partie « :name »',
+                'line' => 'Rappel : la partie « :name » commence le :date, dans moins d’une heure.',
             ],
             'link' => 'Le lien pour la rejoindre apparaîtra sur sa page peu avant son début.',
         ],
         'digest' => [
-            'subject' => 'Un nouveau joueur pour votre partie sur « :name »|:count nouveaux joueurs pour votre partie sur « :name »',
-            'line' => ':players s’est inscrit à votre partie du :date sur « :name ».|:players se sont inscrits à votre partie du :date sur « :name ».',
+            'subject' => 'Un nouveau joueur pour votre partie « :name »|:count nouveaux joueurs pour votre partie « :name »',
+            'line' => ':players s’est inscrit à votre partie « :name » du :date.|:players se sont inscrits à votre partie « :name » du :date.',
             'seats' => ':taken places sur :capacity sont maintenant prises.',
         ],
     ],
