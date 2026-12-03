@@ -47,7 +47,7 @@ watch(
     { immediate: true },
 );
 
-const linkClass = 'whitespace-nowrap text-brand-700 dark:text-brand-300 hover:underline sm:truncate';
+const linkClass = '-my-1 py-1 whitespace-nowrap text-brand-700 dark:text-brand-300 hover:underline sm:truncate';
 </script>
 
 <template>

@@ -123,7 +123,7 @@ const limits = computed(() => {
         <section aria-labelledby="games-calendar-title" class="mt-12" :class="listPanelClass">
             <div :class="listPanelHeaderClass">
                 <h2 id="games-calendar-title" class="text-lg font-semibold">{{ $t('home.calendar.title') }}</h2>
-                <RouterLink :to="{ name: 'games.prepare' }" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline">
+                <RouterLink :to="{ name: 'games.prepare' }" class="-my-1 inline-flex items-center gap-1.5 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline">
                     <AppIcon name="games" />
                     {{ $t('layout.header.prepareGame') }}
                 </RouterLink>
