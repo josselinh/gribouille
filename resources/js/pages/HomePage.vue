@@ -2,12 +2,10 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
-import { fetchGames } from '@/api/games';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type SearchParams } from '@/api/search';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
-import GameCard from '@/components/GameCard.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -20,8 +18,8 @@ import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } fr
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Home page, for visitors and logged-in users alike: what the site does, how it works (up to planning a game), the next
- * games, the latest collections and groups (each only when there are some) in the language of the lists
+ * Home page, for visitors and logged-in users alike: what the site does, how it works (from the groups to playing a
+ * prepared game), the latest collections and groups (each only when there are some) in the language of the lists
  * (`preferredContentLanguage()`), then the questions people ask before using it, also read by search engines. The header
  * already has the links to log in and register.
  */
@@ -30,8 +28,8 @@ const PREVIEW_SIZE = 3;
 const STEPS = [
     { key: 'find', icon: 'search' },
     { key: 'together', icon: 'shared' },
+    { key: 'prepare', icon: 'games' },
     { key: 'play', icon: 'copy' },
-    { key: 'schedule', icon: 'calendar' },
 ] as const satisfies readonly { key: string; icon: IconName }[];
 const QUESTIONS = ['customWords', 'limits', 'account', 'together', 'games', 'free', 'languages'] as const;
 
@@ -54,12 +52,6 @@ const latestParams = (): SearchParams => ({
 });
 const latestGroupCollections = usePaginatedList(() => fetchGroupCollectionSearchResults(latestParams()), 'page', [language, show]);
 const latestWordGroups = usePaginatedList(() => fetchWordGroupSearchResults(latestParams()), 'page', [language, show]);
-/** The next games the user can see, their own included, ongoing ones first, neither cancelled nor suspended. */
-const nextGames = usePaginatedList(
-    () => fetchGames({ when: 'upcoming', language: language.value, page: 1, perPage: PREVIEW_SIZE }),
-    'page',
-    [language],
-);
 
 /** A link to the Explorer's full list of one kind, when there are more items than the preview shows. */
 function seeAll(type: 'word-groups' | 'group-collections', total: number | undefined, label: string) {
@@ -125,22 +117,6 @@ const limits = computed(() => {
                 </li>
             </ul>
         </section>
-
-        <CardListSection
-            v-if="nextGames.result.value?.data.length"
-            class="mt-12"
-            section-id="next-games"
-            :title="$t('home.latest.games')"
-            :result="nextGames.result.value"
-            :is-loading="nextGames.isLoading.value"
-            :has-failed="nextGames.hasFailed.value"
-            :paginated="false"
-            @retry="nextGames.reload"
-        >
-            <template #item="{ item }">
-                <GameCard :game="item" />
-            </template>
-        </CardListSection>
 
         <CardListSection
             v-if="latestGroupCollections.result.value?.data.length"
