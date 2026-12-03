@@ -3,8 +3,7 @@
         "upcoming": "To come",
         "ongoing": "Ongoing",
         "past": "Over",
-        "cancelled": "Cancelled",
-        "suspended": "Suspended"
+        "cancelled": "Cancelled"
     },
     "date": {
         "local": "{time} for you"
@@ -71,7 +70,6 @@
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
         "seeNewGame": "See the new game",
-        "suspended": "This game is suspended: its organizer can no longer access the list, or the list is no longer shared. It will resume if access is restored.",
         "wordGroups": "Words from the group | Words from the groups"
     },
     "join": {

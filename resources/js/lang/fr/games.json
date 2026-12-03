@@ -3,8 +3,7 @@
         "upcoming": "À venir",
         "ongoing": "En cours",
         "past": "Terminée",
-        "cancelled": "Annulée",
-        "suspended": "Suspendue"
+        "cancelled": "Annulée"
     },
     "date": {
         "local": "{time} chez vous"
@@ -63,8 +62,7 @@
         "duration": "Dure {duration}",
         "cancelled": "Cette partie a été annulée par son organisateur.",
         "rescheduled": "Cette partie a été déplacée à une autre date.",
-        "seeNewGame": "Voir la nouvelle partie",
-        "suspended": "Cette partie est suspendue : son organisateur n’a plus accès à la liste, ou la liste n’est plus partagée. Elle reprendra si l’accès est rétabli."
+        "seeNewGame": "Voir la nouvelle partie"
     },
     "join": {
         "title": "Rejoindre la partie",

@@ -40,10 +40,6 @@ return [
             'line' => 'La partie du :date sur « :name » a été déplacée au :new_date. Vous n’êtes pas inscrit à la nouvelle partie : inscrivez-vous à nouveau si elle vous convient.',
             'action' => 'Voir la nouvelle partie',
         ],
-        'suspended' => [
-            'subject' => 'Partie suspendue sur « :name »',
-            'line' => 'La partie du :date sur « :name » est suspendue : son organisateur n’a plus accès à la liste, ou la liste n’est plus partagée. Elle reprendra si l’accès est rétabli.',
-        ],
         'deleted' => [
             'subject' => 'Partie supprimée sur « :name »',
             'line' => 'La partie du :date sur « :name » a été supprimée.',

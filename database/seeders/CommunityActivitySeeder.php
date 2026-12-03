@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Artisan;
  * Brings the seeded community to life, after it: the demo account (test@example.com, password "password") with its
  * own lists, the sharing of private items and of items open to their members only (partial and full members), access
  * requests pending, accepted and refused, votes (some words scored low enough to be left out of the export), renamed
- * words, favorites, and games (organized, played, opening, rescheduled, suspended, deleted). Everything goes through
+ * words, favorites, and games (organized, played, opening, rescheduled, private, deleted). Everything goes through
  * the models, so the notifications of the app are stored as they would be: the demo account gets some of each type.
  *
  * It can run again: it first deletes the demo account.

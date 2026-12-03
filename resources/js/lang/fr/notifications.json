@@ -61,7 +61,6 @@
         "linkPublished": "{user} a publié le lien de la partie du {date} sur {item}",
         "cancelled": "{user} a annulé la partie du {date} sur {item}",
         "rescheduled": "{user} a déplacé la partie du {date} sur {item} à une autre date",
-        "suspended": "La partie du {date} sur {item} est suspendue",
         "deleted": "La partie du {date} sur {item} a été supprimée",
         "reminder": {
             "day": "Rappel : la partie sur {item} commence le {date}",

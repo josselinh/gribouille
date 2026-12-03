@@ -40,10 +40,6 @@ return [
             'line' => '“:name”上 :date 的游戏已改至 :new_date。你没有报名新的游戏：如果时间合适，请重新报名。',
             'action' => '查看新的游戏',
         ],
-        'suspended' => [
-            'subject' => '“:name”上的游戏已暂停',
-            'line' => '“:name”上 :date 的游戏已暂停：组织者已无法访问该列表，或该列表不再共享。访问恢复后游戏将继续。',
-        ],
         'deleted' => [
             'subject' => '“:name”上的游戏已删除',
             'line' => '“:name”上 :date 的游戏已被删除。',

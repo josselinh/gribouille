@@ -3,8 +3,7 @@
         "upcoming": "即将进行",
         "ongoing": "进行中",
         "past": "已结束",
-        "cancelled": "已取消",
-        "suspended": "已暂停"
+        "cancelled": "已取消"
     },
     "date": {
         "local": "你的时间 {time}"
@@ -63,8 +62,7 @@
         "duration": "时长 {duration}",
         "cancelled": "这场游戏已被组织者取消。",
         "rescheduled": "这场游戏已改到其他日期。",
-        "seeNewGame": "查看新的游戏",
-        "suspended": "这场游戏已暂停：组织者已无法访问该列表，或该列表不再共享。访问恢复后游戏将继续。"
+        "seeNewGame": "查看新的游戏"
     },
     "join": {
         "title": "加入游戏",

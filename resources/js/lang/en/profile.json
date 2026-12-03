@@ -71,7 +71,7 @@
             "games": "Games",
             "game_registrations": "Players register for one of your games (one email a day at most per game)",
             "game_link_published": "The link of a game you registered for is published",
-            "game_cancelled": "A game you registered for is cancelled, moved, suspended or deleted",
+            "game_cancelled": "A game you registered for is cancelled, moved or deleted",
             "game_reminders": "The reminders you ask for before a game"
         }
     }

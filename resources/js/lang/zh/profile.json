@@ -70,7 +70,7 @@
             "games": "游戏",
             "game_registrations": "有玩家报名你的游戏（每场游戏每天最多一封邮件）",
             "game_link_published": "你报名的游戏发布了链接",
-            "game_cancelled": "你报名的游戏被取消、改期、暂停或删除",
+            "game_cancelled": "你报名的游戏被取消、改期或删除",
             "game_reminders": "你在游戏前要求的提醒"
         }
     }

@@ -61,7 +61,6 @@
         "linkPublished": "{user} published the link of the game {item} of {date}",
         "cancelled": "{user} cancelled the game {item} of {date}",
         "rescheduled": "{user} moved the game {item} of {date} to another date",
-        "suspended": "The game {item} of {date} is suspended",
         "deleted": "The game {item} of {date} was deleted",
         "reminder": {
             "day": "Reminder: the game {item} starts {date}",
