@@ -15,7 +15,7 @@ class GroupCollectionResource extends JsonResource
     /**
      * Transform the resource into an array. `can` tells the SPA which actions the current user may perform.
      * `word_groups` (only the groups the user can see, never telling that others are hidden) is only
-     * included on the detail endpoint; `creator` (never for guests: the names of the users are only shown to logged-in users), `word_groups_count` and `is_favorite` only when loaded; `contains_word_group`
+     * included on the detail endpoint; `creator` (never for guests: the names of the users are only shown to logged-in users), `word_groups_count`, `words_count` and `is_favorite` only when loaded; `contains_word_group`
      * only among the collections a group can be added to.
      *
      * @return array<string, mixed>
@@ -34,6 +34,7 @@ class GroupCollectionResource extends JsonResource
                 'name' => $this->creator->name,
             ])),
             'word_groups_count' => $this->whenCounted('wordGroups'),
+            'words_count' => $this->whenHas('words_count'),
             'is_favorite' => $this->whenHas('is_favorite', fn (mixed $isFavorite): bool => (bool) $isFavorite),
             'contains_word_group' => $this->whenHas('contains_word_group', fn (mixed $containsWordGroup): bool => (bool) $containsWordGroup),
             'created_at' => $this->created_at?->toIso8601String(),

@@ -287,6 +287,26 @@ class SearchControllerTest extends TestCase
             ->assertJsonPath('data.0.word_groups_count', 3);
     }
 
+    public function test_group_collections_count_only_the_words_of_the_groups_the_user_can_see(): void
+    {
+        $user = User::factory()->create();
+        $publicGroup = WordGroup::factory()->public()->create();
+        $ownPrivateGroup = WordGroup::factory()->private()->createdBy($user)->create();
+        $hiddenGroup = WordGroup::factory()->private()->create();
+        Word::factory()->count(3)->for($publicGroup)->create();
+        Word::factory()->count(2)->for($ownPrivateGroup)->create();
+        Word::factory()->count(4)->for($hiddenGroup)->create();
+        $groupCollection = GroupCollection::factory()->public()->hasAttached([$publicGroup, $ownPrivateGroup, $hiddenGroup])->create();
+        $otherGroupCollection = GroupCollection::factory()->public()->hasAttached($publicGroup)->create();
+
+        $response = $this->actingAs($user)->getJson('/api/search/group-collections');
+
+        $response->assertOk();
+        $wordsCounts = collect($response->json('data'))->pluck('words_count', 'id');
+        $this->assertSame(5, $wordsCounts[$groupCollection->id]);
+        $this->assertSame(3, $wordsCounts[$otherGroupCollection->id]);
+    }
+
     public function test_group_collections_show_own_collections(): void
     {
         $user = User::factory()->create();

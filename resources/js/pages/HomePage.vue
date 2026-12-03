@@ -15,6 +15,7 @@ import { primaryButtonClass } from '@/lib/buttons';
 import { preferredContentLanguage } from '@/lib/contentLanguage';
 import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
+import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } from '@/lib/skribbl';
 import { useAuthStore } from '@/stores/auth';
 
@@ -119,9 +120,9 @@ const limits = computed(() => {
             </ul>
         </section>
 
-        <section aria-labelledby="games-calendar-title" class="mt-12">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="games-calendar-title" class="text-xl font-semibold">{{ $t('home.calendar.title') }}</h2>
+        <section aria-labelledby="games-calendar-title" class="mt-12" :class="listPanelClass">
+            <div :class="listPanelHeaderClass">
+                <h2 id="games-calendar-title" class="text-lg font-semibold">{{ $t('home.calendar.title') }}</h2>
                 <RouterLink :to="{ name: 'games.prepare' }" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline">
                     <AppIcon name="games" />
                     {{ $t('layout.header.prepareGame') }}

@@ -10,6 +10,8 @@ export interface SearchableItem {
     name: string;
     visibility: Visibility;
     creator?: Pick<User, 'id' | 'name'>;
+    /** Shown when the search loads it: the words of a group, or of the groups of a collection the user can see. */
+    words_count?: number;
 }
 
 /**
@@ -126,6 +128,7 @@ function select(item: T): void {
                 >
                     <span class="truncate">{{ item.name }}</span>
                     <span class="flex shrink-0 items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span v-if="item.words_count !== undefined">{{ $t('words.count', item.words_count) }}</span>
                         <VisibilityBadge :visibility="item.visibility" />
                         {{ item.creator?.name }}
                     </span>
