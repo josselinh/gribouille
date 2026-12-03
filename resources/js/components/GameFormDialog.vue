@@ -2,8 +2,10 @@
 import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { rescheduleGame, scheduleGame, type GamePayload } from '@/api/games';
+import { planGame, rescheduleGame, type GamePayload } from '@/api/games';
+import FormField from '@/components/FormField.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
 import {
     deviceTimeZone,
@@ -17,17 +19,17 @@ import {
     GAME_MIN_CAPACITY,
     timeZoneCity,
 } from '@/lib/games';
-import type { FavoriteKind, Game } from '@/types/models';
+import type { Game, Locale, Visibility } from '@/types/models';
 
 /**
- * Dialog planning a game on a group or collection (`resource`), or rescheduling a game (`game`: the new one replaces
- * it, its players being told). The date and time are those of the device, whose time zone the game keeps. Emits the
- * game planned.
+ * Dialog planning a prepared game (`preparation`: its language and groups; the dialog asks its title and visibility),
+ * or rescheduling a game (`game`: the new one replaces it with the same title, visibility and groups, its players being
+ * told). The date and time are those of the device, whose time zone the game keeps. Emits the game planned.
  */
 const isOpen = defineModel<boolean>('open', { required: true });
 
 const props = defineProps<{
-    resource?: { kind: FavoriteKind; id: string };
+    preparation?: { language: Locale; wordGroupIds: string[] };
     game?: Game;
 }>();
 
@@ -67,6 +69,8 @@ function initialData() {
         duration_minutes: props.game?.duration_minutes ?? GAME_DEFAULT_DURATION_MINUTES,
         capacity: props.game?.capacity ?? GAME_DEFAULT_CAPACITY,
         description: props.game?.description ?? '',
+        title: '',
+        visibility: 'public' as Visibility,
     };
 }
 
@@ -104,7 +108,15 @@ async function submit(): Promise<void> {
     };
     try {
         await form.submit(async () => {
-            const game = props.game ? await rescheduleGame(props.game.id, payload) : await scheduleGame(props.resource!, payload);
+            const game = props.game
+                ? await rescheduleGame(props.game.id, payload)
+                : await planGame({
+                      ...payload,
+                      title: form.data.title,
+                      visibility: form.data.visibility,
+                      language: props.preparation!.language,
+                      word_group_ids: props.preparation!.wordGroupIds,
+                  });
             isOpen.value = false;
             emit('saved', game);
         });
@@ -123,6 +135,21 @@ const inputClass =
     <ModalDialog v-model:open="isOpen" :title="game ? $t('games.form.title.reschedule') : $t('games.form.title.schedule')" :is-dismissible="!form.isProcessing.value">
         <form id="game-form" class="space-y-4 text-zinc-900 dark:text-zinc-100" novalidate @submit.prevent="submit">
             <p v-if="game" class="text-zinc-600 dark:text-zinc-400">{{ $t('games.form.rescheduleNotice') }}</p>
+            <template v-else>
+                <FormField
+                    id="game-title"
+                    v-model="form.data.title"
+                    :label="$t('games.form.gameTitle')"
+                    :hint="$t('games.form.gameTitleHint')"
+                    :error="form.errors.value.title"
+                    required
+                />
+                <VisibilityField
+                    v-model="form.data.visibility"
+                    :error="form.errors.value.visibility"
+                    :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
+                />
+            </template>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -206,6 +233,7 @@ const inputClass =
                 </p>
             </div>
 
+            <p v-if="form.errors.value.word_group_ids" role="alert" class="text-red-600 dark:text-red-400">{{ form.errors.value.word_group_ids }}</p>
             <p v-if="failure" role="alert" class="text-red-600 dark:text-red-400">{{ failure }}</p>
         </form>
 

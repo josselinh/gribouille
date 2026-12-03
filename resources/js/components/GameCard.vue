@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
-import AppIcon from '@/components/AppIcon.vue';
 import CountBadge from '@/components/CountBadge.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
@@ -12,7 +11,7 @@ import type { Game } from '@/types/models';
 
 /**
  * Card of a game, laid out like `ItemCard` (four rows of a card grid's subgrid, see `@/lib/cards`): the language and
- * the date in the tinted header, whose link covers the card; the group or collection it is played on; the badges
+ * the title in the tinted header, whose link covers the card; its date; the badges
  * (seats taken, status, whether the user is registered); then its organizer, for logged-in users. The favorite star
  * sits in the corner, outside the link.
  */
@@ -34,19 +33,17 @@ function updateFavorite(isFavorite: boolean): void {
         >
             <header class="card-strip flex min-w-0 items-start gap-2 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 py-3 pl-4" :class="game.is_favorite === undefined ? 'pr-4' : 'pr-12'">
                 <LanguageBadge class="mt-0.5" :language="game.language" />
-                <h3 class="min-w-0 font-medium">
+                <h3 class="min-w-0 font-medium break-words">
                     <RouterLink
                         :to="{ name: 'games.show', params: { id: game.id } }"
                         class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
                     >
-                        <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
+                        {{ game.title }}
                     </RouterLink>
                 </h3>
             </header>
-            <p class="flex min-w-0 items-center gap-1.5 px-4 pt-3 text-sm">
-                <AppIcon :name="game.resource.kind" class="text-zinc-500 dark:text-zinc-400" />
-                <span class="sr-only">{{ $t(`games.playedOn.${game.resource.kind === 'word-groups' ? 'wordGroup' : 'groupCollection'}Label`) }}</span>
-                <span class="truncate" :title="game.resource.name">{{ game.resource.name }}</span>
+            <p class="px-4 pt-3 text-sm">
+                <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
             </p>
             <div class="flex flex-wrap content-start items-center gap-1.5 px-4 pt-2">
                 <CountBadge :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
@@ -68,7 +65,7 @@ function updateFavorite(isFavorite: boolean): void {
             <FavoriteButton
                 kind="games"
                 :id="game.id"
-                :name="game.resource.name"
+                :name="game.title"
                 :date="formatGameStart(game.scheduled_at, game.timezone)"
                 :model-value="game.is_favorite"
                 @update:model-value="updateFavorite"

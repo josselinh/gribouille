@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { fetchGameShareLink } from '@/api/games';
 import { fetchShareLink, regenerateShareLink } from '@/api/sharing';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import AppIcon from '@/components/AppIcon.vue';
@@ -11,15 +12,36 @@ import type { AccessPurpose, FavoriteKind } from '@/types/models';
 
 /**
  * "Invite" button of a private group or collection, or of a public one open to its members only, opening a
- * modal with the access (or contribution) request link and its copy and regenerate actions. The link is
- * loaded on the first opening. `prominent` styles it as the primary action (nobody was invited yet).
+ * modal with the access (or contribution) request link and its copy and regenerate actions; of a private game
+ * (`kind` "games"), with the link that lets whoever opens it see the game. The link is loaded on the first opening.
+ * `prominent` styles it as the primary action (nobody was invited yet).
  */
 const props = defineProps<{
-    kind: FavoriteKind;
+    kind: FavoriteKind | 'games';
     id: string;
-    purpose: AccessPurpose;
+    /** Groups and collections only. */
+    purpose?: AccessPurpose;
     prominent?: boolean;
 }>();
+
+/** Where the texts of the modal are: `games.share` for a game, `sharing.invite` with the purpose otherwise. */
+const texts = computed(() =>
+    props.kind === 'games'
+        ? { title: 'games.share.title', description: 'games.share.description', link: 'games.share.link' }
+        : {
+              title: `sharing.invite.title.${props.purpose}`,
+              description: `sharing.invite.description.${props.purpose}`,
+              link: `sharing.invite.link.${props.purpose}`,
+          },
+);
+
+function loadLink(regenerate: boolean): Promise<string> {
+    if (props.kind === 'games') {
+        return fetchGameShareLink(props.id, regenerate);
+    }
+
+    return regenerate ? regenerateShareLink(props.kind, props.id) : fetchShareLink(props.kind, props.id);
+}
 
 const { showToast } = useToasts();
 const { t } = useI18n();
@@ -47,7 +69,7 @@ async function open(): Promise<void> {
     isOpen.value = true;
     if (url.value === null) {
         await run(async () => {
-            url.value = await fetchShareLink(props.kind, props.id);
+            url.value = await loadLink(false);
         });
     }
 }
@@ -70,7 +92,7 @@ async function copy(): Promise<void> {
 async function regenerate(): Promise<void> {
     isConfirmingRegeneration.value = false;
     await run(async () => {
-        url.value = await regenerateShareLink(props.kind, props.id);
+        url.value = await loadLink(true);
         showToast(t('sharing.link.regenerated'));
     });
 }
@@ -87,12 +109,12 @@ async function regenerate(): Promise<void> {
         {{ $t('sharing.invite.button') }}
     </button>
 
-    <ModalDialog v-model:open="isOpen" :title="$t(`sharing.invite.title.${purpose}`)">
-        <p>{{ $t(`sharing.invite.description.${purpose}`) }}</p>
+    <ModalDialog v-model:open="isOpen" :title="$t(texts.title)">
+        <p>{{ $t(texts.description) }}</p>
         <p v-if="hasFailed" role="alert" class="mt-3 text-red-600 dark:text-red-400">{{ $t('common.unexpectedError') }}</p>
 
         <label for="share-url" class="mt-4 block font-medium text-zinc-900 dark:text-zinc-100">
-            {{ $t(`sharing.invite.link.${purpose}`) }}
+            {{ $t(texts.link) }}
         </label>
         <div class="mt-1 flex flex-col gap-2 sm:flex-row">
             <input

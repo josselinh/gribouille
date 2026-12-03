@@ -67,8 +67,6 @@ function keypath(notification: AppNotification): string {
             return 'notifications.games.linkPublished';
         case 'game_cancelled':
             return notification.game?.rescheduled_to_id ? 'notifications.games.rescheduled' : 'notifications.games.cancelled';
-        case 'game_suspended':
-            return 'notifications.games.suspended';
         case 'game_deleted':
             return 'notifications.games.deleted';
         case 'game_favorited':

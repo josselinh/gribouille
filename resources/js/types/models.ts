@@ -78,8 +78,6 @@ export interface WordGroup {
         /** Whether the user changes and deletes every word, not only their own (creator, or member with a full sharing). */
         manage_contributions: boolean;
         duplicate: boolean;
-        /** Whether the user can plan a game on it (they see it, and others than its creator may). */
-        schedule_game: boolean;
         /** Only when listed through a collection: whether the user can remove it from that collection. */
         remove_from_collection?: boolean;
     };
@@ -149,8 +147,6 @@ export interface GroupCollection {
         /** Whether the user removes every group, not only those they added (creator, or member with a full sharing). */
         manage_contributions: boolean;
         duplicate: boolean;
-        /** Whether the user can plan a game on it (they see it, and others than its creator may). */
-        schedule_game: boolean;
     };
 }
 
@@ -201,7 +197,6 @@ export type AppNotificationType =
     | 'game_registered'
     | 'game_link_published'
     | 'game_cancelled'
-    | 'game_suspended'
     | 'game_deleted'
     | 'game_reminder'
     | 'game_favorited';
@@ -216,7 +211,7 @@ export interface AppNotification {
     actor: Pick<User, 'id' | 'name'> | null;
     /**
      * Null when the notification must not name the item (a refused request sent from a collection). For a game, its
-     * group or collection's name, and no id once the game was deleted.
+     * title, and no id once the game was deleted.
      */
     item: { kind: FavoriteKind; id: string; name: string } | { kind: 'games'; id: string | null; name: string } | null;
     /** Access requests and their decisions. */
@@ -269,7 +264,7 @@ export interface ItemAccess {
 }
 
 /** Where a game stands (`App\Enums\GameStatus`). */
-export type GameStatus = 'upcoming' | 'ongoing' | 'past' | 'cancelled' | 'suspended';
+export type GameStatus = 'upcoming' | 'ongoing' | 'past' | 'cancelled';
 
 /** Order of a list of games (`App\Enums\GameSort`): by date, by seats left, or by the date it was planned. */
 export type GameSort = 'date' | 'seats' | 'planned' | 'popular';
@@ -280,11 +275,14 @@ export type GameInvolvement = 'all' | 'registered' | 'organized';
 /** Games to come (ongoing included) or past ones. */
 export type GamePeriod = 'upcoming' | 'past';
 
-/** A game of Skribbl.io planned on a group or a collection. */
+/** A game of Skribbl.io prepared on groups. */
 export interface Game {
     id: string;
+    title: string;
+    /** A private game is seen by its organizer, its players and the users who opened its share link. */
+    visibility: Visibility;
     status: GameStatus;
-    /** Its group or collection's. */
+    /** Its groups'. */
     language: Locale;
     scheduled_at: string;
     ends_at: string;
@@ -295,7 +293,8 @@ export interface Game {
     /** Seats taken, the organizer's included. */
     players_count: number;
     description: string | null;
-    resource: { kind: FavoriteKind; id: string; name: string };
+    /** The groups its words come from that the user can see, sorted by name (detail, and lists). */
+    word_groups?: Pick<WordGroup, 'id' | 'name'>[];
     /** Left out for visitors. */
     organizer?: Pick<User, 'id' | 'name'>;
     /** Detail only, left out for visitors: in the order they registered. */
@@ -322,5 +321,7 @@ export interface Game {
         cancel: boolean;
         reschedule: boolean;
         delete: boolean;
+        /** The organizer of a private game gets its share link. */
+        share: boolean;
     };
 }

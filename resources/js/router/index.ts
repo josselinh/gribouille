@@ -90,6 +90,12 @@ export const router = createRouter({
             meta: { requiresVerified: true },
         },
         {
+            path: '/share/games/:token',
+            name: 'games.share',
+            component: () => import('@/pages/games/OpenGameSharePage.vue'),
+            meta: { requiresVerified: true },
+        },
+        {
             path: '/profile',
             name: 'profile',
             component: () => import('@/pages/account/ProfilePage.vue'),
@@ -160,7 +166,7 @@ router.beforeEach(async (to) => {
     await auth.ensureLoaded();
 
     if ((to.meta.requiresAuth || to.meta.requiresVerified) && !auth.isAuthenticated) {
-        if (to.name === 'share') {
+        if (to.name === 'share' || to.name === 'games.share') {
             rememberPendingRedirect(to.fullPath);
         }
 
@@ -168,7 +174,7 @@ router.beforeEach(async (to) => {
     }
 
     if (to.meta.requiresVerified && !auth.isVerified) {
-        if (to.name === 'share') {
+        if (to.name === 'share' || to.name === 'games.share') {
             rememberPendingRedirect(to.fullPath);
         }
 

@@ -50,21 +50,28 @@
         },
         "failed": "The game could not be saved. Try again.",
         "scheduled": "Your game is planned.",
-        "rescheduled": "The game was moved. Its players were told."
+        "rescheduled": "The game was moved. Its players were told.",
+        "gameTitle": "Title",
+        "gameTitleHint": "Shown to everyone who sees the game, e.g. “Animals evening”.",
+        "visibility": {
+            "public": "Listed for every user, who can register.",
+            "private": "Seen only by you, its players and those you send its link to."
+        }
     },
     "show": {
         "title": "Game of {date}",
-        "pageTitle": "Skribbl.io game on {name}",
+        "pageTitle": "Skribbl.io game: {name}",
         "notFound": {
             "title": "Game not found",
-            "description": "This game does not exist, or you cannot see the list it is played on."
+            "description": "This game does not exist, or it is private and you did not open its link."
         },
         "loadFailed": "The game could not be loaded.",
         "duration": "Lasts {duration}",
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
         "seeNewGame": "See the new game",
-        "suspended": "This game is suspended: its organizer can no longer access the list, or the list is no longer shared. It will resume if access is restored."
+        "suspended": "This game is suspended: its organizer can no longer access the list, or the list is no longer shared. It will resume if access is restored.",
+        "wordGroups": "Words from the group | Words from the groups"
     },
     "join": {
         "title": "Join the game",
@@ -75,7 +82,8 @@
         },
         "open": "Open the game on Skribbl.io",
         "notYet": "Link not available yet",
-        "opensAt": "expected from {time}"
+        "opensAt": "expected from {time}",
+        "howWordsOfGroups": "The words of the groups may change until the game starts."
     },
     "publish": {
         "label": "Link of your Skribbl.io room",
@@ -144,5 +152,10 @@
         "title": "Players",
         "organizer": "organizer",
         "count": "{n} player registered | {n} players registered"
+    },
+    "share": {
+        "title": "Share the game",
+        "description": "Whoever opens this link while logged in can see the game and register for it.",
+        "link": "Link to the game"
     }
 }

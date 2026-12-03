@@ -25,23 +25,25 @@ import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
+import ShareButton from '@/components/ShareButton.vue';
 import UserLink from '@/components/UserLink.vue';
+import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import { useNow } from '@/composables/useNow';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { dangerButtonClass, labelHiddenOnPhonesClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { canStillRemind, deviceTimeZone, formatDuration, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, googleCalendarUrl } from '@/lib/games';
-import { itemKey } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
 import type { Game } from '@/types/models';
 
 /**
- * Page of a game: when it starts (in its organizer's time zone, and for the device), the group or collection it is
- * played on, its seats and text; how it works (the link of the room comes shortly before the start, the words may
- * change until then); registering, the reminders chosen in a dialog, and the link once published, for its players; publishing the
- * link, changing the date, cancelling and deleting, for its organizer; adding it to a calendar; and its players.
+ * Page of a game: its title, when it starts (in its organizer's time zone, and for the device), the groups its words
+ * come from (those the user can see), its visibility, seats and text; how it works (the link of the room comes shortly
+ * before the start, the words may change until then); registering, the reminders chosen in a dialog, and the link once
+ * published, for its players; publishing the link, sharing a private game, changing the date, cancelling and deleting,
+ * for its organizer; adding it to a calendar; and its players.
  */
 const route = useRoute();
 const router = useRouter();
@@ -58,18 +60,11 @@ const status = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
 const isMember = computed(() => auth.isVerified);
 const isOrganizer = computed(() => game.value !== null && game.value.organizer?.id === auth.user?.id);
 const isRegistered = computed(() => game.value?.registration != null);
-const resourceKey = computed(() => (game.value ? itemKey(game.value.resource.kind) : 'wordGroup'));
-const resourceRoute = computed(() =>
-    game.value
-        ? { name: game.value.resource.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show', params: { id: game.value.resource.id } }
-        : { name: 'home' },
-);
-const shortTitle = computed(() => (game.value ? t('games.show.title', { date: formatGameStart(game.value.scheduled_at, game.value.timezone) }) : null));
 /** Like the title the server gives the page (`seo.game.title`), for the previews of a shared link. */
-usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.resource.name }) : null));
-useBreadcrumb(() => shortTitle.value);
+usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.title }) : null));
+useBreadcrumb(() => game.value?.title ?? null);
 
-const isStillToBePlayed = computed(() => game.value !== null && ['upcoming', 'ongoing', 'suspended'].includes(game.value.status));
+const isStillToBePlayed = computed(() => game.value !== null && ['upcoming', 'ongoing'].includes(game.value.status));
 const isLinkTime = computed(() => game.value !== null && new Date(game.value.link_opens_at) <= now.value && game.value.status !== 'past');
 
 async function load(): Promise<void> {
@@ -255,10 +250,9 @@ async function remove(): Promise<void> {
     isDeleting.value = true;
     actionError.value = null;
     try {
-        const destination = resourceRoute.value;
         await deleteGame(game.value.id);
         isConfirmingDelete.value = false;
-        await router.push(destination);
+        await router.push({ name: 'home' });
         showToast(t('games.delete.done'));
     } catch (error) {
         actionError.value = errorMessage(error, t('games.delete.failed'));
@@ -267,7 +261,7 @@ async function remove(): Promise<void> {
     }
 }
 
-const hasActions = computed(() => game.value !== null && (game.value.can.reschedule || game.value.can.cancel || game.value.can.delete));
+const hasActions = computed(() => game.value !== null && (game.value.can.share || game.value.can.reschedule || game.value.can.cancel || game.value.can.delete));
 const inputClass =
     'block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none aria-invalid:border-red-500';
 </script>
@@ -291,33 +285,38 @@ const inputClass =
             <div class="mt-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
                 <header class="flex items-start gap-2 rounded-t-xl border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 px-4 py-3">
                     <LanguageBadge class="mt-1.5" :language="game.language" />
-                    <h1 class="min-w-0 flex-1 text-2xl font-semibold break-words">
-                        <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
-                    </h1>
+                    <h1 class="min-w-0 flex-1 text-2xl font-semibold break-words">{{ game.title }}</h1>
                     <div v-if="game.is_favorite !== undefined" class="flex shrink-0 items-center pt-0.5">
                         <FavoriteButton
                             v-model="game.is_favorite"
                             kind="games"
                             :id="game.id"
-                            :name="game.resource.name"
+                            :name="game.title"
                             :date="formatGameStart(game.scheduled_at, game.timezone)"
                         />
                     </div>
                 </header>
                 <div class="space-y-2 px-4 py-3">
+                    <p class="font-medium">
+                        <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
+                    </p>
                     <div class="flex flex-wrap items-center gap-1.5">
+                        <VisibilityBadge :visibility="game.visibility" />
                         <CountBadge :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
                         <GameStatusBadge :status="game.status" />
                     </div>
                     <div class="space-y-0.5 text-sm text-zinc-600 dark:text-zinc-400">
-                        <p>
-                            <i18n-t :keypath="`games.playedOn.${resourceKey}`" scope="global">
-                                <template #item>
-                                    <RouterLink :to="resourceRoute" class="font-medium text-brand-700 dark:text-brand-300 underline hover:text-brand-800 dark:hover:text-brand-200">
-                                        {{ game.resource.name }}
-                                    </RouterLink>
-                                </template>
-                            </i18n-t>
+                        <p v-if="game.word_groups?.length">
+                            {{ $t('games.show.wordGroups', game.word_groups.length) }}
+                            <template v-for="(wordGroup, index) in game.word_groups" :key="wordGroup.id">
+                                <template v-if="index > 0">, </template>
+                                <RouterLink
+                                    :to="{ name: 'word-groups.show', params: { id: wordGroup.id } }"
+                                    class="font-medium text-brand-700 dark:text-brand-300 underline hover:text-brand-800 dark:hover:text-brand-200"
+                                >
+                                    {{ wordGroup.name }}
+                                </RouterLink>
+                            </template>
                         </p>
                         <p v-if="game.organizer">
                             <i18n-t keypath="games.organizedBy" scope="global">
@@ -330,6 +329,7 @@ const inputClass =
                 </div>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
+                        <ShareButton v-if="game.can.share" kind="games" :id="game.id" />
                         <button v-if="game.can.reschedule" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isRescheduling = true">
                             <AppIcon name="calendar" />
                             {{ $t('games.reschedule.button') }}
@@ -356,13 +356,6 @@ const inputClass =
                     {{ $t('games.show.seeNewGame') }}
                 </RouterLink>
             </p>
-            <p
-                v-else-if="game.status === 'suspended'"
-                role="status"
-                class="mt-4 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-800 dark:text-amber-300"
-            >
-                {{ $t('games.show.suspended') }}
-            </p>
 
             <!-- Joining the game: how it works, the link, registering and the reminders. -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-join-title">
@@ -372,7 +365,7 @@ const inputClass =
 
                 <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
                     <li>{{ $t('games.join.howLink', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
-                    <li>{{ $t(`games.join.howWords.${resourceKey}`) }}</li>
+                    <li>{{ $t('games.join.howWordsOfGroups') }}</li>
                 </ul>
 
                 <!-- The link, for the players. -->
@@ -450,7 +443,7 @@ const inputClass =
                         </button>
                     </div>
                 </div>
-                <p v-else-if="isStillToBePlayed && game.status !== 'suspended'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                <p v-else-if="isStillToBePlayed" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
                     {{ game.players_count >= game.capacity ? $t('games.registration.full') : $t('games.registration.closed') }}
                 </p>
 
