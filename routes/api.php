@@ -143,6 +143,7 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
 
     // Games: those of the Explorer, of a group or collection, or of the current user; a game and its calendar event.
     Route::get('games', [GameController::class, 'index'])->name('games.index');
+    Route::get('games/between', [GameController::class, 'between'])->name('games.between');
     Route::get('games/{game}', [GameController::class, 'show'])->name('games.show');
     Route::get('games/{game}/calendar.ics', GameCalendarController::class)->name('games.calendar');
 

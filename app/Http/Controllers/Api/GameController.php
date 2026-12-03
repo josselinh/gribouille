@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ListGamesBetweenRequest;
 use App\Http\Requests\PlanGameRequest;
 use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
@@ -46,6 +47,26 @@ class GameController extends Controller
             ->orderByGameSort($request->sort(), $request->direction())
             ->paginate($request->perPage())
             ->withQueryString();
+
+        return GameResource::collection($games);
+    }
+
+    /**
+     * The games the current user can see starting within a period, not cancelled, the soonest first: the calendar of the
+     * home page, without the groups.
+     */
+    public function between(ListGamesBetweenRequest $request): AnonymousResourceCollection
+    {
+        $games = Game::query()
+            ->visibleTo($request->user())
+            ->notCancelled()
+            ->startingWithin($request->from(), $request->to())
+            ->withPlayersCount()
+            ->withIsRegistered($request->user())
+            ->orderBy('scheduled_at')
+            ->orderBy('id')
+            ->limit(ListGamesBetweenRequest::MAX_GAMES)
+            ->get();
 
         return GameResource::collection($games);
     }

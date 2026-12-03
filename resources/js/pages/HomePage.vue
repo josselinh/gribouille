@@ -6,6 +6,7 @@ import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type Se
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
+import GameCalendar from '@/components/GameCalendar.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -19,7 +20,7 @@ import { useAuthStore } from '@/stores/auth';
 
 /**
  * Home page, for visitors and logged-in users alike: what the site does, how it works (from the groups to playing a
- * prepared game), the latest collections and groups (each only when there are some) in the language of the lists
+ * prepared game), the calendar of the games, the latest collections and groups (each only when there are some) in the language of the lists
  * (`preferredContentLanguage()`), then the questions people ask before using it, also read by search engines. The header
  * already has the links to log in and register.
  */
@@ -116,6 +117,17 @@ const limits = computed(() => {
                     </div>
                 </li>
             </ul>
+        </section>
+
+        <section aria-labelledby="games-calendar-title" class="mt-12">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="games-calendar-title" class="text-xl font-semibold">{{ $t('home.calendar.title') }}</h2>
+                <RouterLink :to="{ name: 'games.prepare' }" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline">
+                    <AppIcon name="games" />
+                    {{ $t('layout.header.prepareGame') }}
+                </RouterLink>
+            </div>
+            <GameCalendar class="mt-4" />
         </section>
 
         <CardListSection

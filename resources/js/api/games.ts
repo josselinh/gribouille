@@ -68,6 +68,13 @@ export interface PlanGamePayload extends GamePayload {
     word_group_ids: string[];
 }
 
+/** Games the current user can see starting from `from` until `to` (six weeks at most), not cancelled, the soonest first. */
+export async function fetchGamesBetween(from: Date, to: Date): Promise<Game[]> {
+    const { data } = await http.get<{ data: Game[] }>('/api/games/between', { params: { from: from.toISOString(), to: to.toISOString() } });
+
+    return data.data;
+}
+
 /** Plans a prepared game; the current user organizes it and is registered for it. */
 export async function planGame(payload: PlanGamePayload): Promise<Game> {
     const { data } = await http.post<ResourceResponse<Game>>('/api/games', payload);

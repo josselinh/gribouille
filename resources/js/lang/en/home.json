@@ -62,5 +62,17 @@
             "question": "What languages are the lists in?",
             "answer": "Word lists are in English, French or German, a single language per list. The interface is available in English, French and Chinese."
         }
+    },
+    "calendar": {
+        "title": "Games",
+        "ongoing": "Ongoing",
+        "until": "until {time}",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "gamesCount": "no game | 1 game | {n} games",
+        "more": "+{n} more",
+        "dayEmpty": "No game on this day.",
+        "monthEmpty": "No game planned this month yet. Prepare one!",
+        "loadFailed": "The games could not be loaded."
     }
 }

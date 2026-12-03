@@ -317,6 +317,34 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$ongoing->id, $sooner->id, $later->id]);
     }
 
+    public function test_lists_the_visible_games_starting_within_a_period_soonest_first(): void
+    {
+        $from = Carbon::parse('2027-01-01 00:00', 'Europe/Paris');
+        $this->travelTo($from->copy()->subDays(3));
+        $first = Game::factory()->startingAt($from)->create();
+        $last = Game::factory()->startingAt($from->copy()->addDays(30))->create();
+        $private = Game::factory()->private()->startingAt($from->copy()->addDays(2))->create();
+        Game::factory()->startingAt($from->copy()->subMinute())->create();
+        Game::factory()->startingAt($from->copy()->addDays(31))->create();
+        Game::factory()->cancelled()->startingAt($from->copy()->addDay())->create();
+        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(31)->toIso8601String()]);
+
+        $this->getJson("/api/games/between?{$query}")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$first->id, $last->id]);
+        $this->actingAs($private->organizer)->getJson("/api/games/between?{$query}")
+            ->assertJsonPath('data.*.id', [$first->id, $private->id, $last->id])
+            ->assertJsonPath('data.1.is_registered', true);
+    }
+
+    public function test_the_period_of_the_calendar_is_at_most_six_weeks(): void
+    {
+        $query = http_build_query(['from' => '2027-01-01T00:00:00Z', 'to' => '2027-02-13T00:00:00Z']);
+
+        $this->getJson("/api/games/between?{$query}")->assertUnprocessable()->assertJsonValidationErrors('to');
+        $this->getJson('/api/games/between?from=2027-01-02&to=2027-01-01')->assertUnprocessable()->assertJsonValidationErrors('to');
+    }
+
     public function test_lists_the_past_games_most_recent_first(): void
     {
         $older = Game::factory()->startingAt(now()->subDays(5))->create();
