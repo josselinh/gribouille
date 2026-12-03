@@ -12,7 +12,7 @@ const repositoryUrl = 'https://github.com/josselinh/skribblio';
         <p class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <span>{{ $t('layout.footer.license') }}</span>
             <span aria-hidden="true">·</span>
-            <a :href="repositoryUrl" target="_blank" rel="noopener" class="underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-100 hover:underline">
+            <a :href="repositoryUrl" target="_blank" rel="noopener" class="inline-block py-1 underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-100 hover:underline">
                 {{ $t('layout.footer.sourceCode') }}
             </a>
             <span aria-hidden="true">·</span>
@@ -20,7 +20,7 @@ const repositoryUrl = 'https://github.com/josselinh/skribblio';
                 :href="`${repositoryUrl}/issues`"
                 target="_blank"
                 rel="noopener"
-                class="underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-100 hover:underline"
+                class="inline-block py-1 underline-offset-2 hover:text-zinc-900 dark:hover:text-zinc-100 hover:underline"
             >
                 {{ $t('layout.footer.reportIssue') }}
             </a>

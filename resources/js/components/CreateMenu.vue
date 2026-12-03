@@ -1,39 +1,27 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
-import { labelHiddenOnPhonesClass } from '@/lib/buttons';
+import { useDropdownMenu } from '@/composables/useDropdownMenu';
+import { labelHiddenOnPhonesClass, menuItemClass } from '@/lib/buttons';
 
 /** "Create" button of the header, opening a menu to create a group or a collection. Phones only show its icon. */
-const isOpen = ref(false);
+const { isOpen, close, toggle, onFocusOut, onKeydown } = useDropdownMenu();
 
 const links = [
     { name: 'word-groups.create', label: 'layout.createMenu.wordGroup', icon: 'word-groups' },
     { name: 'group-collections.create', label: 'layout.createMenu.groupCollection', icon: 'group-collections' },
 ] as const;
-
-function close(): void {
-    isOpen.value = false;
-}
-
-/** Closes the menu when the focus leaves it (click elsewhere, Tab). */
-function onFocusOut(event: FocusEvent): void {
-    const container = event.currentTarget as HTMLElement;
-    if (!container.contains(event.relatedTarget as Node | null)) {
-        close();
-    }
-}
 </script>
 
 <template>
-    <div class="relative" @focusout="onFocusOut" @keydown.esc="close">
+    <div class="relative" @focusout="onFocusOut" @keydown="onKeydown">
         <button
             type="button"
             class="flex items-center gap-1.5 rounded-lg bg-brand-600 px-2 py-1.5 text-sm font-medium text-white hover:bg-brand-700 sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
             aria-haspopup="menu"
             :aria-expanded="isOpen"
             aria-controls="create-menu"
-            @click="isOpen = !isOpen"
+            @click="toggle"
         >
             <AppIcon name="plus" />
             <span :class="labelHiddenOnPhonesClass">{{ $t('layout.createMenu.label') }}</span>
@@ -51,7 +39,7 @@ function onFocusOut(event: FocusEvent): void {
                 :key="link.name"
                 :to="{ name: link.name }"
                 role="menuitem"
-                class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
+                :class="menuItemClass"
                 @click="close"
             >
                 <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />

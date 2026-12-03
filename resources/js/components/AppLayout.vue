@@ -19,7 +19,7 @@ const searchQuery = ref('');
 
 /** Navigation link style, darker for the current page's section. */
 const navLinkClass = (routeName: string) =>
-    route.name === routeName ? 'text-sm font-medium text-brand-700 dark:text-brand-300' : 'text-sm text-zinc-600 dark:text-zinc-400 hover:text-brand-700 dark:hover:text-brand-300';
+    route.name === routeName ? 'py-1 text-sm font-medium text-brand-700 dark:text-brand-300' : 'py-1 text-sm text-zinc-600 dark:text-zinc-400 hover:text-brand-700 dark:hover:text-brand-300';
 
 /** "Prepare a game" link, styled like the "Create" button but outlined; phones only show its icon. */
 const prepareGameClass =
@@ -41,7 +41,7 @@ async function search(): Promise<void> {
         <header class="app-header border-t-4 border-b border-t-brand-600 border-b-zinc-200 dark:border-b-zinc-800 bg-white dark:bg-zinc-900">
             <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
                 <nav class="flex items-center gap-x-5" :aria-label="$t('layout.header.mainNavigation')">
-                    <RouterLink :to="{ name: 'home' }" class="font-semibold tracking-tight text-brand-700 dark:text-brand-300">{{ $t('common.appName') }}</RouterLink>
+                    <RouterLink :to="{ name: 'home' }" class="py-1 font-semibold tracking-tight text-brand-700 dark:text-brand-300">{{ $t('common.appName') }}</RouterLink>
                     <RouterLink :to="{ name: 'explore' }" :class="navLinkClass('explore')">{{ $t('layout.header.explore') }}</RouterLink>
                 </nav>
                 <!-- The Explorer has its own, larger search field. -->

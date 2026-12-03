@@ -135,7 +135,7 @@ async function changeStyle(newStyle: Style): Promise<void> {
                         <input type="radio" name="style" class="mt-1" :value="choice" :checked="style === choice" @change="changeStyle(choice)" />
                         <span>
                             <span class="block text-sm font-medium">{{ $t(`profile.preferences.style.${choice}.label`) }}</span>
-                            <span class="block text-sm text-zinc-500 dark:text-zinc-400">{{ $t(`profile.preferences.style.${choice}.description`) }}</span>
+                            <span class="block text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`profile.preferences.style.${choice}.description`) }}</span>
                         </span>
                     </label>
                 </div>

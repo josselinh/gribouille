@@ -181,7 +181,7 @@ async function open(notification: AppNotification): Promise<void> {
                     >
                         <button
                             type="button"
-                            class="flex min-w-0 flex-1 gap-3 py-3 pl-4 text-left text-sm focus:outline-none"
+                            class="flex min-w-0 flex-1 gap-3 py-3 pl-4 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
                             :class="[destination(notification) ? 'cursor-pointer' : 'cursor-default', notification.read_at === null ? 'pr-1' : 'pr-4']"
                             @click="open(notification)"
                         >
