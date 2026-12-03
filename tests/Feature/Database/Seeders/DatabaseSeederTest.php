@@ -16,14 +16,12 @@ class DatabaseSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_seeds_lists_in_every_content_language_that_respect_the_rules_of_the_domain(): void
+    public function test_seeds_english_lists_that_respect_the_rules_of_the_domain(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        foreach (Locale::cases() as $language) {
-            $this->assertTrue(WordGroup::query()->inLanguage($language)->exists(), "No group in {$language->value}.");
-            $this->assertTrue(GroupCollection::query()->inLanguage($language)->exists(), "No collection in {$language->value}.");
-        }
+        $this->assertTrue(WordGroup::query()->inLanguage(Locale::En)->exists());
+        $this->assertTrue(GroupCollection::query()->inLanguage(Locale::En)->exists());
         foreach (GroupCollection::query()->with('wordGroups')->get() as $groupCollection) {
             foreach ($groupCollection->wordGroups as $wordGroup) {
                 $this->assertSame($groupCollection->language, $wordGroup->language, "{$wordGroup->name} is in another language than {$groupCollection->name}.");

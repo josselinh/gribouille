@@ -7,8 +7,7 @@ use App\Enums\Locale;
 use App\Enums\Visibility;
 
 /**
- * The English-speaking community, seeded first. Chloé is bilingual: she also writes French groups
- * (FrenchCommunitySeeder). "Board games" and "Quiz league" are open to their members only, who join in
+ * The English-speaking community, seeded first. "Board games" and "Quiz league" are open to their members only, who join in
  * CommunityActivitySeeder; "Secret Santa ideas" is private and shared there too. Noah adds his private "My drafts",
  * with fewer words than Skribbl.io needs, to Jack's public "Party night", whose other viewers do not see it.
  */
