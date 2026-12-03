@@ -20,23 +20,23 @@ import type { Locale, SearchScope, SearchSort, SortDirection } from '@/types/mod
 /**
  * The Explorer: the groups and collections the user can see, searched by name (`q`). At the top, the types
  * shown and the languages, several of each at once (`type=word-groups,group-collections`, `lang=fr,en`), and, for
- * members, only their favorites (`favorites=1`) and whose items (`owner`, a single pill checked at most, none meaning
- * every item), then the sort (`sort`, `direction`), all of them common to the groups and the collections. One type
+ * members, whose items (`owner`: other users', their own, those shared with them or their favorites, a single pill
+ * checked at most, none meaning every item), then the sort (`sort`, `direction`), all of them common to the groups and the collections. One type
  * shows its full list, paginated; several show a preview of each.
  * Default values stay out of the URL.
  */
 
 /** A type of the Explorer, in the order of the pills, of the sections and in the URL. */
 type TypeName = 'word-groups' | 'group-collections';
-/** Whose groups and collections are shown. */
-type OwnerFilter = Exclude<SearchScope, 'favorites'>;
+/** Whose groups and collections are shown; `favorites`, the user's favorites. */
+type OwnerFilter = SearchScope;
 
 const TYPE_NAMES = ['word-groups', 'group-collections'] as const satisfies readonly TypeName[];
 /** With several types, each section shows a preview; one type shows its full list. */
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
 /** The pills of the filters; `all`, the value when none is checked, has no pill. */
-const OWNER_FILTERS = ['others', 'mine', 'shared'] as const satisfies readonly OwnerFilter[];
+const OWNER_FILTERS = ['others', 'mine', 'shared', 'favorites'] as const satisfies readonly OwnerFilter[];
 /** Direction of each sort when none is chosen, matching `SearchSort::defaultDirection()`; left out of the URL. */
 const DEFAULT_DIRECTIONS: Record<SearchSort, SortDirection> = {
     recent: 'desc',
@@ -51,8 +51,8 @@ const DEFAULT_DIRECTIONS: Record<SearchSort, SortDirection> = {
  * Sorts of the groups and collections, matching `SearchScope::sorts()`: the favorites and the items shared with the
  * user have their own; the first one is the default.
  */
-function itemSortsFor(owner: OwnerFilter, onlyFavorites: boolean): SearchSort[] {
-    if (onlyFavorites) {
+function itemSortsFor(owner: OwnerFilter): SearchSort[] {
+    if (owner === 'favorites') {
         return ['favorited', 'recent', 'name'];
     }
 
@@ -121,8 +121,6 @@ const defaultLanguages = computed<Locale[]>(() => [preferredContentLanguage()]);
 const languages = computed(() => queryList<Locale>('lang', CONTENT_LOCALES, defaultLanguages.value));
 /** The languages the API filters on; none when all of them are chosen. */
 const contentLanguages = computed(() => (languages.value.length === CONTENT_LOCALES.length ? [] : languages.value));
-/** Only the user's favorites, in every section. */
-const onlyFavorites = computed(() => isMember.value && route.query.favorites === '1');
 
 /** Checks or unchecks a type or a language; the last one checked stays checked. */
 function toggleListValue<T extends string>(key: 'type' | 'lang', chosen: readonly T[], value: T, allowed: readonly T[], defaults: readonly T[], event: Event): void {
@@ -145,9 +143,8 @@ function toggleLanguage(value: Locale, event: Event): void {
 
 /** Removes from the query the sort that the filters it holds no longer offer. */
 function withoutStaleSort(query: LocationQueryRaw): LocationQueryRaw {
-    const favorites = isMember.value && query.favorites === '1';
     const owner = (query.owner as OwnerFilter | undefined) ?? 'all';
-    if (typeof query.sort === 'string' && !itemSortsFor(owner, favorites).includes(query.sort as SearchSort)) {
+    if (typeof query.sort === 'string' && !itemSortsFor(owner).includes(query.sort as SearchSort)) {
         query.sort = undefined;
         query.direction = undefined;
     }
@@ -155,25 +152,17 @@ function withoutStaleSort(query: LocationQueryRaw): LocationQueryRaw {
     return query;
 }
 
-/** Changes the URL like `pushQuery`, leaving out the sort the new filters no longer offer. */
-function pushFilter(changes: LocationQueryRaw): Promise<unknown> {
-    return router.push({ query: withoutStaleSort({ ...route.query, ...changes, page: undefined }) });
-}
-
-function toggleFavorites(isChecked: boolean): void {
-    void pushFilter({ favorites: isChecked ? '1' : undefined });
-}
 
 /** Whose items are shown, members only; `all` (no pill checked) stays out of the URL. */
 const owner = computed<OwnerFilter>(() => (isMember.value ? queryValue<OwnerFilter>('owner', OWNER_FILTERS, 'all') : 'all'));
 
-/** Checks a pill of the owner filter, or unchecks it, which shows every item. */
+/** Checks a pill of the owner filter, or unchecks it, which shows every item; leaves out the sort it no longer offers. */
 function toggleOwner(value: OwnerFilter, isChecked: boolean): void {
-    void pushFilter({ owner: isChecked ? value : undefined });
+    void router.push({ query: withoutStaleSort({ ...route.query, owner: isChecked ? value : undefined, page: undefined }) });
 }
 
 /** The sorts offered, the first being the default, and the one chosen, in the URL except the default one. */
-const sorts = computed(() => itemSortsFor(owner.value, onlyFavorites.value));
+const sorts = computed(() => itemSortsFor(owner.value));
 const sort = computed(() => queryValue<SearchSort>('sort', sorts.value, sorts.value[0]!));
 const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 'desc'], DEFAULT_DIRECTIONS[sort.value]));
 const defaultDirections = computed(
@@ -214,8 +203,8 @@ const wordGroups = usePaginatedList(
             ? fetchWordGroupSearchResults({
                   q: q.value,
                   show: 'all',
-                  owner: isMember.value ? owner.value : undefined,
-                  favorites: onlyFavorites.value,
+                  owner: isMember.value && owner.value !== 'favorites' ? owner.value : undefined,
+                  favorites: owner.value === 'favorites',
                   language: null,
                   languages: contentLanguages.value,
                   sort: sort.value,
@@ -224,7 +213,7 @@ const wordGroups = usePaginatedList(
               })
             : Promise.resolve(null),
     'page',
-    [q, types, languages, onlyFavorites, owner, sort, direction],
+    [q, types, languages, owner, sort, direction],
 );
 
 const groupCollections = usePaginatedList(
@@ -233,8 +222,8 @@ const groupCollections = usePaginatedList(
             ? fetchGroupCollectionSearchResults({
                   q: q.value,
                   show: 'all',
-                  owner: isMember.value ? owner.value : undefined,
-                  favorites: onlyFavorites.value,
+                  owner: isMember.value && owner.value !== 'favorites' ? owner.value : undefined,
+                  favorites: owner.value === 'favorites',
                   language: null,
                   languages: contentLanguages.value,
                   sort: sort.value,
@@ -243,7 +232,7 @@ const groupCollections = usePaginatedList(
               })
             : Promise.resolve(null),
     'page',
-    [q, types, languages, onlyFavorites, owner, sort, direction],
+    [q, types, languages, owner, sort, direction],
 );
 
 /** In preview mode (several types), link to the full list of one type when there are more results. */
@@ -292,7 +281,7 @@ const pillClass = (isActive: boolean) =>
         </form>
 
         <div class="mt-4 flex flex-col gap-3">
-            <!-- The types, the favorites and the owner (members), the languages, then the sort, each on its own line. -->
+            <!-- The types, the owner (members), the languages, then the sort, each on its own line. -->
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('search.filters.type') }}</legend>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.typePrefix') }}</span>
@@ -308,21 +297,6 @@ const pillClass = (isActive: boolean) =>
                         {{ option.label }}
                     </label>
                 </ScrollingRow>
-            </fieldset>
-            <!-- A single pill, like those of the type and the language: filled while only the favorites are shown. -->
-            <fieldset v-if="isMember" class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('search.favoritesFilter.legend') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.favoritesFilter.prefix') }}</span>
-                <label :class="pillClass(onlyFavorites)">
-                    <input
-                        type="checkbox"
-                        name="favorites"
-                        class="sr-only"
-                        :checked="onlyFavorites"
-                        @change="toggleFavorites(($event.target as HTMLInputElement).checked)"
-                    />
-                    {{ $t('search.favoritesFilter.favorites') }}
-                </label>
             </fieldset>
             <fieldset v-if="isMember" class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('search.filters.owner.legend') }}</legend>

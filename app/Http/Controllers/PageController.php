@@ -30,8 +30,8 @@ class PageController extends Controller
 
     /**
      * Filters of the Explorer showing what belongs to the user (their items, favorites, the items shared with them),
-     * which search engines must not index; `show`, `groups_owner`, `collections_owner` and `games_involvement` for
-     * former links.
+     * which search engines must not index; `show`, `favorites`, `groups_owner`, `collections_owner` and
+     * `games_involvement` for former links.
      *
      * @var list<string>
      */

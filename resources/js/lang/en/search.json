@@ -13,7 +13,8 @@
             "prefix": "Show:",
             "others": "Others’",
             "mine": "Mine",
-            "shared": "Shared with me"
+            "shared": "Shared with me",
+            "favorites": "My favorites"
         }
     },
     "types": {
@@ -58,10 +59,5 @@
     "seeAll": {
         "wordGroups": "See the {count} groups →",
         "groupCollections": "See the {count} collections →"
-    },
-    "favoritesFilter": {
-        "legend": "Favorites",
-        "prefix": "Favorites:",
-        "favorites": "My favorites"
     }
 }
