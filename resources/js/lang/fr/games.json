@@ -130,6 +130,10 @@
         "done": "La partie a été supprimée.",
         "failed": "La partie n’a pas pu être supprimée. Réessayez."
     },
+    "words": {
+        "title": "Mots de la partie",
+        "description": "Copiez-les dans le champ des mots personnalisés du salon Skribbl.io en le créant."
+    },
     "players": {
         "title": "Joueurs",
         "organizer": "organisateur",

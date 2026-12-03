@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { fetchWordGroupsExport, type ExportedWord } from '@/api/exports';
 import {
     cancelGame,
     deleteGame,
@@ -27,12 +28,14 @@ import ScrollingRow from '@/components/ScrollingRow.vue';
 import ShareButton from '@/components/ShareButton.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
+import WordsExportToggle from '@/components/WordsExportToggle.vue';
 import { useNow } from '@/composables/useNow';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { dangerButtonClass, labelHiddenOnPhonesClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { canStillRemind, deviceTimeZone, formatDuration, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, googleCalendarUrl } from '@/lib/games';
+import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
 import type { Game } from '@/types/models';
@@ -205,6 +208,27 @@ async function publishLink(): Promise<void> {
         }
     } finally {
         isPublishing.value = false;
+    }
+}
+
+/* The words of the groups the user can see, reloaded on each opening of the export so that it has the latest ones. */
+const exportedWords = ref<ExportedWord[]>([]);
+const isLoadingWords = ref(false);
+const hasWordsFailed = ref(false);
+
+async function loadWords(): Promise<void> {
+    if (!game.value?.word_groups?.length) {
+        return;
+    }
+    isLoadingWords.value = true;
+    hasWordsFailed.value = false;
+    try {
+        const wordGroups = await fetchWordGroupsExport(game.value.word_groups.map((wordGroup) => wordGroup.id));
+        exportedWords.value = wordGroups.flatMap((wordGroup) => wordGroup.words).sort((a, b) => a.name.localeCompare(b.name, intlLocale()));
+    } catch {
+        hasWordsFailed.value = true;
+    } finally {
+        isLoadingWords.value = false;
     }
 }
 
@@ -451,6 +475,24 @@ const inputClass =
                         </a>
                     </div>
                 </div>
+            </section>
+
+            <!-- The words, to paste into the Skribbl.io room. -->
+            <section v-if="game.word_groups?.length" class="mt-8" :class="listPanelClass" aria-labelledby="game-words-title">
+                <div :class="listPanelHeaderClass">
+                    <h2 id="game-words-title" class="text-lg font-semibold">{{ $t('games.words.title') }}</h2>
+                </div>
+                <p class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.words.description') }}</p>
+                <WordsExportToggle
+                    class="mt-4"
+                    panel-id="game-export"
+                    :words="exportedWords"
+                    :may-contain-duplicates="game.word_groups.length > 1"
+                    :is-loading="isLoadingWords"
+                    :has-failed="hasWordsFailed"
+                    @open="loadWords"
+                    @retry="loadWords"
+                />
             </section>
 
             <!-- Players. -->

@@ -130,6 +130,10 @@
         "done": "The game was deleted.",
         "failed": "The game could not be deleted. Try again."
     },
+    "words": {
+        "title": "Words of the game",
+        "description": "Copy them into the custom words field of the Skribbl.io room when you create it."
+    },
     "players": {
         "title": "Players",
         "organizer": "organizer",

@@ -9,10 +9,10 @@ import AppLayout from '@/components/AppLayout.vue';
 import GameFormDialog from '@/components/GameFormDialog.vue';
 import ItemSearch from '@/components/ItemSearch.vue';
 import LanguageField from '@/components/LanguageField.vue';
-import WordListExport from '@/components/WordListExport.vue';
+import WordsExportToggle from '@/components/WordsExportToggle.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
-import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { secondaryButtonClass } from '@/lib/buttons';
 import { CONTENT_LOCALES, preferredContentLanguage } from '@/lib/contentLanguage';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
@@ -134,7 +134,6 @@ function remove(id: string): void {
     wordGroups.value = wordGroups.value.filter((wordGroup) => wordGroup.id !== id);
 }
 
-const isExportOpen = ref(false);
 const isPlanning = ref(false);
 
 async function onPlanned(game: Game): Promise<void> {
@@ -226,41 +225,17 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
             </div>
         </section>
 
-        <div v-if="wordGroups.length > 0" class="mt-6 flex flex-wrap gap-2">
-            <button type="button" :class="primaryButtonClass" :aria-expanded="isExportOpen" aria-controls="prepare-export" @click="isExportOpen = !isExportOpen">
-                <AppIcon name="export" />
-                {{ $t('games.prepare.export') }}
-                <!-- Points down while the panel is closed, up once it is open under the button. -->
-                <svg
-                    aria-hidden="true"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                    class="size-4 transition-transform motion-reduce:transition-none"
-                    :class="{ 'rotate-180': isExportOpen }"
-                >
-                    <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
-                </svg>
-            </button>
+        <WordsExportToggle v-if="wordGroups.length > 0" class="mt-6" panel-id="prepare-export" :words="words" :may-contain-duplicates="wordGroups.length > 1">
             <button v-if="auth.isVerified" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isPlanning = true">
                 <AppIcon name="calendar" />
                 {{ $t('games.prepare.plan') }}
             </button>
-        </div>
-        <p v-if="wordGroups.length > 0 && !auth.isVerified" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-            {{ auth.isAuthenticated ? $t('games.prepare.planVerify') : $t('games.prepare.planGuest') }}
-        </p>
-
-        <!-- The panel slides down from the button. -->
-        <Transition
-            enter-active-class="transition duration-200 ease-out motion-reduce:transition-none"
-            enter-from-class="-translate-y-2 opacity-0"
-            leave-active-class="transition duration-150 ease-in motion-reduce:transition-none"
-            leave-to-class="-translate-y-2 opacity-0"
-        >
-            <div v-if="isExportOpen && wordGroups.length > 0" id="prepare-export" class="mt-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-sm">
-                <WordListExport :words="words" :may-contain-duplicates="wordGroups.length > 1" />
-            </div>
-        </Transition>
+            <template #below>
+                <p v-if="!auth.isVerified" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    {{ auth.isAuthenticated ? $t('games.prepare.planVerify') : $t('games.prepare.planGuest') }}
+                </p>
+            </template>
+        </WordsExportToggle>
 
         <GameFormDialog
             v-if="auth.isVerified"

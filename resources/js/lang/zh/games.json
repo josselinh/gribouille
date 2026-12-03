@@ -130,6 +130,10 @@
         "done": "游戏已删除。",
         "failed": "无法删除游戏，请重试。"
     },
+    "words": {
+        "title": "游戏的词语",
+        "description": "创建 Skribbl.io 房间时，将它们复制到自定义词语栏中。"
+    },
     "players": {
         "title": "玩家",
         "organizer": "组织者",
