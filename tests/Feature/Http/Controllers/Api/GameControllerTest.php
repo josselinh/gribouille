@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers\Api;
 use App\Enums\Locale;
 use App\Models\Game;
 use App\Models\User;
+use App\Models\Word;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -63,7 +64,7 @@ class GameControllerTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('data.title', 'Animal night')
             ->assertJsonPath('data.visibility', 'private')
-            ->assertJsonPath('data.word_groups', [['id' => $animals->id, 'name' => 'Animaux'], ['id' => $jobs->id, 'name' => 'Métiers']])
+            ->assertJsonPath('data.word_groups.*.id', [$animals->id, $jobs->id])
             ->assertJsonPath('data.language', 'fr')
             ->assertJsonPath('data.scheduled_at', '2027-01-15T18:30:00+00:00')
             ->assertJsonPath('data.duration_minutes', 90)
@@ -71,6 +72,7 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.description', 'Bring your friends!')
             ->assertJsonPath('data.players_count', 1)
             ->assertJsonPath('data.players.0.id', $organizer->id)
+            ->assertJsonPath('data.registration', ['remind_day_before' => true, 'remind_hour_before' => true])
             ->assertJsonPath('data.organizer.id', $organizer->id)
             ->assertJsonPath('data.can.share', true);
         $game = Game::query()->sole();
@@ -189,8 +191,23 @@ class GameControllerTest extends TestCase
         $private = WordGroup::factory()->private()->createdBy($organizer)->create(['name' => 'Secret']);
         $game = Game::factory()->on($public, $private)->organizedBy($organizer)->create();
 
-        $this->getJson("/api/games/{$game->id}")->assertJsonPath('data.word_groups', [['id' => $public->id, 'name' => 'Animals']]);
+        $this->getJson("/api/games/{$game->id}")->assertJsonPath('data.word_groups.*.id', [$public->id]);
         $this->actingAs($organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.word_groups.*.name', ['Animals', 'Secret']);
+    }
+
+    public function test_details_each_group_with_its_number_of_words_and_its_creator_for_members_only(): void
+    {
+        $creator = User::factory()->create(['name' => 'Jane']);
+        $wordGroup = WordGroup::factory()->public()->createdBy($creator)->create();
+        Word::factory()->count(3)->for($wordGroup)->create();
+        $game = Game::factory()->on($wordGroup)->create();
+
+        $this->getJson("/api/games/{$game->id}")
+            ->assertJsonPath('data.word_groups.0.words_count', 3)
+            ->assertJsonPath('data.word_groups.0.visibility', 'public')
+            ->assertJsonMissingPath('data.word_groups.0.creator');
+        $this->actingAs(User::factory()->create())->getJson("/api/games/{$game->id}")
+            ->assertJsonPath('data.word_groups.0.creator.name', 'Jane');
     }
 
     public function test_the_share_link_lets_a_user_see_the_private_game_until_it_is_replaced(): void
@@ -283,6 +300,16 @@ class GameControllerTest extends TestCase
         $this->actingAs($player)->getJson('/api/games/'.$response->json('data.id'))
             ->assertOk()
             ->assertJsonPath('data.registration', null);
+    }
+
+    public function test_rescheduling_keeps_the_reminders_the_organizer_chose(): void
+    {
+        $game = Game::factory()->create();
+        $game->updateReminders($game->organizer, remindDayBefore: false, remindHourBefore: true);
+
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload())
+            ->assertCreated()
+            ->assertJsonPath('data.registration', ['remind_day_before' => false, 'remind_hour_before' => true]);
     }
 
     public function test_rescheduling_does_not_count_the_rescheduled_game_in_the_limit(): void

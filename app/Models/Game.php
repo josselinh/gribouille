@@ -155,7 +155,8 @@ class Game extends Model
     }
 
     /**
-     * Plans a game on these groups, in their language, organized by the user, who is registered for it.
+     * Plans a game on these groups, in their language, organized by the user, who is registered for it with both
+     * reminders on (they can turn them off like any player).
      *
      * @param  array{title: string, visibility: Visibility, scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
      * @param  iterable<string>  $wordGroupIds
@@ -166,7 +167,7 @@ class Game extends Model
             $game = (new self)->fill($attributes);
             $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $language])->save();
             $game->wordGroups()->attach(collect($wordGroupIds)->unique()->values()->all());
-            $game->players()->attach($organizer->getKey());
+            $game->players()->attach($organizer->getKey(), ['remind_day_before' => true, 'remind_hour_before' => true]);
 
             return $game;
         });
@@ -195,7 +196,7 @@ class Game extends Model
     /**
      * Plans the game replacing this one, with the same title, visibility, language and groups and by the same organizer,
      * and cancels this one: its players are not registered for the new game, but told where it is, and they and its
-     * viewers see it even when it is private.
+     * viewers see it even when it is private. The organizer keeps the reminders they chose for this one.
      *
      * @param  array{scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
      */
@@ -212,6 +213,10 @@ class Game extends Model
                 ->reject(fn (string $userId): bool => $userId === $this->organizer_id)
                 ->unique();
             $newGame->viewers()->attach($viewerIds->all());
+            $organizerRegistration = $this->registrationOf($this->organizer);
+            if ($organizerRegistration !== null) {
+                $newGame->updateReminders($this->organizer, $organizerRegistration->remind_day_before, $organizerRegistration->remind_hour_before);
+            }
 
             return $newGame;
         });

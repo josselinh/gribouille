@@ -2,25 +2,26 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { fetchGroupCollectionExport, fetchWordGroupsExport, type ExportedWordGroup } from '@/api/exports';
+import { fetchGroupCollectionExport, fetchWordGroupsExport, type PreparedWordGroup } from '@/api/exports';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults } from '@/api/search';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
-import GameFormDialog from '@/components/GameFormDialog.vue';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import ItemSearch from '@/components/ItemSearch.vue';
 import LanguageField from '@/components/LanguageField.vue';
-import WordsExportToggle from '@/components/WordsExportToggle.vue';
+import SignInCallout from '@/components/SignInCallout.vue';
+import WordGroupCard from '@/components/WordGroupCard.vue';
+import WordsExportButton from '@/components/WordsExportButton.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { secondaryButtonClass } from '@/lib/buttons';
-import { CONTENT_LOCALES, preferredContentLanguage } from '@/lib/contentLanguage';
+import { isContentLocale, preferredContentLanguage } from '@/lib/contentLanguage';
+import { GAME_MAX_WORD_GROUPS, preparedWordGroupIds } from '@/lib/games';
+import { cardGridItemClass } from '@/lib/cards';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
-import type { Game, GroupCollection, Locale, WordGroup } from '@/types/models';
-
-/** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
-const MAX_WORD_GROUPS = 50;
+import type { GroupCollection, Locale, WordGroup } from '@/types/models';
 
 /**
  * Page preparing a game: its language, then the groups its words come from, added one by one or from a collection (its
@@ -35,18 +36,14 @@ const { t } = useI18n();
 
 usePageTitle(() => t('games.prepare.title'));
 
-function isContentLocale(value: unknown): value is Locale {
-    return CONTENT_LOCALES.includes(value as Locale);
-}
-
 const language = ref<Locale>(isContentLocale(route.query.lang) ? route.query.lang : preferredContentLanguage());
 /** The groups added, in the order they were added, with their words. */
-const wordGroups = ref<ExportedWordGroup[]>([]);
+const wordGroups = ref<PreparedWordGroup[]>([]);
 const status = ref<'loading' | 'loaded' | 'failed'>('loading');
 const isAdding = ref(false);
 
 const wordGroupIds = computed(() => wordGroups.value.map((wordGroup) => wordGroup.id));
-const isFull = computed(() => wordGroups.value.length >= MAX_WORD_GROUPS);
+const isFull = computed(() => wordGroups.value.length >= GAME_MAX_WORD_GROUPS);
 /** Words of every group, sorted by name, duplicates kept (the export options deal with them). */
 const words = computed(() =>
     wordGroups.value.flatMap((wordGroup) => wordGroup.words).sort((a, b) => a.name.localeCompare(b.name, intlLocale())),
@@ -54,10 +51,7 @@ const words = computed(() =>
 
 /** Restores the selection of the address: the groups the user can still see, in the language chosen. */
 async function restore(): Promise<void> {
-    const ids = String(route.query.groups ?? '')
-        .split(',')
-        .filter(Boolean)
-        .slice(0, MAX_WORD_GROUPS);
+    const ids = preparedWordGroupIds(route.query.groups);
     status.value = 'loading';
     try {
         const loaded = ids.length > 0 ? await fetchWordGroupsExport(ids) : [];
@@ -88,12 +82,12 @@ watch(language, () => {
 });
 
 /** Adds the groups not there yet, as many as the game still takes; tells how many were added. */
-function add(added: ExportedWordGroup[]): number {
+function add(added: PreparedWordGroup[]): number {
     const fresh = added.filter((wordGroup) => !wordGroupIds.value.includes(wordGroup.id));
-    const kept = fresh.slice(0, MAX_WORD_GROUPS - wordGroups.value.length);
+    const kept = fresh.slice(0, GAME_MAX_WORD_GROUPS - wordGroups.value.length);
     wordGroups.value = [...wordGroups.value, ...kept];
     if (kept.length < fresh.length) {
-        showToast(t('games.prepare.tooManyGroups', { max: MAX_WORD_GROUPS }), 'error', 6000);
+        showToast(t('games.prepare.tooManyGroups', { max: GAME_MAX_WORD_GROUPS }), 'error', 6000);
     }
 
     return kept.length;
@@ -121,7 +115,15 @@ async function addWordGroup(wordGroup: WordGroup): Promise<void> {
 async function addGroupCollection(groupCollection: GroupCollection): Promise<void> {
     isAdding.value = true;
     try {
-        const added = add(await fetchGroupCollectionExport(groupCollection.id));
+        // The collection gives its groups; they are then loaded like the others, to be shown as cards.
+        const ids = (await fetchGroupCollectionExport(groupCollection.id))
+            .map((wordGroup) => wordGroup.id)
+            .filter((id) => !wordGroupIds.value.includes(id));
+        const room = GAME_MAX_WORD_GROUPS - wordGroups.value.length;
+        const added = add(ids.length > 0 && room > 0 ? await fetchWordGroupsExport(ids.slice(0, room)) : []);
+        if (ids.length > room) {
+            showToast(t('games.prepare.tooManyGroups', { max: GAME_MAX_WORD_GROUPS }), 'error', 6000);
+        }
         showToast(t('games.prepare.groupsAdded', { n: added }, added));
     } catch {
         showToast(t('games.prepare.addFailed'), 'error');
@@ -130,16 +132,15 @@ async function addGroupCollection(groupCollection: GroupCollection): Promise<voi
     }
 }
 
-function remove(id: string): void {
+/** The group whose removal is being confirmed. */
+const removedWordGroup = ref<PreparedWordGroup | null>(null);
+
+function confirmRemoval(): void {
+    const id = removedWordGroup.value?.id;
+    removedWordGroup.value = null;
     wordGroups.value = wordGroups.value.filter((wordGroup) => wordGroup.id !== id);
 }
 
-const isPlanning = ref(false);
-
-async function onPlanned(game: Game): Promise<void> {
-    await router.push({ name: 'games.show', params: { id: game.id } });
-    showToast(t('games.form.scheduled'));
-}
 
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 </script>
@@ -200,48 +201,50 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                             · {{ $t('games.prepare.wordsCount', { n: numberFormat.format(words.length) }, words.length) }}
                         </span>
                     </h3>
-                    <ul class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-800">
-                        <li v-for="wordGroup in wordGroups" :key="wordGroup.id" class="flex items-center gap-3 px-3 py-2 text-sm">
-                            <RouterLink
-                                :to="{ name: 'word-groups.show', params: { id: wordGroup.id } }"
-                                class="min-w-0 flex-1 truncate font-medium hover:underline"
-                            >
-                                {{ wordGroup.name }}
-                            </RouterLink>
-                            <span class="shrink-0 text-zinc-500 dark:text-zinc-400">
-                                {{ $t('games.prepare.wordsCount', { n: numberFormat.format(wordGroup.words.length) }, wordGroup.words.length) }}
-                            </span>
-                            <button
-                                type="button"
-                                class="shrink-0 rounded p-1 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-red-600 dark:hover:text-red-400"
-                                :aria-label="$t('games.prepare.remove', { name: wordGroup.name })"
-                                @click="remove(wordGroup.id)"
-                            >
-                                <AppIcon name="delete" />
-                            </button>
+                    <ul class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <li v-for="wordGroup in wordGroups" :key="wordGroup.id" :class="cardGridItemClass">
+                            <WordGroupCard :word-group="wordGroup">
+                                <template #footer>
+                                    <button
+                                        type="button"
+                                        class="relative z-10 inline-flex items-center gap-1.5 rounded font-medium hover:text-red-600 dark:hover:text-red-400"
+                                        :aria-label="$t('games.prepare.remove', { name: wordGroup.name })"
+                                        aria-haspopup="dialog"
+                                        @click="removedWordGroup = wordGroup"
+                                    >
+                                        <AppIcon name="delete" />
+                                        {{ $t('games.prepare.removeButton') }}
+                                    </button>
+                                </template>
+                            </WordGroupCard>
                         </li>
                     </ul>
+                    <div class="mt-4 flex justify-end">
+                        <WordsExportButton :words="words" :may-contain-duplicates="wordGroups.length > 1" />
+                    </div>
                 </div>
             </div>
         </section>
 
-        <WordsExportToggle v-if="wordGroups.length > 0" class="mt-6" panel-id="prepare-export" :words="words" :may-contain-duplicates="wordGroups.length > 1">
-            <button v-if="auth.isVerified" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isPlanning = true">
+        <div v-if="wordGroups.length > 0" class="mt-6">
+            <RouterLink
+                v-if="auth.isVerified"
+                :to="{ name: 'games.plan', query: { lang: language, groups: wordGroupIds.join(',') } }"
+                :class="secondaryButtonClass"
+            >
                 <AppIcon name="calendar" />
                 {{ $t('games.prepare.plan') }}
-            </button>
-            <template #below>
-                <p v-if="!auth.isVerified" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                    {{ auth.isAuthenticated ? $t('games.prepare.planVerify') : $t('games.prepare.planGuest') }}
-                </p>
-            </template>
-        </WordsExportToggle>
+            </RouterLink>
+            <SignInCallout v-else :message="auth.isAuthenticated ? $t('games.prepare.planVerify') : $t('games.prepare.planGuest')" />
+        </div>
 
-        <GameFormDialog
-            v-if="auth.isVerified"
-            v-model:open="isPlanning"
-            :preparation="{ language, wordGroupIds }"
-            @saved="onPlanned"
+        <ConfirmDialog
+            :open="removedWordGroup !== null"
+            :title="$t('games.prepare.removeConfirm.title', { name: removedWordGroup?.name ?? '' })"
+            :message="$t('games.prepare.removeConfirm.message')"
+            :confirm-label="$t('games.prepare.removeButton')"
+            @update:open="removedWordGroup = null"
+            @confirm="confirmRemoval"
         />
     </AppLayout>
 </template>

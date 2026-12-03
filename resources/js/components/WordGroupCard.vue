@@ -41,7 +41,11 @@ function updateFavorite(isFavorite: boolean): void {
         :count-label="wordGroup.words_count === undefined ? undefined : $t('words.count', wordGroup.words_count)"
         :updated-at="wordGroup.updated_at"
     >
-        <template v-if="wordGroup.added_by !== undefined || wordGroup.added_at" #footer>
+        <!-- The page's own footer (e.g. an action on the group) replaces the one about the collection. -->
+        <template v-if="$slots.footer" #footer>
+            <slot name="footer" />
+        </template>
+        <template v-else-if="wordGroup.added_by !== undefined || wordGroup.added_at" #footer>
             <p v-if="isAdderShown">
                 <i18n-t keypath="common.addition.by" scope="global">
                     <template #user>

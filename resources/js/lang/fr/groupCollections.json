@@ -7,6 +7,7 @@
         "name": "Nom de la collection"
     },
     "show": {
+        "content": "Mots de la collection",
         "notFound": {
             "title": "Collection introuvable",
             "description": "Cette collection n'existe pas ou vous n'y avez pas accès."

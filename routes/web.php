@@ -29,6 +29,7 @@ Route::controller(PageController::class)->group(function () {
     Route::get('/collections/{id}/edit', 'application');
     Route::get('/share/{type}/{token}', 'application')->where('type', 'groups|collections|games');
     Route::get('/games/prepare', 'application');
+    Route::get('/games/plan', 'application');
     Route::get('/my-games', 'application');
     Route::get('/users/{id}', 'application');
     Route::get('/profile', 'application');
@@ -36,7 +37,7 @@ Route::controller(PageController::class)->group(function () {
     Route::get('/preferences', 'application');
     Route::get('/emails', 'application');
 
-    // After `/groups/new`, `/collections/new` and `/games/prepare`, which they would match.
+    // After `/groups/new`, `/collections/new`, `/games/prepare` and `/games/plan`, which they would match.
     Route::get('/groups/{wordGroupId}', 'wordGroup');
     Route::get('/collections/{groupCollectionId}', 'groupCollection');
     Route::get('/games/{gameId}', 'game');

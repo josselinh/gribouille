@@ -5,6 +5,10 @@ import type { InterfaceLocale, Locale } from '@/types/models';
 /** Languages of the content, in the order they are offered; some are not interface languages (`LOCALES`), and conversely. */
 export const CONTENT_LOCALES: Locale[] = ['en', 'fr', 'de'];
 
+export function isContentLocale(value: unknown): value is Locale {
+    return CONTENT_LOCALES.includes(value as Locale);
+}
+
 /**
  * The language of the lists shown by default with each interface language (Chinese has no lists of its own).
  * Keep in sync with `InterfaceLocale::contentLocale()`, which gives it to the users registering in that language.

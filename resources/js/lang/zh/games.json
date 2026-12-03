@@ -57,8 +57,7 @@
         "duration": "时长 {duration}",
         "cancelled": "这场游戏已被组织者取消。",
         "rescheduled": "这场游戏已改到其他日期。",
-        "seeNewGame": "查看新的游戏",
-        "wordGroups": "词语来自词组 | 词语来自词组"
+        "seeNewGame": "查看新的游戏"
     },
     "join": {
         "title": "加入游戏",
@@ -80,8 +79,7 @@
     "registration": {
         "guest": "注册或登录后即可报名参加这场游戏。",
         "verifyEmail": "请确认你的邮箱地址以报名参加这场游戏。",
-        "organizer": "你是这场游戏的组织者。",
-        "registered": "你已报名。",
+        "organizer": "你是这场游戏的组织者",
         "register": "报名",
         "unregister": "取消报名",
         "full": "这场游戏已满员。",
@@ -132,13 +130,11 @@
         "failed": "无法删除游戏，请重试。"
     },
     "words": {
-        "title": "游戏的词语",
-        "description": "创建 Skribbl.io 房间时，将它们复制到自定义词语栏中。"
+        "title": "游戏的词语"
     },
     "players": {
         "title": "玩家",
-        "organizer": "组织者",
-        "count": "已报名 {n} 名玩家"
+        "organizer": "组织者"
     },
     "share": {
         "title": "分享游戏",
@@ -164,10 +160,24 @@
         "selected": "没有词组 | 1 个词组 | {n} 个词组",
         "wordsCount": "没有词语 | 1 个词语 | {n} 个词语",
         "remove": "移除 {name}",
+        "removeButton": "移除",
+        "removeConfirm": {
+            "title": "移除 {name}？",
+            "message": "它的词语将不再属于这场游戏。你可以重新添加这个词组。"
+        },
         "export": "导出到 Skribbl.io",
         "plan": "安排这场游戏",
         "planGuest": "登录后即可安排这场游戏。",
         "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
+    },
+    "plan": {
+        "description": "选择何时玩你汇集的词语：这场游戏会有自己的页面，玩家在那里报名。",
+        "content": "游戏的词语",
+        "change": "更改词组",
+        "details": "日期和详情",
+        "empty": "没有可用来安排游戏的词组。请先汇集词组。",
+        "prepare": "准备游戏",
+        "loadFailed": "无法加载词组。"
     },
     "mine": {
         "title": "我的游戏",

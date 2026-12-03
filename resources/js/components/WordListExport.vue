@@ -32,8 +32,10 @@ const props = withDefaults(
         isLoading?: boolean;
         /** False for a single group, whose words are unique: the option removing duplicates is then hidden. */
         mayContainDuplicates?: boolean;
+        /** In a modal: the copy button takes the focus on opening, rather than the list, which would select itself. */
+        isCopyAutofocused?: boolean;
     }>(),
-    { note: null, isLoading: false, mayContainDuplicates: true },
+    { note: null, isLoading: false, mayContainDuplicates: true, isCopyAutofocused: false },
 );
 
 const { showToast } = useToasts();
@@ -135,6 +137,7 @@ const secondaryButtonClass =
             <button
                 type="button"
                 :disabled="isLoading"
+                :autofocus="isCopyAutofocused"
                 class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
                 @click="copy"
             >

@@ -12,6 +12,7 @@
         "name": "词组名称"
     },
     "show": {
+        "content": "词组的词语",
         "notFound": {
             "title": "未找到词组",
             "description": "该词组不存在，或你没有访问权限。"

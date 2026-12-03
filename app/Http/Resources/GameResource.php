@@ -4,14 +4,14 @@ namespace App\Http\Resources;
 
 use App\Models\Game;
 use App\Models\User;
-use App\Models\WordGroup;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * A game, with the groups its words come from that the current user can see (`word_groups`, when loaded: the others are
- * not named to them) and the seats taken (`players_count`). `can` tells the SPA which
+ * A game, with the groups its words come from that the current user can see (`word_groups`, when loaded, as
+ * `WordGroupResource`: the others are not named to them) and the seats taken (`players_count`). `can` tells the SPA which
  * actions the current user may perform. The names of the users (`organizer`, `players`, only on the detail endpoint)
  * are never given to guests. On the detail endpoint, `registration` holds the current user's reminders (null when they
  * are not registered) and `skribbl_url` the link of the room, given to the players only, while the game is on.
@@ -45,9 +45,7 @@ class GameResource extends JsonResource
             'capacity' => $this->capacity,
             'players_count' => $this->seatsTaken(),
             'description' => $this->description,
-            'word_groups' => $this->whenLoaded('wordGroups', fn (): array => $this->wordGroupsVisibleTo($user)
-                ->map(fn (WordGroup $wordGroup): array => ['id' => $wordGroup->id, 'name' => $wordGroup->name])
-                ->all()),
+            'word_groups' => $this->whenLoaded('wordGroups', fn (): AnonymousResourceCollection => WordGroupResource::collection($this->wordGroupsVisibleTo($user))),
             'organizer' => $this->when($user !== null, fn (): mixed => $this->whenLoaded('organizer', fn (): array => [
                 'id' => $this->organizer->id,
                 'name' => $this->organizer->name,

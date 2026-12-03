@@ -12,6 +12,7 @@
         "name": "Nom du groupe"
     },
     "show": {
+        "content": "Mots du groupe",
         "notFound": {
             "title": "Groupe introuvable",
             "description": "Ce groupe n'existe pas ou vous n'y avez pas accès."

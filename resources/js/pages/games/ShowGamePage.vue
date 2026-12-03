@@ -20,20 +20,23 @@ import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CountBadge from '@/components/CountBadge.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
-import GameFormDialog from '@/components/GameFormDialog.vue';
+import RescheduleGameDialog from '@/components/RescheduleGameDialog.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import LanguageBadge from '@/components/LanguageBadge.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import ShareButton from '@/components/ShareButton.vue';
+import SignInCallout from '@/components/SignInCallout.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
-import WordsExportToggle from '@/components/WordsExportToggle.vue';
+import WordGroupCard from '@/components/WordGroupCard.vue';
+import WordsExportButton from '@/components/WordsExportButton.vue';
 import { useNow } from '@/composables/useNow';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { dangerButtonClass, labelHiddenOnPhonesClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { cardGridItemClass } from '@/lib/cards';
 import { canStillRemind, deviceTimeZone, formatDuration, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, googleCalendarUrl } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
@@ -60,8 +63,13 @@ const status = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
 
 /** Visitors (and unverified users, treated the same way by the API) see no names and cannot register. */
 const isMember = computed(() => auth.isVerified);
-const isOrganizer = computed(() => game.value !== null && game.value.organizer?.id === auth.user?.id);
+/** Visitors get no `organizer`: both sides must be known, or a visitor would pass for the organizer. */
+const isOrganizer = computed(() => auth.user !== null && game.value?.organizer !== undefined && game.value.organizer.id === auth.user.id);
 const isRegistered = computed(() => game.value?.registration != null);
+const isShowingPlayers = ref(false);
+/** Words of the groups the user can see, duplicates included. */
+const wordsCount = computed(() => game.value?.word_groups?.reduce((count, wordGroup) => count + (wordGroup.words_count ?? 0), 0) ?? 0);
+const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 /** Like the title the server gives the page (`seo.game.title`), for the previews of a shared link. */
 usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.title }) : null));
 useBreadcrumb(() => game.value?.title ?? null);
@@ -120,6 +128,11 @@ function startRegistration(): void {
         void register();
     }
 }
+
+/** Everyone opens the calendars from the actions of the game, until it is over; the registered players also their reminders. */
+const hasRemindersButton = computed(() => isStillToBePlayed.value);
+/** Whether the reminders can be changed in their dialog (registered players, while one can still be sent). */
+const canEditReminders = computed(() => isRegistered.value && game.value !== null && game.value.can.update_registration && canRemind.value);
 
 function editReminders(): void {
     reminders.value = { ...(game.value?.registration ?? { remind_day_before: false, remind_hour_before: false }) };
@@ -284,7 +297,9 @@ async function remove(): Promise<void> {
     }
 }
 
-const hasActions = computed(() => game.value !== null && (game.value.can.share || game.value.can.reschedule || game.value.can.cancel || game.value.can.delete));
+const hasActions = computed(
+    () => game.value !== null && (hasRemindersButton.value || game.value.can.share || game.value.can.reschedule || game.value.can.cancel || game.value.can.delete),
+);
 const inputClass =
     'block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none aria-invalid:border-red-500';
 </script>
@@ -313,37 +328,45 @@ const inputClass =
                 <div class="space-y-2 px-4 py-3">
                     <p class="font-medium">
                         <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
+                        <span class="font-normal text-zinc-500 dark:text-zinc-400">
+                            · {{ $t('games.show.duration', { duration: formatDuration(game.duration_minutes) }) }}
+                        </span>
                     </p>
                     <div class="flex flex-wrap items-center gap-1.5">
                         <VisibilityBadge :visibility="game.visibility" />
-                        <CountBadge :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
+                        <!-- Members open the list of the players; visitors, never given their names, only see the count. -->
+                        <button
+                            v-if="game.players"
+                            type="button"
+                            class="inline-flex shrink-0 items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 tabular-nums underline decoration-dotted underline-offset-2 hover:bg-zinc-200 dark:hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                            aria-haspopup="dialog"
+                            @click="isShowingPlayers = true"
+                        >
+                            {{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}
+                        </button>
+                        <CountBadge v-else :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
                         <GameStatusBadge :status="game.status" />
+                        <span
+                            v-if="isRegistered"
+                            class="inline-flex shrink-0 items-center rounded-full bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300"
+                        >
+                            {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registered') }}
+                        </span>
                     </div>
-                    <div class="space-y-0.5 text-sm text-zinc-600 dark:text-zinc-400">
-                        <p v-if="game.word_groups?.length">
-                            {{ $t('games.show.wordGroups', game.word_groups.length) }}
-                            <template v-for="(wordGroup, index) in game.word_groups" :key="wordGroup.id">
-                                <template v-if="index > 0">, </template>
-                                <RouterLink
-                                    :to="{ name: 'word-groups.show', params: { id: wordGroup.id } }"
-                                    class="font-medium text-brand-700 dark:text-brand-300 underline hover:text-brand-800 dark:hover:text-brand-200"
-                                >
-                                    {{ wordGroup.name }}
-                                </RouterLink>
-                            </template>
-                        </p>
-                        <p v-if="game.organizer">
-                            <i18n-t keypath="games.organizedBy" scope="global">
-                                <template #user><UserLink :user="game.organizer" /></template>
-                            </i18n-t>
-                        </p>
-                        <p>{{ $t('games.show.duration', { duration: formatDuration(game.duration_minutes) }) }}</p>
-                    </div>
+                    <p v-if="game.organizer" class="text-sm text-zinc-600 dark:text-zinc-400">
+                        <i18n-t keypath="games.organizedBy" scope="global">
+                            <template #user><UserLink :user="game.organizer" /></template>
+                        </i18n-t>
+                    </p>
                     <p v-if="game.description" class="text-sm whitespace-pre-line break-words">{{ game.description }}</p>
                 </div>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
                         <ShareButton v-if="game.can.share" kind="games" :id="game.id" />
+                        <button v-if="hasRemindersButton" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="editReminders">
+                            <AppIcon name="bell" />
+                            {{ $t('games.reminders.button') }}
+                        </button>
                         <button v-if="game.can.reschedule" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isRescheduling = true">
                             <AppIcon name="calendar" />
                             {{ $t('games.reschedule.button') }}
@@ -384,8 +407,9 @@ const inputClass =
 
                 <!-- The link, for the players. -->
                 <div v-if="isRegistered && isStillToBePlayed" class="mt-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4">
+                    <!-- Not for the organizer, who created the room and has it open already. -->
                     <a
-                        v-if="game.skribbl_url"
+                        v-if="game.skribbl_url && !isOrganizer"
                         :href="game.skribbl_url"
                         target="_blank"
                         rel="noopener noreferrer"
@@ -394,7 +418,7 @@ const inputClass =
                         <AppIcon name="link" />
                         {{ $t('games.join.open') }}
                     </a>
-                    <p v-else class="text-sm">
+                    <p v-else-if="!game.skribbl_url" class="text-sm">
                         <span class="font-medium">{{ $t('games.join.notYet') }}</span>
                         <span v-if="!isLinkTime" class="text-zinc-500 dark:text-zinc-400">
                             · {{ $t('games.join.opensAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
@@ -402,7 +426,7 @@ const inputClass =
                     </p>
 
                     <!-- Publishing it, for the organizer. -->
-                    <form v-if="game.can.publish_link" class="mt-4" novalidate @submit.prevent="publishLink">
+                    <form v-if="game.can.publish_link" :class="{ 'mt-4': !game.skribbl_url }" novalidate @submit.prevent="publishLink">
                         <label for="game-link" class="block text-sm font-medium">{{ $t('games.publish.label') }}</label>
                         <p id="game-link-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.publish.hint') }}</p>
                         <div class="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -428,15 +452,17 @@ const inputClass =
                 </div>
 
                 <!-- Registering. -->
+                <!-- Visitors and unverified users are shown, at a glance, how to register: the page comes back afterwards. -->
                 <template v-if="!isMember">
-                    <p v-if="isStillToBePlayed" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest') }}
-                    </p>
+                    <SignInCallout
+                        v-if="isStillToBePlayed"
+                        class="mt-4"
+                        :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
+                    />
                 </template>
-                <div v-else-if="isRegistered || game.can.register" class="mt-4 space-y-3">
-                    <p v-if="isRegistered" class="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                        {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registration.registered') }}
-                    </p>
+                <!-- The organizer, told so next to the badges of the game, neither registers nor leaves. -->
+                <template v-else-if="isOrganizer"></template>
+                <div v-else-if="isRegistered || game.can.register" class="mt-4">
                     <div class="flex flex-wrap gap-2">
                         <button
                             v-if="game.can.register"
@@ -448,10 +474,6 @@ const inputClass =
                         >
                             {{ $t('games.registration.register') }}
                         </button>
-                        <button v-if="isRegistered && game.can.update_registration && canRemind" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="editReminders">
-                            <AppIcon name="bell" />
-                            {{ $t('games.reminders.button') }}
-                        </button>
                         <button v-if="game.can.unregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
                             {{ $t('games.registration.unregister') }}
                         </button>
@@ -460,50 +482,38 @@ const inputClass =
                 <p v-else-if="isStillToBePlayed" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
                     {{ game.players_count >= game.capacity ? $t('games.registration.full') : $t('games.registration.closed') }}
                 </p>
-
-                <!-- Calendars. -->
-                <div v-if="isStillToBePlayed" class="mt-6">
-                    <h3 class="text-sm font-medium">{{ $t('games.calendar.title') }}</h3>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        <a :href="googleCalendarUrl(game, pageUrl)" target="_blank" rel="noopener noreferrer" :class="secondaryButtonClass">
-                            <AppIcon name="calendar" />
-                            {{ $t('games.calendar.google') }}
-                        </a>
-                        <a :href="gameCalendarFileUrl(game.id)" download :class="secondaryButtonClass">
-                            <AppIcon name="export" />
-                            {{ $t('games.calendar.ics') }}
-                        </a>
-                    </div>
-                </div>
             </section>
 
-            <!-- The words, for the organizer to paste into the Skribbl.io room. -->
-            <section v-if="isOrganizer && game.word_groups?.length" class="mt-8" :class="listPanelClass" aria-labelledby="game-words-title">
+            <!-- The groups the words come from; the organizer also gets the words to paste into the Skribbl.io room. -->
+            <section v-if="game.word_groups?.length" class="mt-8" :class="listPanelClass" aria-labelledby="game-words-title">
                 <div :class="listPanelHeaderClass">
-                    <h2 id="game-words-title" class="text-lg font-semibold">{{ $t('games.words.title') }}</h2>
-                </div>
-                <p class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.words.description') }}</p>
-                <WordsExportToggle
-                    class="mt-4"
-                    panel-id="game-export"
-                    :words="exportedWords"
-                    :may-contain-duplicates="game.word_groups.length > 1"
-                    :is-loading="isLoadingWords"
-                    :has-failed="hasWordsFailed"
-                    @open="loadWords"
-                    @retry="loadWords"
-                />
-            </section>
-
-            <!-- Players. -->
-            <section class="mt-8" :class="listPanelClass" aria-labelledby="game-players-title">
-                <div :class="listPanelHeaderClass">
-                    <h2 id="game-players-title" class="text-lg font-semibold">
-                        {{ $t('games.players.title') }}
-                        <span class="font-normal text-zinc-500 dark:text-zinc-400">({{ game.players_count }} / {{ game.capacity }})</span>
+                    <h2 id="game-words-title" class="text-lg font-semibold">
+                        {{ $t('games.words.title') }}
+                        <span class="font-normal text-zinc-500 dark:text-zinc-400">
+                            ({{ $t('games.prepare.selected', { n: game.word_groups.length }, game.word_groups.length) }},
+                            {{ $t('games.prepare.wordsCount', { n: numberFormat.format(wordsCount) }, wordsCount) }})
+                        </span>
                     </h2>
                 </div>
-                <ul v-if="game.players" class="mt-4 flex flex-wrap gap-2">
+                <ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <li v-for="wordGroup in game.word_groups" :key="wordGroup.id" :class="cardGridItemClass">
+                        <WordGroupCard :word-group="wordGroup" />
+                    </li>
+                </ul>
+                <div v-if="isOrganizer" class="mt-4 flex justify-end">
+                    <WordsExportButton
+                        :words="exportedWords"
+                        :may-contain-duplicates="game.word_groups.length > 1"
+                        :is-loading="isLoadingWords"
+                        :has-failed="hasWordsFailed"
+                        @open="loadWords"
+                        @retry="loadWords"
+                    />
+                </div>
+            </section>
+
+            <ModalDialog v-if="game.players" v-model:open="isShowingPlayers" :title="`${$t('games.players.title')} (${game.players_count} / ${game.capacity})`">
+                <ul class="mt-2 flex flex-wrap gap-2 text-zinc-900 dark:text-zinc-100">
                     <li
                         v-for="player in game.players"
                         :key="player.id"
@@ -513,18 +523,18 @@ const inputClass =
                         <span v-if="player.id === game.organizer?.id" class="text-zinc-500 dark:text-zinc-400"> · {{ $t('games.players.organizer') }}</span>
                     </li>
                 </ul>
-                <p v-else class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-                    {{ $t('games.players.count', { n: game.players_count }, game.players_count) }}
-                </p>
-            </section>
+                <template #actions>
+                    <button type="button" :class="secondaryButtonClass" @click="isShowingPlayers = false">{{ $t('common.close') }}</button>
+                </template>
+            </ModalDialog>
 
-            <GameFormDialog v-if="game.can.reschedule" v-model:open="isRescheduling" :game="game" @saved="onRescheduled" />
+            <RescheduleGameDialog v-if="game.can.reschedule" v-model:open="isRescheduling" :game="game" @saved="onRescheduled" />
             <ModalDialog
                 v-model:open="isRemindersDialogOpen"
                 :title="remindersDialog === 'register' ? $t('games.registration.dialogTitle') : $t('games.reminders.button')"
                 :is-dismissible="!isRegistering"
             >
-                <form id="game-reminders" class="text-zinc-900 dark:text-zinc-100" @submit.prevent="confirmReminders">
+                <form v-if="remindersDialog === 'register' || canEditReminders" id="game-reminders" class="text-zinc-900 dark:text-zinc-100" @submit.prevent="confirmReminders">
                     <fieldset>
                         <legend class="text-sm font-medium">{{ $t('games.reminders.legend') }}</legend>
                         <div class="mt-2 space-y-2 text-sm">
@@ -546,11 +556,31 @@ const inputClass =
                         </i18n-t>
                     </p>
                 </form>
+                <div v-if="remindersDialog === 'edit'" :class="{ 'mt-6': canEditReminders }" class="text-zinc-900 dark:text-zinc-100">
+                    <h3 class="text-sm font-medium">{{ $t('games.calendar.title') }}</h3>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <a :href="googleCalendarUrl(game, pageUrl)" target="_blank" rel="noopener noreferrer" :class="secondaryButtonClass">
+                            <AppIcon name="calendar" />
+                            {{ $t('games.calendar.google') }}
+                        </a>
+                        <a :href="gameCalendarFileUrl(game.id)" download :class="secondaryButtonClass">
+                            <AppIcon name="export" />
+                            {{ $t('games.calendar.ics') }}
+                        </a>
+                    </div>
+                </div>
                 <template #actions>
                     <button type="button" :disabled="isRegistering" :class="secondaryButtonClass" class="w-full sm:w-auto" @click="remindersDialog = null">
-                        {{ $t('common.cancel') }}
+                        {{ remindersDialog === 'edit' && !canEditReminders ? $t('common.close') : $t('common.cancel') }}
                     </button>
-                    <button type="submit" form="game-reminders" :disabled="isRegistering" :class="primaryButtonClass" class="w-full sm:w-auto">
+                    <button
+                        v-if="remindersDialog === 'register' || canEditReminders"
+                        type="submit"
+                        form="game-reminders"
+                        :disabled="isRegistering"
+                        :class="primaryButtonClass"
+                        class="w-full sm:w-auto"
+                    >
                         {{ remindersDialog === 'register' ? $t('games.registration.register') : $t('games.reminders.save') }}
                     </button>
                 </template>

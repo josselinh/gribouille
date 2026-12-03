@@ -57,8 +57,7 @@
         "duration": "Dure {duration}",
         "cancelled": "Cette partie a été annulée par son organisateur.",
         "rescheduled": "Cette partie a été déplacée à une autre date.",
-        "seeNewGame": "Voir la nouvelle partie",
-        "wordGroups": "Mots du groupe | Mots des groupes"
+        "seeNewGame": "Voir la nouvelle partie"
     },
     "join": {
         "title": "Rejoindre la partie",
@@ -80,8 +79,7 @@
     "registration": {
         "guest": "Inscrivez-vous sur le site ou connectez-vous pour participer à cette partie.",
         "verifyEmail": "Confirmez votre adresse email pour vous inscrire à cette partie.",
-        "organizer": "Vous organisez cette partie.",
-        "registered": "Vous êtes inscrit.",
+        "organizer": "Vous organisez cette partie",
         "register": "S’inscrire",
         "unregister": "Se désinscrire",
         "full": "Cette partie est complète.",
@@ -132,13 +130,11 @@
         "failed": "La partie n’a pas pu être supprimée. Réessayez."
     },
     "words": {
-        "title": "Mots de la partie",
-        "description": "Copiez-les dans le champ des mots personnalisés du salon Skribbl.io en le créant."
+        "title": "Mots de la partie"
     },
     "players": {
         "title": "Joueurs",
-        "organizer": "organisateur",
-        "count": "{n} joueur inscrit | {n} joueurs inscrits"
+        "organizer": "organisateur"
     },
     "share": {
         "title": "Partager la partie",
@@ -164,10 +160,24 @@
         "selected": "Aucun groupe | 1 groupe | {n} groupes",
         "wordsCount": "aucun mot | 1 mot | {n} mots",
         "remove": "Retirer {name}",
+        "removeButton": "Retirer",
+        "removeConfirm": {
+            "title": "Retirer {name} ?",
+            "message": "Ses mots ne seront plus dans la partie. Vous pourrez rajouter le groupe."
+        },
         "export": "Exporter pour Skribbl.io",
         "plan": "Planifier cette partie",
         "planGuest": "Connectez-vous pour planifier cette partie.",
         "planVerify": "Confirmez votre adresse email pour planifier cette partie."
+    },
+    "plan": {
+        "description": "Choisissez quand jouer les mots que vous avez réunis : la partie aura sa propre page, où les joueurs s’inscrivent.",
+        "content": "Mots de la partie",
+        "change": "Modifier les groupes",
+        "details": "Date et détails",
+        "empty": "Aucun groupe pour planifier une partie. Réunissez-en d’abord.",
+        "prepare": "Préparer une partie",
+        "loadFailed": "Les groupes n’ont pas pu être chargés."
     },
     "mine": {
         "title": "Mes parties",

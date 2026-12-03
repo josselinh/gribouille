@@ -101,6 +101,9 @@ const shownWordGroups = computed(() =>
         locale: intlLocale(),
     }),
 );
+/** Words of the groups listed, as their cards count them. */
+const shownWordsCount = computed(() => shownWordGroups.value.reduce((count, wordGroup) => count + (wordGroup.words_count ?? 0), 0));
+const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 
 const isFiltered = computed(() => search.value !== '' || filter.value !== 'all');
 
@@ -188,7 +191,11 @@ watch(
             <section class="mt-8" :class="listPanelClass" aria-labelledby="collection-groups-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="collection-groups-title" class="text-lg font-semibold">
-                        {{ $t('common.wordGroups') }} <span class="font-normal text-zinc-500 dark:text-zinc-400">({{ shownWordGroups.length }})</span>
+                        {{ $t('groupCollections.show.content') }}
+                        <span class="font-normal text-zinc-500 dark:text-zinc-400">
+                            ({{ $t('games.prepare.selected', { n: shownWordGroups.length }, shownWordGroups.length) }},
+                            {{ $t('words.count', { n: numberFormat.format(shownWordsCount) }, shownWordsCount) }})
+                        </span>
                     </h2>
                 </div>
 

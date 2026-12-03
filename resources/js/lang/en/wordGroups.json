@@ -12,6 +12,7 @@
         "name": "Group name"
     },
     "show": {
+        "content": "Words of the group",
         "notFound": {
             "title": "Group not found",
             "description": "This group does not exist or you do not have access to it."
