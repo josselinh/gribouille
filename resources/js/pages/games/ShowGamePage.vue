@@ -477,8 +477,8 @@ const inputClass =
                 </div>
             </section>
 
-            <!-- The words, to paste into the Skribbl.io room. -->
-            <section v-if="game.word_groups?.length" class="mt-8" :class="listPanelClass" aria-labelledby="game-words-title">
+            <!-- The words, for the organizer to paste into the Skribbl.io room. -->
+            <section v-if="isOrganizer && game.word_groups?.length" class="mt-8" :class="listPanelClass" aria-labelledby="game-words-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="game-words-title" class="text-lg font-semibold">{{ $t('games.words.title') }}</h2>
                 </div>
