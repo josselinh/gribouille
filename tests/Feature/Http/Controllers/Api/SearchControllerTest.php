@@ -268,6 +268,25 @@ class SearchControllerTest extends TestCase
             ->assertJsonPath('data.0.word_groups_count', 2);
     }
 
+    public function test_group_collections_count_only_the_groups_the_user_can_see(): void
+    {
+        $user = User::factory()->create();
+        $sharedPrivateGroup = WordGroup::factory()->private()->create();
+        $sharedPrivateGroup->members()->attach($user);
+        $groupCollection = GroupCollection::factory()->public()
+            ->hasAttached([
+                WordGroup::factory()->public()->create(),
+                WordGroup::factory()->private()->createdBy($user)->create(),
+                $sharedPrivateGroup,
+                WordGroup::factory()->private()->create(),
+            ])
+            ->create();
+
+        $this->actingAs($user)->getJson('/api/search/group-collections')
+            ->assertJsonPath('data.*.id', [$groupCollection->id])
+            ->assertJsonPath('data.0.word_groups_count', 3);
+    }
+
     public function test_group_collections_show_own_collections(): void
     {
         $user = User::factory()->create();

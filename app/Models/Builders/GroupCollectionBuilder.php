@@ -13,6 +13,15 @@ use Illuminate\Database\Eloquent\Builder;
 class GroupCollectionBuilder extends ItemBuilder
 {
     /**
+     * Loads `word_groups_count`: the number of groups of each collection that the viewer can see (only the public
+     * ones for a guest, null), as the collection page lists them.
+     */
+    public function withVisibleWordGroupsCount(?User $viewer): static
+    {
+        return $this->withCount(['wordGroups' => fn (WordGroupBuilder $query) => $query->visibleTo($viewer)]);
+    }
+
+    /**
      * The collections that search engines may index: public ones showing public groups.
      */
     public function indexable(): static
@@ -30,7 +39,7 @@ class GroupCollectionBuilder extends ItemBuilder
         return $this->acceptingContributionsFrom($user)
             ->inLanguage($wordGroup->language)
             ->with('creator')
-            ->withCount('wordGroups')
+            ->withVisibleWordGroupsCount($user)
             ->withIsFavorite($user)
             ->withExists(['wordGroups as contains_word_group' => fn (Builder $query) => $query->whereKey($wordGroup->getKey())]);
     }
