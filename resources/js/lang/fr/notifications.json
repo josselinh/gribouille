@@ -66,7 +66,6 @@
         "reminder": {
             "day": "Rappel : la partie sur {item} commence le {date}",
             "hour": "Rappel : la partie sur {item} commence dans l’heure, le {date}"
-        },
-        "favorited": "{user} a mis votre partie du {date} sur {item} en favoris"
+        }
     }
 }

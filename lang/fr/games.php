@@ -59,10 +59,6 @@ return [
             ],
             'link' => 'Le lien pour la rejoindre apparaîtra sur sa page peu avant son début.',
         ],
-        'favorited' => [
-            'subject' => ':user a mis votre partie sur « :name » en favoris',
-            'line' => ':user suit votre partie du :date sur « :name ».',
-        ],
         'digest' => [
             'subject' => 'Un nouveau joueur pour votre partie sur « :name »|:count nouveaux joueurs pour votre partie sur « :name »',
             'line' => ':players s’est inscrit à votre partie du :date sur « :name ».|:players se sont inscrits à votre partie du :date sur « :name ».',

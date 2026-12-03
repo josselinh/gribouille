@@ -6,11 +6,9 @@ use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\Visibility;
 use App\Models\Builders\GameBuilder;
-use App\Models\Concerns\Favoritable;
 use App\Models\Concerns\HasLanguage;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
-use App\Notifications\Games\GameFavorited;
 use App\Notifications\Games\GameLinkPublished;
 use App\Notifications\Games\GameRegistered;
 use Carbon\CarbonImmutable;
@@ -39,8 +37,7 @@ use Illuminate\Support\Str;
  * LINK_OPENS_MINUTES_BEFORE), and only the players see it.
  *
  * Its date never changes: to change it, the organizer reschedules the game, which cancels it and creates another one
- * (`rescheduled_to_id`). Users follow it by adding it to their favorites, which tells its organizer and makes its
- * popularity.
+ * (`rescheduled_to_id`).
  *
  * @property string $title
  * @property Visibility $visibility
@@ -61,7 +58,7 @@ use Illuminate\Support\Str;
 class Game extends Model
 {
     /** @use HasFactory<GameFactory> */
-    use Favoritable, HasFactory, HasLanguage, HasUuids;
+    use HasFactory, HasLanguage, HasUuids;
 
     public const int MIN_CAPACITY = 2;
 
@@ -257,29 +254,6 @@ class Game extends Model
     public function isPrivate(): bool
     {
         return $this->visibility === Visibility::Private;
-    }
-
-    /**
-     * Users who added the game to their favorites.
-     *
-     * @return BelongsToMany<User, $this>
-     */
-    public function favoritedBy(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'favorite_games')->withTimestamps();
-    }
-
-    /**
-     * The organizer is not told when they favorite their own game.
-     */
-    protected function isOwnFavorite(User $user): bool
-    {
-        return $this->isOrganizedBy($user);
-    }
-
-    protected function notifyFavoritedBy(User $user): void
-    {
-        $this->organizer->notify(new GameFavorited($this, $user));
     }
 
     public function isOrganizedBy(User $user): bool

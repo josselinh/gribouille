@@ -18,7 +18,6 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CountBadge from '@/components/CountBadge.vue';
-import FavoriteButton from '@/components/FavoriteButton.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
 import GameFormDialog from '@/components/GameFormDialog.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
@@ -286,15 +285,6 @@ const inputClass =
                 <header class="flex items-start gap-2 rounded-t-xl border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 px-4 py-3">
                     <LanguageBadge class="mt-1.5" :language="game.language" />
                     <h1 class="min-w-0 flex-1 text-2xl font-semibold break-words">{{ game.title }}</h1>
-                    <div v-if="game.is_favorite !== undefined" class="flex shrink-0 items-center pt-0.5">
-                        <FavoriteButton
-                            v-model="game.is_favorite"
-                            kind="games"
-                            :id="game.id"
-                            :name="game.title"
-                            :date="formatGameStart(game.scheduled_at, game.timezone)"
-                        />
-                    </div>
                 </header>
                 <div class="space-y-2 px-4 py-3">
                     <p class="font-medium">

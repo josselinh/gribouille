@@ -153,14 +153,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * @return BelongsToMany<Game, $this>
-     */
-    public function favoriteGames(): BelongsToMany
-    {
-        return $this->belongsToMany(Game::class, 'favorite_games')->withTimestamps();
-    }
-
-    /**
      * Games organized by the user.
      *
      * @return HasMany<Game, $this>

@@ -58,10 +58,6 @@ return [
             ],
             'link' => 'The link to join it will appear on its page shortly before it starts.',
         ],
-        'favorited' => [
-            'subject' => ':user added your game “:name” to their favorites',
-            'line' => ':user is following your game “:name” of :date.',
-        ],
         'digest' => [
             'subject' => 'A new player for your game “:name”|:count new players for your game “:name”',
             'line' => ':players registered for your game “:name” of :date.|:players registered for your game “:name” of :date.',

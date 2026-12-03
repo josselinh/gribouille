@@ -16,8 +16,7 @@ use Illuminate\Validation\Rule;
  * Listing the games the current user can see (searched by title), in one or several languages or all: those to come or
  * the past ones (`when`), not cancelled; or those in one or several states (`status=ongoing` or
  * `status[]=upcoming&status[]=ongoing`, `GameStatus` values).
- * Logged-in users also keep the games they play without organizing them or organize (`involvement`), or their favorites
- * (`favorites`).
+ * Logged-in users also keep the games they play without organizing them or organize (`involvement`).
  */
 class SearchGamesRequest extends FormRequest
 {
@@ -47,7 +46,6 @@ class SearchGamesRequest extends FormRequest
             'when' => ['nullable', Rule::enum(GamePeriod::class)],
             'status' => ['nullable', is_array($this->input('status')) ? 'array' : Rule::enum(GameStatus::class)],
             'status.*' => [Rule::enum(GameStatus::class)],
-            'favorites' => ['nullable', 'boolean', ...($this->user() ? [] : [Rule::in([false, 0, '0', 'false'])])],
             'involvement' => ['nullable', $this->user() ? Rule::enum(GameInvolvement::class) : Rule::enum(GameInvolvement::class)->only(GameInvolvement::All)],
             'sort' => ['nullable', Rule::enum(GameSort::class)],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
@@ -56,7 +54,7 @@ class SearchGamesRequest extends FormRequest
     }
 
     /**
-     * Guests have no games, favorites or shared items of their own.
+     * Guests have no games of their own.
      *
      * @return array<string, string>
      */
@@ -64,7 +62,6 @@ class SearchGamesRequest extends FormRequest
     {
         return $this->user() ? [] : [
             'involvement.enum' => __('search.login_required.show'),
-            'favorites.in' => __('search.login_required.show'),
         ];
     }
 
@@ -128,14 +125,6 @@ class SearchGamesRequest extends FormRequest
             fn (string $status): GameStatus => GameStatus::from($status),
             is_array($statuses) ? $statuses : array_filter([$statuses]),
         ), SORT_REGULAR));
-    }
-
-    /**
-     * Whether only the user's favorite games are kept.
-     */
-    public function onlyFavorites(): bool
-    {
-        return $this->boolean('favorites');
     }
 
     public function involvement(): GameInvolvement

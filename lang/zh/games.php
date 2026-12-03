@@ -59,10 +59,6 @@ return [
             ],
             'link' => '加入链接将在游戏开始前不久显示在其页面上。',
         ],
-        'favorited' => [
-            'subject' => ':user 收藏了你在“:name”上的游戏',
-            'line' => ':user 正在关注你在“:name”上 :date 的游戏。',
-        ],
         'digest' => [
             'subject' => '你在“:name”上的游戏有新玩家|你在“:name”上的游戏有 :count 名新玩家',
             'line' => ':players 报名了你在“:name”上 :date 的游戏。|:players 报名了你在“:name”上 :date 的游戏。',

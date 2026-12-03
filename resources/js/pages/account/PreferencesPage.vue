@@ -33,7 +33,7 @@ const emailSections: { title: string; notifications: EmailNotification[] }[] = [
     },
     {
         title: 'profile.preferences.emails.favorites',
-        notifications: ['word_group_favorited', 'group_collection_favorited', 'game_favorited'],
+        notifications: ['word_group_favorited', 'group_collection_favorited'],
     },
     {
         title: 'profile.preferences.emails.games',

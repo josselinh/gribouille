@@ -21,14 +21,6 @@ class GamePolicy
     }
 
     /**
-     * Favoriting requires being able to see the game. Removing a favorite is always allowed.
-     */
-    public function favorite(User $user, Game $game): Response
-    {
-        return $this->view($user, $game);
-    }
-
-    /**
      * Any verified user plans games, on groups they can see (checked by the request, as is the number of games they
      * organize at once).
      */

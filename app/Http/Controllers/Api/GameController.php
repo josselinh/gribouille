@@ -25,7 +25,7 @@ class GameController extends Controller
 {
     /**
      * The games the user can see, to come or past (not cancelled), or in some states, filtered by the user's part in
-     * them and their favorites (see `SearchGamesRequest`).
+     * them (see `SearchGamesRequest`).
      */
     public function index(SearchGamesRequest $request): AnonymousResourceCollection
     {
@@ -36,14 +36,12 @@ class GameController extends Controller
             ->when(! $request->filtersByStatus(), fn ($query) => $query->notCancelled())
             ->when($request->filtersByStatus(), fn ($query) => $query->withStatuses($request->statuses()))
             ->withInvolvementOf($request->involvement(), $user)
-            ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($user))
             ->inLanguages($request->languages())
             ->when(! $request->filtersByStatus(), fn ($query) => $query->inPeriod($request->period()))
             ->titleContains($request->search())
             ->with(['wordGroups', 'organizer'])
             ->withPlayersCount()
             ->withIsRegistered($user)
-            ->withIsFavorite($user)
             ->orderByGameSort($request->sort(), $request->direction())
             ->paginate($request->perPage())
             ->withQueryString();
@@ -176,8 +174,6 @@ class GameController extends Controller
      */
     private function loadDetail(Game $game, ?User $user): Game
     {
-        $game->loadIsFavorite($user);
-
         return $game->load([
             'wordGroups',
             'organizer',

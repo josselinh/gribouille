@@ -56,7 +56,6 @@ class GameResource extends JsonResource
                 ->map(fn (User $player): array => ['id' => $player->id, 'name' => $player->name])
                 ->all()),
             'is_registered' => $this->whenHas('is_registered', fn (mixed $isRegistered): bool => (bool) $isRegistered),
-            'is_favorite' => $this->whenHas('is_favorite', fn (mixed $isFavorite): bool => (bool) $isFavorite),
             'registration' => $this->when($user !== null && $isDetail, fn (): ?array => $registration === null ? null : [
                 'remind_day_before' => $registration->remind_day_before,
                 'remind_hour_before' => $registration->remind_hour_before,

@@ -16,9 +16,6 @@ enum GameSort: string
     /** By the date the game was planned, the most recently planned first by default. */
     case Planned = 'planned';
 
-    /** By number of favorites, the most first by default. */
-    case Popular = 'popular';
-
     /**
      * Direction used when none is given.
      */

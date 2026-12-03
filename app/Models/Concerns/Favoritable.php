@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Exposes whether a user favorited the model, as an `is_favorite` attribute computed in the same query.
  * The using model defines a `favoritedBy()` belongs-to-many relation to User and uses HasVisibility, or overrides
- * `isOwnFavorite()` and `notifyFavoritedBy()` (a game, whose owner is its organizer).
+ * `isOwnFavorite()` and `notifyFavoritedBy()`.
  */
 trait Favoritable
 {

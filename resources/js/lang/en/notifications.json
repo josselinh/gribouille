@@ -66,7 +66,6 @@
         "reminder": {
             "day": "Reminder: the game {item} starts {date}",
             "hour": "Reminder: the game {item} starts within the hour, {date}"
-        },
-        "favorited": "{user} added your game {item} of {date} to their favorites"
+        }
     }
 }

@@ -147,21 +147,6 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Adds whether the user favorited the game (`is_favorite`); nothing for a guest.
-     */
-    public function withIsFavorite(?User $user): static
-    {
-        return $this->when($user, fn (self $query, User $user) => $query->withExists([
-            'favoritedBy as is_favorite' => fn (Builder $query) => $query->whereKey($user->getKey()),
-        ]));
-    }
-
-    public function whereFavoritedBy(User $user): static
-    {
-        return $this->whereHas('favoritedBy', fn (Builder $query) => $query->whereKey($user->getKey()));
-    }
-
-    /**
      * Adds whether the user is registered (`is_registered`); nothing for a guest.
      */
     public function withIsRegistered(?User $user): static
@@ -172,15 +157,14 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Orders by date, by seats left (which requires `withPlayersCount()`), by the date the game was planned or by
-     * popularity (the number of favorites), then by date and id so that the order is stable.
+     * Orders by date, by seats left (which requires `withPlayersCount()`), or by the date the game was planned, then
+     * by date and id so that the order is stable.
      */
     public function orderByGameSort(GameSort $sort, SortDirection $direction): static
     {
         match ($sort) {
             GameSort::Seats => $this->orderByRaw("({$this->qualifyColumn('capacity')} - players_count) {$direction->value}"),
             GameSort::Planned => $this->orderBy($this->qualifyColumn('created_at'), $direction->value),
-            GameSort::Popular => $this->withCount('favoritedBy')->orderBy('favorited_by_count', $direction->value),
             GameSort::Date => null,
         };
 

@@ -66,7 +66,6 @@
         "reminder": {
             "day": "提醒：{item} 上的游戏将于 {date} 开始",
             "hour": "提醒：{item} 上的游戏将在一小时内开始，{date}"
-        },
-        "favorited": "{user} 收藏了你在 {item} 上 {date} 的游戏"
+        }
     }
 }

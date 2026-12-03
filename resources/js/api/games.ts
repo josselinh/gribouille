@@ -10,8 +10,6 @@ export interface GameListParams {
     status?: GameStatus[];
     /** The games the user plays without organizing them, or organizes (logged-in users). */
     involvement?: GameInvolvement;
-    /** Only the user's favorite games (logged-in users). */
-    favorites?: boolean;
     /** Every language when null. */
     language?: Locale | null;
     /** Several languages (sent as `language[]`), replacing `language` when not empty. */
@@ -31,7 +29,6 @@ export async function fetchGames(params: GameListParams): Promise<PaginatedRespo
             when: params.when,
             status: params.status,
             involvement: params.involvement,
-            favorites: params.favorites ? 1 : undefined,
             language: params.languages?.length ? params.languages : (params.language ?? undefined),
             sort: params.sort,
             direction: params.direction,
