@@ -44,7 +44,8 @@
         "zh": "中文"
     },
     "breadcrumb": {
-        "label": "Fil d’Ariane"
+        "label": "Fil d’Ariane",
+        "home": "Accueil"
     },
     "createMenu": {
         "label": "Créer",

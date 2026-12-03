@@ -1,28 +1,30 @@
 import { onUnmounted, ref, shallowRef } from 'vue';
 import { START_LOCATION, type LocationQuery, type RouteLocationNormalized, type Router } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
 
 /**
  * Breadcrumb following the path the user actually took from the Explorer: "Explore › Christmas › Farm animals",
- * "Explore › Jane Smith › Farm animals". The pages that can be a step
+ * "Explore › Jane Smith › Farm animals", or from the list of the user's games: "My games › Animals evening". The pages that can be a step
  * (a group, a collection, a game, a user, and the edit pages, always last) give their label with `useBreadcrumb()`.
  *
  * The steps before the current page are kept in the history state of its entry, not in the URL: they survive
- * back/forward and reloads, and shared links stay clean. Arriving without them (a link, a new tab), the trail
- * starts at the Explorer.
+ * back/forward and reloads, and shared links stay clean. Arriving without them (a link, a new tab, the home page), the
+ * trail starts at the Explorer; for a game, at the user's games, or at the home page for a guest, who has none.
  */
 
-export type BreadcrumbRoot = 'explore';
+export type BreadcrumbRoot = 'explore' | 'games.mine' | 'home';
 
 export interface Crumb {
     /** Route of the step, with its query so that the Explorer comes back with its filters and page. */
     to: { name: string; params: Record<string, string>; query: LocationQuery };
-    /** Name of the item or the user; the Explorer is translated when shown (`root`). */
+    /** Name of the item or the user; the roots (Explorer, the user's games, home page) are translated when shown. */
     label: string | null;
     root?: BreadcrumbRoot;
 }
 
 const HISTORY_KEY = 'breadcrumb';
-const ROOT_ROUTES: readonly string[] = ['explore'];
+/** The lists a trail starts from, with their filters. The home page is only a default root, for games. */
+const ROOT_ROUTES: readonly string[] = ['explore', 'games.mine'];
 const STEP_ROUTES: readonly string[] = ['word-groups.show', 'group-collections.show', 'games.show', 'users.show'];
 const LAST_STEP_ROUTES: readonly string[] = ['word-groups.edit', 'group-collections.edit'];
 /** The root and the last steps before the current page: four levels at most with it. */
@@ -104,7 +106,12 @@ function crumbOf(route: RouteLocationNormalized): Crumb | null {
     return { to: { name, params: stringParams(route), query: route.query }, label };
 }
 
-function defaultAncestors(): Crumb[] {
+/** The root of a page reached without a trail: the user's games for a game (the home page for a guest), the Explorer otherwise. */
+function defaultAncestors(to: RouteLocationNormalized): Crumb[] {
+    if (routeName(to) === 'games.show') {
+        return [rootCrumb(useAuthStore().isVerified ? 'games.mine' : 'home')];
+    }
+
     return [rootCrumb('explore')];
 }
 
@@ -120,21 +127,21 @@ function ancestorsFor(to: RouteLocationNormalized, from: RouteLocationNormalized
     const fromName = routeName(from);
     const comesFromTrail = ROOT_ROUTES.includes(fromName) || STEP_ROUTES.includes(fromName) || LAST_STEP_ROUTES.includes(fromName);
     if (from === START_LOCATION || !comesFromTrail) {
-        return defaultAncestors();
+        return defaultAncestors(to);
     }
 
     /* Leaving an edit page, its item's page is the last step (added if the user arrived straight on it). */
     const leftCrumb = crumbOf(from) ?? (LAST_STEP_ROUTES.includes(fromName) ? missingParent(previous) : null);
     const candidates = ROOT_ROUTES.includes(fromName) && leftCrumb ? [leftCrumb] : leftCrumb ? [...previous, leftCrumb] : [...previous];
     if (candidates.length === 0) {
-        return defaultAncestors();
+        return defaultAncestors(to);
     }
 
     /* Back to a page already in the trail (a click on a step): the trail stops before it. */
     const index = candidates.findIndex((crumb) => isSamePage(crumb, to));
     const trail = index >= 0 ? candidates.slice(0, index) : candidates;
     if (trail.length === 0) {
-        return defaultAncestors();
+        return defaultAncestors(to);
     }
 
     return trail.length > MAX_ANCESTORS ? [...trail.slice(0, 1), ...trail.slice(trail.length - MAX_ANCESTORS + 1)] : trail;
@@ -150,7 +157,7 @@ export function trackBreadcrumb(router: Router): void {
         /* Back, forward or reload: the entry kept its trail, without the steps of pages that no longer exist. */
         if (Array.isArray(saved)) {
             const kept = (saved as Crumb[]).filter((crumb) => router.hasRoute(crumb.to.name));
-            ancestors.value = kept.length > 0 || saved.length === 0 ? kept : defaultAncestors();
+            ancestors.value = kept.length > 0 || saved.length === 0 ? kept : defaultAncestors(to);
         } else {
             ancestors.value = ancestorsFor(to, from, ancestors.value);
         }

@@ -44,7 +44,8 @@
         "zh": "中文"
     },
     "breadcrumb": {
-        "label": "Breadcrumb"
+        "label": "Breadcrumb",
+        "home": "Home"
     },
     "createMenu": {
         "label": "Create",

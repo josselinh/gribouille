@@ -6,7 +6,7 @@ import { breadcrumbSteps, currentBreadcrumbLabel, type Crumb } from '@/lib/bread
 
 /**
  * Breadcrumb of the current page (`@/lib/breadcrumb`), at the top of `AppLayout`: every step from the
- * Explorer, then the current page. Each step is truncated from `sm`; phones keep the whole names on one line that
+ * Explorer (or the user's games, or the home page), then the current page. Each step is truncated from `sm`; phones keep the whole names on one line that
  * scrolls horizontally (swiped with a finger), starting at its end, with a fade on the left while its start is hidden.
  */
 const { t } = useI18n();
@@ -14,6 +14,12 @@ const { t } = useI18n();
 function labelOf(crumb: Crumb): string {
     if (crumb.root === 'explore') {
         return t('layout.header.explore');
+    }
+    if (crumb.root === 'games.mine') {
+        return t('games.mine.title');
+    }
+    if (crumb.root === 'home') {
+        return t('layout.breadcrumb.home');
     }
     return crumb.label ?? '';
 }

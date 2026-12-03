@@ -44,7 +44,8 @@
         "zh": "中文"
     },
     "breadcrumb": {
-        "label": "导航路径"
+        "label": "导航路径",
+        "home": "首页"
     },
     "createMenu": {
         "label": "创建",
