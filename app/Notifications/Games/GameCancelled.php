@@ -53,7 +53,7 @@ class GameCancelled extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $replacements = ['name' => $this->game->resource()->name, 'date' => $this->game->formattedStart()];
+        $replacements = ['name' => $this->game->title, 'date' => $this->game->formattedStart()];
         $newGame = $this->game->rescheduledTo;
 
         $mail = (new MailMessage)->greeting(__('games.mail.greeting', ['name' => $notifiable->name]));

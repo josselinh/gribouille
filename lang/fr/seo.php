@@ -16,7 +16,7 @@ return [
         'description' => 'Collection d’un groupe de mots pour Skribbl.io : :groups|Collection de :count groupes de mots pour Skribbl.io : :groups',
     ],
     'game' => [
-        'title' => 'Partie de Skribbl.io sur :name',
-        'description' => 'Une partie de Skribbl.io avec les mots de « :name », le :date. Inscrivez-vous pour recevoir le lien à son ouverture.',
+        'title' => 'Partie de Skribbl.io : :name',
+        'description' => 'La partie de Skribbl.io « :name », le :date. Inscrivez-vous pour recevoir le lien à son ouverture.',
     ],
 ];

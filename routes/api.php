@@ -4,7 +4,6 @@ use App\Http\Controllers\Api\AccessRequestController;
 use App\Http\Controllers\Api\CurrentUserController;
 use App\Http\Controllers\Api\DuplicateGroupCollectionController;
 use App\Http\Controllers\Api\DuplicateWordGroupController;
-use App\Http\Controllers\Api\FavoriteGameController;
 use App\Http\Controllers\Api\FavoriteGroupCollectionController;
 use App\Http\Controllers\Api\FavoriteWordGroupController;
 use App\Http\Controllers\Api\GameCalendarController;
@@ -40,8 +39,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('word-groups/{word_group}/favorite', [FavoriteWordGroupController::class, 'destroy'])->name('word-groups.favorite.destroy');
         Route::put('group-collections/{group_collection}/favorite', [FavoriteGroupCollectionController::class, 'update'])->name('group-collections.favorite.update');
         Route::delete('group-collections/{group_collection}/favorite', [FavoriteGroupCollectionController::class, 'destroy'])->name('group-collections.favorite.destroy');
-        Route::put('games/{game}/favorite', [FavoriteGameController::class, 'update'])->name('games.favorite.update');
-        Route::delete('games/{game}/favorite', [FavoriteGameController::class, 'destroy'])->name('games.favorite.destroy');
 
         // The notifications of the app (bell of the header).
         Route::controller(NotificationController::class)->prefix('notifications')->name('notifications.')->group(function () {
@@ -104,11 +101,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('words/{word}/vote', [WordVoteController::class, 'destroy'])->name('words.vote.destroy');
         Route::apiResource('group-collections', GroupCollectionController::class)->only(['store', 'update', 'destroy']);
 
-        // Games planned on groups and collections, and the current user's registrations.
-        Route::post('word-groups/{word_group}/games', [GameController::class, 'storeOnWordGroup'])->name('word-groups.games.store');
-        Route::post('group-collections/{group_collection}/games', [GameController::class, 'storeOnGroupCollection'])->name('group-collections.games.store');
+        // Games prepared on groups, their share links, and the current user's registrations.
+        Route::post('games', [GameController::class, 'store'])->name('games.store');
+        Route::post('share/games/{token}', [GameController::class, 'openShareLink'])->name('share.games.open');
         Route::controller(GameController::class)->prefix('games/{game}')->name('games.')->group(function () {
             Route::put('link', 'publishLink')->name('link.update');
+            Route::get('share-link', 'shareLink')->name('share-link');
+            Route::post('share-link/regenerate', 'regenerateShareLink')->name('share-link.regenerate');
             Route::post('cancel', 'cancel')->name('cancel');
             Route::post('reschedule', 'reschedule')->name('reschedule');
             Route::delete('/', 'destroy')->name('destroy');
@@ -134,12 +133,14 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group(function () {
     Route::get('search/word-groups', [SearchController::class, 'wordGroups'])->name('search.word-groups');
     Route::get('search/group-collections', [SearchController::class, 'groupCollections'])->name('search.group-collections');
+    Route::get('export/word-groups', [WordExportController::class, 'wordGroups'])->name('export.word-groups');
     Route::get('word-groups/{word_group}', [WordGroupController::class, 'show'])->name('word-groups.show');
     Route::get('word-groups/{word_group}/words', [WordController::class, 'index'])->name('word-groups.words.index');
     Route::get('group-collections/{group_collection}', [GroupCollectionController::class, 'show'])->name('group-collections.show');
 
     // Games: those of the Explorer, of a group or collection, or of the current user; a game and its calendar event.
     Route::get('games', [GameController::class, 'index'])->name('games.index');
+    Route::get('games/between', [GameController::class, 'between'])->name('games.between');
     Route::get('games/{game}', [GameController::class, 'show'])->name('games.show');
     Route::get('games/{game}/calendar.ics', GameCalendarController::class)->name('games.calendar');
 

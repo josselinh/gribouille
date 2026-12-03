@@ -29,12 +29,13 @@ class PageController extends Controller
     private const int DESCRIPTION_ITEMS = 8;
 
     /**
-     * Filters of the Explorer showing what belongs to the user (their items, favorites, games, the items shared with
-     * them), which search engines must not index; `show` for former links.
+     * Filters of the Explorer showing what belongs to the user (their items, favorites, the items shared with them),
+     * which search engines must not index; `show`, `favorites`, `groups_owner`, `collections_owner` and
+     * `games_involvement` for former links.
      *
      * @var list<string>
      */
-    private const array PERSONAL_EXPLORER_FILTERS = ['show', 'favorites', 'groups_owner', 'collections_owner', 'games_involvement'];
+    private const array PERSONAL_EXPLORER_FILTERS = ['show', 'favorites', 'owner', 'groups_owner', 'collections_owner', 'games_involvement'];
 
     public function home(Request $request): Response
     {
@@ -43,7 +44,7 @@ class PageController extends Controller
 
     /**
      * The Explorer is indexed as a catalogue, without its filters; a search (`q`) or a personal filter (the user's own
-     * items or games, favorites, items shared with them) is not.
+     * items, favorites, items shared with them) is not.
      */
     public function explore(Request $request): Response
     {
@@ -125,18 +126,18 @@ class PageController extends Controller
     }
 
     /**
-     * Named after its group or collection and described by its date, for the previews of a shared link; never indexed,
+     * Named after its title and described by its date, for the previews of a shared link; never indexed,
      * as a game is soon over. Not found when the viewer cannot see it.
      */
     public function game(Request $request, string $gameId): Response
     {
         $this->interfaceLocale($request);
-        $game = Str::isUuid($gameId) ? Game::query()->with(['wordGroup', 'groupCollection'])->find($gameId) : null;
+        $game = Str::isUuid($gameId) ? Game::query()->find($gameId) : null;
         if ($game === null || ! $game->isVisibleTo($this->viewer($request))) {
             return $this->notFound();
         }
 
-        $name = $game->resource()->name;
+        $name = $game->title;
 
         return $this->render(new PageMeta(
             title: __('seo.game.title', ['name' => $name]),

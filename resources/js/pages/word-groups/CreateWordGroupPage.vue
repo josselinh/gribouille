@@ -37,7 +37,7 @@ async function submit(): Promise<void> {
 
 <template>
     <AppLayout>
-        <div class="mx-auto max-w-lg">
+        <div>
             <h1 class="text-2xl font-semibold">{{ $t('wordGroups.create.title') }}</h1>
 
             <form

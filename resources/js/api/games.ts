@@ -1,47 +1,24 @@
 import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
-import type { FavoriteKind, Game, GameInvolvement, GamePeriod, GameSort, GameStatus, Locale, SortDirection } from '@/types/models';
+import type { Game, GameInvolvement, GameStatus, Locale, Visibility } from '@/types/models';
 
 export interface GameListParams {
-    /** Searched in the names of the groups and collections. */
-    q?: string;
-    when: GamePeriod;
-    /** The Explorer: the games in one of these states (sent as `status[]`), replacing `when`. */
+    /** The games in one of these states (sent as `status[]`); those to come and ongoing by default. */
     status?: GameStatus[];
     /** The games the user plays without organizing them, or organizes (logged-in users). */
     involvement?: GameInvolvement;
-    /** Only the user's favorite games (logged-in users). */
-    favorites?: boolean;
-    /** Every language when null. */
-    language?: Locale | null;
-    /** Several languages (sent as `language[]`), replacing `language` when not empty. */
-    languages?: Locale[];
-    sort?: GameSort;
-    direction?: SortDirection;
-    /** The games of one group or collection, in every state. */
-    resource?: { kind: FavoriteKind; id: string };
     page: number;
     /** 12 by default, 24 at most. */
     perPage?: number;
 }
 
-/** Games the current user can see, to come (soonest first by default) or past (most recent first). */
+/**
+ * Games the current user can see in some states, by date: the soonest first when the games to come are listed, the most
+ * recent first otherwise.
+ */
 export async function fetchGames(params: GameListParams): Promise<PaginatedResponse<Game>> {
     const { data } = await http.get<PaginatedResponse<Game>>('/api/games', {
-        params: {
-            q: params.q || undefined,
-            when: params.when,
-            status: params.status,
-            involvement: params.involvement,
-            favorites: params.favorites ? 1 : undefined,
-            language: params.languages?.length ? params.languages : (params.language ?? undefined),
-            sort: params.sort,
-            direction: params.direction,
-            word_group_id: params.resource?.kind === 'word-groups' ? params.resource.id : undefined,
-            group_collection_id: params.resource?.kind === 'group-collections' ? params.resource.id : undefined,
-            page: params.page,
-            per_page: params.perPage,
-        },
+        params: { status: params.status, involvement: params.involvement, page: params.page, per_page: params.perPage },
     });
 
     return data;
@@ -63,11 +40,43 @@ export interface GamePayload {
     description: string;
 }
 
-/** Plans a game on a group or a collection; the current user organizes it and is registered for it. */
-export async function scheduleGame(resource: { kind: FavoriteKind; id: string }, payload: GamePayload): Promise<Game> {
-    const { data } = await http.post<ResourceResponse<Game>>(`/api/${resource.kind}/${resource.id}/games`, payload);
+/** What planning a prepared game adds to its date. */
+export interface PlanGamePayload extends GamePayload {
+    title: string;
+    visibility: Visibility;
+    language: Locale;
+    /** The groups its words come from, in its language. */
+    word_group_ids: string[];
+}
+
+/** Games the current user can see starting from `from` until `to` (six weeks at most), not cancelled, the soonest first. */
+export async function fetchGamesBetween(from: Date, to: Date): Promise<Game[]> {
+    const { data } = await http.get<{ data: Game[] }>('/api/games/between', { params: { from: from.toISOString(), to: to.toISOString() } });
 
     return data.data;
+}
+
+/** Plans a prepared game; the current user organizes it and is registered for it. */
+export async function planGame(payload: PlanGamePayload): Promise<Game> {
+    const { data } = await http.post<ResourceResponse<Game>>('/api/games', payload);
+
+    return data.data;
+}
+
+/** The share link of a private game (organizer only), generated on first use, or a new one replacing it. */
+export async function fetchGameShareLink(id: string, regenerate = false): Promise<string> {
+    const { data } = regenerate
+        ? await http.post<{ data: { url: string } }>(`/api/games/${id}/share-link/regenerate`)
+        : await http.get<{ data: { url: string } }>(`/api/games/${id}/share-link`);
+
+    return data.data.url;
+}
+
+/** Opens the share link of a private game, which the current user sees from then on; returns its id. */
+export async function openGameShareLink(token: string): Promise<string> {
+    const { data } = await http.post<{ data: { id: string } }>(`/api/share/games/${token}`);
+
+    return data.data.id;
 }
 
 /** Cancels the game and plans the one replacing it, which it returns. */

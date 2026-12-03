@@ -18,6 +18,8 @@ return [
     'contributions_members_only' => 'contributions des membres uniquement',
     'copy_word_groups' => 'copier les groupes',
     'share_type' => 'type de partage',
+    'title' => 'titre',
+    'word_group_ids' => 'groupes',
     'scheduled_at' => 'date et heure',
     'duration_minutes' => 'durée',
     'capacity' => 'nombre de joueurs',

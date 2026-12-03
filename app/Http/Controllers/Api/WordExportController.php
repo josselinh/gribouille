@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ExportWordGroupsRequest;
 use App\Models\GroupCollection;
 use App\Models\Word;
 use App\Models\WordGroup;
@@ -13,9 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Every word of a group or a collection, unpaginated, with its score (upvotes minus downvotes), for the
- * Skribbl.io export. The SPA leaves out the words scored too low, deduplicates, shuffles and formats the
- * list (and, for a collection, combines the chosen groups).
+ * Every word of a group, of several groups or of a collection, unpaginated, with its score (upvotes minus downvotes),
+ * for the Skribbl.io export of a prepared game. The SPA leaves out the words scored too low, deduplicates, shuffles and
+ * formats the list, combining the groups.
  */
 class WordExportController extends Controller
 {
@@ -26,6 +27,28 @@ class WordExportController extends Controller
         $words = $wordGroup->words()->forExport()->get();
 
         return response()->json(['data' => self::exportedWords($words)]);
+    }
+
+    /**
+     * The requested groups that the current user can see (`ids[]`, at most `Game::MAX_WORD_GROUPS`), sorted by name, each
+     * with its language and its words sorted by name; those that do not exist or are hidden are left out, without
+     * telling which.
+     */
+    public function wordGroups(ExportWordGroupsRequest $request): JsonResponse
+    {
+        $wordGroups = WordGroup::query()
+            ->whereKey($request->wordGroupIds())
+            ->visibleTo($request->user())
+            ->with(['words' => fn (HasMany $query) => $query->forExport()])
+            ->orderBy('name')
+            ->get();
+
+        return response()->json(['data' => [
+            'word_groups' => $wordGroups->map(fn (WordGroup $wordGroup): array => [
+                ...self::exportedWordGroup($wordGroup),
+                'language' => $wordGroup->language->value,
+            ]),
+        ]]);
     }
 
     /**
@@ -44,12 +67,20 @@ class WordExportController extends Controller
             ->get(['word_groups.id', 'word_groups.name']);
 
         return response()->json(['data' => [
-            'word_groups' => $wordGroups->map(fn (WordGroup $wordGroup): array => [
-                'id' => $wordGroup->id,
-                'name' => $wordGroup->name,
-                'words' => self::exportedWords($wordGroup->words),
-            ]),
+            'word_groups' => $wordGroups->map(fn (WordGroup $wordGroup): array => self::exportedWordGroup($wordGroup)),
         ]]);
+    }
+
+    /**
+     * @return array{id: string, name: string, words: list<array{name: string, score: int}>}
+     */
+    private static function exportedWordGroup(WordGroup $wordGroup): array
+    {
+        return [
+            'id' => $wordGroup->id,
+            'name' => $wordGroup->name,
+            'words' => self::exportedWords($wordGroup->words),
+        ];
     }
 
     /**

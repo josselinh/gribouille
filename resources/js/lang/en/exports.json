@@ -1,13 +1,6 @@
 {
     "panel": {
-        "button": "Export for Skribbl.io",
-        "loadFailed": "The words could not be loaded.",
-        "groups": "Groups to export",
-        "selectedCount": "({selected} of {total})",
-        "selectAll": "Check all",
-        "selectNone": "Uncheck all",
-        "nothingSelected": "Choose at least one group to export.",
-        "noWords": "No words to export."
+        "loadFailed": "The words could not be loaded."
     },
     "list": {
         "label": "Custom words",

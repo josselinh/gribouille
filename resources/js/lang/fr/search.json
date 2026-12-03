@@ -1,20 +1,25 @@
 {
     "title": "Explorer",
     "resultsFor": "Résultats pour « {q} »",
-    "catalogueDescription": "Découvrez les parties, groupes et collections partagés par la communauté, ou cherchez-les par leur nom.",
+    "catalogueDescription": "Découvrez les groupes et collections partagés par la communauté, ou cherchez-les par leur nom.",
     "placeholder": "Rechercher par nom…",
     "submit": "Rechercher",
     "filters": {
         "type": "Type",
         "typePrefix": "Type :",
-        "sortWordGroups": "Trier les groupes par",
-        "sortGroupCollections": "Trier les collections par",
-        "sortGames": "Trier les parties par"
+        "sort": "Trier par",
+        "owner": {
+            "legend": "Afficher",
+            "prefix": "Afficher :",
+            "others": "Ceux des autres",
+            "mine": "Les miens",
+            "shared": "Partagés avec moi",
+            "favorites": "Mes favoris"
+        }
     },
     "types": {
         "wordGroups": "Groupes",
-        "groupCollections": "Collections",
-        "games": "Parties"
+        "groupCollections": "Collections"
     },
     "sorts": {
         "recent": "Mise à jour",
@@ -22,10 +27,7 @@
         "largest": "Taille",
         "name": "Nom",
         "favorited": "Mise en favori",
-        "shared": "Partage",
-        "date": "Date",
-        "seats": "Places restantes",
-        "planned": "Planification"
+        "shared": "Partage"
     },
     "directions": {
         "recent": {
@@ -51,63 +53,11 @@
         "shared": {
             "asc": "Les plus anciens partages d’abord",
             "desc": "Les derniers partages d’abord"
-        },
-        "date": {
-            "asc": "Les plus proches d’abord",
-            "desc": "Les plus lointaines d’abord"
-        },
-        "seats": {
-            "asc": "Le moins de places d’abord",
-            "desc": "Le plus de places d’abord"
-        },
-        "planned": {
-            "asc": "Planifiées il y a le plus longtemps d’abord",
-            "desc": "Planifiées récemment d’abord"
         }
     },
     "emptyGroupCollections": "Aucune collection trouvée.",
     "seeAll": {
         "wordGroups": "Voir les {count} groupes →",
-        "groupCollections": "Voir les {count} collections →",
-        "games": "Voir les {count} parties →"
-    },
-    "games": {
-        "empty": "Aucune partie trouvée."
-    },
-    "sectionFilters": {
-        "owner": {
-            "legend": "Afficher",
-            "prefix": "Afficher :",
-            "wordGroups": {
-                "others": "Ceux des autres",
-                "mine": "Les miens",
-                "shared": "Partagés avec moi"
-            },
-            "groupCollections": {
-                "others": "Celles des autres",
-                "mine": "Les miennes",
-                "shared": "Partagées avec moi"
-            }
-        },
-        "involvement": {
-            "legend": "Mes parties",
-            "prefix": "Afficher :",
-            "registered": "Où je suis inscrit",
-            "organized": "Que j’organise"
-        },
-        "status": {
-            "legend": "État",
-            "prefix": "État :",
-            "upcoming": "À venir",
-            "ongoing": "En cours",
-            "past": "Terminées",
-            "cancelled": "Annulées",
-            "suspended": "Suspendues"
-        }
-    },
-    "favoritesFilter": {
-        "legend": "Favoris",
-        "prefix": "Favoris :",
-        "favorites": "Mes favoris"
+        "groupCollections": "Voir les {count} collections →"
     }
 }

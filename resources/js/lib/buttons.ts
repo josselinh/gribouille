@@ -21,8 +21,18 @@ export const labelHiddenOnPhonesClass = 'max-sm:sr-only';
  * active one is filled with the brand colour. A radio input inside it gets the focus ring through `has-focus-visible`.
  */
 export function listPillClass(isActive: boolean): string {
+    return pillClass(isActive, 'px-2.5 py-0.5 text-xs');
+}
+
+/** Classes of a pill of the Explorer's filters and sort, larger than those of a list. */
+export function explorerPillClass(isActive: boolean): string {
+    return pillClass(isActive, 'px-3 py-1 text-sm');
+}
+
+function pillClass(isActive: boolean, sizeClass: string): string {
     return [
-        'touch-target inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap gap-1 rounded-full border px-2.5 py-0.5 text-xs transition focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 has-focus-visible:outline-2 has-focus-visible:outline-brand-600 dark:has-focus-visible:outline-brand-400',
+        'touch-target inline-flex shrink-0 cursor-pointer items-center whitespace-nowrap gap-1 rounded-full border transition focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 has-focus-visible:outline-2 has-focus-visible:outline-brand-600 dark:has-focus-visible:outline-brand-400',
+        sizeClass,
         isActive ? 'border-brand-600 bg-brand-600 text-white' : 'border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800',
     ].join(' ');
 }

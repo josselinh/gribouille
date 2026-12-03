@@ -72,6 +72,18 @@ export const router = createRouter({
             meta: { requiresVerified: true },
         },
         {
+            path: '/my-games',
+            name: 'games.mine',
+            component: () => import('@/pages/games/MyGamesPage.vue'),
+            meta: { requiresVerified: true },
+        },
+        {
+            path: '/games/prepare',
+            name: 'games.prepare',
+            component: () => import('@/pages/games/PrepareGamePage.vue'),
+            meta: { isPublic: true },
+        },
+        {
             path: '/games/:id',
             name: 'games.show',
             component: () => import('@/pages/games/ShowGamePage.vue'),
@@ -90,6 +102,12 @@ export const router = createRouter({
             meta: { requiresVerified: true },
         },
         {
+            path: '/share/games/:token',
+            name: 'games.share',
+            component: () => import('@/pages/games/OpenGameSharePage.vue'),
+            meta: { requiresVerified: true },
+        },
+        {
             path: '/profile',
             name: 'profile',
             component: () => import('@/pages/account/ProfilePage.vue'),
@@ -105,6 +123,12 @@ export const router = createRouter({
             path: '/preferences',
             name: 'preferences',
             component: () => import('@/pages/account/PreferencesPage.vue'),
+            meta: { requiresVerified: true },
+        },
+        {
+            path: '/emails',
+            name: 'emails',
+            component: () => import('@/pages/account/EmailsPage.vue'),
             meta: { requiresVerified: true },
         },
         {
@@ -160,7 +184,7 @@ router.beforeEach(async (to) => {
     await auth.ensureLoaded();
 
     if ((to.meta.requiresAuth || to.meta.requiresVerified) && !auth.isAuthenticated) {
-        if (to.name === 'share') {
+        if (to.name === 'share' || to.name === 'games.share') {
             rememberPendingRedirect(to.fullPath);
         }
 
@@ -168,7 +192,7 @@ router.beforeEach(async (to) => {
     }
 
     if (to.meta.requiresVerified && !auth.isVerified) {
-        if (to.name === 'share') {
+        if (to.name === 'share' || to.name === 'games.share') {
             rememberPendingRedirect(to.fullPath);
         }
 

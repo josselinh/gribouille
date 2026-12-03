@@ -3,8 +3,7 @@
         "upcoming": "即将进行",
         "ongoing": "进行中",
         "past": "已结束",
-        "cancelled": "已取消",
-        "suspended": "已暂停"
+        "cancelled": "已取消"
     },
     "date": {
         "local": "你的时间 {time}"
@@ -16,19 +15,8 @@
     },
     "seats": "{taken} / {capacity} 名玩家",
     "registered": "已报名",
+    "moved": "已改期",
     "organizedBy": "由 {user} 组织",
-    "playedOn": {
-        "wordGroup": "使用词组 {item}",
-        "groupCollection": "使用合集 {item}",
-        "wordGroupLabel": "词组：",
-        "groupCollectionLabel": "合集："
-    },
-    "section": {
-        "title": "游戏",
-        "empty": "暂无安排的游戏。",
-        "schedule": "安排游戏",
-        "past": "过去的游戏"
-    },
     "form": {
         "title": {
             "schedule": "安排游戏",
@@ -50,29 +38,32 @@
         },
         "failed": "无法保存游戏，请重试。",
         "scheduled": "你的游戏已安排。",
-        "rescheduled": "游戏已改期，已通知其玩家。"
+        "rescheduled": "游戏已改期，已通知其玩家。",
+        "gameTitle": "标题",
+        "gameTitleHint": "所有能看到这场游戏的人都会看到，例如“动物之夜”。",
+        "defaultTitle": "{user} 的游戏",
+        "visibility": {
+            "public": "所有用户都能看到并报名。",
+            "private": "只有你、游戏的玩家和你发送链接的人能看到。"
+        }
     },
     "show": {
-        "title": "{date} 的游戏",
-        "pageTitle": "使用 {name} 的 Skribbl.io 游戏",
+        "pageTitle": "Skribbl.io 游戏：{name}",
         "notFound": {
             "title": "未找到游戏",
-            "description": "这场游戏不存在，或你无法查看它使用的列表。"
+            "description": "这场游戏不存在，或者它是私密的而你没有打开过它的链接。"
         },
         "loadFailed": "无法加载游戏。",
         "duration": "时长 {duration}",
         "cancelled": "这场游戏已被组织者取消。",
         "rescheduled": "这场游戏已改到其他日期。",
         "seeNewGame": "查看新的游戏",
-        "suspended": "这场游戏已暂停：组织者已无法访问该列表，或该列表不再共享。访问恢复后游戏将继续。"
+        "wordGroups": "词语来自词组 | 词语来自词组"
     },
     "join": {
         "title": "加入游戏",
         "howLink": "游戏链接将在游戏开放时显示在这里，即开始前 {minutes} 分钟，仅对已报名的玩家显示：届时组织者会创建 Skribbl.io 房间并发布链接。",
-        "howWords": {
-            "wordGroup": "在游戏开始前，词组中的词语可能会有变化。",
-            "groupCollection": "在游戏开始前，合集中的词组和词语可能会有变化。"
-        },
+        "howWords": "在游戏开始前，词组中的词语可能会有变化。",
         "open": "在 Skribbl.io 上打开游戏",
         "notYet": "链接暂不可用",
         "opensAt": "预计 {time} 起可用"
@@ -107,7 +98,7 @@
         "day": "前一天",
         "hour": "提前一小时",
         "hint": "通过你的通知提醒；如果你在{preferences}中开启了，也会发送邮件。",
-        "preferences": "偏好设置",
+        "preferences": "邮件设置",
         "saved": "你的提醒已保存。",
         "failed": "无法保存你的提醒，请重试。",
         "button": "我的提醒",
@@ -140,9 +131,59 @@
         "done": "游戏已删除。",
         "failed": "无法删除游戏，请重试。"
     },
+    "words": {
+        "title": "游戏的词语",
+        "description": "创建 Skribbl.io 房间时，将它们复制到自定义词语栏中。"
+    },
     "players": {
         "title": "玩家",
         "organizer": "组织者",
         "count": "已报名 {n} 名玩家"
+    },
+    "share": {
+        "title": "分享游戏",
+        "description": "任何已登录的人打开此链接后都能看到这场游戏并报名。",
+        "link": "游戏链接"
+    },
+    "prepare": {
+        "title": "准备游戏",
+        "description": "汇集你想用来玩的词组，然后将词语复制到 Skribbl.io，或安排这场游戏。",
+        "content": "游戏的词语",
+        "language": "游戏语言",
+        "languageHint": "只能添加这种语言的词组。更改语言会清空列表。",
+        "languageChanged": "语言已更改：词组已被移除。",
+        "addWordGroup": "添加词组",
+        "addGroupCollection": "添加合集中的词组",
+        "groupCollectionPlaceholder": "搜索合集……",
+        "groupCollectionEmpty": "未找到合集。",
+        "groupsAdded": "没有添加新的词组 | 已添加 1 个词组 | 已添加 {n} 个词组",
+        "tooManyGroups": "一场游戏最多 {max} 个词组：部分词组未被添加。",
+        "addFailed": "无法添加词组，请重试。",
+        "restoreFailed": "无法加载词组。",
+        "empty": "还没有词组。请在上方添加词组或合集。",
+        "selected": "没有词组 | 1 个词组 | {n} 个词组",
+        "wordsCount": "没有词语 | 1 个词语 | {n} 个词语",
+        "remove": "移除 {name}",
+        "export": "导出到 Skribbl.io",
+        "plan": "安排这场游戏",
+        "planGuest": "登录后即可安排这场游戏。",
+        "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
+    },
+    "mine": {
+        "title": "我的游戏",
+        "involvementLabel": "哪些游戏",
+        "involvement": {
+            "registered": "我报名的",
+            "organized": "我组织的"
+        },
+        "upcoming": "进行中和即将开始",
+        "upcomingEmpty": {
+            "registered": "你没有报名任何即将开始的游戏。可以在首页的日历中找一场。",
+            "organized": "你没有组织即将开始的游戏。"
+        },
+        "past": "已结束和已取消",
+        "pastEmpty": "没有已结束或已取消的游戏。",
+        "more": "显示更多",
+        "loadFailed": "无法加载游戏。"
     }
 }

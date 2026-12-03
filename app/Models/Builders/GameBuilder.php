@@ -4,14 +4,10 @@ namespace App\Models\Builders;
 
 use App\Enums\GameInvolvement;
 use App\Enums\GamePeriod;
-use App\Enums\GameSort;
 use App\Enums\GameStatus;
-use App\Enums\Locale;
-use App\Enums\SortDirection;
+use App\Enums\Visibility;
 use App\Models\Game;
-use App\Models\GroupCollection;
 use App\Models\User;
-use App\Models\WordGroup;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -21,47 +17,17 @@ use Illuminate\Database\Eloquent\Builder;
 class GameBuilder extends Builder
 {
     /**
-     * Keeps the games the user can see (see `Game::isVisibleTo()`): those they organize, and those whose group or
-     * collection they can see. Only the games of public items for a guest (null).
+     * Keeps the games the user can see (see `Game::isVisibleTo()`): the public ones, and the private ones they organize,
+     * play or opened the share link of. Only the public games for a guest (null).
      */
     public function visibleTo(?User $user): static
     {
         return $this->where(fn (self $query) => $query
-            ->when($user, fn (self $query, User $user) => $query->orWhere($this->qualifyColumn('organizer_id'), $user->getKey()))
-            ->orWhereHas('wordGroup', fn (WordGroupBuilder $query) => $query->visibleTo($user))
-            ->orWhereHas('groupCollection', fn (GroupCollectionBuilder $query) => $query->visibleTo($user)));
-    }
-
-    /**
-     * Keeps the games played on this group or collection.
-     */
-    public function playedOn(WordGroup|GroupCollection $resource): static
-    {
-        return $this->where(
-            $this->qualifyColumn($resource instanceof WordGroup ? 'word_group_id' : 'group_collection_id'),
-            $resource->getKey(),
-        );
-    }
-
-    /**
-     * Keeps the games in this language; every language when null.
-     */
-    public function inLanguage(?Locale $language): static
-    {
-        return $this->when($language, fn (self $query, Locale $language) => $query->where($this->qualifyColumn('language'), $language->value));
-    }
-
-    /**
-     * Keeps the records in one of these languages; every language when none is given.
-     *
-     * @param  list<Locale>  $languages
-     */
-    public function inLanguages(array $languages): static
-    {
-        return $this->when($languages !== [], fn (self $query) => $query->whereIn(
-            $this->qualifyColumn('language'),
-            array_map(fn (Locale $language): string => $language->value, $languages),
-        ));
+            ->where($this->qualifyColumn('visibility'), Visibility::Public->value)
+            ->when($user, fn (self $query, User $user) => $query
+                ->orWhere($this->qualifyColumn('organizer_id'), $user->getKey())
+                ->orWhereHas('players', fn (Builder $query) => $query->whereKey($user->getKey()))
+                ->orWhereHas('viewers', fn (Builder $query) => $query->whereKey($user->getKey()))));
     }
 
     /**
@@ -73,19 +39,16 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games still to be played: neither cancelled nor over (suspended ones included).
+     * Keeps the games still to be played: neither cancelled nor over.
      */
     public function active(): static
     {
         return $this->whereNull($this->qualifyColumn('cancelled_at'))->inPeriod(GamePeriod::Upcoming);
     }
 
-    /**
-     * Keeps the games neither cancelled nor suspended.
-     */
-    public function neitherCancelledNorSuspended(): static
+    public function notCancelled(): static
     {
-        return $this->whereNull($this->qualifyColumn('cancelled_at'))->whereNull($this->qualifyColumn('suspended_at'));
+        return $this->whereNull($this->qualifyColumn('cancelled_at'));
     }
 
     public function organizedBy(User $user): static
@@ -115,12 +78,9 @@ class GameBuilder extends Builder
         return match ($status) {
             GameStatus::Cancelled => $this->whereNotNull($this->qualifyColumn('cancelled_at')),
             GameStatus::Past => $this->whereNull($this->qualifyColumn('cancelled_at'))->inPeriod(GamePeriod::Past),
-            GameStatus::Suspended => $this->whereNull($this->qualifyColumn('cancelled_at'))
-                ->whereNotNull($this->qualifyColumn('suspended_at'))
-                ->inPeriod(GamePeriod::Upcoming),
-            GameStatus::Upcoming => $this->neitherCancelledNorSuspended()
+            GameStatus::Upcoming => $this->notCancelled()
                 ->where($this->qualifyColumn('scheduled_at'), '>', now()),
-            GameStatus::Ongoing => $this->neitherCancelledNorSuspended()
+            GameStatus::Ongoing => $this->notCancelled()
                 ->inPeriod(GamePeriod::Upcoming)
                 ->where($this->qualifyColumn('scheduled_at'), '<=', now()),
         };
@@ -143,38 +103,11 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games whose group or collection has a name containing the search.
-     */
-    public function resourceNameContains(?string $search): static
-    {
-        $search = trim((string) $search);
-
-        return $this->when($search !== '', fn (self $query) => $query->where(fn (self $query) => $query
-            ->whereHas('wordGroup', fn (WordGroupBuilder $query) => $query->nameContains($search))
-            ->orWhereHas('groupCollection', fn (GroupCollectionBuilder $query) => $query->nameContains($search))));
-    }
-
-    /**
-     * Adds the number of seats taken (`players_count`): the players who can still see the resource, and the organizer.
+     * Adds the number of seats taken (`players_count`), the organizer included.
      */
     public function withPlayersCount(): static
     {
-        return $this->withCount(['players' => fn (UserBuilder $query) => $query->seeingTheResourceOfTheirGame()]);
-    }
-
-    /**
-     * Adds whether the user favorited the game (`is_favorite`); nothing for a guest.
-     */
-    public function withIsFavorite(?User $user): static
-    {
-        return $this->when($user, fn (self $query, User $user) => $query->withExists([
-            'favoritedBy as is_favorite' => fn (Builder $query) => $query->whereKey($user->getKey()),
-        ]));
-    }
-
-    public function whereFavoritedBy(User $user): static
-    {
-        return $this->whereHas('favoritedBy', fn (Builder $query) => $query->whereKey($user->getKey()));
+        return $this->withCount('players');
     }
 
     /**
@@ -188,40 +121,20 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Orders by date, by seats left (which requires `withPlayersCount()`), by the date the game was planned or by
-     * popularity (the number of favorites), then by date and id so that the order is stable.
+     * Keeps the games starting from `$from` (included) until `$to` (excluded), cancelled ones included.
      */
-    public function orderByGameSort(GameSort $sort, SortDirection $direction): static
+    public function startingWithin(DateTimeInterface $from, DateTimeInterface $to): static
     {
-        match ($sort) {
-            GameSort::Seats => $this->orderByRaw("({$this->qualifyColumn('capacity')} - players_count) {$direction->value}"),
-            GameSort::Planned => $this->orderBy($this->qualifyColumn('created_at'), $direction->value),
-            GameSort::Popular => $this->withCount('favoritedBy')->orderBy('favorited_by_count', $direction->value),
-            GameSort::Date => null,
-        };
-
-        return $this->orderBy($this->qualifyColumn('scheduled_at'), $sort === GameSort::Date ? $direction->value : SortDirection::Asc->value)
-            ->orderBy($this->qualifyColumn('id'));
+        return $this->where($this->qualifyColumn('scheduled_at'), '>=', $from)
+            ->where($this->qualifyColumn('scheduled_at'), '<', $to);
     }
 
     /**
-     * Keeps the games deleted with the user's account: those they organize, and those played on their groups and
-     * collections.
-     */
-    public function deletedWith(User $user): static
-    {
-        return $this->where(fn (self $query) => $query
-            ->where($this->qualifyColumn('organizer_id'), $user->getKey())
-            ->orWhereHas('wordGroup', fn (WordGroupBuilder $query) => $query->createdBy($user))
-            ->orWhereHas('groupCollection', fn (GroupCollectionBuilder $query) => $query->createdBy($user)));
-    }
-
-    /**
-     * Keeps the games starting within the period, neither cancelled nor suspended.
+     * Keeps the games starting within the period, not cancelled.
      */
     public function startingBetween(DateTimeInterface $from, DateTimeInterface $to): static
     {
-        return $this->neitherCancelledNorSuspended()
+        return $this->notCancelled()
             ->where($this->qualifyColumn('scheduled_at'), '>', $from)
             ->where($this->qualifyColumn('scheduled_at'), '<=', $to);
     }

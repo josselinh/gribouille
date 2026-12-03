@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'not_allowed_on_private_item' => '无法在只有创建者可见的项目上安排游戏。请先将其公开或开放贡献。',
     'already_registered' => '你已报名参加这场游戏。',
     'not_registered' => '你没有报名参加这场游戏。',
     'registrations_closed' => '这场游戏的报名已结束。',
@@ -11,12 +10,16 @@ return [
     'not_active' => '这场游戏已结束或已取消。',
     'organizer_stays' => '游戏的组织者不能退出游戏，请改为取消游戏。',
     'organizer_only' => '只有游戏的组织者可以这样做。',
+    'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
     'validation' => [
+        'period_too_long' => '时间段不能超过 :days 天。',
         'in_the_past' => '游戏的开始时间必须在未来。',
         'too_far' => '游戏最多只能提前 :months 个月安排。',
         'too_many' => '你已经在组织 :max 场即将进行的游戏。请等待其中一场结束，或取消一场。',
         'skribbl_url' => '请粘贴你的 Skribbl.io 房间链接，例如 https://skribbl.io/?AbCd1234。',
+        'word_group_not_found' => '其中一个词组不存在，或你无法查看它。',
+        'word_group_wrong_language' => '词组“:name”的语言是:group_language，而游戏的语言是:language。',
     ],
     'calendar' => [
         'title' => 'Skribbl.io 游戏：:name',
@@ -25,47 +28,39 @@ return [
     'mail' => [
         'greeting' => ':name，你好：',
         'open' => '查看游戏',
-        'outro' => '你可以在偏好设置中选择接收哪些邮件。',
+        'outro' => '你可以在邮件设置中选择接收哪些邮件。',
         'link_published' => [
-            'subject' => '“:name”上的游戏即将开始',
-            'line' => '“:name”上 :date 的游戏的组织者已发布加入链接。',
+            'subject' => '游戏“:name”即将开始',
+            'line' => ':date 的游戏“:name”的组织者已发布加入链接。',
             'action' => '加入游戏',
         ],
         'cancelled' => [
-            'subject' => '“:name”上的游戏已取消',
-            'line' => '“:name”上 :date 的游戏已被组织者取消。',
+            'subject' => '游戏“:name”已取消',
+            'line' => ':date 的游戏“:name”已被组织者取消。',
         ],
         'rescheduled' => [
-            'subject' => '“:name”上的游戏已改期',
-            'line' => '“:name”上 :date 的游戏已改至 :new_date。你没有报名新的游戏：如果时间合适，请重新报名。',
+            'subject' => '游戏“:name”已改期',
+            'line' => ':date 的游戏“:name”已改至 :new_date。你没有报名新的游戏：如果时间合适，请重新报名。',
             'action' => '查看新的游戏',
         ],
-        'suspended' => [
-            'subject' => '“:name”上的游戏已暂停',
-            'line' => '“:name”上 :date 的游戏已暂停：组织者已无法访问该列表，或该列表不再共享。访问恢复后游戏将继续。',
-        ],
         'deleted' => [
-            'subject' => '“:name”上的游戏已删除',
-            'line' => '“:name”上 :date 的游戏已被删除。',
+            'subject' => '游戏“:name”已删除',
+            'line' => ':date 的游戏“:name”已被删除。',
         ],
         'reminder' => [
             'day' => [
-                'subject' => '明天：“:name”上的游戏',
-                'line' => '提醒：“:name”上的游戏将于 :date 开始。',
+                'subject' => '明天：游戏“:name”',
+                'line' => '提醒：游戏“:name”将于 :date 开始。',
             ],
             'hour' => [
-                'subject' => '一小时内：“:name”上的游戏',
-                'line' => '提醒：“:name”上的游戏将于 :date 开始，不到一小时。',
+                'subject' => '一小时内：游戏“:name”',
+                'line' => '提醒：游戏“:name”将于 :date 开始，不到一小时。',
             ],
             'link' => '加入链接将在游戏开始前不久显示在其页面上。',
         ],
-        'favorited' => [
-            'subject' => ':user 收藏了你在“:name”上的游戏',
-            'line' => ':user 正在关注你在“:name”上 :date 的游戏。',
-        ],
         'digest' => [
-            'subject' => '你在“:name”上的游戏有新玩家|你在“:name”上的游戏有 :count 名新玩家',
-            'line' => ':players 报名了你在“:name”上 :date 的游戏。|:players 报名了你在“:name”上 :date 的游戏。',
+            'subject' => '你的游戏“:name”有新玩家|你的游戏“:name”有 :count 名新玩家',
+            'line' => ':players 报名了你 :date 的游戏“:name”。|:players 报名了你 :date 的游戏“:name”。',
             'seats' => '现已占用 :capacity 个名额中的 :taken 个。',
         ],
     ],

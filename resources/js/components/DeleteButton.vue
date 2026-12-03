@@ -46,7 +46,7 @@ async function confirmDelete(): Promise<void> {
             await deleteGroupCollection(props.id);
         }
         isConfirming.value = false;
-        await router.push({ name: 'explore', query: { type: props.kind, [props.kind === 'word-groups' ? 'groups_owner' : 'collections_owner']: 'mine' } });
+        await router.push({ name: 'explore', query: { type: props.kind, owner: 'mine' } });
         showToast(t(`deletion.done.${item}`));
     } catch {
         error.value = t('deletion.failed');

@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Artisan;
  * Brings the seeded community to life, after it: the demo account (test@example.com, password "password") with its
  * own lists, the sharing of private items and of items open to their members only (partial and full members), access
  * requests pending, accepted and refused, votes (some words scored low enough to be left out of the export), renamed
- * words, favorites, and games (organized, played, opening, rescheduled, suspended, deleted). Everything goes through
+ * words, favorites, and games (organized, played, opening, rescheduled, private, deleted). Everything goes through
  * the models, so the notifications of the app are stored as they would be: the demo account gets some of each type.
  *
  * It can run again: it first deletes the demo account.
@@ -222,49 +222,52 @@ class CommunityActivitySeeder extends Seeder
     }
 
     /**
-     * Games the demo account organizes or plays, each telling it something: registrations to its game and favorites, a link
-     * published, a game rescheduled, one suspended (its organizer losing access to the group), one deleted, and a reminder.
+     * Games the demo account organizes or plays, each telling it something: registrations to its game, a link
+     * published, a game rescheduled, a private game shared with it through its link, one deleted, and a reminder.
      */
     private function seedGames(): void
     {
         $test = $this->user('test');
 
-        $beachHoliday = $this->plan($this->wordGroup('Beach holiday', Locale::En), 'test', now()->addDays(3)->setTime(19, 0), 'Europe/London');
+        $beachHoliday = $this->plan('Summer evening', [$this->wordGroup('Beach holiday', Locale::En)], 'test', now()->addDays(3)->setTime(19, 0), 'Europe/London');
         foreach (['emma', 'oliver', 'sophia'] as $key) {
             $beachHoliday->register($this->user($key));
         }
-        $beachHoliday->addToFavoritesOf($this->user('amelia'));
-        $beachHoliday->addToFavoritesOf($this->user('noah'));
 
-        $movies = $this->plan($this->wordGroup('Movies', Locale::En), 'jack', now()->addMinutes(10), 'America/New_York');
+        $movies = $this->plan('Movie night', [$this->wordGroup('Movies', Locale::En)], 'jack', now()->addMinutes(10), 'America/New_York');
         $movies->register($test, remindHourBefore: true);
         $movies->publishLink('https://skribbl.io/?MoViEs42');
 
-        $farm = $this->plan($this->wordGroup('Farm animals', Locale::En), 'emma', now()->addDays(2)->setTime(18, 0), 'Europe/London');
+        $farm = $this->plan('On the farm', [$this->wordGroup('Farm animals', Locale::En)], 'emma', now()->addDays(2)->setTime(18, 0), 'Europe/London');
         $farm->register($test, remindDayBefore: true);
         $farm->reschedule($this->gameAttributes(now()->addDays(9)->setTime(18, 0), 'Europe/London'));
 
-        $toys = $this->wordGroup('Toys', Locale::En);
-        $this->share($toys, 'jack');
-        $this->plan($toys, 'jack', now()->addDays(5)->setTime(20, 0), 'America/New_York')->register($test);
-        $toys->revokeAccess($this->user('jack'));
+        $this->share($this->wordGroup('Toys', Locale::En), 'jack');
+        $toys = $this->plan('Toys and games', [$this->wordGroup('Toys', Locale::En), $this->wordGroup('Board games', Locale::En)], 'jack', now()->addDays(5)->setTime(20, 0), 'America/New_York', Visibility::Private);
+        $toys->grantAccessByLink($test);
 
-        $fantasy = $this->plan($this->wordGroup('Fantasy', Locale::En), 'noah', now()->addDays(4)->setTime(21, 0), 'Europe/London');
+        $fantasy = $this->plan('Dragons and wizards', [$this->wordGroup('Fantasy', Locale::En)], 'noah', now()->addDays(4)->setTime(21, 0), 'Europe/London');
         $fantasy->register($test);
         $fantasy->notifyDeletion($this->user('noah'));
         $fantasy->delete();
 
-        $this->plan($this->wordGroup('Movies', Locale::En), 'emma', now()->addMinutes(50), 'Europe/London')
+        $this->plan('Quick movie quiz', [$this->wordGroup('Movies', Locale::En)], 'emma', now()->addMinutes(50), 'Europe/London')
             ->register($test, remindHourBefore: true);
         Artisan::call('games:send-reminders');
     }
 
     /**
-     * A game of an hour for eight players, organized by the user.
+     * A game of an hour for eight players on these groups, in English, organized by the user.
+     *
+     * @param  list<WordGroup>  $wordGroups
      */
-    private function plan(WordGroup|GroupCollection $resource, string $key, DateTimeInterface $scheduledAt, string $timezone): Game
+    private function plan(string $title, array $wordGroups, string $key, DateTimeInterface $scheduledAt, string $timezone, Visibility $visibility = Visibility::Public): Game
     {
-        return Game::plan($this->user($key), $resource, $this->gameAttributes($scheduledAt, $timezone));
+        return Game::plan($this->user($key), Locale::En, array_map(fn (WordGroup $wordGroup): string => $wordGroup->getKey(), $wordGroups), [
+            ...$this->gameAttributes($scheduledAt, $timezone),
+            'title' => $title,
+            'visibility' => $visibility,
+        ]);
     }
 
     /**

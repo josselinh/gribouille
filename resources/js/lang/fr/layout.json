@@ -20,7 +20,8 @@
         "mainNavigation": "Navigation principale",
         "explore": "Explorer",
         "searchLabel": "Rechercher un groupe ou une collection",
-        "searchPlaceholder": "Rechercher un groupe ou une collection…"
+        "searchPlaceholder": "Rechercher un groupe ou une collection…",
+        "prepareGame": "Préparer une partie"
     },
     "userMenu": {
         "myWordGroups": "Mes groupes",
@@ -31,6 +32,7 @@
         "profile": "Mon profil",
         "security": "Sécurité",
         "preferences": "Préférences",
+        "emails": "Emails",
         "logout": "Se déconnecter"
     },
     "toasts": {
@@ -42,7 +44,8 @@
         "zh": "中文"
     },
     "breadcrumb": {
-        "label": "Fil d’Ariane"
+        "label": "Fil d’Ariane",
+        "home": "Accueil"
     },
     "createMenu": {
         "label": "Créer",

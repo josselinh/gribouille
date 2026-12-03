@@ -57,16 +57,14 @@
         "groupCollection": "{user} a ajouté votre collection {item} à ses favoris"
     },
     "games": {
-        "registered": "{user} s’est inscrit à votre partie du {date} sur {item}",
-        "linkPublished": "{user} a publié le lien de la partie du {date} sur {item}",
-        "cancelled": "{user} a annulé la partie du {date} sur {item}",
-        "rescheduled": "{user} a déplacé la partie du {date} sur {item} à une autre date",
-        "suspended": "La partie du {date} sur {item} est suspendue",
-        "deleted": "La partie du {date} sur {item} a été supprimée",
+        "registered": "{user} s’est inscrit à votre partie {item} du {date}",
+        "linkPublished": "{user} a publié le lien de la partie {item} du {date}",
+        "cancelled": "{user} a annulé la partie {item} du {date}",
+        "rescheduled": "{user} a déplacé la partie {item} du {date} à une autre date",
+        "deleted": "La partie {item} du {date} a été supprimée",
         "reminder": {
-            "day": "Rappel : la partie sur {item} commence le {date}",
-            "hour": "Rappel : la partie sur {item} commence dans l’heure, le {date}"
-        },
-        "favorited": "{user} a mis votre partie du {date} sur {item} en favoris"
+            "day": "Rappel : la partie {item} commence le {date}",
+            "hour": "Rappel : la partie {item} commence dans l’heure, le {date}"
+        }
     }
 }

@@ -20,7 +20,8 @@
         "mainNavigation": "Main navigation",
         "explore": "Explore",
         "searchLabel": "Search for a group or a collection",
-        "searchPlaceholder": "Search for a group or a collection…"
+        "searchPlaceholder": "Search for a group or a collection…",
+        "prepareGame": "Prepare a game"
     },
     "userMenu": {
         "myWordGroups": "My groups",
@@ -31,6 +32,7 @@
         "profile": "My profile",
         "security": "Security",
         "preferences": "Preferences",
+        "emails": "Emails",
         "logout": "Log out"
     },
     "toasts": {
@@ -42,7 +44,8 @@
         "zh": "中文"
     },
     "breadcrumb": {
-        "label": "Breadcrumb"
+        "label": "Breadcrumb",
+        "home": "Home"
     },
     "createMenu": {
         "label": "Create",

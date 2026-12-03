@@ -98,7 +98,7 @@ function googleDates(game: Pick<Game, 'scheduled_at' | 'ends_at'>): string {
 export function googleCalendarUrl(game: Game, pageUrl: string): string {
     const params = new URLSearchParams({
         action: 'TEMPLATE',
-        text: i18n.global.t('games.calendar.eventTitle', { name: game.resource.name }),
+        text: i18n.global.t('games.calendar.eventTitle', { name: game.title }),
         dates: googleDates(game),
         details: [game.description, i18n.global.t('games.calendar.eventDetails', { url: pageUrl })].filter(Boolean).join('\n\n'),
         ctz: game.timezone,

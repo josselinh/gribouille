@@ -18,6 +18,8 @@ return [
     'contributions_members_only' => '仅限成员贡献',
     'copy_word_groups' => '同时复制词组',
     'share_type' => '共享方式',
+    'title' => '标题',
+    'word_group_ids' => '词组',
     'scheduled_at' => '日期和时间',
     'duration_minutes' => '时长',
     'capacity' => '玩家人数',

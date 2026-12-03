@@ -1,13 +1,6 @@
 {
     "panel": {
-        "button": "导出到 Skribbl.io",
-        "loadFailed": "无法加载词语。",
-        "groups": "要导出的词组",
-        "selectedCount": "（{selected} / {total}）",
-        "selectAll": "全部勾选",
-        "selectNone": "全部取消",
-        "nothingSelected": "请至少选择一个要导出的词组。",
-        "noWords": "没有可导出的词语。"
+        "loadFailed": "无法加载词语。"
     },
     "list": {
         "label": "自定义词语",

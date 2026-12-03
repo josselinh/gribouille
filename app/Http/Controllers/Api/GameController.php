@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ListGamesBetweenRequest;
+use App\Http\Requests\ListGamesRequest;
+use App\Http\Requests\PlanGameRequest;
 use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
-use App\Http\Requests\SearchGamesRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
-use App\Models\GroupCollection;
 use App\Models\User;
-use App\Models\WordGroup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -18,35 +18,26 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Games planned on groups and collections: listing, planning, showing, publishing the link of the room, cancelling,
- * rescheduling and deleting. Registrations have their own controller.
+ * Games: listing, planning, showing, publishing the link of the room, sharing a private game, cancelling, rescheduling
+ * and deleting. Registrations have their own controller.
  */
 class GameController extends Controller
 {
     /**
-     * The games the user can see, to come or past (neither cancelled nor suspended, or in every state for one group or
-     * collection), or in some states, filtered by the user's part in them and their favorites (see `SearchGamesRequest`).
+     * The games the user can see in some states, by date, filtered by the user's part in them (see `ListGamesRequest`).
      */
-    public function index(SearchGamesRequest $request): AnonymousResourceCollection
+    public function index(ListGamesRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
-        $resource = $request->resource();
 
         $games = Game::query()
             ->visibleTo($user)
-            ->when($resource, fn ($query, WordGroup|GroupCollection $resource) => $query->playedOn($resource))
-            ->when($resource === null && ! $request->filtersByStatus(), fn ($query) => $query->neitherCancelledNorSuspended())
-            ->when($request->filtersByStatus(), fn ($query) => $query->withStatuses($request->statuses()))
+            ->withStatuses($request->statuses())
             ->withInvolvementOf($request->involvement(), $user)
-            ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($user))
-            ->inLanguages($request->languages())
-            ->when(! $request->filtersByStatus(), fn ($query) => $query->inPeriod($request->period()))
-            ->resourceNameContains($request->search())
-            ->with(['wordGroup', 'groupCollection', 'organizer'])
             ->withPlayersCount()
             ->withIsRegistered($user)
-            ->withIsFavorite($user)
-            ->orderByGameSort($request->sort(), $request->direction())
+            ->orderBy('scheduled_at', $request->direction()->value)
+            ->orderBy('id')
             ->paginate($request->perPage())
             ->withQueryString();
 
@@ -54,16 +45,33 @@ class GameController extends Controller
     }
 
     /**
-     * Plans a game on a group or a collection; its organizer is registered for it.
+     * The games the current user can see starting within a period, not cancelled, the soonest first: the calendar of the
+     * home page, without the groups.
      */
-    public function storeOnWordGroup(ScheduleGameRequest $request, WordGroup $wordGroup): JsonResponse
+    public function between(ListGamesBetweenRequest $request): AnonymousResourceCollection
     {
-        return $this->schedule($request, $wordGroup);
+        $games = Game::query()
+            ->visibleTo($request->user())
+            ->notCancelled()
+            ->startingWithin($request->from(), $request->to())
+            ->withPlayersCount()
+            ->withIsRegistered($request->user())
+            ->orderBy('scheduled_at')
+            ->orderBy('id')
+            ->limit(ListGamesBetweenRequest::MAX_GAMES)
+            ->get();
+
+        return GameResource::collection($games);
     }
 
-    public function storeOnGroupCollection(ScheduleGameRequest $request, GroupCollection $groupCollection): JsonResponse
+    /**
+     * Plans a prepared game on its groups; its organizer is registered for it.
+     */
+    public function store(PlanGameRequest $request): JsonResponse
     {
-        return $this->schedule($request, $groupCollection);
+        $game = Game::plan($request->user(), $request->language(), $request->wordGroups()->modelKeys(), $request->gameAttributes());
+
+        return (new GameResource($this->loadDetail($game, $request->user())))->response()->setStatusCode(201);
     }
 
     public function show(Request $request, Game $game): GameResource
@@ -97,8 +105,8 @@ class GameController extends Controller
     }
 
     /**
-     * Cancels the game and plans the one replacing it, on the same group or collection, with the new date; the players
-     * of the first one are not registered for the second, but told where it is.
+     * Cancels the game and plans the one replacing it, with the same title, visibility and groups and the new date; the
+     * players of the first one are not registered for the second, but told where it is.
      */
     public function reschedule(ScheduleGameRequest $request, Game $game): JsonResponse
     {
@@ -120,26 +128,51 @@ class GameController extends Controller
         return response()->noContent();
     }
 
-    private function schedule(ScheduleGameRequest $request, WordGroup|GroupCollection $resource): JsonResponse
+    /**
+     * The share link of the private game, generated on first use, or a new one, which stops the previous one working;
+     * the users who opened it keep seeing the game.
+     */
+    public function shareLink(Game $game): JsonResponse
     {
-        $game = Game::plan($request->user(), $resource, $request->gameAttributes());
+        return $this->shareLinkResponse($game, regenerate: false);
+    }
 
-        return (new GameResource($this->loadDetail($game, $request->user())))->response()->setStatusCode(201);
+    public function regenerateShareLink(Game $game): JsonResponse
+    {
+        return $this->shareLinkResponse($game, regenerate: true);
     }
 
     /**
-     * What the page of a game shows: its resource, its organizer and its players (those who can still see the
-     * resource), in the order they registered.
+     * Opening the share link of a private game: the user sees it from now on (without being registered). Answers the
+     * id of the game, for the SPA to show it; 404 for a link that no longer works.
+     */
+    public function openShareLink(Request $request, string $token): JsonResponse
+    {
+        $game = Game::query()->where('share_token', $token)->firstOrFail();
+        $game->grantAccessByLink($request->user());
+
+        return response()->json(['data' => ['id' => $game->id]]);
+    }
+
+    private function shareLinkResponse(Game $game, bool $regenerate): JsonResponse
+    {
+        Gate::authorize('share', $game);
+
+        $token = $regenerate ? $game->regenerateShareToken() : $game->ensureShareToken();
+
+        return response()->json(['data' => ['url' => url("/share/games/{$token}")]]);
+    }
+
+    /**
+     * What the page of a game shows: its groups (those the user can see), its organizer and its players, in the order
+     * they registered.
      */
     private function loadDetail(Game $game, ?User $user): Game
     {
-        $game->loadIsFavorite($user);
-
         return $game->load([
-            'wordGroup',
-            'groupCollection',
+            'wordGroups',
             'organizer',
-            'players' => fn ($query) => $query->seeingTheResourceOfTheirGame()->orderBy('game_registrations.created_at'),
-        ])->loadCount(['players' => fn ($query) => $query->seeingTheResourceOfTheirGame()]);
+            'players' => fn ($query) => $query->orderBy('game_registrations.created_at'),
+        ])->loadCount('players');
     }
 }

@@ -11,12 +11,13 @@ It runs at <https://skribbl-tools.josselinh.fr/>.
 ## Features
 
 - **Word groups and collections**: gather words in groups, and groups in collections, in English, French or German.
-- **Skribbl.io export**: a comma-separated list ready to paste, with word and character counters, duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
+- **Prepare a game**: pick a language, add groups one by one or whole collections, and export their words for Skribbl.io: a comma-separated list ready to paste, with word and character counters, duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
 - **Collaboration**: open a group or a collection to contributions from everyone, or only from the people you invite; the words you add stay yours to rename or delete.
+- **Planned games**: plan a prepared game on a date, public or shared by a private link; players register, get reminders and the link of the Skribbl.io room shortly before it starts, and the home page shows the games of the month in a calendar.
 - **Votes**: give each word a thumb up or down, so that contributors see which ones work.
 - **Sharing private lists** through a secret link: people ask for access, you accept or refuse, and you can revoke it later.
 - **Explorer**: browse and search what others share, your own lists, your favorites and the lists shared with you.
-- **No account needed to browse**: visitors can open public groups and collections and export them; an account is only needed to create, contribute, vote and favorite.
+- **No account needed to browse**: visitors can open public groups and collections and prepare a game with them; an account is only needed to create, contribute, vote, favorite and plan a game.
 - **Notifications** in the app, and by email if you want them.
 - **Interface in English, French and Simplified Chinese**, light and dark themes, two styles, installable as a web app.
 

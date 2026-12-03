@@ -10,11 +10,12 @@ import { CONTENT_LOCALES } from '@/lib/contentLanguage';
 import { LOCALES } from '@/lib/i18n';
 import { applyStyle, applyTheme } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
-import type { EmailNotification, Locale, Style, Theme } from '@/types/models';
+import type { Locale, Style, Theme } from '@/types/models';
 
 /**
  * The user's preferences, each saved as soon as it changes (optimistic, reverted on failure): the interface's
- * language and the theme, applied at once, the language of the lists they browse, and the emails they receive.
+ * language, the theme and the style, applied at once, and the language of the lists they browse. The emails have their
+ * own page.
  */
 const auth = useAuthStore();
 const { showToast } = useToasts();
@@ -24,22 +25,6 @@ const { locale, changeLocale } = useLocaleChoice();
 
 const themes: Theme[] = ['system', 'light', 'dark'];
 const styles: Style[] = ['colorful', 'sober'];
-
-/** Emails grouped by subject, in the order they are listed. */
-const emailSections: { title: string; notifications: EmailNotification[] }[] = [
-    {
-        title: 'profile.preferences.emails.accessRequests',
-        notifications: ['word_group_access_requested', 'group_collection_access_requested', 'access_request_decided', 'share_type_changed'],
-    },
-    {
-        title: 'profile.preferences.emails.favorites',
-        notifications: ['word_group_favorited', 'group_collection_favorited', 'game_favorited'],
-    },
-    {
-        title: 'profile.preferences.emails.games',
-        notifications: ['game_registrations', 'game_link_published', 'game_cancelled', 'game_reminders'],
-    },
-];
 
 const theme = ref<Theme>(auth.user?.theme ?? 'system');
 const style = ref<Style>(auth.user?.style ?? 'colorful');
@@ -56,8 +41,6 @@ async function changeContentLocale(newLocale: Locale): Promise<void> {
         showToast(t('profile.preferences.failed'), 'error');
     }
 }
-const emailNotifications = ref({ ...auth.user!.email_notifications });
-const isSaving = ref(false);
 
 async function changeTheme(newTheme: Theme): Promise<void> {
     const previousTheme = auth.user?.theme ?? 'system';
@@ -86,25 +69,11 @@ async function changeStyle(newStyle: Style): Promise<void> {
         showToast(t('profile.preferences.failed'), 'error');
     }
 }
-
-async function toggleEmail(notification: EmailNotification, isWanted: boolean): Promise<void> {
-    emailNotifications.value[notification] = isWanted;
-    isSaving.value = true;
-    try {
-        await auth.updatePreferences({ email_notifications: { [notification]: isWanted } });
-        showToast(t('profile.preferences.saved'));
-    } catch {
-        emailNotifications.value[notification] = !isWanted;
-        showToast(t('profile.preferences.failed'), 'error');
-    } finally {
-        isSaving.value = false;
-    }
-}
 </script>
 
 <template>
     <AppLayout>
-        <div class="mx-auto max-w-lg">
+        <div>
             <h1 class="text-2xl font-semibold">{{ $t('profile.preferences.title') }}</h1>
             <AccountNav class="mt-4" />
 
@@ -170,26 +139,6 @@ async function toggleEmail(notification: EmailNotification, isWanted: boolean): 
                         </span>
                     </label>
                 </div>
-            </section>
-
-            <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="emails-title">
-                <h2 id="emails-title" class="text-lg font-semibold">{{ $t('profile.preferences.emails.title') }}</h2>
-                <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('profile.preferences.emails.description') }}</p>
-                <fieldset v-for="section in emailSections" :key="section.title" class="mt-5">
-                    <legend class="text-sm font-medium">{{ $t(section.title) }}</legend>
-                    <div class="mt-2 space-y-2">
-                        <label v-for="notification in section.notifications" :key="notification" class="flex items-start gap-3 text-sm">
-                            <input
-                                type="checkbox"
-                                class="mt-0.5"
-                                :checked="emailNotifications[notification]"
-                                :disabled="isSaving"
-                                @change="toggleEmail(notification, ($event.target as HTMLInputElement).checked)"
-                            />
-                            <span>{{ $t(`profile.preferences.emails.${notification}`) }}</span>
-                        </label>
-                    </div>
-                </fieldset>
             </section>
         </div>
     </AppLayout>

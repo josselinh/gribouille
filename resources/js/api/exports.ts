@@ -1,16 +1,10 @@
 import { http } from '@/lib/http';
+import type { Locale } from '@/types/models';
 
 /** A word to export, with its score (upvotes minus downvotes). */
 export interface ExportedWord {
     name: string;
     score: number;
-}
-
-/** Every word of a group, sorted by name. */
-export async function fetchWordGroupExport(id: string): Promise<ExportedWord[]> {
-    const { data } = await http.get<{ data: ExportedWord[] }>(`/api/word-groups/${id}/export`);
-
-    return data.data;
 }
 
 export interface ExportedWordGroup {
@@ -20,14 +14,21 @@ export interface ExportedWordGroup {
     words: ExportedWord[];
 }
 
-export interface GroupCollectionExport {
-    /** Groups of the collection visible to the user, sorted by name. */
-    word_groups: ExportedWordGroup[];
+/** A group of a prepared game, with its language. */
+export interface ExportedWordGroupWithLanguage extends ExportedWordGroup {
+    language: Locale;
 }
 
-/** Groups of a collection visible to the user, with their words. */
-export async function fetchGroupCollectionExport(id: string): Promise<GroupCollectionExport> {
-    const { data } = await http.get<{ data: GroupCollectionExport }>(`/api/group-collections/${id}/export`);
+/** The requested groups the user can see, sorted by name, with their words; the others are left out. */
+export async function fetchWordGroupsExport(ids: string[]): Promise<ExportedWordGroupWithLanguage[]> {
+    const { data } = await http.get<{ data: { word_groups: ExportedWordGroupWithLanguage[] } }>('/api/export/word-groups', { params: { ids } });
 
-    return data.data;
+    return data.data.word_groups;
+}
+
+/** Groups of a collection visible to the user, sorted by name, with their words. */
+export async function fetchGroupCollectionExport(id: string): Promise<ExportedWordGroup[]> {
+    const { data } = await http.get<{ data: { word_groups: ExportedWordGroup[] } }>(`/api/group-collections/${id}/export`);
+
+    return data.data.word_groups;
 }

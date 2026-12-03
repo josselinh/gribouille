@@ -1,13 +1,6 @@
 {
     "panel": {
-        "button": "Exporter pour Skribbl.io",
-        "loadFailed": "Impossible de charger les mots.",
-        "groups": "Groupes à exporter",
-        "selectedCount": "({selected} sur {total})",
-        "selectAll": "Tout cocher",
-        "selectNone": "Tout décocher",
-        "nothingSelected": "Choisissez au moins un groupe à exporter.",
-        "noWords": "Aucun mot à exporter."
+        "loadFailed": "Impossible de charger les mots."
     },
     "list": {
         "label": "Mots personnalisés",

@@ -39,7 +39,7 @@ class GameRegistrationsDigest extends Notification implements ShouldQueue
     {
         $count = count($this->playerNames);
         $replacements = [
-            'name' => $this->game->resource()->name,
+            'name' => $this->game->title,
             'date' => $this->game->formattedStart(),
             'players' => implode(', ', $this->playerNames),
             'taken' => $this->game->seatsTaken(),

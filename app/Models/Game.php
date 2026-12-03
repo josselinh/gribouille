@@ -3,15 +3,14 @@
 namespace App\Models;
 
 use App\Enums\GameStatus;
+use App\Enums\Locale;
+use App\Enums\Visibility;
 use App\Models\Builders\GameBuilder;
-use App\Models\Concerns\Favoritable;
 use App\Models\Concerns\HasLanguage;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
-use App\Notifications\Games\GameFavorited;
 use App\Notifications\Games\GameLinkPublished;
 use App\Notifications\Games\GameRegistered;
-use App\Notifications\Games\GameSuspended;
 use Carbon\CarbonImmutable;
 use Database\Factories\GameFactory;
 use DateTimeInterface;
@@ -26,38 +25,40 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 /**
- * A game of Skribbl.io planned on a group or a collection (its resource) by a user who can see it, its organizer. The
- * users who can see the resource register while seats are left, until the game ends; the organizer is registered from
- * the start and takes a seat. The Skribbl.io room only exists once created, so the organizer publishes its link
- * shortly before the game (see LINK_OPENS_MINUTES_BEFORE), and only the players see it.
+ * A game of Skribbl.io prepared by its organizer: a title, a language, and the groups in that language its words come
+ * from (only the organizer needs to see them, to export the words; a group deleted or no longer visible is just left
+ * out). A public game is seen by everyone; a private one by its organizer, its players and the users who opened its
+ * share link (its viewers), which the organizer can replace so that it stops working. The users who see the game
+ * register while seats are left, until the game ends; the organizer is registered from the start and takes a seat. The
+ * Skribbl.io room only exists once created, so the organizer publishes its link shortly before the game (see
+ * LINK_OPENS_MINUTES_BEFORE), and only the players see it.
  *
  * Its date never changes: to change it, the organizer reschedules the game, which cancels it and creates another one
- * (`rescheduled_to_id`). It is suspended (`suspended_at`) while its organizer can no longer see the resource or the
- * resource can no longer have games (see HasGames::allowsGames()). Its language is the resource's, which never changes.
- * Users follow it by adding it to their favorites, which tells its organizer and makes its popularity.
+ * (`rescheduled_to_id`).
  *
+ * @property string $title
+ * @property Visibility $visibility
+ * @property ?string $share_token
  * @property Carbon $scheduled_at
  * @property Carbon $ends_at
  * @property string $timezone
  * @property int $capacity
  * @property ?string $description
  * @property ?string $skribbl_url
- * @property ?Carbon $suspended_at
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
- * @property ?string $word_group_id
- * @property ?string $group_collection_id
  */
-#[Fillable(['scheduled_at', 'ends_at', 'timezone', 'capacity', 'description'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
     /** @use HasFactory<GameFactory> */
-    use Favoritable, HasFactory, HasLanguage, HasUuids;
+    use HasFactory, HasLanguage, HasUuids;
 
     public const int MIN_CAPACITY = 2;
 
@@ -76,6 +77,11 @@ class Game extends Model
 
     public const int DESCRIPTION_MAX_LENGTH = 500;
 
+    public const int TITLE_MAX_LENGTH = 80;
+
+    /** How many groups the words of a game come from, at most. */
+    public const int MAX_WORD_GROUPS = 50;
+
     /** How long before the start the organizer can publish the link of the room. */
     public const int LINK_OPENS_MINUTES_BEFORE = 30;
 
@@ -90,26 +96,30 @@ class Game extends Model
             'scheduled_at' => 'datetime',
             'ends_at' => 'datetime',
             'capacity' => 'integer',
-            'suspended_at' => 'datetime',
+            'visibility' => Visibility::class,
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',
         ];
     }
 
     /**
-     * @return BelongsTo<WordGroup, $this>
+     * The groups the words of the game come from, in its language.
+     *
+     * @return BelongsToMany<WordGroup, $this>
      */
-    public function wordGroup(): BelongsTo
+    public function wordGroups(): BelongsToMany
     {
-        return $this->belongsTo(WordGroup::class);
+        return $this->belongsToMany(WordGroup::class);
     }
 
     /**
-     * @return BelongsTo<GroupCollection, $this>
+     * The users who opened the share link of the private game: they see it, without being registered.
+     *
+     * @return BelongsToMany<User, $this>
      */
-    public function groupCollection(): BelongsTo
+    public function viewers(): BelongsToMany
     {
-        return $this->belongsTo(GroupCollection::class);
+        return $this->belongsToMany(User::class, 'game_viewers')->withTimestamps();
     }
 
     /**
@@ -131,8 +141,7 @@ class Game extends Model
     }
 
     /**
-     * Every registered user, the organizer included, even those who can no longer see the resource: restrict the query
-     * with `UserBuilder::seeingTheResourceOfTheirGame()` to leave them out.
+     * Every registered user, the organizer included.
      *
      * @return BelongsToMany<User, $this, GameRegistration, 'registration'>
      */
@@ -146,15 +155,17 @@ class Game extends Model
     }
 
     /**
-     * Plans a game on the group or collection, organized by the user, who is registered for it.
+     * Plans a game on these groups, in their language, organized by the user, who is registered for it.
      *
-     * @param  array{scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
+     * @param  array{title: string, visibility: Visibility, scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
+     * @param  iterable<string>  $wordGroupIds
      */
-    public static function plan(User $organizer, WordGroup|GroupCollection $resource, array $attributes): self
+    public static function plan(User $organizer, Locale $language, iterable $wordGroupIds, array $attributes): self
     {
-        return DB::transaction(function () use ($organizer, $resource, $attributes): self {
-            $game = $resource->games()->make($attributes);
-            $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $resource->language])->save();
+        return DB::transaction(function () use ($organizer, $language, $wordGroupIds, $attributes): self {
+            $game = (new self)->fill($attributes);
+            $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $language])->save();
+            $game->wordGroups()->attach(collect($wordGroupIds)->unique()->values()->all());
             $game->players()->attach($organizer->getKey());
 
             return $game;
@@ -182,48 +193,67 @@ class Game extends Model
     }
 
     /**
-     * Plans the game replacing this one, on the same group or collection and by the same organizer, and cancels this
-     * one: its players are not registered for the new game, but told where it is.
+     * Plans the game replacing this one, with the same title, visibility, language and groups and by the same organizer,
+     * and cancels this one: its players are not registered for the new game, but told where it is, and they and its
+     * viewers see it even when it is private.
      *
      * @param  array{scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
      */
     public function reschedule(array $attributes): self
     {
-        $newGame = self::plan($this->organizer, $this->resource(), $attributes);
+        $newGame = DB::transaction(function () use ($attributes): self {
+            $newGame = self::plan($this->organizer, $this->language, $this->wordGroups()->pluck('word_groups.id'), [
+                ...$attributes,
+                'title' => $this->title,
+                'visibility' => $this->visibility,
+            ]);
+            $viewerIds = $this->players()->pluck('users.id')
+                ->merge($this->viewers()->pluck('users.id'))
+                ->reject(fn (string $userId): bool => $userId === $this->organizer_id)
+                ->unique();
+            $newGame->viewers()->attach($viewerIds->all());
+
+            return $newGame;
+        });
         $this->cancel($newGame);
 
         return $newGame;
     }
 
     /**
-     * Users who added the game to their favorites.
-     *
-     * @return BelongsToMany<User, $this>
+     * Returns the share token of the private game, generating it on first use. Does not change `updated_at`.
      */
-    public function favoritedBy(): BelongsToMany
+    public function ensureShareToken(): string
     {
-        return $this->belongsToMany(User::class, 'favorite_games')->withTimestamps();
+        return $this->share_token ?? $this->regenerateShareToken();
     }
 
     /**
-     * The organizer is not told when they favorite their own game.
+     * Replaces the share token, so that the links shared before stop working; the viewers keep seeing the game. Does
+     * not change `updated_at`.
      */
-    protected function isOwnFavorite(User $user): bool
+    public function regenerateShareToken(): string
     {
-        return $this->isOrganizedBy($user);
-    }
+        $token = Str::random(40);
+        self::query()->whereKey($this->getKey())->toBase()->update(['share_token' => $token]);
+        $this->setRawAttributes([...$this->getAttributes(), 'share_token' => $token], sync: true);
 
-    protected function notifyFavoritedBy(User $user): void
-    {
-        $this->organizer->notify(new GameFavorited($this, $user));
+        return $token;
     }
 
     /**
-     * The group or the collection the game is played on.
+     * Lets the user who opened the share link see the game, unless they already do.
      */
-    public function resource(): WordGroup|GroupCollection
+    public function grantAccessByLink(User $user): void
     {
-        return $this->word_group_id !== null ? $this->wordGroup : $this->groupCollection;
+        if (! $this->isVisibleTo($user)) {
+            $this->viewers()->syncWithoutDetaching([$user->getKey()]);
+        }
+    }
+
+    public function isPrivate(): bool
+    {
+        return $this->visibility === Visibility::Private;
     }
 
     public function isOrganizedBy(User $user): bool
@@ -236,11 +266,6 @@ class Game extends Model
         return $this->cancelled_at !== null;
     }
 
-    public function isSuspended(): bool
-    {
-        return $this->suspended_at !== null;
-    }
-
     public function isOver(): bool
     {
         return $this->ends_at->isPast();
@@ -251,14 +276,13 @@ class Game extends Model
         return match (true) {
             $this->isCancelled() => GameStatus::Cancelled,
             $this->isOver() => GameStatus::Past,
-            $this->isSuspended() => GameStatus::Suspended,
             $this->scheduled_at->isPast() => GameStatus::Ongoing,
             default => GameStatus::Upcoming,
         };
     }
 
     /**
-     * Whether the game is still to be played (upcoming, ongoing or suspended), as opposed to over or cancelled.
+     * Whether the game is still to be played (upcoming or ongoing), as opposed to over or cancelled.
      */
     public function isActive(): bool
     {
@@ -266,23 +290,32 @@ class Game extends Model
     }
 
     /**
-     * Whether users can register: neither cancelled, suspended nor over.
+     * Whether users can register: neither cancelled nor over.
      */
     public function acceptsRegistrations(): bool
     {
-        return $this->isActive() && ! $this->isSuspended();
+        return $this->isActive();
     }
 
     /**
-     * Its organizer, and the users who can see its resource (guests included when it is public).
+     * Everyone when it is public, guests included; otherwise its organizer, its players and its viewers.
      */
     public function isVisibleTo(?User $user): bool
     {
-        return ($user !== null && $this->isOrganizedBy($user)) || $this->resource()->isVisibleTo($user);
+        if (! $this->isPrivate()) {
+            return true;
+        }
+        if ($user === null) {
+            return false;
+        }
+
+        return $this->isOrganizedBy($user)
+            || $this->players()->whereKey($user->getKey())->exists()
+            || $this->viewers()->whereKey($user->getKey())->exists();
     }
 
     /**
-     * Whether the user is registered for the game, as one of the players who can see its resource (or its organizer).
+     * Whether the user is registered for the game (its organizer always is).
      */
     public function isPlayedBy(User $user): bool
     {
@@ -290,34 +323,29 @@ class Game extends Model
     }
 
     /**
-     * The user's registration, null when they are not registered or can no longer see the resource (it is kept, but
-     * hidden until they see it again).
+     * The user's registration, null when they are not registered.
      */
     public function registrationOf(User $user): ?GameRegistration
     {
-        if (! $this->isOrganizedBy($user) && ! $this->resource()->isVisibleTo($user)) {
-            return null;
-        }
-
         return $this->players()->whereKey($user->getKey())->first()?->registration;
     }
 
     /**
-     * The players shown: those who can still see the resource, and the organizer.
+     * The groups of the game the user can see, sorted by name: the others are not named to them.
      *
-     * @return BelongsToMany<User, $this, GameRegistration, 'registration'>
+     * @return EloquentCollection<int, WordGroup>
      */
-    public function visiblePlayers(): BelongsToMany
+    public function wordGroupsVisibleTo(?User $user): EloquentCollection
     {
-        return $this->players()->seeingTheResourceOfTheirGame();
+        return $this->wordGroups->filter(fn (WordGroup $wordGroup): bool => $wordGroup->isVisibleTo($user))->sortBy('name')->values();
     }
 
     /**
-     * Seats taken, by the players shown (`players_count` when loaded by `GameBuilder::withPlayersCount()`).
+     * Seats taken (`players_count` when loaded by `GameBuilder::withPlayersCount()`).
      */
     public function seatsTaken(): int
     {
-        return $this->players_count ?? $this->visiblePlayers()->count();
+        return $this->players_count ?? $this->players()->count();
     }
 
     public function hasSeatsLeft(): bool
@@ -342,13 +370,13 @@ class Game extends Model
     }
 
     /**
-     * The players to tell about the game: those who can still see its resource, and its organizer unless left out.
+     * The players to tell about the game, its organizer unless left out.
      *
      * @return EloquentCollection<int, User>
      */
     public function playersToNotify(bool $withOrganizer = false): EloquentCollection
     {
-        return $this->visiblePlayers()
+        return $this->players()
             ->when(! $withOrganizer, fn ($query) => $query->whereKeyNot($this->organizer_id))
             ->get();
     }
@@ -409,42 +437,8 @@ class Game extends Model
     }
 
     /**
-     * Whether the game should be suspended: its organizer can no longer see its resource, or the resource can no longer
-     * have games.
-     */
-    public function shouldBeSuspended(): bool
-    {
-        $resource = $this->resource();
-
-        return ! $resource->allowsGames() || ! $resource->isVisibleTo($this->organizer);
-    }
-
-    /**
-     * Suspends the game, or lifts its suspension, as the situation of its resource and organizer requires. Only a game
-     * still to be played changes; its players, organizer included, are told when it gets suspended. Returns whether it
-     * was just suspended.
-     */
-    public function refreshSuspension(): bool
-    {
-        if (! $this->isActive()) {
-            return false;
-        }
-
-        $shouldBeSuspended = $this->shouldBeSuspended();
-        if ($shouldBeSuspended === $this->isSuspended()) {
-            return false;
-        }
-        $this->forceFill(['suspended_at' => $shouldBeSuspended ? now() : null])->save();
-        if ($shouldBeSuspended) {
-            Notification::send($this->playersToNotify(withOrganizer: true), new GameSuspended($this));
-        }
-
-        return $shouldBeSuspended;
-    }
-
-    /**
-     * Before the game is deleted (by its organizer, or with its group, collection or organizer's account), tells its
-     * players, its organizer included, except the user deleting it. Nothing is said about a game no longer to be played.
+     * Before the game is deleted (by its organizer, or with their account), tells its players, its organizer included,
+     * except the user deleting it. Nothing is said about a game no longer to be played.
      */
     public function notifyDeletion(User $deletedBy): void
     {

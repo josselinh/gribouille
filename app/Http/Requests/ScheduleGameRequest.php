@@ -3,8 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Models\Game;
-use App\Models\GroupCollection;
-use App\Models\WordGroup;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,20 +11,20 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 /**
- * Planning a game on a group or a collection, or rescheduling a game (planning the one that replaces it): when it
+ * Rescheduling a game (planning the one that replaces it), and the base of planning one (see PlanGameRequest): when it
  * starts (in the next months), how long it lasts, how many players it takes, the organizer's time zone, in which it
  * is presented, and a short text. A user organizes a limited number of games to come at once.
  */
 class ScheduleGameRequest extends FormRequest
 {
     /**
-     * The policy response is returned as is, so that an item or a game the user cannot see yields a 404.
+     * The policy response is returned as is, so that a game the user cannot see yields a 404.
      */
     public function authorize(): Response
     {
         $game = $this->rescheduledGame();
 
-        return $game !== null ? Gate::inspect('reschedule', $game) : Gate::inspect('create', [Game::class, $this->resource()]);
+        return $game !== null ? Gate::inspect('reschedule', $game) : Gate::inspect('create', Game::class);
     }
 
     /**
@@ -108,14 +106,6 @@ class ScheduleGameRequest extends FormRequest
             'capacity' => (int) $this->validated('capacity'),
             'description' => $description === '' ? null : $description,
         ];
-    }
-
-    /**
-     * The group or collection the game is planned on (the rescheduled game's when rescheduling).
-     */
-    public function resource(): WordGroup|GroupCollection
-    {
-        return $this->rescheduledGame()?->resource() ?? $this->route('word_group') ?? $this->route('group_collection');
     }
 
     public function rescheduledGame(): ?Game

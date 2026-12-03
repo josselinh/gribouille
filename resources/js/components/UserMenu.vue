@@ -5,9 +5,9 @@ import AppIcon from '@/components/AppIcon.vue';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the games the
- * user registered for, their own groups or collections, their favorites or the groups and collections shared with them,
- * then the pages of the account and logout.
+ * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the user's own
+ * groups or collections, their favorites or the groups and collections shared with them, their games, then the pages of
+ * the account and logout.
  */
 const auth = useAuthStore();
 const router = useRouter();
@@ -15,12 +15,11 @@ const router = useRouter();
 const isOpen = ref(false);
 
 const exploreLinks = [
-    { query: { type: 'games', games_involvement: 'registered' }, label: 'layout.userMenu.games', icon: 'games' },
-    { query: { type: 'word-groups', groups_owner: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
-    { query: { type: 'group-collections', collections_owner: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
-    { query: { favorites: '1' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
+    { query: { type: 'word-groups', owner: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
+    { query: { type: 'group-collections', owner: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
+    { query: { owner: 'favorites' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
     {
-        query: { type: 'word-groups,group-collections', groups_owner: 'shared', collections_owner: 'shared' },
+        query: { type: 'word-groups,group-collections', owner: 'shared' },
         label: 'layout.userMenu.shared',
         icon: 'shared',
     },
@@ -30,6 +29,7 @@ const accountLinks = [
     { name: 'profile', label: 'layout.userMenu.profile', icon: 'profile' },
     { name: 'security', label: 'layout.userMenu.security', icon: 'security' },
     { name: 'preferences', label: 'layout.userMenu.preferences', icon: 'preferences' },
+    { name: 'emails', label: 'layout.userMenu.emails', icon: 'bell' },
 ] as const;
 
 const initials = computed(() =>
@@ -98,6 +98,15 @@ async function logout(): Promise<void> {
             >
                 <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
                 {{ $t(link.label) }}
+            </RouterLink>
+            <RouterLink
+                :to="{ name: 'games.mine' }"
+                role="menuitem"
+                class="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus:bg-zinc-50 dark:focus:bg-zinc-800 focus:outline-none"
+                @click="close"
+            >
+                <AppIcon name="games" class="text-zinc-500 dark:text-zinc-400" />
+                {{ $t('layout.userMenu.games') }}
             </RouterLink>
             <RouterLink
                 v-for="(link, index) in accountLinks"

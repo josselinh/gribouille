@@ -28,14 +28,8 @@ enum AppNotificationType: string
     /** To the players of a game: its organizer cancelled it, possibly to reschedule it. */
     case GameCancelled = 'game_cancelled';
 
-    /** To the players of a game: it is suspended, its organizer no longer seeing its group or collection. */
-    case GameSuspended = 'game_suspended';
-
-    /** To the players of a game: it was deleted, by its organizer or with its group, collection or organizer. */
+    /** To the players of a game: it was deleted, by its organizer or with their account. */
     case GameDeleted = 'game_deleted';
-
-    /** To an organizer: someone added their game to their favorites. */
-    case GameFavorited = 'game_favorited';
 
     /** To a player: the game starts tomorrow or within the hour, as they asked to be reminded. */
     case GameReminder = 'game_reminder';

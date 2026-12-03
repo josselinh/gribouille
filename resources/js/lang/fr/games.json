@@ -3,8 +3,7 @@
         "upcoming": "À venir",
         "ongoing": "En cours",
         "past": "Terminée",
-        "cancelled": "Annulée",
-        "suspended": "Suspendue"
+        "cancelled": "Annulée"
     },
     "date": {
         "local": "{time} chez vous"
@@ -16,19 +15,8 @@
     },
     "seats": "{taken} / {capacity} joueurs",
     "registered": "Inscrit",
+    "moved": "Déplacée",
     "organizedBy": "Organisée par {user}",
-    "playedOn": {
-        "wordGroup": "Sur le groupe {item}",
-        "groupCollection": "Sur la collection {item}",
-        "wordGroupLabel": "Groupe :",
-        "groupCollectionLabel": "Collection :"
-    },
-    "section": {
-        "title": "Parties",
-        "empty": "Aucune partie prévue pour l’instant.",
-        "schedule": "Planifier une partie",
-        "past": "Parties passées"
-    },
     "form": {
         "title": {
             "schedule": "Planifier une partie",
@@ -50,29 +38,32 @@
         },
         "failed": "La partie n’a pas pu être enregistrée. Réessayez.",
         "scheduled": "Votre partie est planifiée.",
-        "rescheduled": "La partie a été déplacée. Ses joueurs ont été prévenus."
+        "rescheduled": "La partie a été déplacée. Ses joueurs ont été prévenus.",
+        "gameTitle": "Titre",
+        "gameTitleHint": "Affiché à tous ceux qui voient la partie, par exemple « Soirée animaux ».",
+        "defaultTitle": "Partie de {user}",
+        "visibility": {
+            "public": "Visible par tous les utilisateurs, qui peuvent s’inscrire.",
+            "private": "Vue seulement par vous, ses joueurs et ceux à qui vous envoyez son lien."
+        }
     },
     "show": {
-        "title": "Partie du {date}",
-        "pageTitle": "Partie de Skribbl.io sur {name}",
+        "pageTitle": "Partie de Skribbl.io : {name}",
         "notFound": {
             "title": "Partie introuvable",
-            "description": "Cette partie n’existe pas, ou vous ne pouvez pas voir la liste sur laquelle elle se joue."
+            "description": "Cette partie n’existe pas, ou elle est privée et vous n’avez pas ouvert son lien."
         },
         "loadFailed": "La partie n’a pas pu être chargée.",
         "duration": "Dure {duration}",
         "cancelled": "Cette partie a été annulée par son organisateur.",
         "rescheduled": "Cette partie a été déplacée à une autre date.",
         "seeNewGame": "Voir la nouvelle partie",
-        "suspended": "Cette partie est suspendue : son organisateur n’a plus accès à la liste, ou la liste n’est plus partagée. Elle reprendra si l’accès est rétabli."
+        "wordGroups": "Mots du groupe | Mots des groupes"
     },
     "join": {
         "title": "Rejoindre la partie",
         "howLink": "Le lien vers la partie sera disponible ici à son ouverture, {minutes} minutes avant son début, pour les joueurs inscrits uniquement : l’organisateur crée alors le salon Skribbl.io et publie son lien.",
-        "howWords": {
-            "wordGroup": "Les mots du groupe peuvent varier d’ici le début de la partie.",
-            "groupCollection": "Les groupes et les mots de la collection peuvent varier d’ici le début de la partie."
-        },
+        "howWords": "Les mots des groupes peuvent varier d’ici le début de la partie.",
         "open": "Ouvrir la partie sur Skribbl.io",
         "notYet": "Lien pas encore disponible",
         "opensAt": "prévu à partir du {time}"
@@ -107,7 +98,7 @@
         "day": "La veille",
         "hour": "Une heure avant",
         "hint": "Dans vos notifications, et par email si vous l’avez activé dans vos {preferences}.",
-        "preferences": "préférences",
+        "preferences": "réglages d’emails",
         "saved": "Vos rappels sont enregistrés.",
         "failed": "Vos rappels n’ont pas pu être enregistrés. Réessayez.",
         "button": "Mes rappels",
@@ -140,9 +131,59 @@
         "done": "La partie a été supprimée.",
         "failed": "La partie n’a pas pu être supprimée. Réessayez."
     },
+    "words": {
+        "title": "Mots de la partie",
+        "description": "Copiez-les dans le champ des mots personnalisés du salon Skribbl.io en le créant."
+    },
     "players": {
         "title": "Joueurs",
         "organizer": "organisateur",
         "count": "{n} joueur inscrit | {n} joueurs inscrits"
+    },
+    "share": {
+        "title": "Partager la partie",
+        "description": "Toute personne connectée qui ouvre ce lien peut voir la partie et s’y inscrire.",
+        "link": "Lien vers la partie"
+    },
+    "prepare": {
+        "title": "Préparer une partie",
+        "description": "Réunissez les groupes dont vous voulez jouer les mots, puis copiez-les dans Skribbl.io ou planifiez la partie.",
+        "content": "Mots de la partie",
+        "language": "Langue de la partie",
+        "languageHint": "Seuls les groupes dans cette langue peuvent être ajoutés. En changer vide la liste.",
+        "languageChanged": "Langue changée : les groupes ont été retirés.",
+        "addWordGroup": "Ajouter un groupe",
+        "addGroupCollection": "Ajouter les groupes d’une collection",
+        "groupCollectionPlaceholder": "Rechercher une collection…",
+        "groupCollectionEmpty": "Aucune collection trouvée.",
+        "groupsAdded": "Aucun nouveau groupe ajouté | 1 groupe ajouté | {n} groupes ajoutés",
+        "tooManyGroups": "Une partie compte {max} groupes au maximum : certains n’ont pas été ajoutés.",
+        "addFailed": "Le groupe n’a pas pu être ajouté. Réessayez.",
+        "restoreFailed": "Les groupes n’ont pas pu être chargés.",
+        "empty": "Aucun groupe pour l’instant. Ajoutez des groupes ou des collections ci-dessus.",
+        "selected": "Aucun groupe | 1 groupe | {n} groupes",
+        "wordsCount": "aucun mot | 1 mot | {n} mots",
+        "remove": "Retirer {name}",
+        "export": "Exporter pour Skribbl.io",
+        "plan": "Planifier cette partie",
+        "planGuest": "Connectez-vous pour planifier cette partie.",
+        "planVerify": "Confirmez votre adresse email pour planifier cette partie."
+    },
+    "mine": {
+        "title": "Mes parties",
+        "involvementLabel": "Quelles parties",
+        "involvement": {
+            "registered": "Où je suis inscrit",
+            "organized": "Que j’organise"
+        },
+        "upcoming": "En cours et à venir",
+        "upcomingEmpty": {
+            "registered": "Vous n’êtes inscrit à aucune partie à venir. Trouvez-en une dans le calendrier de l’accueil.",
+            "organized": "Vous n’organisez aucune partie à venir."
+        },
+        "past": "Passées et annulées",
+        "pastEmpty": "Aucune partie passée ou annulée.",
+        "more": "Voir plus",
+        "loadFailed": "Les parties n’ont pas pu être chargées."
     }
 }

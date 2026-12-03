@@ -3,8 +3,7 @@
         "upcoming": "To come",
         "ongoing": "Ongoing",
         "past": "Over",
-        "cancelled": "Cancelled",
-        "suspended": "Suspended"
+        "cancelled": "Cancelled"
     },
     "date": {
         "local": "{time} for you"
@@ -16,19 +15,8 @@
     },
     "seats": "{taken} / {capacity} players",
     "registered": "Registered",
+    "moved": "Moved",
     "organizedBy": "Organized by {user}",
-    "playedOn": {
-        "wordGroup": "On the group {item}",
-        "groupCollection": "On the collection {item}",
-        "wordGroupLabel": "Group:",
-        "groupCollectionLabel": "Collection:"
-    },
-    "section": {
-        "title": "Games",
-        "empty": "No game planned yet.",
-        "schedule": "Plan a game",
-        "past": "Past games"
-    },
     "form": {
         "title": {
             "schedule": "Plan a game",
@@ -50,29 +38,32 @@
         },
         "failed": "The game could not be saved. Try again.",
         "scheduled": "Your game is planned.",
-        "rescheduled": "The game was moved. Its players were told."
+        "rescheduled": "The game was moved. Its players were told.",
+        "gameTitle": "Title",
+        "gameTitleHint": "Shown to everyone who sees the game, e.g. “Animals evening”.",
+        "defaultTitle": "{user}'s game",
+        "visibility": {
+            "public": "Listed for every user, who can register.",
+            "private": "Seen only by you, its players and those you send its link to."
+        }
     },
     "show": {
-        "title": "Game of {date}",
-        "pageTitle": "Skribbl.io game on {name}",
+        "pageTitle": "Skribbl.io game: {name}",
         "notFound": {
             "title": "Game not found",
-            "description": "This game does not exist, or you cannot see the list it is played on."
+            "description": "This game does not exist, or it is private and you did not open its link."
         },
         "loadFailed": "The game could not be loaded.",
         "duration": "Lasts {duration}",
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
         "seeNewGame": "See the new game",
-        "suspended": "This game is suspended: its organizer can no longer access the list, or the list is no longer shared. It will resume if access is restored."
+        "wordGroups": "Words from the group | Words from the groups"
     },
     "join": {
         "title": "Join the game",
         "howLink": "The link to the game will be available here when it opens, {minutes} minutes before it starts, for the registered players only: the organizer creates the Skribbl.io room then and publishes its link.",
-        "howWords": {
-            "wordGroup": "The words of the group may change until the game starts.",
-            "groupCollection": "The groups and words of the collection may change until the game starts."
-        },
+        "howWords": "The words of the groups may change until the game starts.",
         "open": "Open the game on Skribbl.io",
         "notYet": "Link not available yet",
         "opensAt": "expected from {time}"
@@ -107,7 +98,7 @@
         "day": "The day before",
         "hour": "An hour before",
         "hint": "In your notifications, and by email if you turned it on in your {preferences}.",
-        "preferences": "preferences",
+        "preferences": "email settings",
         "saved": "Your reminders are saved.",
         "failed": "Your reminders could not be saved. Try again.",
         "button": "My reminders",
@@ -140,9 +131,59 @@
         "done": "The game was deleted.",
         "failed": "The game could not be deleted. Try again."
     },
+    "words": {
+        "title": "Words of the game",
+        "description": "Copy them into the custom words field of the Skribbl.io room when you create it."
+    },
     "players": {
         "title": "Players",
         "organizer": "organizer",
         "count": "{n} player registered | {n} players registered"
+    },
+    "share": {
+        "title": "Share the game",
+        "description": "Whoever opens this link while logged in can see the game and register for it.",
+        "link": "Link to the game"
+    },
+    "prepare": {
+        "title": "Prepare a game",
+        "description": "Gather the groups whose words you want to play with, then copy them into Skribbl.io or plan the game.",
+        "content": "Words of the game",
+        "language": "Language of the game",
+        "languageHint": "Only groups in this language can be added. Changing it empties the list.",
+        "languageChanged": "Language changed: the groups were removed.",
+        "addWordGroup": "Add a group",
+        "addGroupCollection": "Add the groups of a collection",
+        "groupCollectionPlaceholder": "Search for a collection…",
+        "groupCollectionEmpty": "No collection found.",
+        "groupsAdded": "No new group added | 1 group added | {n} groups added",
+        "tooManyGroups": "A game takes {max} groups at most: some were not added.",
+        "addFailed": "The group could not be added. Try again.",
+        "restoreFailed": "The groups could not be loaded.",
+        "empty": "No group yet. Add groups or collections above.",
+        "selected": "No group | 1 group | {n} groups",
+        "wordsCount": "no word | 1 word | {n} words",
+        "remove": "Remove {name}",
+        "export": "Export for Skribbl.io",
+        "plan": "Plan this game",
+        "planGuest": "Log in to plan this game.",
+        "planVerify": "Verify your email address to plan this game."
+    },
+    "mine": {
+        "title": "My games",
+        "involvementLabel": "Which games",
+        "involvement": {
+            "registered": "Registered for",
+            "organized": "Organized by me"
+        },
+        "upcoming": "Ongoing and to come",
+        "upcomingEmpty": {
+            "registered": "You are not registered for any game to come. Find one in the calendar of the home page.",
+            "organized": "You organize no game to come."
+        },
+        "past": "Past and cancelled",
+        "pastEmpty": "No past or cancelled game.",
+        "more": "Show more",
+        "loadFailed": "The games could not be loaded."
     }
 }

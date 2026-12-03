@@ -4,6 +4,8 @@ import type { Visibility } from '@/types/models';
 
 defineProps<{
     error?: string;
+    /** What each visibility means, when it differs from that of a group or collection (e.g. for a game). */
+    descriptions?: Record<Visibility, string>;
 }>();
 
 const model = defineModel<Visibility>({ required: true });
@@ -23,7 +25,7 @@ const visibilities: Visibility[] = ['private', 'public'];
                 <input v-model="model" type="radio" :value="visibility" class="mt-1" />
                 <span>
                     <span class="block text-sm font-medium">{{ visibilityLabel(visibility) }}</span>
-                    <span class="block text-sm text-zinc-500 dark:text-zinc-400">{{ visibilityDescription(visibility) }}</span>
+                    <span class="block text-sm text-zinc-500 dark:text-zinc-400">{{ descriptions?.[visibility] ?? visibilityDescription(visibility) }}</span>
                 </span>
             </label>
         </div>

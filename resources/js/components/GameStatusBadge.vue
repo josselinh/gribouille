@@ -10,7 +10,6 @@ const classes: Record<Exclude<GameStatus, 'upcoming'>, string> = {
     ongoing: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400',
     past: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400',
     cancelled: 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-400',
-    suspended: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400',
 };
 </script>
 

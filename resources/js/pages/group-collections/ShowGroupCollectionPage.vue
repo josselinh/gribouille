@@ -7,9 +7,7 @@ import { fetchGroupCollection } from '@/api/groupCollections';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import DuplicateButton from '@/components/DuplicateButton.vue';
-import ExportPanel from '@/components/ExportPanel.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
-import GamesSection from '@/components/GamesSection.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
@@ -40,9 +38,9 @@ import { useAuthStore } from '@/stores/auth';
 import type { GroupCollectionDetail } from '@/types/models';
 
 /**
- * Page of a collection, made for reading: its title, the pending access requests (creator only), the export, the actions
+ * Page of a collection, made for reading: its title, the pending access requests (creator only), the actions
  * that do not change it (duplicate, leave) and the groups the user can see (nothing tells that others are hidden), with a
- * search, a filter (members only) and a sorting, applied by the page itself as the groups are not paginated, then its games (`GamesSection`).
+ * search, a filter (members only) and a sorting, applied by the page itself as the groups are not paginated.
  * Changing it happens on its edit page
  * (`EditGroupCollectionPage`), reached through "Manage" (creator) or "Contribute" (contributors).
  */
@@ -187,8 +185,6 @@ watch(
 
             <PendingAccessRequests v-if="groupCollection.can.manage_access" class="mt-4" kind="group-collections" :id="groupCollection.id" />
 
-            <ExportPanel class="mt-4" kind="group-collections" :id="groupCollection.id" />
-
             <section class="mt-8" :class="listPanelClass" aria-labelledby="collection-groups-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="collection-groups-title" class="text-lg font-semibold">
@@ -268,8 +264,6 @@ watch(
                     </li>
                 </ul>
             </section>
-
-            <GamesSection class="mt-8" kind="group-collections" :id="groupCollection.id" :can-schedule="groupCollection.can.schedule_game" />
         </template>
     </AppLayout>
 </template>

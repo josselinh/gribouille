@@ -7,24 +7,23 @@
     "steps": {
         "title": "How it works",
         "find": {
-            "title": "Find or create",
-            "description": "Browse the lists shared by the community, or create your own on any theme you like."
+            "title": "Find or create groups",
+            "description": "Browse the groups of words shared by the community, or create your own on any theme you like."
         },
         "together": {
-            "title": "Build it together",
-            "description": "Open your list to contributions: your friends add words and vote for the best ones."
+            "title": "Build them together",
+            "description": "Open a group to contributions: your friends add words and vote for the best ones. Gather groups in collections to find them again."
+        },
+        "prepare": {
+            "title": "Prepare a game",
+            "description": "Choose the language of the game, then add groups one by one or whole collections: their words make a single list."
         },
         "play": {
-            "title": "Copy and play",
-            "description": "Export the list in one click and paste it into the custom words of your Skribbl.io game."
-        },
-        "schedule": {
-            "title": "Plan a game",
-            "description": "Pick a date and let players register: they can get a reminder, and the link of the Skribbl.io room reaches them before the start."
+            "title": "Play now or later",
+            "description": "Copy the list into the custom words of a Skribbl.io room, or plan the game: players register, get a reminder and receive the link of the room before it starts."
         }
     },
     "latest": {
-        "games": "Next games",
         "groupCollections": "Latest shared collections",
         "wordGroups": "Latest shared groups"
     },
@@ -48,7 +47,7 @@
         },
         "games": {
             "question": "Can I organize a game with other players?",
-            "answer": "Yes: from a group or a collection, plan a game on the date of your choice, for up to {players} players. They register, choose their reminders and add it to their calendar. You publish the link of the Skribbl.io room from {linkMinutes} minutes before the start, and only the registered players see it."
+            "answer": "Yes: prepare a game, then plan it on the date of your choice, for up to {players} players. Make it public, or private and share its link. Players register, choose their reminders and add it to their calendar. You publish the link of the Skribbl.io room from {linkMinutes} minutes before the start, and only the registered players see it."
         },
         "free": {
             "question": "Is it free?",
@@ -58,5 +57,17 @@
             "question": "What languages are the lists in?",
             "answer": "Word lists are in English, French or German, a single language per list. The interface is available in English, French and Chinese."
         }
+    },
+    "calendar": {
+        "title": "Games",
+        "ongoing": "Ongoing",
+        "until": "until {time}",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "gamesCount": "no game | 1 game | {n} games",
+        "more": "+{n} more",
+        "dayEmpty": "No game on this day.",
+        "monthEmpty": "No game planned this month yet. Prepare one!",
+        "loadFailed": "The games could not be loaded."
     }
 }

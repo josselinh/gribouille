@@ -1,19 +1,15 @@
 {
     "added": {
         "wordGroup": "Groupe « {name} » ajouté aux favoris.",
-        "groupCollection": "Collection « {name} » ajoutée aux favoris.",
-        "game": "Partie sur « {name} » ajoutée aux favoris."
+        "groupCollection": "Collection « {name} » ajoutée aux favoris."
     },
     "removed": {
         "wordGroup": "Groupe « {name} » retiré des favoris.",
-        "groupCollection": "Collection « {name} » retirée des favoris.",
-        "game": "Partie sur « {name} » retirée des favoris."
+        "groupCollection": "Collection « {name} » retirée des favoris."
     },
     "failed": "Impossible de modifier les favoris, veuillez réessayer.",
     "add": "Ajouter aux favoris",
     "remove": "Retirer des favoris",
     "addNamed": "Ajouter {name} aux favoris",
-    "removeNamed": "Retirer {name} des favoris",
-    "addNamedGame": "Ajouter la partie du {date} sur {name} aux favoris",
-    "removeNamedGame": "Retirer la partie du {date} sur {name} des favoris"
+    "removeNamed": "Retirer {name} des favoris"
 }

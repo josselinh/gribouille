@@ -19,9 +19,8 @@ use Illuminate\Support\Str;
  * members: a secret link lets other users request access (to see the item, or to contribute to it), the
  * creator accepts (the requester becomes a member, with a view sharing on a private item and a partial sharing on a
  * public one unless the creator chooses otherwise, see ShareType) or refuses,
- * and can change the type of sharing or revoke access later; the games a member organizes on the item follow their
- * access (see HasGames). The using model also uses HasVisibility, AcceptsContributions and HasGames, and defines `members()` and `accessRequests()`
- * relations.
+ * and can change the type of sharing or revoke access later. The using model also uses HasVisibility and
+ * AcceptsContributions, and defines `members()` and `accessRequests()` relations.
  *
  * @property ?string $share_token
  */
@@ -125,7 +124,6 @@ trait Shareable
             $accessRequest->update(['status' => AccessRequestStatus::Accepted, 'decided_at' => now()]);
         });
         $this->forgetAccessOf($accessRequest->requester);
-        $this->refreshGamesSuspension($accessRequest->requester);
 
         $this->markRequestNotificationsAsRead($accessRequest);
         $accessRequest->requester->notify(new AccessRequestDecided($accessRequest->setRelation('item', $this)));
@@ -213,7 +211,6 @@ trait Shareable
             $this->accessRequests()->where('user_id', $user->getKey())->delete();
         });
         $this->forgetAccessOf($user);
-        $this->refreshGamesSuspension($user);
     }
 
     /**
