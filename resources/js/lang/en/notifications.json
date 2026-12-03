@@ -2,6 +2,8 @@
     "title": "Notifications",
     "unread": "{n} unread | {n} unread",
     "unreadMarker": "Unread:",
+    "markAsRead": "Mark as read",
+    "markAllAsRead": "Mark all as read",
     "empty": "No notifications yet.",
     "loadFailed": "Could not load the notifications.",
     "pending": "You have {n} unread notification. | You have {n} unread notifications.",

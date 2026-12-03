@@ -21,6 +21,7 @@ class NotificationControllerTest extends TestCase
     {
         $this->getJson('/api/notifications')->assertUnauthorized();
         $this->getJson('/api/notifications/unread-count')->assertUnauthorized();
+        $this->postJson('/api/notifications/read-all')->assertUnauthorized();
     }
 
     public function test_lists_the_notifications_most_recent_first_with_current_names_and_the_unread_count(): void
@@ -126,6 +127,21 @@ class NotificationControllerTest extends TestCase
 
         $this->actingAs($creator)->postJson("/api/notifications/{$notification->id}/read")->assertNoContent();
         $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_marks_all_the_notifications_as_read_for_their_recipient_only(): void
+    {
+        $creator = User::factory()->create();
+        $wordGroup = WordGroup::factory()->public()->createdBy($creator)->create();
+        $wordGroup->addToFavoritesOf(User::factory()->create());
+        $wordGroup->addToFavoritesOf(User::factory()->create());
+        $other = User::factory()->create();
+        WordGroup::factory()->public()->createdBy($other)->create()->addToFavoritesOf(User::factory()->create());
+
+        $this->actingAs($creator)->postJson('/api/notifications/read-all')->assertNoContent();
+
+        $this->assertSame(0, $creator->unreadNotifications()->count());
+        $this->assertSame(1, $other->unreadNotifications()->count());
     }
 
     public function test_keeps_only_the_latest_notifications_of_each_user(): void

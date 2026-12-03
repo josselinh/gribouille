@@ -2,6 +2,8 @@
     "title": "通知",
     "unread": "{n} 条未读",
     "unreadMarker": "未读：",
+    "markAsRead": "标为已读",
+    "markAllAsRead": "全部标为已读",
     "empty": "暂无通知。",
     "loadFailed": "无法加载通知。",
     "pending": "你有 {n} 条未读通知。",

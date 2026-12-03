@@ -22,3 +22,7 @@ export async function fetchUnreadNotificationCount(): Promise<number> {
 export async function markNotificationAsRead(id: string): Promise<void> {
     await http.post(`/api/notifications/${id}/read`);
 }
+
+export async function markAllNotificationsAsRead(): Promise<void> {
+    await http.post('/api/notifications/read-all');
+}
