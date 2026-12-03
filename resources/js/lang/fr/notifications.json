@@ -2,6 +2,8 @@
     "title": "Notifications",
     "unread": "{n} non lue | {n} non lues",
     "unreadMarker": "Non lue :",
+    "markAsRead": "Marquer comme lue",
+    "markAllAsRead": "Tout marquer comme lu",
     "empty": "Aucune notification pour l’instant.",
     "loadFailed": "Impossible de charger les notifications.",
     "pending": "Vous avez {n} notification non lue. | Vous avez {n} notifications non lues.",
