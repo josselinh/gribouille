@@ -4,6 +4,7 @@ namespace App\Models\Builders;
 
 use App\Models\GroupCollection;
 use App\Models\User;
+use App\Models\Word;
 use App\Models\WordGroup;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -19,6 +20,20 @@ class GroupCollectionBuilder extends ItemBuilder
     public function withVisibleWordGroupsCount(?User $viewer): static
     {
         return $this->withCount(['wordGroups' => fn (WordGroupBuilder $query) => $query->visibleTo($viewer)]);
+    }
+
+    /**
+     * Loads `words_count`: the number of words of the groups of each collection that the viewer can see, as a game
+     * prepared from the collection would get them (a word in two groups counting twice).
+     */
+    public function withVisibleWordsCount(?User $viewer): static
+    {
+        return $this->addSelect(['words_count' => Word::query()
+            ->selectRaw('count(*)')
+            ->join('groups_collections', 'groups_collections.word_group_id', '=', 'words.word_group_id')
+            ->whereColumn('groups_collections.group_collection_id', $this->qualifyColumn('id'))
+            ->whereHas('wordGroup', fn (WordGroupBuilder $query) => $query->visibleTo($viewer)),
+        ]);
     }
 
     /**

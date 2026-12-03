@@ -128,6 +128,8 @@ export interface GroupCollection {
     creator?: Pick<User, 'id' | 'name'>;
     /** Only present in search results. */
     word_groups_count?: number;
+    /** Only present in search results: the words of the groups the user can see. */
+    words_count?: number;
     created_at: string | null;
     updated_at: string | null;
     /** Whether the current user favorited it; absent on some endpoints. */

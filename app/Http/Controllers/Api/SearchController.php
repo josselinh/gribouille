@@ -46,6 +46,7 @@ class SearchController extends Controller
             ->nameContains($request->search())
             ->with('creator')
             ->withVisibleWordGroupsCount($request->user())
+            ->withVisibleWordsCount($request->user())
             ->withIsFavorite($request->user())
             ->orderByNameRelevance($request->search())
             ->orderBySearchSort($request->sort(), $request->direction(), 'word_groups_count', $request->user())
