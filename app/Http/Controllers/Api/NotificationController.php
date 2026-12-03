@@ -76,8 +76,7 @@ class NotificationController extends Controller
         $itemNames = [
             'word-groups' => WordGroup::query()->whereKey($this->itemIds($notifications, 'word-groups'))->pluck('name', 'id'),
             'group-collections' => GroupCollection::query()->whereKey($this->itemIds($notifications, 'group-collections'))->pluck('name', 'id'),
-            'games' => Game::query()->whereKey($this->itemIds($notifications, 'games'))->with(['wordGroup:id,name', 'groupCollection:id,name'])->get()
-                ->mapWithKeys(fn (Game $game): array => [$game->getKey() => $game->resource()->name]),
+            'games' => Game::query()->whereKey($this->itemIds($notifications, 'games'))->pluck('title', 'id'),
         ];
 
         [$existing, $missing] = $notifications->partition(

@@ -18,10 +18,4 @@ enum GameStatus: string
 
     /** Cancelled by its organizer, possibly to be replaced by another game (rescheduled). */
     case Cancelled = 'cancelled';
-
-    /**
-     * Its organizer can no longer see the group or collection, or that item can no longer have games (private and
-     * closed to contributions): nobody registers and no link is published until the situation is restored.
-     */
-    case Suspended = 'suspended';
 }

@@ -35,12 +35,12 @@ class SendGameRegistrationDigests extends Command
             ->whereHas('players', fn ($query) => $query
                 ->whereNull('game_registrations.digest_sent_at')
                 ->whereColumn('users.id', '!=', 'games.organizer_id'))
-            ->with(['wordGroup', 'groupCollection', 'organizer'])
+            ->with('organizer')
             ->get()
             ->filter(fn (Game $game): bool => $this->isDue($game));
 
         foreach ($games as $game) {
-            $playerNames = $game->visiblePlayers()
+            $playerNames = $game->players()
                 ->whereKeyNot($game->organizer_id)
                 ->wherePivotNull('digest_sent_at')
                 ->orderBy('game_registrations.created_at')

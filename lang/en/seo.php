@@ -16,7 +16,7 @@ return [
         'description' => 'A collection of one word group for Skribbl.io: :groups|A collection of :count word groups for Skribbl.io: :groups',
     ],
     'game' => [
-        'title' => 'Skribbl.io game on :name',
-        'description' => 'A game of Skribbl.io with the words of “:name”, :date. Register to get the link when it opens.',
+        'title' => 'Skribbl.io game: :name',
+        'description' => 'The Skribbl.io game “:name”, :date. Register to get the link when it opens.',
     ],
 ];

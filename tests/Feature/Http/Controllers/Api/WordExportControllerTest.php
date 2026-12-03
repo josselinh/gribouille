@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Api;
 
+use App\Enums\Locale;
 use App\Enums\WordVote;
 use App\Models\GroupCollection;
 use App\Models\User;
@@ -27,6 +28,35 @@ class WordExportControllerTest extends TestCase
         $wordGroup = WordGroup::factory()->private()->create();
 
         $this->getJson("/api/word-groups/{$wordGroup->id}/export")->assertNotFound();
+    }
+
+    public function test_word_groups_export_returns_the_requested_groups_the_user_sees_sorted_by_name(): void
+    {
+        $user = User::factory()->create();
+        $pets = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create(['name' => 'Pets']);
+        $own = WordGroup::factory()->private()->createdBy($user)->create(['name' => 'Mine']);
+        $hidden = WordGroup::factory()->private()->create();
+        Word::factory()->for($pets)->create(['name' => 'chat']);
+        Word::factory()->for($hidden)->create(['name' => 'secret']);
+        $query = http_build_query(['ids' => [$pets->id, $own->id, $hidden->id, fake()->uuid()]]);
+
+        $this->actingAs($user)->getJson("/api/export/word-groups?{$query}")
+            ->assertOk()
+            ->assertExactJson(['data' => ['word_groups' => [
+                ['id' => $own->id, 'name' => 'Mine', 'language' => 'en', 'words' => []],
+                ['id' => $pets->id, 'name' => 'Pets', 'language' => 'fr', 'words' => [['name' => 'chat', 'score' => 0]]],
+            ]]]);
+    }
+
+    public function test_word_groups_export_shows_the_public_groups_only_to_guests_and_validates_the_ids(): void
+    {
+        $public = WordGroup::factory()->public()->create();
+        $private = WordGroup::factory()->private()->create();
+        $query = http_build_query(['ids' => [$public->id, $private->id]]);
+
+        $this->getJson("/api/export/word-groups?{$query}")->assertOk()->assertJsonPath('data.word_groups.*.id', [$public->id]);
+        $this->getJson('/api/export/word-groups')->assertJsonValidationErrors(['ids']);
+        $this->getJson('/api/export/word-groups?ids[]=not-a-uuid')->assertJsonValidationErrors(['ids.0']);
     }
 
     public function test_group_collection_export_returns_the_public_groups_only_to_guest(): void

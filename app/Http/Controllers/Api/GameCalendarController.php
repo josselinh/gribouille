@@ -36,7 +36,7 @@ class GameCalendarController extends Controller
             'DTSTAMP:'.$this->formatDate(now()),
             'DTSTART:'.$this->formatDate($game->scheduled_at),
             'DTEND:'.$this->formatDate($game->ends_at),
-            'SUMMARY:'.$this->escape(__('games.calendar.title', ['name' => $game->resource()->name])),
+            'SUMMARY:'.$this->escape(__('games.calendar.title', ['name' => $game->title])),
             'DESCRIPTION:'.$this->escape($description),
             'URL:'.$url,
             'STATUS:'.($game->isCancelled() ? 'CANCELLED' : 'CONFIRMED'),

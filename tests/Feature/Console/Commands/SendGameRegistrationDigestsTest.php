@@ -4,7 +4,6 @@ namespace Tests\Feature\Console\Commands;
 
 use App\Models\Game;
 use App\Models\User;
-use App\Models\WordGroup;
 use App\Notifications\Games\GameRegistrationsDigest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -20,7 +19,7 @@ class SendGameRegistrationDigestsTest extends TestCase
         Notification::fake();
         $this->travelTo(Carbon::parse('2026-12-01 19:50', 'Europe/Paris'));
         $organizer = User::factory()->wantsEmails()->create();
-        $game = Game::factory()->on(WordGroup::factory()->public()->createdBy($organizer)->create())
+        $game = Game::factory()->organizedBy($organizer)
             ->startingAt(now()->addDays(3))
             ->create();
         $game->register(User::factory()->create(['name' => 'Alice']));
@@ -35,7 +34,7 @@ class SendGameRegistrationDigestsTest extends TestCase
             $mail = $notification->toMail($organizer);
 
             return $notification->playerNames === ['Alice', 'Bob']
-                && $mail->subject === '2 new players for your game on “'.$notification->game->resource()->name.'”'
+                && $mail->subject === '2 new players for your game “'.$notification->game->title.'”'
                 && $mail->introLines[1] === '3 of the 8 seats are now taken.';
         });
         $game->register(User::factory()->create(['name' => 'Carol']));
@@ -52,7 +51,7 @@ class SendGameRegistrationDigestsTest extends TestCase
         Notification::fake();
         $this->travelTo(Carbon::parse('2026-12-01 10:00', 'Europe/Paris'));
         $organizer = User::factory()->wantsEmails()->create();
-        $game = Game::factory()->on(WordGroup::factory()->public()->createdBy($organizer)->create())
+        $game = Game::factory()->organizedBy($organizer)
             ->startingAt(now()->addMinutes(45))
             ->create();
         $game->register(User::factory()->create());

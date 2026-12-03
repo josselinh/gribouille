@@ -183,21 +183,21 @@ class PageControllerTest extends TestCase
         $this->get('/groups/new')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
     }
 
-    public function test_a_game_is_named_after_its_item_without_being_indexed(): void
+    public function test_a_game_is_named_after_its_title_without_being_indexed(): void
     {
-        $game = Game::factory()->on(WordGroup::factory()->public()->create(['name' => 'Animals']))->create();
+        $game = Game::factory()->create(['title' => 'Animal night']);
 
         $this->get("/games/{$game->id}")
             ->assertOk()
-            ->assertSee('<title>Skribbl.io game on Animals · Skribblio Tools</title>', false)
+            ->assertSee('<title>Skribbl.io game: Animal night · Skribblio Tools</title>', false)
             ->assertSee('<meta name="robots" content="noindex">', false);
     }
 
-    public function test_a_game_of_a_hidden_item_is_not_found(): void
+    public function test_a_private_game_is_not_found_by_whoever_cannot_see_it(): void
     {
-        $game = Game::factory()->on(WordGroup::factory()->private()->openToContributions()->create(['name' => 'Secret list']))->create();
+        $game = Game::factory()->private()->create(['title' => 'Secret night']);
 
-        $this->get("/games/{$game->id}")->assertNotFound()->assertDontSee('Secret list');
+        $this->get("/games/{$game->id}")->assertNotFound()->assertDontSee('Secret night');
         $this->get('/games/not-a-uuid')->assertNotFound()->assertViewIs('app');
     }
 }

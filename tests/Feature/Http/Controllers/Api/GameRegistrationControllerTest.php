@@ -4,7 +4,6 @@ namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Models\Game;
 use App\Models\User;
-use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -39,9 +38,9 @@ class GameRegistrationControllerTest extends TestCase
             ->assertJsonPath('message', __('games.full'));
     }
 
-    public function test_a_game_of_a_hidden_item_answers_404(): void
+    public function test_a_private_game_the_user_cannot_see_answers_404(): void
     {
-        $game = Game::factory()->on(WordGroup::factory()->private()->openToContributions()->create())->create();
+        $game = Game::factory()->private()->create();
 
         $this->actingAs(User::factory()->create())->postJson("/api/games/{$game->id}/registration")->assertNotFound();
     }

@@ -2,8 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Enums\Locale;
+use App\Enums\Visibility;
 use App\Models\Game;
-use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
 use DateTimeInterface;
@@ -11,8 +12,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 
 /**
- * A game to come on a public group, organized by the group's creator unless another organizer is given, who is
- * registered for it. `on()` plays it on another group or collection, in its language.
+ * A public game to come, in English, on a public group of its organizer, who is registered for it. `on()` plays it on
+ * other groups, in their language; `private()` makes it private.
  *
  * @extends Factory<Game>
  */
@@ -28,14 +29,10 @@ class GameFactory extends Factory
         $scheduledAt = now()->addDays(fake()->numberBetween(1, 30))->startOfHour();
 
         return [
-            'word_group_id' => WordGroup::factory()->public(),
-            'group_collection_id' => null,
-            'organizer_id' => fn (array $attributes): string => $attributes['group_collection_id'] !== null
-                ? GroupCollection::query()->findOrFail($attributes['group_collection_id'])->created_by
-                : WordGroup::query()->findOrFail($attributes['word_group_id'])->created_by,
-            'language' => fn (array $attributes): string => ($attributes['group_collection_id'] !== null
-                ? GroupCollection::query()->findOrFail($attributes['group_collection_id'])
-                : WordGroup::query()->findOrFail($attributes['word_group_id']))->language->value,
+            'organizer_id' => User::factory(),
+            'title' => fake()->words(3, true),
+            'visibility' => Visibility::Public,
+            'language' => Locale::En,
             'scheduled_at' => $scheduledAt,
             'ends_at' => fn (array $attributes) => $attributes['scheduled_at']->copy()->addHour(),
             'timezone' => 'Europe/Paris',
@@ -45,23 +42,36 @@ class GameFactory extends Factory
     }
 
     /**
-     * Registers the organizer, as planning a game does.
+     * Registers the organizer, as planning a game does, and gives the game a public group of the organizer in its
+     * language unless `on()` gave it groups.
      */
     public function configure(): static
     {
         return $this->afterCreating(function (Game $game): void {
             $game->players()->syncWithoutDetaching([$game->organizer_id]);
+            if (! $game->wordGroups()->exists()) {
+                $game->wordGroups()->attach(WordGroup::factory()->public()->create([
+                    'created_by' => $game->organizer_id,
+                    'language' => $game->language,
+                ]));
+            }
         });
     }
 
     /**
-     * Played on this group or collection.
+     * Played on these groups, in the language of the first one.
      */
-    public function on(WordGroup|GroupCollection $resource): static
+    public function on(WordGroup ...$wordGroups): static
     {
-        return $this->state(fn (array $attributes) => $resource instanceof WordGroup
-            ? ['word_group_id' => $resource->getKey(), 'group_collection_id' => null]
-            : ['word_group_id' => null, 'group_collection_id' => $resource->getKey()]);
+        return $this->state(fn (array $attributes) => ['language' => $wordGroups[0]->language])
+            ->hasAttached(collect($wordGroups), [], 'wordGroups');
+    }
+
+    public function private(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'visibility' => Visibility::Private,
+        ]);
     }
 
     public function organizedBy(User $user): static
@@ -104,13 +114,6 @@ class GameFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'cancelled_at' => now(),
-        ]);
-    }
-
-    public function suspended(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'suspended_at' => now(),
         ]);
     }
 

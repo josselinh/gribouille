@@ -8,19 +8,14 @@ use App\Enums\GameSort;
 use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\SortDirection;
-use App\Models\GroupCollection;
-use App\Models\WordGroup;
-use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
- * Listing the games the current user can see, of one group or collection or of every one (searched by its name), in one
- * or several languages or all: those to come or the past ones (`when`), the games of every item being neither cancelled
- * nor suspended; or, for the Explorer, those in one or several states (`status=ongoing` or
- * `status[]=upcoming&status[]=ongoing`, `GameStatus` values, the cancelled and suspended games being shown to everyone).
+ * Listing the games the current user can see (searched by title), in one or several languages or all: those to come or
+ * the past ones (`when`), not cancelled; or those in one or several states (`status=ongoing` or
+ * `status[]=upcoming&status[]=ongoing`, `GameStatus` values).
  * Logged-in users also keep the games they play without organizing them or organize (`involvement`), or their favorites
  * (`favorites`).
  */
@@ -31,13 +26,11 @@ class SearchGamesRequest extends FormRequest
     public const int MAX_PER_PAGE = 24;
 
     /**
-     * Anyone can list games, guests included; the games of a group or collection need to see it (404 otherwise).
+     * Anyone can list games, guests included.
      */
-    public function authorize(): Response
+    public function authorize(): bool
     {
-        $resource = $this->resource();
-
-        return $resource === null ? Response::allow() : Gate::inspect('view', $resource);
+        return true;
     }
 
     /**
@@ -58,8 +51,6 @@ class SearchGamesRequest extends FormRequest
             'involvement' => ['nullable', $this->user() ? Rule::enum(GameInvolvement::class) : Rule::enum(GameInvolvement::class)->only(GameInvolvement::All)],
             'sort' => ['nullable', Rule::enum(GameSort::class)],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
-            'word_group_id' => ['nullable', 'uuid'],
-            'group_collection_id' => ['nullable', 'uuid', 'prohibits:word_group_id'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ];
     }
@@ -117,7 +108,7 @@ class SearchGamesRequest extends FormRequest
     }
 
     /**
-     * Whether the Explorer's section filters by state (`status` given), instead of by `when` and `show`.
+     * Whether the games are filtered by state (`status` given), instead of by `when`.
      */
     public function filtersByStatus(): bool
     {
@@ -165,22 +156,5 @@ class SearchGamesRequest extends FormRequest
     public function perPage(): int
     {
         return (int) ($this->validated('per_page') ?? self::DEFAULT_PER_PAGE);
-    }
-
-    /**
-     * The group or collection whose games are listed, when one is given (404 when it does not exist).
-     */
-    public function resource(): WordGroup|GroupCollection|null
-    {
-        return once(function (): WordGroup|GroupCollection|null {
-            $wordGroupId = $this->query('word_group_id');
-            $groupCollectionId = $this->query('group_collection_id');
-
-            return match (true) {
-                is_string($wordGroupId) && $wordGroupId !== '' => WordGroup::query()->findOrFail($wordGroupId),
-                is_string($groupCollectionId) && $groupCollectionId !== '' => GroupCollection::query()->findOrFail($groupCollectionId),
-                default => null,
-            };
-        });
     }
 }

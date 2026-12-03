@@ -3,7 +3,6 @@
 namespace Tests\Feature\Policies;
 
 use App\Models\Game;
-use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,42 +14,27 @@ class GamePolicyTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_game_is_visible_to_whoever_sees_its_resource_and_to_its_organizer(): void
+    public function test_a_public_game_is_visible_to_everyone_and_a_private_one_to_its_organizer_players_and_viewers(): void
     {
-        $organizer = User::factory()->create();
-        $wordGroup = WordGroup::factory()->private()->openToContributions()->create();
-        $wordGroup->members()->attach($organizer);
-        $game = Game::factory()->on($wordGroup)->organizedBy($organizer)->create();
-        $wordGroup->update(['accepts_contributions' => false]);
+        $game = Game::factory()->private()->create();
+        $player = User::factory()->create();
+        $game->players()->attach($player);
+        $viewer = User::factory()->create();
+        $game->viewers()->attach($viewer);
 
-        $this->assertTrue($organizer->can('view', $game->fresh()));
-        $this->assertTrue($wordGroup->creator->can('view', $game->fresh()));
-        $this->assertFalse(User::factory()->create()->can('view', $game->fresh()));
-        $this->assertFalse(Gate::forUser(null)->allows('view', $game->fresh()));
+        $this->assertTrue($game->organizer->can('view', $game));
+        $this->assertTrue($player->can('view', $game));
+        $this->assertTrue($viewer->can('view', $game));
+        $this->assertFalse(User::factory()->create()->can('view', $game));
+        $this->assertFalse(Gate::forUser(null)->allows('view', $game));
         $this->assertTrue(Gate::forUser(null)->allows('view', Game::factory()->create()));
     }
 
-    public function test_anyone_who_sees_a_public_or_shareable_item_plans_games_on_it(): void
+    public function test_seeing_the_groups_is_not_needed_to_see_the_game(): void
     {
-        $user = User::factory()->create();
-        $sharedGroup = WordGroup::factory()->private()->openToContributions()->create();
-        $sharedGroup->members()->attach($user);
+        $game = Game::factory()->on(WordGroup::factory()->private()->create())->create();
 
-        $this->assertTrue($user->can('create', [Game::class, WordGroup::factory()->public()->closedToContributions()->create()]));
-        $this->assertTrue($user->can('create', [Game::class, GroupCollection::factory()->public()->create()]));
-        $this->assertTrue($user->can('create', [Game::class, $sharedGroup]));
-        $this->assertFalse($user->can('create', [Game::class, WordGroup::factory()->private()->openToContributions()->create()]));
-    }
-
-    public function test_no_game_on_an_item_only_its_creator_sees(): void
-    {
-        $creator = User::factory()->create();
-        $wordGroup = WordGroup::factory()->private()->closedToContributions()->createdBy($creator)->create();
-
-        $response = Gate::forUser($creator)->inspect('create', [Game::class, $wordGroup]);
-
-        $this->assertTrue($response->denied());
-        $this->assertSame(__('games.not_allowed_on_private_item'), $response->message());
+        $this->assertTrue(User::factory()->create()->can('view', $game));
     }
 
     public function test_registering_requires_an_open_game_with_seats_left_the_user_is_not_registered_for(): void
@@ -64,26 +48,8 @@ class GamePolicyTest extends TestCase
         $this->assertFalse($user->can('register', $fullGame));
         $this->assertFalse($user->can('register', Game::factory()->past()->create()));
         $this->assertFalse($user->can('register', Game::factory()->cancelled()->create()));
-        $this->assertFalse($user->can('register', Game::factory()->suspended()->create()));
         $game = Game::factory()->create();
         $this->assertFalse($game->organizer->can('register', $game));
-    }
-
-    public function test_a_player_who_can_no_longer_see_the_resource_frees_their_seat(): void
-    {
-        $wordGroup = WordGroup::factory()->private()->openToContributions()->create();
-        $formerMember = User::factory()->create();
-        $wordGroup->members()->attach($formerMember);
-        $game = Game::factory()->on($wordGroup)->withCapacity(2)->create();
-        $game->players()->attach($formerMember);
-        $newMember = User::factory()->create();
-        $wordGroup->members()->attach($newMember);
-
-        $this->assertFalse($newMember->can('register', $game->fresh()));
-        $wordGroup->revokeAccess($formerMember);
-
-        $this->assertTrue($newMember->can('register', $game->fresh()));
-        $this->assertFalse($game->fresh()->isPlayedBy($formerMember));
     }
 
     public function test_only_players_other_than_the_organizer_unregister(): void

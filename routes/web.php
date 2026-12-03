@@ -27,13 +27,14 @@ Route::controller(PageController::class)->group(function () {
     Route::get('/groups/{id}/edit', 'application');
     Route::get('/collections/new', 'application');
     Route::get('/collections/{id}/edit', 'application');
-    Route::get('/share/{type}/{token}', 'application')->where('type', 'groups|collections');
+    Route::get('/share/{type}/{token}', 'application')->where('type', 'groups|collections|games');
+    Route::get('/games/prepare', 'application');
     Route::get('/users/{id}', 'application');
     Route::get('/profile', 'application');
     Route::get('/security', 'application');
     Route::get('/preferences', 'application');
 
-    // After `/groups/new` and `/collections/new`, which they would match.
+    // After `/groups/new`, `/collections/new` and `/games/prepare`, which they would match.
     Route::get('/groups/{wordGroupId}', 'wordGroup');
     Route::get('/collections/{groupCollectionId}', 'groupCollection');
     Route::get('/games/{gameId}', 'game');

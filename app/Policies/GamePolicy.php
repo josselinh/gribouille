@@ -3,19 +3,17 @@
 namespace App\Policies;
 
 use App\Models\Game;
-use App\Models\GroupCollection;
 use App\Models\User;
-use App\Models\WordGroup;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Games: their organizer manages them (link, cancellation, rescheduling, deletion); the users who can see their group or
- * collection register. A game the user cannot see answers 404, like its resource.
+ * Games: their organizer manages them (link of the room, share link, cancellation, rescheduling, deletion); the users
+ * who can see them register. A game the user cannot see answers 404.
  */
 class GamePolicy
 {
     /**
-     * Its organizer, and whoever can see its group or collection (guests included when it is public).
+     * Everyone when it is public (guests included); otherwise its organizer, its players and its viewers.
      */
     public function view(?User $user, Game $game): Response
     {
@@ -31,16 +29,25 @@ class GamePolicy
     }
 
     /**
-     * Anyone who can see the group or collection plans games on it, when others than its creator may see it (see
-     * HasGames::allowsGames()). The number of games a user organizes at once is limited by the request.
+     * Any verified user plans games, on groups they can see (checked by the request, as is the number of games they
+     * organize at once).
      */
-    public function create(User $user, WordGroup|GroupCollection $resource): Response
+    public function create(User $user): Response
     {
-        if (! $resource->isVisibleTo($user)) {
-            return Response::denyAsNotFound();
-        }
+        return Response::allow();
+    }
 
-        return $resource->allowsGames() ? Response::allow() : Response::deny(__('games.not_allowed_on_private_item'));
+    /**
+     * The organizer shares the link of a private game.
+     */
+    public function share(User $user, Game $game): Response
+    {
+        return match (true) {
+            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
+            ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
+            ! $game->isPrivate() => Response::deny(__('games.share_public')),
+            default => Response::allow(),
+        };
     }
 
     /**
@@ -86,14 +93,14 @@ class GamePolicy
 
     /**
      * The organizer publishes the link of the room from shortly before the start until the end, unless the game is
-     * cancelled or suspended.
+     * cancelled.
      */
     public function publishLink(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
-            $game->isCancelled() || $game->isSuspended() => Response::deny(__('games.not_active')),
+            $game->isCancelled() => Response::deny(__('games.not_active')),
             ! $game->isLinkTime() => Response::deny(__('games.link_not_yet', ['minutes' => Game::LINK_OPENS_MINUTES_BEFORE])),
             default => Response::allow(),
         };

@@ -104,11 +104,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('words/{word}/vote', [WordVoteController::class, 'destroy'])->name('words.vote.destroy');
         Route::apiResource('group-collections', GroupCollectionController::class)->only(['store', 'update', 'destroy']);
 
-        // Games planned on groups and collections, and the current user's registrations.
-        Route::post('word-groups/{word_group}/games', [GameController::class, 'storeOnWordGroup'])->name('word-groups.games.store');
-        Route::post('group-collections/{group_collection}/games', [GameController::class, 'storeOnGroupCollection'])->name('group-collections.games.store');
+        // Games prepared on groups, their share links, and the current user's registrations.
+        Route::post('games', [GameController::class, 'store'])->name('games.store');
+        Route::post('share/games/{token}', [GameController::class, 'openShareLink'])->name('share.games.open');
         Route::controller(GameController::class)->prefix('games/{game}')->name('games.')->group(function () {
             Route::put('link', 'publishLink')->name('link.update');
+            Route::get('share-link', 'shareLink')->name('share-link');
+            Route::post('share-link/regenerate', 'regenerateShareLink')->name('share-link.regenerate');
             Route::post('cancel', 'cancel')->name('cancel');
             Route::post('reschedule', 'reschedule')->name('reschedule');
             Route::delete('/', 'destroy')->name('destroy');
@@ -134,6 +136,7 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group(function () {
     Route::get('search/word-groups', [SearchController::class, 'wordGroups'])->name('search.word-groups');
     Route::get('search/group-collections', [SearchController::class, 'groupCollections'])->name('search.group-collections');
+    Route::get('export/word-groups', [WordExportController::class, 'wordGroups'])->name('export.word-groups');
     Route::get('word-groups/{word_group}', [WordGroupController::class, 'show'])->name('word-groups.show');
     Route::get('word-groups/{word_group}/words', [WordController::class, 'index'])->name('word-groups.words.index');
     Route::get('group-collections/{group_collection}', [GroupCollectionController::class, 'show'])->name('group-collections.show');

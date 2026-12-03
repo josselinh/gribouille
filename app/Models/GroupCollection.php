@@ -7,7 +7,6 @@ use App\Models\Builders\GroupCollectionBuilder;
 use App\Models\Concerns\AcceptsContributions;
 use App\Models\Concerns\Favoritable;
 use App\Models\Concerns\HasCopyName;
-use App\Models\Concerns\HasGames;
 use App\Models\Concerns\HasLanguage;
 use App\Models\Concerns\HasVisibility;
 use App\Models\Concerns\Shareable;
@@ -30,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 class GroupCollection extends Model
 {
     /** @use HasFactory<GroupCollectionFactory> */
-    use AcceptsContributions, Favoritable, HasCopyName, HasFactory, HasGames, HasLanguage, HasUuids, HasVisibility, Shareable;
+    use AcceptsContributions, Favoritable, HasCopyName, HasFactory, HasLanguage, HasUuids, HasVisibility, Shareable;
 
     /**
      * Default values, matching the database defaults: collections are closed to contributions.

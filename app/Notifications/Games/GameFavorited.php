@@ -50,7 +50,7 @@ class GameFavorited extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $replacements = ['user' => $this->favoritedBy->name, 'name' => $this->game->resource()->name, 'date' => $this->game->formattedStart()];
+        $replacements = ['user' => $this->favoritedBy->name, 'name' => $this->game->title, 'date' => $this->game->formattedStart()];
 
         return (new MailMessage)
             ->subject(__('games.mail.favorited.subject', $replacements))

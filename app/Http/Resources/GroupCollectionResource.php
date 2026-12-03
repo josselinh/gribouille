@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Models\Game;
 use App\Models\GroupCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -49,7 +48,6 @@ class GroupCollectionResource extends JsonResource
                 'add_word_group' => Gate::allows('addWordGroup', $this->resource),
                 'manage_contributions' => Gate::allows('manageContributions', $this->resource),
                 'duplicate' => Gate::allows('duplicate', $this->resource),
-                'schedule_game' => Gate::allows('create', [Game::class, $this->resource]),
             ],
         ];
     }

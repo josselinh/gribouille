@@ -4,7 +4,6 @@ namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\Locale;
 use App\Models\Game;
-use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +15,8 @@ class GameControllerTest extends TestCase
     use RefreshDatabase;
 
     /**
+     * The date of a game, the only fields when rescheduling it.
+     *
      * @return array<string, mixed>
      */
     private function payload(array $overrides = []): array
@@ -30,18 +31,39 @@ class GameControllerTest extends TestCase
         ];
     }
 
-    public function test_plans_a_game_on_a_group_and_registers_its_organizer(): void
+    /**
+     * A prepared game on these groups, in their language.
+     *
+     * @param  list<WordGroup>  $wordGroups
+     * @return array<string, mixed>
+     */
+    private function planPayload(array $wordGroups, array $overrides = []): array
+    {
+        return $this->payload([
+            'title' => '  Animal night  ',
+            'visibility' => 'public',
+            'language' => $wordGroups[0]->language->value,
+            'word_group_ids' => array_map(fn (WordGroup $wordGroup): string => $wordGroup->id, $wordGroups),
+            ...$overrides,
+        ]);
+    }
+
+    public function test_plans_a_game_on_several_groups_and_registers_its_organizer(): void
     {
         $organizer = User::factory()->create();
-        $wordGroup = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create(['name' => 'Animaux']);
+        $animals = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create(['name' => 'Animaux']);
+        $jobs = WordGroup::factory()->inLanguage(Locale::Fr)->createdBy($organizer)->create(['name' => 'Métiers']);
         $scheduledAt = Carbon::parse('2027-01-15 19:30:00', 'Europe/Paris');
 
-        $response = $this->actingAs($organizer)->postJson("/api/word-groups/{$wordGroup->id}/games", $this->payload([
+        $response = $this->actingAs($organizer)->postJson('/api/games', $this->planPayload([$jobs, $animals], [
             'scheduled_at' => $scheduledAt->toIso8601String(),
+            'visibility' => 'private',
         ]));
 
         $response->assertCreated()
-            ->assertJsonPath('data.resource', ['kind' => 'word-groups', 'id' => $wordGroup->id, 'name' => 'Animaux'])
+            ->assertJsonPath('data.title', 'Animal night')
+            ->assertJsonPath('data.visibility', 'private')
+            ->assertJsonPath('data.word_groups', [['id' => $animals->id, 'name' => 'Animaux'], ['id' => $jobs->id, 'name' => 'Métiers']])
             ->assertJsonPath('data.language', 'fr')
             ->assertJsonPath('data.scheduled_at', '2027-01-15T18:30:00+00:00')
             ->assertJsonPath('data.duration_minutes', 90)
@@ -49,55 +71,63 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.description', 'Bring your friends!')
             ->assertJsonPath('data.players_count', 1)
             ->assertJsonPath('data.players.0.id', $organizer->id)
-            ->assertJsonPath('data.organizer.id', $organizer->id);
+            ->assertJsonPath('data.organizer.id', $organizer->id)
+            ->assertJsonPath('data.can.share', true);
         $game = Game::query()->sole();
         $this->assertTrue($game->isOrganizedBy($organizer));
         $this->assertTrue($game->isPlayedBy($organizer));
+        $this->assertEqualsCanonicalizing([$animals->id, $jobs->id], $game->wordGroups()->pluck('word_groups.id')->all());
     }
 
-    public function test_plans_a_game_on_a_collection(): void
+    public function test_a_group_hidden_from_the_organizer_or_in_another_language_is_refused(): void
     {
-        $groupCollection = GroupCollection::factory()->public()->create();
+        $organizer = User::factory()->create();
+        $french = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create();
+        $hidden = WordGroup::factory()->private()->inLanguage(Locale::Fr)->create();
+        $english = WordGroup::factory()->public()->inLanguage(Locale::En)->create(['name' => 'Animals']);
 
-        $this->actingAs(User::factory()->create())->postJson("/api/group-collections/{$groupCollection->id}/games", $this->payload())
-            ->assertCreated()
-            ->assertJsonPath('data.resource.kind', 'group-collections');
-    }
-
-    public function test_a_private_item_hidden_from_the_user_answers_404_and_one_only_its_creator_sees_403(): void
-    {
-        $creator = User::factory()->create();
-        $wordGroup = WordGroup::factory()->private()->closedToContributions()->createdBy($creator)->create();
-
-        $this->actingAs(User::factory()->create())->postJson("/api/word-groups/{$wordGroup->id}/games", $this->payload())->assertNotFound();
-        $this->actingAs($creator)->postJson("/api/word-groups/{$wordGroup->id}/games", $this->payload())
-            ->assertForbidden()
-            ->assertJsonPath('message', __('games.not_allowed_on_private_item'));
+        $this->actingAs($organizer)->postJson('/api/games', $this->planPayload([$french, $hidden]))
+            ->assertJsonValidationErrors(['word_group_ids' => __('games.validation.word_group_not_found')]);
+        $this->actingAs($organizer)->postJson('/api/games', $this->planPayload([$french], ['word_group_ids' => [$french->id, fake()->uuid()]]))
+            ->assertJsonValidationErrors(['word_group_ids' => __('games.validation.word_group_not_found')]);
+        $this->actingAs($organizer)->postJson('/api/games', $this->planPayload([$french, $english]))
+            ->assertJsonValidationErrors(['word_group_ids' => __('games.validation.word_group_wrong_language', [
+                'name' => 'Animals',
+                'group_language' => Locale::En->label(),
+                'language' => Locale::Fr->label(),
+            ])]);
+        $this->assertDatabaseCount('games', 0);
     }
 
     public function test_guests_cannot_plan_a_game(): void
     {
-        $this->postJson('/api/word-groups/'.WordGroup::factory()->public()->create()->id.'/games', $this->payload())->assertUnauthorized();
+        $this->postJson('/api/games', $this->planPayload([WordGroup::factory()->public()->create()]))->assertUnauthorized();
     }
 
     public function test_validates_the_game(): void
     {
-        $wordGroup = WordGroup::factory()->public()->create();
-
-        $this->actingAs(User::factory()->create())->postJson("/api/word-groups/{$wordGroup->id}/games", [
+        $this->actingAs(User::factory()->create())->postJson('/api/games', [
+            'title' => str_repeat('a', Game::TITLE_MAX_LENGTH + 1),
+            'visibility' => 'hidden',
+            'language' => 'xx',
+            'word_group_ids' => [],
             'scheduled_at' => now()->subHour()->toIso8601String(),
             'duration_minutes' => 10,
             'capacity' => 21,
             'timezone' => 'Mars/Olympus',
             'description' => str_repeat('a', Game::DESCRIPTION_MAX_LENGTH + 1),
         ])->assertJsonValidationErrors([
+            'title',
+            'visibility',
+            'language',
+            'word_group_ids',
             'scheduled_at' => __('games.validation.in_the_past'),
             'duration_minutes',
             'capacity',
             'timezone',
             'description',
         ]);
-        $this->actingAs(User::factory()->create())->postJson("/api/word-groups/{$wordGroup->id}/games", $this->payload([
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([WordGroup::factory()->public()->create()], [
             'scheduled_at' => now()->addMonths(Game::MAX_MONTHS_AHEAD)->addDay()->toIso8601String(),
         ]))->assertJsonValidationErrors(['scheduled_at' => __('games.validation.too_far', ['months' => Game::MAX_MONTHS_AHEAD])]);
     }
@@ -109,11 +139,11 @@ class GameControllerTest extends TestCase
         Game::factory()->count(Game::MAX_UPCOMING_PER_ORGANIZER)->on($wordGroup)->organizedBy($organizer)->create();
         Game::factory()->on($wordGroup)->organizedBy($organizer)->past()->create();
 
-        $this->actingAs($organizer)->postJson("/api/word-groups/{$wordGroup->id}/games", $this->payload())
+        $this->actingAs($organizer)->postJson('/api/games', $this->planPayload([$wordGroup]))
             ->assertJsonValidationErrors(['scheduled_at' => __('games.validation.too_many', ['max' => Game::MAX_UPCOMING_PER_ORGANIZER])]);
 
         $organizer->organizedGames()->active()->first()->forceFill(['cancelled_at' => now()])->save();
-        $this->actingAs($organizer)->postJson("/api/word-groups/{$wordGroup->id}/games", $this->payload())->assertCreated();
+        $this->actingAs($organizer)->postJson('/api/games', $this->planPayload([$wordGroup]))->assertCreated();
     }
 
     public function test_shows_a_game_without_the_names_to_guests_and_the_link_only_to_its_players(): void
@@ -140,12 +170,63 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.can.unregister', true);
     }
 
-    public function test_a_game_of_a_hidden_item_answers_404(): void
+    public function test_a_private_game_answers_404_to_whoever_neither_organizes_plays_nor_opened_its_link(): void
     {
-        $game = Game::factory()->on(WordGroup::factory()->private()->openToContributions()->create())->create();
+        $game = Game::factory()->private()->create();
+        $player = User::factory()->create();
+        $game->players()->attach($player);
 
         $this->actingAs(User::factory()->create())->getJson("/api/games/{$game->id}")->assertNotFound();
         $this->getJson("/api/games/{$game->id}")->assertNotFound();
+        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertOk();
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertOk();
+    }
+
+    public function test_names_only_the_groups_the_user_can_see(): void
+    {
+        $organizer = User::factory()->create();
+        $public = WordGroup::factory()->public()->create(['name' => 'Animals']);
+        $private = WordGroup::factory()->private()->createdBy($organizer)->create(['name' => 'Secret']);
+        $game = Game::factory()->on($public, $private)->organizedBy($organizer)->create();
+
+        $this->getJson("/api/games/{$game->id}")->assertJsonPath('data.word_groups', [['id' => $public->id, 'name' => 'Animals']]);
+        $this->actingAs($organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.word_groups.*.name', ['Animals', 'Secret']);
+    }
+
+    public function test_the_share_link_lets_a_user_see_the_private_game_until_it_is_replaced(): void
+    {
+        $game = Game::factory()->private()->create();
+        $friend = User::factory()->create();
+        $latecomer = User::factory()->create();
+
+        $url = $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/share-link")->assertOk()->json('data.url');
+        $this->assertSame($url, $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/share-link")->json('data.url'));
+        $token = basename($url);
+
+        $this->actingAs($friend)->postJson("/api/share/games/{$token}")->assertOk()->assertJsonPath('data.id', $game->id);
+        $this->actingAs($friend)->getJson("/api/games/{$game->id}")
+            ->assertOk()
+            ->assertJsonPath('data.registration', null)
+            ->assertJsonPath('data.can.register', true);
+
+        $newUrl = $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/share-link/regenerate")->assertOk()->json('data.url');
+        $this->assertNotSame($url, $newUrl);
+        $this->actingAs($latecomer)->postJson("/api/share/games/{$token}")->assertNotFound();
+        $this->actingAs($friend)->getJson("/api/games/{$game->id}")->assertOk();
+    }
+
+    public function test_only_the_organizer_of_a_private_game_gets_its_share_link(): void
+    {
+        $private = Game::factory()->private()->create();
+        $public = Game::factory()->create();
+        $player = User::factory()->create();
+        $private->players()->attach($player);
+
+        $this->postJson('/api/share/games/'.$private->ensureShareToken())->assertUnauthorized();
+        $this->actingAs($player)->getJson("/api/games/{$private->id}/share-link")->assertForbidden();
+        $this->actingAs($public->organizer)->getJson("/api/games/{$public->id}/share-link")
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.share_public'));
     }
 
     public function test_the_organizer_publishes_the_link_of_the_room(): void
@@ -182,18 +263,26 @@ class GameControllerTest extends TestCase
         $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/cancel")->assertForbidden();
     }
 
-    public function test_rescheduling_cancels_the_game_and_plans_another_one_without_its_players(): void
+    public function test_rescheduling_cancels_the_game_and_plans_another_one_without_its_players_who_still_see_it(): void
     {
-        $game = Game::factory()->withCapacity(6)->create();
-        $game->players()->attach(User::factory()->create());
+        $game = Game::factory()->private()->withCapacity(6)->create(['title' => 'Animal night']);
+        $player = User::factory()->create();
+        $game->players()->attach($player);
 
-        $response = $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload());
+        $response = $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload([
+            'title' => 'Ignored',
+        ]));
 
         $response->assertCreated()
-            ->assertJsonPath('data.resource.id', $game->word_group_id)
+            ->assertJsonPath('data.title', 'Animal night')
+            ->assertJsonPath('data.visibility', 'private')
+            ->assertJsonPath('data.word_groups.*.id', $game->wordGroups()->pluck('word_groups.id')->all())
             ->assertJsonPath('data.players_count', 1);
         $this->assertNotNull($game->fresh()->cancelled_at);
         $this->assertSame($response->json('data.id'), $game->fresh()->rescheduled_to_id);
+        $this->actingAs($player)->getJson('/api/games/'.$response->json('data.id'))
+            ->assertOk()
+            ->assertJsonPath('data.registration', null);
     }
 
     public function test_rescheduling_does_not_count_the_rescheduled_game_in_the_limit(): void
@@ -214,15 +303,14 @@ class GameControllerTest extends TestCase
         $this->assertModelMissing($game);
     }
 
-    public function test_lists_the_games_to_come_neither_cancelled_nor_suspended_soonest_first(): void
+    public function test_lists_the_visible_games_to_come_not_cancelled_soonest_first(): void
     {
         $later = Game::factory()->startingAt(now()->addDays(5))->create();
         $sooner = Game::factory()->startingAt(now()->addDays(2))->create();
         $ongoing = Game::factory()->ongoing()->create();
         Game::factory()->cancelled()->create();
-        Game::factory()->suspended()->create();
         Game::factory()->past()->create();
-        Game::factory()->on(WordGroup::factory()->private()->openToContributions()->create())->create();
+        Game::factory()->private()->create();
 
         $this->getJson('/api/games')
             ->assertOk()
@@ -238,10 +326,10 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?when=past')->assertJsonPath('data.*.id', [$recent->id, $older->id]);
     }
 
-    public function test_sorts_by_seats_left_and_filters_by_language_and_resource_name(): void
+    public function test_sorts_by_seats_left_and_filters_by_language_and_title(): void
     {
-        $roomy = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::Fr)->create(['name' => 'Animaux']))->withCapacity(10)->create();
-        $crowded = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::Fr)->create(['name' => 'Métiers']))->withCapacity(3)->create();
+        $roomy = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::Fr)->create())->withCapacity(10)->create(['title' => 'Soirée animaux']);
+        $crowded = Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::Fr)->create())->withCapacity(3)->create(['title' => 'Métiers']);
         Game::factory()->on(WordGroup::factory()->public()->inLanguage(Locale::En)->create())->create();
 
         $this->getJson('/api/games?language=fr&sort=seats')->assertJsonPath('data.*.id', [$roomy->id, $crowded->id]);
@@ -257,23 +345,24 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?sort=planned')->assertJsonPath('data.*.id', [$plannedLast->id, $plannedFirst->id]);
     }
 
-    public function test_lists_every_game_of_a_resource_and_hides_those_of_a_hidden_one(): void
+    public function test_lists_the_private_games_the_user_organizes_plays_or_opened_the_link_of(): void
     {
-        $wordGroup = WordGroup::factory()->public()->create();
-        $cancelled = Game::factory()->on($wordGroup)->cancelled()->create();
-        Game::factory()->create();
-        $hidden = WordGroup::factory()->private()->openToContributions()->create();
+        $user = User::factory()->create();
+        $organized = Game::factory()->private()->organizedBy($user)->startingAt(now()->addDays(1))->create();
+        $played = Game::factory()->private()->startingAt(now()->addDays(2))->create();
+        $played->players()->attach($user);
+        $opened = Game::factory()->private()->startingAt(now()->addDays(3))->create();
+        $opened->grantAccessByLink($user);
+        Game::factory()->private()->create();
 
-        $this->getJson("/api/games?word_group_id={$wordGroup->id}")->assertJsonPath('data.*.id', [$cancelled->id]);
-        $this->actingAs(User::factory()->create())->getJson("/api/games?word_group_id={$hidden->id}")->assertNotFound();
+        $this->actingAs($user)->getJson('/api/games')->assertJsonPath('data.*.id', [$organized->id, $played->id, $opened->id]);
     }
 
     public function test_the_calendar_event_gives_the_dates_in_utc_and_the_page_of_the_game(): void
     {
         $game = Game::factory()
-            ->on(WordGroup::factory()->public()->create(['name' => 'Animals, farm; pets']))
             ->startingAt(Carbon::parse('2027-01-15 19:30:00', 'Europe/Paris'))
-            ->create();
+            ->create(['title' => 'Animals, farm; pets']);
 
         $response = $this->getJson("/api/games/{$game->id}/calendar.ics");
 
@@ -284,19 +373,17 @@ class GameControllerTest extends TestCase
         $this->assertStringContainsString('URL:'.url("/games/{$game->id}"), $response->getContent());
     }
 
-    public function test_filters_by_state_showing_cancelled_and_suspended_games_to_everyone(): void
+    public function test_filters_by_state_showing_cancelled_games_to_everyone(): void
     {
         $upcoming = Game::factory()->startingAt(now()->addDay())->create();
         $ongoing = Game::factory()->ongoing()->create();
         $past = Game::factory()->past()->create();
         $cancelled = Game::factory()->cancelled()->create();
-        $suspended = Game::factory()->suspended()->create();
 
         $this->getJson('/api/games?status=upcoming')->assertJsonPath('data.*.id', [$upcoming->id]);
         $this->getJson('/api/games?status=ongoing')->assertJsonPath('data.*.id', [$ongoing->id]);
         $this->getJson('/api/games?status=past')->assertJsonPath('data.*.id', [$past->id]);
         $this->getJson('/api/games?status=cancelled')->assertJsonPath('data.*.id', [$cancelled->id]);
-        $this->getJson('/api/games?status=suspended')->assertJsonPath('data.*.id', [$suspended->id]);
         $this->getJson('/api/games?status[]=upcoming&status[]=ongoing')->assertJsonPath('data.*.id', [$ongoing->id, $upcoming->id]);
     }
 

@@ -32,7 +32,7 @@ class GameDeleted extends Notification implements ShouldQueue
      */
     public static function of(Game $game): self
     {
-        return new self($game->resource()->name, $game->scheduled_at->toIso8601String(), $game->timezone, $game->organizer_id);
+        return new self($game->title, $game->scheduled_at->toIso8601String(), $game->timezone, $game->organizer_id);
     }
 
     /**

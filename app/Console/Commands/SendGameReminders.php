@@ -36,11 +36,10 @@ class SendGameReminders extends Command
         foreach (self::REMINDERS as $reminder => ['minutes_before' => $minutesBefore, 'window_minutes' => $windowMinutes]) {
             $games = Game::query()
                 ->startingBetween(now()->addMinutes($minutesBefore - $windowMinutes), now()->addMinutes($minutesBefore))
-                ->with(['wordGroup', 'groupCollection'])
                 ->get();
 
             foreach ($games as $game) {
-                $players = $game->visiblePlayers()
+                $players = $game->players()
                     ->wherePivot("remind_{$reminder}_before", true)
                     ->wherePivotNull("{$reminder}_reminder_sent_at")
                     ->get();
