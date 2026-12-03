@@ -13,8 +13,8 @@ import type { FavoriteKind, Locale, User, Visibility } from '@/types/models';
  * Read-only page title of a group or collection, built like the cards: a tinted header with the language badge, the
  * name (on two lines at most) and, in its corner, the `after-title` slot (the favorite star, the actions menu); under
  * it, the visibility badge and whether contributions are open, then the creator and the last update date, and last, separated by a
- * line, the `actions` slot (buttons acting on the item: manage, duplicate, leave…, on one line scrolling horizontally when they do not fit), so that the export, under the card, opens
- * right under its own button. Pass the slot only when it has buttons, as it draws its own row.
+ * line, the `actions` slot (buttons acting on the item: manage, duplicate, leave…, on one line scrolling horizontally when they do not fit).
+ * Pass the slot only when it has buttons, as it draws its own row.
  */
 const props = defineProps<{
     name: string;
