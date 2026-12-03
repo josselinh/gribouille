@@ -17,12 +17,11 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
 
 /**
- * Brings the seeded communities to life, after them: the demo account (test@example.com, password "password",
- * French interface) with its own lists in French and English, the sharing of private items and of items open to
- * their members only (partial and full members), access requests pending, accepted and refused, votes (some words
- * scored low enough to be left out of the export), renamed words, favorites, and games (organized, played, opening,
- * rescheduled, suspended, deleted). Everything goes through the
- * models, so the notifications of the app are stored as they would be: the demo account gets some of each type.
+ * Brings the seeded community to life, after it: the demo account (test@example.com, password "password") with its
+ * own lists, the sharing of private items and of items open to their members only (partial and full members), access
+ * requests pending, accepted and refused, votes (some words scored low enough to be left out of the export), renamed
+ * words, favorites, and games (organized, played, opening, rescheduled, suspended, deleted). Everything goes through
+ * the models, so the notifications of the app are stored as they would be: the demo account gets some of each type.
  *
  * It can run again: it first deletes the demo account.
  */
@@ -32,74 +31,57 @@ class CommunityActivitySeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * The demo account's groups, in their language.
+     * The demo account's groups.
      *
-     * @var array<string, array{language: Locale, author: string, visibility: Visibility, open: bool, members_only?: bool, days_ago: int, words: list<string>, contributions?: array<string, list<string>>}>
+     * @var array<string, array{author: string, visibility: Visibility, open: bool, members_only?: bool, days_ago: int, words: list<string>, contributions?: array<string, list<string>>}>
      */
     private const array TEST_WORD_GROUPS = [
-        'Vacances à la mer' => [
-            'language' => Locale::Fr, 'author' => 'test', 'visibility' => Visibility::Public, 'open' => true, 'days_ago' => 2,
-            'words' => ['plage', 'sable', 'coquillage', 'parasol', 'serviette de plage', 'maillot de bain', 'lunettes de soleil', 'château de sable', 'mouette', 'vague', 'phare', 'bateau', 'glace', 'pelle', 'seau', 'masque de plongée'],
-            'contributions' => ['camille' => ['crème solaire', 'tongs'], 'hugo' => ['bouée']],
+        'Beach holiday' => [
+            'author' => 'test', 'visibility' => Visibility::Public, 'open' => true, 'days_ago' => 2,
+            'words' => ['beach', 'sand', 'seashell', 'parasol', 'beach towel', 'swimsuit', 'sunglasses', 'sandcastle', 'seagull', 'wave', 'lighthouse', 'boat', 'ice cream', 'spade', 'bucket', 'snorkel'],
+            'contributions' => ['emma' => ['sunscreen', 'flip-flops'], 'oliver' => ['inflatable ring']],
         ],
-        'Personnages célèbres' => [
-            'language' => Locale::Fr, 'author' => 'test', 'visibility' => Visibility::Private, 'open' => true, 'days_ago' => 4,
-            'words' => ['Napoléon', 'Cléopâtre', 'Jules César', 'Jeanne d\'Arc', 'Mozart', 'Einstein', 'Picasso', 'Marie Curie', 'Gandhi', 'Charlie Chaplin', 'Léonard de Vinci', 'Christophe Colomb', 'Elvis Presley', 'Molière'],
+        'Famous people' => [
+            'author' => 'test', 'visibility' => Visibility::Private, 'open' => true, 'days_ago' => 4,
+            'words' => ['Napoleon', 'Cleopatra', 'Julius Caesar', 'Joan of Arc', 'Mozart', 'Einstein', 'Picasso', 'Marie Curie', 'Gandhi', 'Charlie Chaplin', 'Leonardo da Vinci', 'Christopher Columbus', 'Elvis Presley', 'Shakespeare'],
         ],
-        'Jeux de société' => [
-            'language' => Locale::Fr, 'author' => 'test', 'visibility' => Visibility::Private, 'open' => true, 'days_ago' => 6,
-            'words' => ['dé', 'pion', 'plateau', 'carte', 'échiquier', 'domino', 'sablier', 'jeton', 'puzzle', 'loto', 'mikado', 'billes'],
+        'Toys' => [
+            'author' => 'test', 'visibility' => Visibility::Private, 'open' => true, 'days_ago' => 6,
+            'words' => ['teddy bear', 'kite', 'yo-yo', 'spinning top', 'doll', 'marbles', 'jump rope', 'rubber duck', 'toy car', 'building blocks', 'rocking horse', 'puppet'],
         ],
         'Space' => [
-            'language' => Locale::En, 'author' => 'test', 'visibility' => Visibility::Public, 'open' => true, 'members_only' => true, 'days_ago' => 9,
+            'author' => 'test', 'visibility' => Visibility::Public, 'open' => true, 'members_only' => true, 'days_ago' => 9,
             'words' => ['rocket', 'astronaut', 'planet', 'moon', 'star', 'comet', 'satellite', 'galaxy', 'telescope', 'alien', 'UFO', 'black hole', 'space station', 'meteor', 'Mars', 'Saturn'],
         ],
     ];
 
     /**
-     * Votes by group (in its language) and word: the users voting up, then those voting down.
+     * Votes by group and word: the users voting up, then those voting down.
      *
-     * @var list<array{Locale, string, array<string, array{list<string>, list<string>}>}>
+     * @var array<string, array<string, array{list<string>, list<string>}>>
      */
     private const array VOTES = [
-        [Locale::Fr, 'Animaux sauvages', [
-            'ornithorynque' => [['camille', 'lea', 'test'], []],
-            'flamant rose' => [['ines', 'test'], ['theo']],
-            'pieuvre' => [['hugo'], []],
-        ]],
-        [Locale::Fr, 'Expressions françaises', [
-            'coup de foudre' => [['camille', 'hugo', 'lea', 'test'], []],
-            'tirer les vers du nez' => [['lea'], ['nathan', 'ines']],
-            'en faire un fromage' => [[], ['camille', 'hugo', 'test']],
-        ]],
-        [Locale::Fr, 'Pays et monuments', [
-            'tour Eiffel' => [['camille', 'hugo', 'ines'], []],
-            'Christ Rédempteur' => [[], ['camille', 'theo']],
-        ]],
-        [Locale::Fr, 'Vacances à la mer', [
-            'phare' => [['camille', 'test'], []],
-            'mouette' => [['hugo'], ['lea']],
-            'pelle' => [[], ['camille', 'hugo']],
-        ]],
-        [Locale::En, 'Tricky words', [
+        'Beach holiday' => [
+            'lighthouse' => [['emma', 'test'], []],
+            'seagull' => [['oliver'], ['sophia']],
+            'spade' => [[], ['emma', 'oliver']],
+        ],
+        'Tricky words' => [
             'echo' => [['emma', 'oliver'], []],
             'nostalgia' => [['amelia'], ['jack']],
             'irony' => [['jack'], ['emma', 'noah']],
             'inflation' => [[], ['oliver', 'sophia']],
             'democracy' => [[], ['emma', 'jack', 'noah', 'test']],
-        ]],
-        [Locale::En, 'Movies', [
+        ],
+        'Movies' => [
             'Titanic' => [['emma', 'oliver', 'sophia', 'test'], []],
             'E.T.' => [['noah'], ['amelia']],
             'Godzilla' => [[], ['emma']],
-        ]],
-        [Locale::En, 'Idioms', [
+        ],
+        'Idioms' => [
             'piece of cake' => [['emma', 'noah', 'chloe'], []],
             'the elephant in the room' => [[], ['jack', 'amelia']],
-        ]],
-        [Locale::De, 'Tiere', [
-            'Eichhörnchen' => [['lukas', 'mia'], []],
-        ]],
+        ],
     ];
 
     public function run(): void
@@ -108,13 +90,13 @@ class CommunityActivitySeeder extends Seeder
         config(['queue.default' => 'sync']);
 
         $this->deleteUsers(['test']);
-        $this->createUser('test', 'Test User', InterfaceLocale::Fr, Locale::Fr);
+        $this->createUser('test', 'Test User', InterfaceLocale::En, Locale::En);
         foreach (self::TEST_WORD_GROUPS as $name => $spec) {
-            $this->createWordGroup($name, $spec['language'], $spec);
+            $this->createWordGroup($name, Locale::En, $spec);
         }
-        $this->createGroupCollection('Soirée du vendredi', Locale::Fr, [
+        $this->createGroupCollection('Friday night', Locale::En, [
             'author' => 'test', 'visibility' => Visibility::Private, 'open' => true, 'days_ago' => 1,
-            'groups' => ['Vacances à la mer', 'Personnages célèbres', 'Jeux vidéo', 'Expressions françaises'],
+            'groups' => ['Beach holiday', 'Famous people', 'Video games', 'Idioms'],
         ]);
 
         $this->seedCommunitySharing();
@@ -126,20 +108,14 @@ class CommunityActivitySeeder extends Seeder
     }
 
     /**
-     * Private items and items open to their members only, shared between users of the communities.
+     * Private items and items open to their members only, shared between users of the community.
      */
     private function seedCommunitySharing(): void
     {
-        $partyGroup = $this->wordGroup('Soirée entre amis', Locale::Fr);
-        $this->share($partyGroup, 'lea');
-        $this->share($partyGroup, 'nathan', ShareType::Full);
-        $this->contribute($partyGroup, 'lea', ['crêpes party']);
-
-        $superpowers = $this->wordGroup('Super-pouvoirs', Locale::Fr);
-        $this->share($superpowers, 'theo');
-        $this->contribute($superpowers, 'theo', ['invincibilité']);
-
-        $this->share($this->wordGroup('Secret Santa ideas', Locale::En), 'amelia');
+        $secretSanta = $this->wordGroup('Secret Santa ideas', Locale::En);
+        $this->share($secretSanta, 'amelia');
+        $this->share($secretSanta, 'emma', ShareType::Full);
+        $this->contribute($secretSanta, 'amelia', ['gift card']);
 
         $boardGames = $this->wordGroup('Board games', Locale::En);
         $this->share($boardGames, 'sophia', ShareType::Full);
@@ -155,41 +131,41 @@ class CommunityActivitySeeder extends Seeder
      */
     private function seedTestAccountSharing(): void
     {
-        $celebrities = $this->wordGroup('Personnages célèbres', Locale::Fr);
-        $this->share($celebrities, 'hugo');
-        $this->share($celebrities, 'ines', ShareType::Full);
-        $this->contribute($celebrities, 'hugo', ['Victor Hugo', 'Coco Chanel']);
-        $celebrities->requestAccess($this->user('theo'));
+        $famousPeople = $this->wordGroup('Famous people', Locale::En);
+        $this->share($famousPeople, 'oliver');
+        $this->share($famousPeople, 'sophia', ShareType::Full);
+        $this->contribute($famousPeople, 'oliver', ['Frida Kahlo', 'Coco Chanel']);
+        $famousPeople->requestAccess($this->user('jack'));
 
         $space = $this->wordGroup('Space', Locale::En);
         $this->share($space, 'emma');
         $this->contribute($space, 'emma', ['Milky Way']);
         $space->requestAccess($this->user('oliver'));
 
-        $fridayNight = $this->groupCollection('Soirée du vendredi', Locale::Fr);
-        $this->share($fridayNight, 'camille');
-        $this->addWordGroups($fridayNight, ['Plats du monde'], $this->user('camille'), $fridayNight->updated_at);
-        $fridayNight->requestAccess($this->user('lea'));
+        $fridayNight = $this->groupCollection('Friday night', Locale::En);
+        $this->share($fridayNight, 'emma');
+        $this->addWordGroups($fridayNight, ['Ocean life'], $this->user('emma'), $fridayNight->updated_at);
+        $fridayNight->requestAccess($this->user('amelia'));
 
-        $birthday = $this->wordGroup('Anniversaire de Lucie', Locale::Fr);
-        $this->share($birthday, 'test');
-        $birthday->changeShareType($this->user('test'), ShareType::Full);
-        $this->contribute($birthday, 'test', ['appareil photo']);
+        $secretSanta = $this->wordGroup('Secret Santa ideas', Locale::En);
+        $this->share($secretSanta, 'test');
+        $secretSanta->changeShareType($this->user('test'), ShareType::Full);
+        $this->contribute($secretSanta, 'test', ['photo frame']);
 
         $quizLeague = $this->groupCollection('Quiz league', Locale::En);
         $this->share($quizLeague, 'test');
         $this->addWordGroups($quizLeague, ['Space'], $this->user('test'), $quizLeague->updated_at);
 
-        $partyGroup = $this->wordGroup('Soirée entre amis', Locale::Fr);
-        $partyGroup->refuseAccessRequest($partyGroup->requestAccess($this->user('test')));
+        $drafts = $this->groupCollection('Drafts', Locale::En);
+        $drafts->refuseAccessRequest($drafts->requestAccess($this->user('test')));
 
-        $this->wordGroup('Secret Santa ideas', Locale::En)->requestAccess($this->user('test'));
+        $this->wordGroup('My drafts', Locale::En)->requestAccess($this->user('test'));
     }
 
     private function seedVotes(): void
     {
-        foreach (self::VOTES as [$language, $wordGroupName, $votes]) {
-            $words = $this->wordGroup($wordGroupName, $language)->words()->get()->keyBy('name');
+        foreach (self::VOTES as $wordGroupName => $votes) {
+            $words = $this->wordGroup($wordGroupName, Locale::En)->words()->get()->keyBy('name');
             foreach ($votes as $wordName => [$upvoters, $downvoters]) {
                 foreach ($upvoters as $key) {
                     $words[$wordName]->voteFor($this->user($key), WordVote::Up);
@@ -207,15 +183,13 @@ class CommunityActivitySeeder extends Seeder
     private function seedRenamings(): void
     {
         $renamings = [
-            [Locale::Fr, 'Animaux sauvages', 'pingouin', 'manchot', 'camille'],
-            [Locale::Fr, 'Animaux sauvages', 'lama', 'alpaga', 'camille'],
-            [Locale::Fr, 'Personnages célèbres', 'Einstein', 'Albert Einstein', 'ines'],
-            [Locale::En, 'Farm animals', 'barn cat', 'cat', 'emma'],
-            [Locale::En, 'Ocean life', 'orca', 'killer whale', 'emma'],
-            [Locale::En, 'Board games', 'card shuffle', 'shuffle', 'sophia'],
+            ['Famous people', 'Einstein', 'Albert Einstein', 'sophia'],
+            ['Farm animals', 'barn cat', 'cat', 'emma'],
+            ['Ocean life', 'orca', 'killer whale', 'emma'],
+            ['Board games', 'card shuffle', 'shuffle', 'sophia'],
         ];
-        foreach ($renamings as [$language, $wordGroupName, $from, $to, $key]) {
-            $wordGroup = $this->wordGroup($wordGroupName, $language);
+        foreach ($renamings as [$wordGroupName, $from, $to, $key]) {
+            $wordGroup = $this->wordGroup($wordGroupName, Locale::En);
             $this->keepingDates($wordGroup, function () use ($wordGroup, $from, $to, $key): void {
                 $word = $wordGroup->words()->where('name', $from)->firstOrFail();
                 $word->renameBy($to, $this->user($key));
@@ -230,20 +204,20 @@ class CommunityActivitySeeder extends Seeder
     private function seedFavorites(): void
     {
         $favorites = [
-            $this->wordGroup('Animaux de la ferme', Locale::Fr),
-            $this->wordGroup('Contes et légendes', Locale::Fr),
+            $this->wordGroup('Landmarks', Locale::En),
+            $this->wordGroup('Fantasy', Locale::En),
             $this->wordGroup('Movies', Locale::En),
-            $this->wordGroup('Anniversaire de Lucie', Locale::Fr),
-            $this->groupCollection('Partie en famille', Locale::Fr),
+            $this->wordGroup('Secret Santa ideas', Locale::En),
+            $this->groupCollection('Party night', Locale::En),
             $this->groupCollection('Family game night', Locale::En),
         ];
         foreach ($favorites as $item) {
             $item->addToFavoritesOf($this->user('test'));
         }
 
-        $holidays = $this->wordGroup('Vacances à la mer', Locale::Fr);
-        foreach (['camille', 'hugo', 'lea', 'emma'] as $key) {
-            $holidays->addToFavoritesOf($this->user($key));
+        $beachHoliday = $this->wordGroup('Beach holiday', Locale::En);
+        foreach (['emma', 'oliver', 'sophia', 'jack'] as $key) {
+            $beachHoliday->addToFavoritesOf($this->user($key));
         }
     }
 
@@ -255,12 +229,12 @@ class CommunityActivitySeeder extends Seeder
     {
         $test = $this->user('test');
 
-        $holidays = $this->plan($this->wordGroup('Vacances à la mer', Locale::Fr), 'test', now()->addDays(3)->setTime(19, 0), 'Europe/Paris');
-        foreach (['camille', 'hugo', 'lea'] as $key) {
-            $holidays->register($this->user($key));
+        $beachHoliday = $this->plan($this->wordGroup('Beach holiday', Locale::En), 'test', now()->addDays(3)->setTime(19, 0), 'Europe/London');
+        foreach (['emma', 'oliver', 'sophia'] as $key) {
+            $beachHoliday->register($this->user($key));
         }
-        $holidays->addToFavoritesOf($this->user('ines'));
-        $holidays->addToFavoritesOf($this->user('theo'));
+        $beachHoliday->addToFavoritesOf($this->user('amelia'));
+        $beachHoliday->addToFavoritesOf($this->user('noah'));
 
         $movies = $this->plan($this->wordGroup('Movies', Locale::En), 'jack', now()->addMinutes(10), 'America/New_York');
         $movies->register($test, remindHourBefore: true);
@@ -270,15 +244,15 @@ class CommunityActivitySeeder extends Seeder
         $farm->register($test, remindDayBefore: true);
         $farm->reschedule($this->gameAttributes(now()->addDays(9)->setTime(18, 0), 'Europe/London'));
 
-        $boardGames = $this->wordGroup('Jeux de société', Locale::Fr);
-        $this->share($boardGames, 'theo');
-        $this->plan($boardGames, 'theo', now()->addDays(5)->setTime(20, 0), 'Europe/Paris')->register($test);
-        $boardGames->revokeAccess($this->user('theo'));
+        $toys = $this->wordGroup('Toys', Locale::En);
+        $this->share($toys, 'jack');
+        $this->plan($toys, 'jack', now()->addDays(5)->setTime(20, 0), 'America/New_York')->register($test);
+        $toys->revokeAccess($this->user('jack'));
 
-        $animals = $this->plan($this->wordGroup('Animaux sauvages', Locale::Fr), 'camille', now()->addDays(4)->setTime(21, 0), 'Europe/Paris');
-        $animals->register($test);
-        $animals->notifyDeletion($this->user('camille'));
-        $animals->delete();
+        $fantasy = $this->plan($this->wordGroup('Fantasy', Locale::En), 'noah', now()->addDays(4)->setTime(21, 0), 'Europe/London');
+        $fantasy->register($test);
+        $fantasy->notifyDeletion($this->user('noah'));
+        $fantasy->delete();
 
         $this->plan($this->wordGroup('Movies', Locale::En), 'emma', now()->addMinutes(50), 'Europe/London')
             ->register($test, remindHourBefore: true);

@@ -12,8 +12,7 @@ use Illuminate\Database\Seeder;
  * Seeds the community of one content language: users sharing themed groups and collections, so that the
  * Explorer has something to discover: groups of various sizes, update dates spread over a few months, favorites
  * unevenly spread so that the popularity sort is meaningful, and contributions: words and groups added by other
- * users, including to items closed since (the contributions are kept). A group or a collection may be created by
- * a user of another community (a bilingual one), seeded before.
+ * users, including to items closed since (the contributions are kept).
  *
  * It can run again: it first deletes its users, which deletes everything they created.
  *
