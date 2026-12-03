@@ -20,7 +20,8 @@
         "mainNavigation": "Main navigation",
         "explore": "Explore",
         "searchLabel": "Search for a group or a collection",
-        "searchPlaceholder": "Search for a group or a collection…"
+        "searchPlaceholder": "Search for a group or a collection…",
+        "prepareGame": "Prepare a game"
     },
     "userMenu": {
         "myWordGroups": "My groups",

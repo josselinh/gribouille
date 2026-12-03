@@ -157,5 +157,29 @@
         "title": "Share the game",
         "description": "Whoever opens this link while logged in can see the game and register for it.",
         "link": "Link to the game"
+    },
+    "prepare": {
+        "title": "Prepare a game",
+        "description": "Gather the groups whose words you want to play with, then copy them into Skribbl.io or plan the game.",
+        "content": "Words of the game",
+        "language": "Language of the game",
+        "languageHint": "Only groups in this language can be added. Changing it empties the list.",
+        "languageChanged": "Language changed: the groups were removed.",
+        "addWordGroup": "Add a group",
+        "addGroupCollection": "Add the groups of a collection",
+        "groupCollectionPlaceholder": "Search for a collection…",
+        "groupCollectionEmpty": "No collection found.",
+        "groupsAdded": "No new group added | 1 group added | {n} groups added",
+        "tooManyGroups": "A game takes {max} groups at most: some were not added.",
+        "addFailed": "The group could not be added. Try again.",
+        "restoreFailed": "The groups could not be loaded.",
+        "empty": "No group yet. Add groups or collections above.",
+        "selected": "No group | 1 group | {n} groups",
+        "wordsCount": "no word | 1 word | {n} words",
+        "remove": "Remove {name}",
+        "export": "Export for Skribbl.io",
+        "plan": "Plan this game",
+        "planGuest": "Log in to plan this game.",
+        "planVerify": "Verify your email address to plan this game."
     }
 }

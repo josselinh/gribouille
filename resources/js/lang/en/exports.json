@@ -1,5 +1,29 @@
 {
     "panel": {
         "loadFailed": "The words could not be loaded."
+    },
+    "list": {
+        "label": "Custom words",
+        "help": "Copy this list into the “Custom words” field of a private Skribbl.io room.",
+        "copied": "List copied. Paste it into the “Custom words” field of your Skribbl.io room.",
+        "copyFailed": "Could not copy: select the list and copy it.",
+        "wordCount": "{count} word | {count} words",
+        "characterCount": "{count} / {max} characters",
+        "tooFewWords": "Skribbl.io requires at least {min} custom words.",
+        "tooManyCharacters": "The list exceeds Skribbl.io’s limit of {max} characters.",
+        "draw": "Draw a random selection that fits within the limit",
+        "drawn": "Random selection of {count} words out of {total}.",
+        "drawAgain": "Draw again",
+        "undraw": "Back to the full list",
+        "options": "List options",
+        "deduplicate": "Remove duplicates",
+        "shuffle": "Shuffle the order",
+        "excludeLowScored": "Leave out low-rated words",
+        "threshold": "Score of {threshold} or less",
+        "thresholdLabel": "Exclusion threshold",
+        "lowerThreshold": "Lower the threshold",
+        "raiseThreshold": "Raise the threshold",
+        "excludedCount": "{n} word left out | {n} words left out",
+        "reshuffle": "Shuffle again"
     }
 }

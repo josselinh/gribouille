@@ -7,6 +7,7 @@ import AppFooter from '@/components/AppFooter.vue';
 import CreateMenu from '@/components/CreateMenu.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import UserMenu from '@/components/UserMenu.vue';
+import { labelHiddenOnPhonesClass } from '@/lib/buttons';
 import { rememberPendingRedirect } from '@/lib/pendingRedirect';
 import { useAuthStore } from '@/stores/auth';
 
@@ -19,6 +20,10 @@ const searchQuery = ref('');
 /** Navigation link style, darker for the current page's section. */
 const navLinkClass = (routeName: string) =>
     route.name === routeName ? 'text-sm font-medium text-brand-700 dark:text-brand-300' : 'text-sm text-zinc-600 dark:text-zinc-400 hover:text-brand-700 dark:hover:text-brand-300';
+
+/** "Prepare a game" link, styled like the "Create" button but outlined; phones only show its icon. */
+const prepareGameClass =
+    'flex items-center gap-1.5 rounded-lg border border-brand-600 dark:border-brand-400 px-2 py-1.5 text-sm font-medium text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-950 sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /** Registering goes through the email verification, opened in a new tab: the page is remembered until then. */
 function rememberCurrentPage(): void {
@@ -60,11 +65,19 @@ async function search(): Promise<void> {
                 </form>
                 <!-- Kept on the right when the header wraps on phones, so that the menus, aligned on their right edge, stay on screen. -->
                 <div v-if="auth.isAuthenticated" class="ml-auto flex items-center gap-3">
+                    <RouterLink :to="{ name: 'games.prepare' }" :class="prepareGameClass">
+                        <AppIcon name="games" />
+                        <span :class="labelHiddenOnPhonesClass">{{ $t('layout.header.prepareGame') }}</span>
+                    </RouterLink>
                     <CreateMenu v-if="auth.isVerified" />
                     <NotificationBell v-if="auth.isVerified" />
                     <UserMenu />
                 </div>
                 <div v-else class="ml-auto flex items-center gap-3">
+                    <RouterLink :to="{ name: 'games.prepare' }" :class="prepareGameClass">
+                        <AppIcon name="games" />
+                        <span :class="labelHiddenOnPhonesClass">{{ $t('layout.header.prepareGame') }}</span>
+                    </RouterLink>
                     <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="text-sm text-zinc-600 dark:text-zinc-400 hover:text-brand-700 dark:hover:text-brand-300">
                         {{ $t('guest.login') }}
                     </RouterLink>

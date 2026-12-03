@@ -4,10 +4,12 @@ import type { FavoriteKind, Locale } from '@/types/models';
 
 /**
  * Language of the content of a group (its words) or of a collection (its groups), in the creation forms only:
- * it cannot be changed afterwards.
+ * it cannot be changed afterwards. Without `kind`, `legend` and `hint` give its texts (e.g. a prepared game).
  */
 defineProps<{
-    kind: FavoriteKind;
+    kind?: FavoriteKind;
+    legend?: string;
+    hint?: string;
     error?: string;
 }>();
 
@@ -17,10 +19,10 @@ const model = defineModel<Locale>({ required: true });
 <template>
     <fieldset>
         <legend class="text-sm font-medium">
-            {{ kind === 'word-groups' ? $t('languages.field.wordGroup') : $t('languages.field.groupCollection') }}
+            {{ legend ?? (kind === 'word-groups' ? $t('languages.field.wordGroup') : $t('languages.field.groupCollection')) }}
         </legend>
         <p class="text-sm text-zinc-500 dark:text-zinc-400">
-            {{ kind === 'word-groups' ? $t('languages.field.wordGroupHint') : $t('languages.field.groupCollectionHint') }}
+            {{ hint ?? (kind === 'word-groups' ? $t('languages.field.wordGroupHint') : $t('languages.field.groupCollectionHint')) }}
         </p>
         <div
             class="mt-2 grid grid-cols-3 divide-x divide-zinc-300 dark:divide-zinc-700 overflow-hidden rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900"
