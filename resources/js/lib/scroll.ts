@@ -32,20 +32,13 @@ export function scrollToList(list: Element): void {
     window.scrollTo({ top: window.scrollY + top - LIST_TOP_MARGIN_PX, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
 }
 
-/** What keeps the page from scrolling (an open modal, an open header menu). */
-const pageScrollLocks = new Set<symbol>();
-
 /**
- * Keeps the page behind a modal or an open header menu from scrolling while one of them asks for it, so that closing a
- * menu does not unlock a modal still open; the scrollbar's room stays reserved, so that the page does not move.
+ * Keeps the page behind a modal or an open header menu from scrolling, one at most being open at a time (a modal makes
+ * the rest of the page inert, a menu's backdrop covers the other menus); the scrollbar's room stays reserved, so that
+ * the page does not move.
  */
-export function setPageScrollLocked(owner: symbol, isLocked: boolean): void {
-    if (isLocked) {
-        pageScrollLocks.add(owner);
-    } else {
-        pageScrollLocks.delete(owner);
-    }
+export function lockPageScroll(isLocked: boolean): void {
     const style = document.documentElement.style;
-    style.overflow = pageScrollLocks.size > 0 ? 'hidden' : '';
-    style.scrollbarGutter = pageScrollLocks.size > 0 ? 'stable' : '';
+    style.overflow = isLocked ? 'hidden' : '';
+    style.scrollbarGutter = isLocked ? 'stable' : '';
 }

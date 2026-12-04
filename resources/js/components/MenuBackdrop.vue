@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from 'vue';
-import { setPageScrollLocked } from '@/lib/scroll';
+import { lockPageScroll } from '@/lib/scroll';
 
 /**
  * Dims the page behind an open header menu (`NavigationMenu`, `UserMenu`, `SiteVersionSwitcher`), as the backdrop of
@@ -16,15 +16,9 @@ const emit = defineEmits<{
     close: [];
 }>();
 
-const scrollLock = Symbol('menu');
+watch(() => props.isShown, lockPageScroll, { immediate: true });
 
-watch(
-    () => props.isShown,
-    (isShown) => setPageScrollLocked(scrollLock, isShown),
-    { immediate: true },
-);
-
-onBeforeUnmount(() => setPageScrollLocked(scrollLock, false));
+onBeforeUnmount(() => lockPageScroll(false));
 </script>
 
 <template>
