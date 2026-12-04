@@ -44,8 +44,7 @@ function focusExplorerSearch(): void {
 <template>
     <div class="flex min-h-screen flex-col">
         <header class="app-header sticky top-0 z-40 border-t-4 border-b border-t-brand-600 border-b-zinc-200 dark:border-b-zinc-800 bg-white dark:bg-zinc-900">
-            <!-- On phones the middle column takes the room left by the icons, too few to keep the sides even; on the narrowest
-                 ones, the name only stays readable by screen readers. -->
+            <!-- On phones the middle column takes the room left by the icons, too few to keep the sides even. -->
             <div class="mx-auto grid max-w-5xl grid-cols-[auto_1fr_auto] items-center gap-x-2 px-4 py-2.5 sm:grid-cols-[1fr_auto_1fr] sm:gap-x-3">
                 <nav class="flex items-center" :aria-label="$t('layout.header.mainNavigation')">
                     <NavigationMenu />
@@ -53,11 +52,10 @@ function focusExplorerSearch(): void {
                 <div class="flex min-w-0 items-center gap-2 justify-self-center">
                     <RouterLink
                         :to="{ name: 'home' }"
-                        class="flex items-center gap-2 rounded-lg py-1 font-semibold tracking-tight whitespace-nowrap text-brand-700 dark:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                        class="flex items-center rounded-lg py-1 font-semibold tracking-tight whitespace-nowrap text-brand-700 dark:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
                     >
-                        <img src="/icons/icon.svg" alt="" class="size-7" />
                         <!-- "Skribbl-Tools" shown as "Skribbl" with "Tools" as its exponent; screen readers get the name. -->
-                        <span class="max-[24.99rem]:sr-only">
+                        <span>
                             <span class="sr-only">{{ $t('common.appName') }}</span>
                             <span aria-hidden="true">{{ appNameParts[0] }}<sup class="ml-px text-[0.6em] font-medium tracking-normal">{{ appNameParts[1] }}</sup></span>
                         </span>

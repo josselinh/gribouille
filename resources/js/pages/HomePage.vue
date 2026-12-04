@@ -18,6 +18,7 @@ import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } from '@/lib/skribbl';
 import { currentSiteVersion } from '@/lib/siteVersion';
+import { currentStyle, styleLogoUrl } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
 
 /**
@@ -89,6 +90,7 @@ const limits = computed(() => {
 <template>
     <AppLayout>
         <section class="py-6 text-center sm:py-12">
+            <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-lg sm:size-32" />
             <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
             <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
             <SiteVersionNote class="mt-3 justify-center" message="contentIn.all" />
