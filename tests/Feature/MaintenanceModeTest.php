@@ -18,7 +18,7 @@ class MaintenanceModeTest extends TestCase
     public function test_page_loads_get_the_maintenance_page_in_the_browser_language(): void
     {
         $this->withHeader('Accept-Language', 'en-GB,en;q=0.9')
-            ->get('/profile')
+            ->get('/user/profile')
             ->assertServiceUnavailable()
             ->assertSee('Skribblio Tools is under maintenance')
             ->assertSee('Try again');

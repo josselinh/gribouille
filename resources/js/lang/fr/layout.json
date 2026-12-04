@@ -46,7 +46,8 @@
         "sections": {
             "play": "Jouer",
             "create": "Créer",
-            "myLists": "Mes listes"
+            "myLists": "Mes listes",
+            "appearance": "Apparence"
         },
         "games": "Mes parties",
         "wordGroup": "Nouveau groupe",

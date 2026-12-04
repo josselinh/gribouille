@@ -40,21 +40,20 @@
         },
         "theme": {
             "title": "主题",
-            "description": "系统主题会跟随你设备的设置。",
             "system": "系统",
             "light": "浅色",
             "dark": "深色"
         },
         "style": {
             "title": "风格",
-            "description": "界面的外观，可与浅色或深色主题搭配使用。",
             "sober": {
-                "label": "简洁",
-                "description": "简约低调，采用中性色调。"
+                "label": "简洁"
             },
             "colorful": {
-                "label": "多彩",
-                "description": "圆润字体、鲜艳色彩和贴纸风格的卡片。"
+                "label": "多彩"
+            },
+            "christmas": {
+                "label": "圣诞"
             }
         },
         "emails": {

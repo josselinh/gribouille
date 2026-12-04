@@ -15,9 +15,7 @@ class RobotsTxtController extends Controller
      * @var list<string>
      */
     private const array DISALLOWED_PATHS = [
-        '/profile',
-        '/security',
-        '/preferences',
+        '/user/',
         '/users/',
         '/share/',
         '/groups/new',

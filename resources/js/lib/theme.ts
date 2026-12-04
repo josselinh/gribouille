@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import type { Style, Theme } from '@/types/models';
 
 /**
@@ -10,7 +11,8 @@ export const THEME_STORAGE_KEY = 'theme';
 
 const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-let currentTheme: Theme = readStoredTheme();
+/** Reactive, so that the theme choice of the navigation menu shows the one in use. */
+const activeTheme = ref<Theme>(readStoredTheme());
 
 function readStoredTheme(): Theme {
     try {
@@ -23,7 +25,7 @@ function readStoredTheme(): Theme {
 }
 
 function render(): void {
-    const isDark = currentTheme === 'dark' || (currentTheme === 'system' && darkSchemeQuery.matches);
+    const isDark = activeTheme.value === 'dark' || (activeTheme.value === 'system' && darkSchemeQuery.matches);
     document.documentElement.classList.toggle('dark', isDark);
     syncThemeColor();
 }
@@ -51,8 +53,13 @@ function syncThemeColor(): void {
     meta.content = `rgb(${red} ${green} ${blue})`;
 }
 
+/** The theme in use on this device: the account's once logged in, otherwise the one last chosen here. */
+export function currentTheme(): Theme {
+    return activeTheme.value;
+}
+
 export function applyTheme(theme: Theme): void {
-    currentTheme = theme;
+    activeTheme.value = theme;
     try {
         localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
@@ -65,17 +72,37 @@ darkSchemeQuery.addEventListener('change', render);
 render();
 
 /**
- * Applies the visual style: the `style-colorful` class on the root element switches to the "Colourful" look of
- * `app.css`. Like the theme, it is saved on the account and remembered on this device for `app.blade.php`.
+ * Applies the visual style: the `style-colorful` or `style-christmas` class on the root element switches to the
+ * "Colourful" or "Christmas" look of `app.css` (the sober look has none). Like the theme, it is saved on the account and remembered on this device for `app.blade.php`.
  */
 export const STYLE_STORAGE_KEY = 'style';
 
+/** Reactive, so that the style choice of the navigation menu shows the one in use. */
+const activeStyle = ref<Style>(readStoredStyle());
+
+function readStoredStyle(): Style {
+    try {
+        const stored = localStorage.getItem(STYLE_STORAGE_KEY);
+
+        return stored === 'sober' || stored === 'colorful' ? stored : 'christmas';
+    } catch {
+        return 'christmas';
+    }
+}
+
+/** The style in use on this device: the account's once logged in, otherwise the one last chosen here. */
+export function currentStyle(): Style {
+    return activeStyle.value;
+}
+
 export function applyStyle(style: Style): void {
+    activeStyle.value = style;
     try {
         localStorage.setItem(STYLE_STORAGE_KEY, style);
     } catch {
         // Storage unavailable.
     }
     document.documentElement.classList.toggle('style-colorful', style === 'colorful');
+    document.documentElement.classList.toggle('style-christmas', style === 'christmas');
     syncThemeColor();
 }

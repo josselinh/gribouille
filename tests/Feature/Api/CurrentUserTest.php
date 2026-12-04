@@ -28,7 +28,7 @@ class CurrentUserTest extends TestCase
                 'email' => $user->email,
                 'email_verified_at' => null,
                 'theme' => 'system',
-                'style' => 'colorful',
+                'style' => 'christmas',
                 'locale' => 'en',
                 'content_locale' => 'en',
                 'email_notifications' => [

@@ -38,15 +38,15 @@
         <script>
             (() => {
                 let theme = 'system';
-                let style = 'colorful';
+                let style = 'christmas';
                 let locale = null;
                 try {
                     theme = localStorage.getItem('theme') ?? 'system';
-                    style = localStorage.getItem('style') ?? 'colorful';
+                    style = localStorage.getItem('style') ?? 'christmas';
                     locale = localStorage.getItem('locale');
                 } catch {}
-                if (style === 'colorful') {
-                    document.documentElement.classList.add('style-colorful');
+                if (style === 'colorful' || style === 'christmas') {
+                    document.documentElement.classList.add(`style-${style}`);
                 }
                 if (theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                     document.documentElement.classList.add('dark');

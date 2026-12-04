@@ -8,14 +8,13 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { CONTENT_LOCALES } from '@/lib/contentLanguage';
 import { LOCALES } from '@/lib/i18n';
-import { applyStyle, applyTheme } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
-import type { Locale, Style, Theme } from '@/types/models';
+import type { Locale } from '@/types/models';
 
 /**
  * The user's preferences, each saved as soon as it changes (optimistic, reverted on failure): the interface's
- * language, the theme and the style, applied at once, and the language of the lists they browse. The emails have their
- * own page.
+ * language, applied at once, and the language of the lists they browse. The theme and the style are chosen from the
+ * navigation menu (still saved on the account); the emails have their own page.
  */
 const auth = useAuthStore();
 const { showToast } = useToasts();
@@ -23,11 +22,6 @@ const { t } = useI18n();
 usePageTitle(() => t('profile.preferences.title'));
 const { locale, changeLocale } = useLocaleChoice();
 
-const themes: Theme[] = ['system', 'light', 'dark'];
-const styles: Style[] = ['colorful', 'sober'];
-
-const theme = ref<Theme>(auth.user?.theme ?? 'system');
-const style = ref<Style>(auth.user?.style ?? 'colorful');
 const contentLocale = ref<Locale>(auth.user?.content_locale ?? 'en');
 
 async function changeContentLocale(newLocale: Locale): Promise<void> {
@@ -38,34 +32,6 @@ async function changeContentLocale(newLocale: Locale): Promise<void> {
         showToast(t('profile.preferences.saved'));
     } catch {
         contentLocale.value = previousLocale;
-        showToast(t('profile.preferences.failed'), 'error');
-    }
-}
-
-async function changeTheme(newTheme: Theme): Promise<void> {
-    const previousTheme = auth.user?.theme ?? 'system';
-    theme.value = newTheme;
-    applyTheme(newTheme);
-    try {
-        await auth.updatePreferences({ theme: newTheme });
-        showToast(t('profile.preferences.saved'));
-    } catch {
-        theme.value = previousTheme;
-        applyTheme(previousTheme);
-        showToast(t('profile.preferences.failed'), 'error');
-    }
-}
-
-async function changeStyle(newStyle: Style): Promise<void> {
-    const previousStyle = auth.user?.style ?? 'colorful';
-    style.value = newStyle;
-    applyStyle(newStyle);
-    try {
-        await auth.updatePreferences({ style: newStyle });
-        showToast(t('profile.preferences.saved'));
-    } catch {
-        style.value = previousStyle;
-        applyStyle(previousStyle);
         showToast(t('profile.preferences.failed'), 'error');
     }
 }
@@ -104,39 +70,6 @@ async function changeStyle(newStyle: Style): Promise<void> {
                     >
                         <input type="radio" name="content-locale" :value="choice" :checked="contentLocale === choice" @change="changeContentLocale(choice)" />
                         <span class="text-sm font-medium">{{ $t(`languages.names.${choice}`) }}</span>
-                    </label>
-                </div>
-            </section>
-
-            <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="theme-title">
-                <h2 id="theme-title" class="text-lg font-semibold">{{ $t('profile.preferences.theme.title') }}</h2>
-                <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('profile.preferences.theme.description') }}</p>
-                <div class="mt-4 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="theme-title">
-                    <label
-                        v-for="choice in themes"
-                        :key="choice"
-                        class="flex cursor-pointer items-center gap-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 has-checked:border-brand-500 dark:has-checked:border-brand-400 has-checked:bg-brand-50 dark:has-checked:bg-brand-950"
-                    >
-                        <input type="radio" name="theme" :value="choice" :checked="theme === choice" @change="changeTheme(choice)" />
-                        <span class="text-sm font-medium">{{ $t(`profile.preferences.theme.${choice}`) }}</span>
-                    </label>
-                </div>
-            </section>
-
-            <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="style-title">
-                <h2 id="style-title" class="text-lg font-semibold">{{ $t('profile.preferences.style.title') }}</h2>
-                <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('profile.preferences.style.description') }}</p>
-                <div class="mt-4 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="style-title">
-                    <label
-                        v-for="choice in styles"
-                        :key="choice"
-                        class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 has-checked:border-brand-500 dark:has-checked:border-brand-400 has-checked:bg-brand-50 dark:has-checked:bg-brand-950"
-                    >
-                        <input type="radio" name="style" class="mt-1" :value="choice" :checked="style === choice" @change="changeStyle(choice)" />
-                        <span>
-                            <span class="block text-sm font-medium">{{ $t(`profile.preferences.style.${choice}.label`) }}</span>
-                            <span class="block text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`profile.preferences.style.${choice}.description`) }}</span>
-                        </span>
                     </label>
                 </div>
             </section>

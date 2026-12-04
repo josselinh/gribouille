@@ -40,21 +40,20 @@
         },
         "theme": {
             "title": "Theme",
-            "description": "The system theme follows your device’s setting.",
             "system": "System",
             "light": "Light",
             "dark": "Dark"
         },
         "style": {
             "title": "Style",
-            "description": "How the interface looks. It combines with the light or dark theme.",
             "sober": {
-                "label": "Sober",
-                "description": "Clean and understated, in neutral colours."
+                "label": "Sober"
             },
             "colorful": {
-                "label": "Colourful",
-                "description": "Rounded font, vivid colours and sticker-like cards."
+                "label": "Colourful"
+            },
+            "christmas": {
+                "label": "Christmas"
             }
         },
         "emails": {
