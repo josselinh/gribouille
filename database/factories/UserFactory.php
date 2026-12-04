@@ -35,12 +35,12 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the user turned on every optional email (they are all off by default).
+     * Indicate that the user turned off every optional email (they are all on by default).
      */
-    public function wantsEmails(): static
+    public function wantsNoEmails(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_notifications' => array_fill_keys(EmailNotification::values(), true),
+            'email_notifications' => array_fill_keys(EmailNotification::values(), false),
         ]);
     }
 

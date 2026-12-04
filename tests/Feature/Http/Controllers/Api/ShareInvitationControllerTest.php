@@ -60,7 +60,7 @@ class ShareInvitationControllerTest extends TestCase
     public function test_request_creates_pending_request_notifies_creator_once_and_is_idempotent(): void
     {
         Notification::fake();
-        $creator = User::factory()->wantsEmails()->create();
+        $creator = User::factory()->create();
         $requester = User::factory()->create();
         $wordGroup = WordGroup::factory()->private()->openToContributions()->createdBy($creator)->create();
         $token = $wordGroup->ensureShareToken();
@@ -74,10 +74,10 @@ class ShareInvitationControllerTest extends TestCase
         Notification::assertSentToTimes($creator, AccessRequested::class, 1);
     }
 
-    public function test_request_emails_the_creator_only_for_the_kinds_they_turned_on(): void
+    public function test_request_emails_the_creator_only_for_the_kinds_they_did_not_turn_off(): void
     {
         Notification::fake();
-        $creator = User::factory()->create(['email_notifications' => [EmailNotification::GroupCollectionAccessRequested->value => true]]);
+        $creator = User::factory()->create(['email_notifications' => [EmailNotification::WordGroupAccessRequested->value => false]]);
         $requester = User::factory()->create();
         $wordGroupToken = WordGroup::factory()->private()->openToContributions()->createdBy($creator)->create()->ensureShareToken();
         $groupCollectionToken = GroupCollection::factory()->private()->openToContributions()->createdBy($creator)->create()->ensureShareToken();
@@ -103,7 +103,7 @@ class ShareInvitationControllerTest extends TestCase
         Notification::fake();
         $requester = User::factory()->create();
         $request = WordGroupAccessRequest::factory()
-            ->for(WordGroup::factory()->private()->openToContributions()->createdBy(User::factory()->wantsEmails()->create()), 'item')
+            ->for(WordGroup::factory()->private()->openToContributions()->createdBy(User::factory()->create()), 'item')
             ->refused()
             ->by($requester)
             ->create();
@@ -145,7 +145,7 @@ class ShareInvitationControllerTest extends TestCase
     public function test_share_link_of_a_group_open_to_members_only_asks_to_contribute(): void
     {
         Notification::fake();
-        $wordGroup = WordGroup::factory()->openToMembersOnly()->createdBy(User::factory()->wantsEmails()->create())->create();
+        $wordGroup = WordGroup::factory()->openToMembersOnly()->createdBy(User::factory()->create())->create();
         $token = $wordGroup->ensureShareToken();
         $requester = User::factory()->create();
 

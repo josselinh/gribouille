@@ -3,8 +3,8 @@
 namespace App\Enums;
 
 /**
- * Kinds of emails a user can choose to receive or not (`users.email_notifications`). None of them is sent
- * until the user turns it on; account emails (verification, password reset) are always sent.
+ * Kinds of emails a user can choose to receive or not (`users.email_notifications`). Every one of them is sent
+ * until the user turns it off; account emails (verification, password reset) are always sent.
  */
 enum EmailNotification: string
 {

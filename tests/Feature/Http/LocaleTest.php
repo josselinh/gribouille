@@ -83,7 +83,7 @@ class LocaleTest extends TestCase
     public function test_emails_are_sent_in_the_recipients_language_not_the_senders(): void
     {
         Notification::fake();
-        $creator = User::factory()->wantsEmails()->create(['locale' => InterfaceLocale::En]);
+        $creator = User::factory()->create(['locale' => InterfaceLocale::En]);
         $wordGroup = WordGroup::factory()->public()->createdBy($creator)->create();
 
         $this->actingAs(User::factory()->create(['locale' => InterfaceLocale::Fr]))

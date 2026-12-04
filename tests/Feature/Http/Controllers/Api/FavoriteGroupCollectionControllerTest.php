@@ -42,10 +42,10 @@ class FavoriteGroupCollectionControllerTest extends TestCase
         );
     }
 
-    public function test_update_sends_no_email_to_a_creator_who_only_turned_on_group_emails(): void
+    public function test_update_sends_no_email_to_a_creator_who_only_turned_off_collection_emails(): void
     {
         Notification::fake();
-        $creator = User::factory()->create(['email_notifications' => [EmailNotification::WordGroupFavorited->value => true]]);
+        $creator = User::factory()->create(['email_notifications' => [EmailNotification::GroupCollectionFavorited->value => false]]);
         $item = GroupCollection::factory()->public()->createdBy($creator)->create();
 
         $this->actingAs(User::factory()->create())->putJson("/api/group-collections/{$item->id}/favorite")->assertNoContent();
