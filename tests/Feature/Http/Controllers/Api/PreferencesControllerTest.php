@@ -119,6 +119,18 @@ class PreferencesControllerTest extends TestCase
         $this->assertFalse($user->fresh()->wantsEmail(EmailNotification::WordGroupFavorited));
     }
 
+    public function test_accepts_the_christmas_style(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patchJson('/api/user/preferences', ['style' => 'christmas'])
+            ->assertOk()
+            ->assertJsonPath('data.style', 'christmas');
+
+        $this->assertSame(Style::Christmas, $user->fresh()->style);
+    }
+
     public function test_rejects_unknown_theme_style_and_email_with_422(): void
     {
         $user = User::factory()->create();
@@ -134,6 +146,6 @@ class PreferencesControllerTest extends TestCase
             ]);
 
         $this->assertSame(Theme::System, $user->fresh()->theme);
-        $this->assertSame(Style::Colorful, $user->fresh()->style);
+        $this->assertSame(Style::Christmas, $user->fresh()->style);
     }
 }

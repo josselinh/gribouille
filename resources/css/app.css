@@ -169,7 +169,7 @@
 }
 
 /*
- * "Colourful" style, an original playful look chosen in the preferences (class `style-colorful` on the root element,
+ * "Colourful" style, an original playful look chosen in the navigation menu (class `style-colorful` on the root element,
  * set by `@/lib/theme` and, before the first paint, by `app.blade.php`):
  * a rounded font, neutrals tinted with plum, a vivid violet accent, rounder corners, and panels, cards and buttons
  * outlined like stickers with an offset shadow, on a dotted paper background. It redefines the theme variables, so
@@ -284,4 +284,180 @@
 
 .dark.style-colorful li:nth-child(4n + 4) .card-strip {
     background-color: oklch(0.33 0.06 235);
+}
+
+/*
+ * "Christmas" style, a seasonal look chosen in the navigation menu (class `style-christmas` on the root element, set
+ * like `style-colorful`): a winter greeting card, with a cranberry accent, neutrals tinted with pine on cream paper
+ * (a pine night in the dark theme), titles in a storybook serif, a candy-cane ribbon across the top of the header,
+ * soft cards whose title strips take turns between cranberry, pine and gold, and snow slowly falling behind the page.
+ * Like the colourful style, it redefines the theme variables and combines with the light and dark themes.
+ */
+.style-christmas {
+    --font-display: 'Fraunces', ui-serif, Georgia, serif;
+
+    --color-brand-50: oklch(0.97 0.018 20);
+    --color-brand-100: oklch(0.94 0.04 20);
+    --color-brand-200: oklch(0.88 0.08 22);
+    --color-brand-300: oklch(0.8 0.13 24);
+    --color-brand-400: oklch(0.7 0.18 25);
+    --color-brand-500: oklch(0.61 0.21 26);
+    --color-brand-600: oklch(0.53 0.2 26);
+    --color-brand-700: oklch(0.46 0.18 26);
+    --color-brand-800: oklch(0.39 0.15 25);
+    --color-brand-900: oklch(0.33 0.12 24);
+    --color-brand-950: oklch(0.25 0.09 24);
+
+    --color-zinc-50: oklch(0.982 0.014 90);
+    --color-zinc-100: oklch(0.955 0.016 160);
+    --color-zinc-200: oklch(0.905 0.022 160);
+    --color-zinc-300: oklch(0.83 0.028 160);
+    --color-zinc-400: oklch(0.7 0.035 160);
+    --color-zinc-500: oklch(0.56 0.04 160);
+    --color-zinc-600: oklch(0.46 0.045 160);
+    --color-zinc-700: oklch(0.38 0.045 162);
+    --color-zinc-800: oklch(0.29 0.04 164);
+    --color-zinc-900: oklch(0.22 0.035 165);
+    --color-zinc-950: oklch(0.165 0.03 165);
+
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+
+    /* Flakes of the falling snow, and the two stripes of the ribbon. */
+    --snow: color-mix(in oklch, var(--color-zinc-400) 55%, transparent);
+    --ribbon-stripe: var(--color-brand-600);
+    --ribbon-gap: oklch(0.99 0.005 90);
+
+    /* Shadow of the cards: a short contact shadow under a soft, offset one, both tinted with pine. */
+    --card-shadow: 0 1px 2px oklch(0.22 0.035 165 / 0.06), 0 8px 20px -10px oklch(0.22 0.035 165 / 0.22);
+}
+
+.dark.style-christmas {
+    --snow: oklch(0.97 0.01 160 / 0.4);
+    --ribbon-gap: oklch(0.93 0.015 90);
+    --card-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 24px -10px oklch(0 0 0 / 0.6);
+}
+
+.style-christmas ::selection {
+    background-color: color-mix(in oklch, var(--color-brand-300) 55%, transparent);
+}
+
+.style-christmas :is(h1, h2, h3) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+/* The top border of the header becomes a candy-cane ribbon, painted behind the transparent border. */
+.style-christmas .app-header {
+    border-top-color: transparent;
+    background-image: repeating-linear-gradient(
+        -45deg,
+        var(--ribbon-stripe) 0 7px,
+        var(--ribbon-gap) 7px 14px
+    );
+    background-size: 100% 4px;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+}
+
+/* The violet logo of the header turns cranberry (its yellow line turns pine), without a second image. */
+.style-christmas .app-header img[src$='/icons/icon.svg'] {
+    filter: hue-rotate(90deg) saturate(0.9);
+}
+
+.style-christmas :is(.shadow-xs, .shadow-sm) {
+    --tw-shadow: var(--card-shadow);
+}
+
+.style-christmas :is(button, a).bg-brand-600 {
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.18),
+        0 4px 10px -4px color-mix(in oklch, var(--color-brand-700) 70%, transparent);
+}
+
+/* The title strips of the cards of a grid take turns between cranberry, pine and gold. */
+.style-christmas li:nth-child(3n + 1) .card-strip {
+    background-color: oklch(0.94 0.04 22);
+}
+
+.style-christmas li:nth-child(3n + 2) .card-strip {
+    background-color: oklch(0.94 0.045 155);
+}
+
+.style-christmas li:nth-child(3n + 3) .card-strip {
+    background-color: oklch(0.95 0.06 88);
+}
+
+.dark.style-christmas li:nth-child(3n + 1) .card-strip {
+    background-color: oklch(0.32 0.07 24);
+}
+
+.dark.style-christmas li:nth-child(3n + 2) .card-strip {
+    background-color: oklch(0.32 0.06 155);
+}
+
+.dark.style-christmas li:nth-child(3n + 3) .card-strip {
+    background-color: oklch(0.34 0.06 85);
+}
+
+/*
+ * Falling snow: two fixed layers of flakes behind the page, small far flakes and larger near ones, each a tile of a few
+ * irregularly placed flakes. Each layer is one tile taller than the screen and slides down by one tile, so that the
+ * loop is seamless; only `transform` moves, which stays on the compositor. Still when motion is reduced.
+ */
+.style-christmas body::before,
+.style-christmas body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.style-christmas body::before {
+    top: -180px;
+    background-image:
+        radial-gradient(circle at 12% 18%, var(--snow) 1px, transparent 1.6px),
+        radial-gradient(circle at 58% 9%, var(--snow) 1.2px, transparent 1.8px),
+        radial-gradient(circle at 37% 52%, var(--snow) 1px, transparent 1.6px),
+        radial-gradient(circle at 83% 41%, var(--snow) 1.3px, transparent 1.9px),
+        radial-gradient(circle at 21% 84%, var(--snow) 1.1px, transparent 1.7px),
+        radial-gradient(circle at 69% 76%, var(--snow) 1px, transparent 1.6px);
+    background-size: 180px 180px;
+}
+
+.style-christmas body::after {
+    top: -320px;
+    background-image:
+        radial-gradient(circle at 26% 22%, var(--snow) 2px, transparent 2.8px),
+        radial-gradient(circle at 74% 63%, var(--snow) 2.4px, transparent 3.2px),
+        radial-gradient(circle at 47% 91%, var(--snow) 1.8px, transparent 2.6px);
+    background-size: 320px 320px;
+}
+
+@keyframes snow-fall-far {
+    to {
+        transform: translateY(180px);
+    }
+}
+
+@keyframes snow-fall-near {
+    to {
+        transform: translateY(320px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .style-christmas body::before {
+        animation: snow-fall-far 30s linear infinite;
+        will-change: transform;
+    }
+
+    .style-christmas body::after {
+        animation: snow-fall-near 22s linear infinite;
+        will-change: transform;
+    }
 }

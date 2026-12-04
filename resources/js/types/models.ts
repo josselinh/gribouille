@@ -2,7 +2,7 @@
 export type Theme = 'system' | 'light' | 'dark';
 
 /** Visual style of the interface, combined with the theme: colourful by default (rounded font, vivid colours), or sober. */
-export type Style = 'sober' | 'colorful';
+export type Style = 'sober' | 'colorful' | 'christmas';
 
 /** A language of the content (the words of a group, the groups of a collection). */
 export type Locale = 'en' | 'fr' | 'de';

@@ -32,10 +32,10 @@ Route::controller(PageController::class)->group(function () {
     Route::get('/games/plan', 'application');
     Route::get('/my-games', 'application');
     Route::get('/users/{id}', 'application');
-    Route::get('/profile', 'application');
-    Route::get('/security', 'application');
-    Route::get('/preferences', 'application');
-    Route::get('/emails', 'application');
+    Route::get('/user/profile', 'application');
+    Route::get('/user/security', 'application');
+    Route::get('/user/preferences', 'application');
+    Route::get('/user/emails', 'application');
 
     // After `/groups/new`, `/collections/new`, `/games/prepare` and `/games/plan`, which they would match.
     Route::get('/groups/{wordGroupId}', 'wordGroup');

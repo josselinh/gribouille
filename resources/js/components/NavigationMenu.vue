@@ -3,18 +3,29 @@ import { computed } from 'vue';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
+import { STYLES, THEMES, useAppearanceChoice } from '@/composables/useAppearanceChoice';
 import { headerIconButtonClass, menuItemClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
+import type { Style, Theme } from '@/types/models';
 
 /**
  * Burger button of the header, opening the main menu in titled sections: playing (preparing a game, the user's games),
  * creating a group or a collection (guests are sent to the login page by the router), the user's lists (shortcuts to
- * the Explorer showing their groups, collections, favorites or what is shared with them), then the Explorer. What
- * belongs to the user only shows once logged in; the account stays in the user menu.
+ * the Explorer showing their groups, collections, favorites or what is shared with them), then the Explorer, and last
+ * the appearance (colour theme and style), offered to everyone (the menu stays open to compare the choices). What belongs to the user only shows
+ * once logged in; the account stays in the user menu.
  */
 const auth = useAuthStore();
 
 const { isOpen, close, toggle, onFocusOut, onKeydown } = useDropdownMenu();
+const { theme, changeTheme, style, changeStyle } = useAppearanceChoice();
+
+const themeIcons: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' };
+const styleIcons: Record<Style, IconName> = { colorful: 'palette', sober: 'square', christmas: 'tree' };
+
+/** Classes of a choice of the appearance section, a segment of a pill whose checked choice is raised. */
+const appearanceChoiceClass =
+    'flex flex-col items-center gap-1 rounded-md px-1 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 aria-checked:bg-white dark:aria-checked:bg-zinc-950 aria-checked:text-zinc-900 dark:aria-checked:text-zinc-100 aria-checked:shadow-sm focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 interface MenuLink {
     to: RouteLocationRaw;
@@ -107,6 +118,40 @@ const sections = computed<MenuSection[]>(() => {
                     <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
                     {{ $t(link.label) }}
                 </RouterLink>
+            </div>
+
+            <div role="group" aria-labelledby="navigation-menu-appearance" class="mt-1 border-t border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">
+                <p id="navigation-menu-appearance" role="presentation" class="px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+                    {{ $t('layout.navigationMenu.sections.appearance') }}
+                </p>
+                <div role="group" :aria-label="$t('profile.preferences.theme.title')" class="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+                    <button
+                        v-for="choice in THEMES"
+                        :key="choice"
+                        type="button"
+                        role="menuitemradio"
+                        :aria-checked="theme === choice"
+                        :class="appearanceChoiceClass"
+                        @click="changeTheme(choice)"
+                    >
+                        <AppIcon :name="themeIcons[choice]" />
+                        {{ $t(`profile.preferences.theme.${choice}`) }}
+                    </button>
+                </div>
+                <div role="group" :aria-label="$t('profile.preferences.style.title')" class="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+                    <button
+                        v-for="choice in STYLES"
+                        :key="choice"
+                        type="button"
+                        role="menuitemradio"
+                        :aria-checked="style === choice"
+                        :class="appearanceChoiceClass"
+                        @click="changeStyle(choice)"
+                    >
+                        <AppIcon :name="styleIcons[choice]" />
+                        {{ $t(`profile.preferences.style.${choice}.label`) }}
+                    </button>
+                </div>
             </div>
         </div>
     </div>

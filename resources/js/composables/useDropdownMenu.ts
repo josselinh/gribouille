@@ -5,7 +5,7 @@ const NAVIGATION_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
 
 /**
  * State and keyboard behaviour of a header menu (a button with `aria-haspopup="menu"` followed by a `role="menu"` list
- * of `role="menuitem"` entries), as the ARIA menu pattern expects: the arrows open the menu from its button and move the
+ * of `role="menuitem"` or `role="menuitemradio"` entries), as the ARIA menu pattern expects: the arrows open the menu from its button and move the
  * focus between its items (Home and End reach the first and last), Escape closes it and gives the focus back to the
  * button, and the menu closes when the focus leaves it. `onKeydown` and `onFocusOut` go on the element wrapping the
  * button and the menu.
@@ -51,7 +51,7 @@ export function useDropdownMenu() {
             await nextTick();
         }
 
-        const items = Array.from(container.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+        const items = Array.from(container.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]'));
         if (items.length === 0) {
             return;
         }

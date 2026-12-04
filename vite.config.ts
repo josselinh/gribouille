@@ -16,11 +16,15 @@ export default defineConfig({
                 }),
                 /*
                  * Rounded font of the "Colourful" style. Not preloaded: browsers only download a declared font once some
-                 * text uses it, so that the sober style does not fetch it.
+                 * text uses it, so that the other styles do not fetch it.
                  */
                 bunny('Fredoka', {
                     weights: [400, 500, 600, 700],
                     preload: false,
+                }),
+                /* Storybook serif of the titles of the "Christmas" style, the default one: preloaded. */
+                bunny('Fraunces', {
+                    weights: [500, 600],
                 }),
             ],
         }),

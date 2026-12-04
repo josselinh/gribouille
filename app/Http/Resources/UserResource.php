@@ -30,7 +30,7 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
             'theme' => ($this->theme ?? Theme::System)->value,
-            'style' => ($this->style ?? Style::Colorful)->value,
+            'style' => ($this->style ?? Style::Christmas)->value,
             'locale' => ($this->locale ?? InterfaceLocale::En)->value,
             'content_locale' => ($this->content_locale ?? Locale::En)->value,
             'email_notifications' => $this->emailNotificationPreferences(),

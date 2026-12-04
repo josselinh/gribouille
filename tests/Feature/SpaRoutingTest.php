@@ -8,7 +8,7 @@ use Tests\TestCase;
 class SpaRoutingTest extends TestCase
 {
     #[TestWith(['/'])]
-    #[TestWith(['/profile'])]
+    #[TestWith(['/user/profile'])]
     #[TestWith(['/login'])]
     #[TestWith(['/reset-password/some-token'])]
     #[TestWith(['/email/verify'])]

@@ -46,7 +46,8 @@
         "sections": {
             "play": "游戏",
             "create": "创建",
-            "myLists": "我的列表"
+            "myLists": "我的列表",
+            "appearance": "外观"
         },
         "games": "我的游戏",
         "wordGroup": "新建词组",

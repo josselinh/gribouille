@@ -40,21 +40,20 @@
         },
         "theme": {
             "title": "Thème",
-            "description": "Le thème système suit le réglage de votre appareil.",
             "system": "Système",
             "light": "Clair",
             "dark": "Foncé"
         },
         "style": {
             "title": "Style",
-            "description": "L’apparence de l’interface. Elle se combine avec le thème clair ou foncé.",
             "sober": {
-                "label": "Sobre",
-                "description": "Épuré et discret, aux couleurs neutres."
+                "label": "Sobre"
             },
             "colorful": {
-                "label": "Coloré",
-                "description": "Police ronde, couleurs vives et cartes façon autocollants."
+                "label": "Coloré"
+            },
+            "christmas": {
+                "label": "Noël"
             }
         },
         "emails": {
