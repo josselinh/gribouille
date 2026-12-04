@@ -28,7 +28,7 @@ final readonly class PageMeta
     ) {}
 
     /**
-     * The `<title>` of the page: "Name · Skribblio Tools", or the site's name alone.
+     * The `<title>` of the page: "Name · Skribbl-Tools", or the site's name alone.
      */
     public function documentTitle(): string
     {

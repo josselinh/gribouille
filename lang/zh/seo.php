@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'site_name' => 'Skribblio Tools',
+    'site_name' => 'Skribbl-Tools',
     'description' => '独自或与他人一起为 Skribbl.io 创建自定义词语列表，一键导出用于你的游戏。',
     'explore' => [
         'title' => '探索',

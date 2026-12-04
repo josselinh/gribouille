@@ -1,7 +1,7 @@
 {
     "id": "/",
-    "name": "Skribblio Tools",
-    "short_name": "Skribblio",
+    "name": "Skribbl-Tools",
+    "short_name": "Skribbl-Tools",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",

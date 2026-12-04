@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'site_name' => 'Skribblio Tools',
+    'site_name' => 'Skribbl-Tools',
     'description' => 'Créez vos listes de mots personnalisés pour Skribbl.io, seul ou à plusieurs, et exportez-les en un clic pour vos parties.',
     'explore' => [
         'title' => 'Explorer',

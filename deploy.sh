@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploys a release of Skribblio Tools on the production server.
+# Deploys a release of Skribbl-Tools on the production server.
 #
 # It is the forced command of the deploy key used by the Deploy workflow, in ~/.ssh/authorized_keys:
 #

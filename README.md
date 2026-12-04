@@ -2,9 +2,9 @@
   <img src="public/icons/icon.svg" alt="" width="96" height="96">
 </p>
 
-# Skribblio Tools
+# Skribbl-Tools
 
-**Skribblio Tools** helps you prepare [Skribbl.io](https://skribbl.io) games: build lists of custom words, alone or with others, and export them ready to paste as the custom words of a game.
+**Skribbl-Tools** helps you prepare [Skribbl.io](https://skribbl.io) games: build lists of custom words, alone or with others, and export them ready to paste as the custom words of a game.
 
 It runs at <https://skribbl-tools.josselinh.fr/>.
 
@@ -139,4 +139,4 @@ Please report vulnerabilities privately, as explained in [SECURITY.md](SECURITY.
 
 ## License
 
-Skribblio Tools is free software released under the [MIT license](LICENSE). It is an independent project, not affiliated with Skribbl.io.
+Skribbl-Tools is free software released under the [MIT license](LICENSE). It is an independent project, not affiliated with Skribbl.io.
