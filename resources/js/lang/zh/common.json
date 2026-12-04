@@ -1,5 +1,5 @@
 {
-    "appName": "Skribblio Tools",
+    "appName": "Skribbl-Tools",
     "byUser": "由 {user} 创建",
     "addition": {
         "by": "由 {user} 添加于 {date}",
@@ -11,7 +11,7 @@
     },
     "deletedAccount": "已删除的账号",
     "cancel": "取消",
-    "maintenance": "Skribblio Tools 正在维护，请几分钟后重试。",
+    "maintenance": "Skribbl-Tools 正在维护，请几分钟后重试。",
     "loading": "加载中…",
     "listLoadFailed": "无法加载列表。",
     "retry": "重试",

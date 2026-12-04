@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'site_name' => 'Skribblio Tools',
+    'site_name' => 'Skribbl-Tools',
     'description' => 'Create your own custom word lists for Skribbl.io, alone or together, and export them in one click for your games.',
     'explore' => [
         'title' => 'Explore',

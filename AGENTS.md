@@ -1,9 +1,9 @@
 <laravel-boost-guidelines>
 === .ai/project rules ===
 
-# Skribblio Tools — Project Guidelines
+# Skribbl-Tools — Project Guidelines
 
-Skribblio Tools lets users build custom word lists (alone or collaboratively) and export them for Skribbl.io games. Visitors can browse public content without an account: the Explorer (`/explore`) and the pages of public groups and collections, with their Skribbl.io export, every sort and every export option. Everything else (creating, contributing, voting, favorites, sharing, user pages) requires a registered, logged-in user with a verified email address (the email is used for notifications). Visitors never see the names of the users.
+Skribbl-Tools lets users build custom word lists (alone or collaboratively) and export them for Skribbl.io games. Visitors can browse public content without an account: the Explorer (`/explore`) and the pages of public groups and collections, with their Skribbl.io export, every sort and every export option. Everything else (creating, contributing, voting, favorites, sharing, user pages) requires a registered, logged-in user with a verified email address (the email is used for notifications). Visitors never see the names of the users.
 
 This file is written in English, interface texts included: a text of the interface is quoted by its English label followed by its i18n key in `resources/js/lang` (in `lang/` for a text of the back-end; `*` standing for `wordGroups` or `groupCollections` when both have it), the key given at its first mention in a paragraph. The French, German and Chinese texts are found under the same key.
 

@@ -20,7 +20,7 @@ class MaintenanceModeTest extends TestCase
         $this->withHeader('Accept-Language', 'en-GB,en;q=0.9')
             ->get('/user/profile')
             ->assertServiceUnavailable()
-            ->assertSee('Skribblio Tools is under maintenance')
+            ->assertSee('Skribbl-Tools is under maintenance')
             ->assertSee('Try again');
     }
 
@@ -29,7 +29,7 @@ class MaintenanceModeTest extends TestCase
         $this->withHeader('Accept-Language', 'zh-CN,zh;q=0.9')
             ->get('/explore')
             ->assertServiceUnavailable()
-            ->assertSee('Skribblio Tools 正在维护');
+            ->assertSee('Skribbl-Tools 正在维护');
     }
 
     public function test_maintenance_page_speaks_the_language_of_the_version_of_the_site(): void
@@ -37,7 +37,7 @@ class MaintenanceModeTest extends TestCase
         $this->withHeader('Accept-Language', 'en-GB,en;q=0.9')
             ->get('/de/explore')
             ->assertServiceUnavailable()
-            ->assertSee('Skribblio Tools wird gerade gewartet');
+            ->assertSee('Skribbl-Tools wird gerade gewartet');
     }
 
     public function test_maintenance_page_defaults_to_english(): void
@@ -45,7 +45,7 @@ class MaintenanceModeTest extends TestCase
         $this->withHeader('Accept-Language', 'es-ES')
             ->get('/')
             ->assertServiceUnavailable()
-            ->assertSee('Skribblio Tools is under maintenance');
+            ->assertSee('Skribbl-Tools is under maintenance');
     }
 
     public function test_api_requests_get_a_json_503(): void

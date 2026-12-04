@@ -27,7 +27,7 @@ class PageControllerTest extends TestCase
         $response = $this->get("/groups/{$wordGroup->id}?sort=name&page=2");
 
         $response->assertOk()
-            ->assertSee('<title>Farm animals · Skribblio Tools</title>', false)
+            ->assertSee('<title>Farm animals · Skribbl-Tools</title>', false)
             ->assertSee('<meta name="description" content="A list of 9 words to export to Skribbl.io: zebu, cow, duck, goat, hen, horse, lamb, pig…">', false)
             ->assertSee('<link rel="canonical" href="'.url("/groups/{$wordGroup->id}").'">', false)
             ->assertDontSee('noindex');
@@ -58,7 +58,7 @@ class PageControllerTest extends TestCase
         $response = $this->actingAs($creator)->get("/groups/{$wordGroup->id}");
 
         $response->assertOk()
-            ->assertSee('<title>Secret list · Skribblio Tools</title>', false)
+            ->assertSee('<title>Secret list · Skribbl-Tools</title>', false)
             ->assertSee('<meta name="robots" content="noindex">', false);
     }
 
@@ -89,7 +89,7 @@ class PageControllerTest extends TestCase
         $response = $this->get("/fr/collections/{$groupCollection->id}");
 
         $response->assertOk()
-            ->assertSee('<title>Noël · Skribblio Tools</title>', false)
+            ->assertSee('<title>Noël · Skribbl-Tools</title>', false)
             ->assertSee('<meta name="description" content="Collection de 2 groupes de mots pour Skribbl.io : Animaux, Cadeaux">', false)
             ->assertDontSee('Caché')
             ->assertDontSee('noindex');
@@ -129,7 +129,7 @@ class PageControllerTest extends TestCase
         $response = $this->get('/explore');
 
         $response->assertOk()
-            ->assertSee('<title>Explore · Skribblio Tools</title>', false)
+            ->assertSee('<title>Explore · Skribbl-Tools</title>', false)
             ->assertSee('<link rel="canonical" href="'.url('/explore').'">', false)
             ->assertSee('<link rel="alternate" hreflang="en" href="'.url('/explore').'">', false)
             ->assertSee('<link rel="alternate" hreflang="fr" href="'.url('/fr/explore').'">', false)
@@ -142,11 +142,11 @@ class PageControllerTest extends TestCase
     {
         $this->get('/fr/explore?type=collections')->assertOk()
             ->assertSee('<html lang="fr">', false)
-            ->assertSee('<title>Explorer · Skribblio Tools</title>', false)
+            ->assertSee('<title>Explorer · Skribbl-Tools</title>', false)
             ->assertSee('<link rel="canonical" href="'.url('/fr/explore').'">', false);
         $this->get('/de/explore')->assertOk()
             ->assertSee('<html lang="de">', false)
-            ->assertSee('<title>Entdecken · Skribblio Tools</title>', false)
+            ->assertSee('<title>Entdecken · Skribbl-Tools</title>', false)
             ->assertSee('<link rel="canonical" href="'.url('/de/explore').'">', false);
     }
 
@@ -204,7 +204,7 @@ class PageControllerTest extends TestCase
     public function test_home_is_indexable(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('<title>Skribblio Tools</title>', false)
+            ->assertSee('<title>Skribbl-Tools</title>', false)
             ->assertSee('<link rel="canonical" href="'.url('/').'/">', false)
             ->assertSee('<link rel="alternate" hreflang="fr" href="'.url('/fr').'">', false)
             ->assertDontSee('noindex');
@@ -222,7 +222,7 @@ class PageControllerTest extends TestCase
 
         $this->get("/games/{$game->id}")
             ->assertOk()
-            ->assertSee('<title>Skribbl.io game: Animal night · Skribblio Tools</title>', false)
+            ->assertSee('<title>Skribbl.io game: Animal night · Skribbl-Tools</title>', false)
             ->assertSee('<meta name="robots" content="noindex">', false);
     }
 

@@ -1,5 +1,5 @@
 {
-    "appName": "Skribblio Tools",
+    "appName": "Skribbl-Tools",
     "byUser": "par {user}",
     "addition": {
         "by": "Ajouté par {user}, {date}",
@@ -11,7 +11,7 @@
     },
     "deletedAccount": "Compte supprimé",
     "cancel": "Annuler",
-    "maintenance": "Skribblio Tools est en maintenance. Réessayez dans quelques minutes.",
+    "maintenance": "Skribbl-Tools est en maintenance. Réessayez dans quelques minutes.",
     "loading": "Chargement…",
     "listLoadFailed": "Impossible de charger la liste.",
     "retry": "Réessayer",

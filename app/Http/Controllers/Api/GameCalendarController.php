@@ -29,7 +29,7 @@ class GameCalendarController extends Controller
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//Skribblio Tools//Games//EN',
+            'PRODID:-//Skribbl-Tools//Games//EN',
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
             'BEGIN:VEVENT',
