@@ -25,7 +25,7 @@
     "userMenu": {
         "profile": "My profile",
         "security": "Security",
-        "emails": "Emails",
+        "emails": "Email notifications",
         "logout": "Log out"
     },
     "toasts": {

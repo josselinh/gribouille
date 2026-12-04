@@ -11,7 +11,7 @@ return [
     'style' => 'style',
     'language' => 'langue',
     'locale' => 'langue',
-    'email_notifications' => 'notifications par email',
+    'email_notifications' => 'notifications par e-mail',
     'visibility' => 'visibilité',
     'accepts_contributions' => 'ouvert aux contributions',
     'contributions_members_only' => 'contributions des membres uniquement',

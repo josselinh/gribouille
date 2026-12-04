@@ -4,7 +4,7 @@
         "label": "Mon compte",
         "profile": "Profil",
         "security": "Sécurité",
-        "emails": "Emails"
+        "emails": "Notifications par e-mail"
     },
     "information": {
         "title": "Informations",
@@ -51,8 +51,8 @@
             }
         },
         "emails": {
-            "title": "Emails",
-            "description": "Choisissez les emails que vous recevez. Ceux qui concernent votre compte (confirmation d’adresse, mot de passe oublié) sont toujours envoyés.",
+            "title": "Notifications par e-mail",
+            "description": "Choisissez les e-mails que vous recevez. Ceux qui concernent votre compte (confirmation d’adresse, mot de passe oublié) sont toujours envoyés.",
             "accessRequests": "Demandes d’accès et de contribution",
             "favorites": "Favoris",
             "word_group_access_requested": "Quelqu’un demande l’accès à l’un de vos groupes, ou à y contribuer",
@@ -62,7 +62,7 @@
             "word_group_favorited": "Quelqu’un ajoute l’un de vos groupes à ses favoris",
             "group_collection_favorited": "Quelqu’un ajoute l’une de vos collections à ses favoris",
             "games": "Parties",
-            "game_registrations": "Des joueurs s’inscrivent à l’une de vos parties (un email par jour au plus et par partie)",
+            "game_registrations": "Des joueurs s’inscrivent à l’une de vos parties (un e-mail par jour au plus et par partie)",
             "game_link_published": "Le lien pour rejoindre une partie à laquelle vous êtes inscrit est disponible",
             "game_cancelled": "Une partie à laquelle vous êtes inscrit est annulée, déplacée ou supprimée",
             "game_reminders": "Les rappels que vous demandez avant une partie"

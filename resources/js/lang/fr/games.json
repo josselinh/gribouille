@@ -78,7 +78,7 @@
     },
     "registration": {
         "guest": "Inscrivez-vous sur le site ou connectez-vous pour participer à cette partie.",
-        "verifyEmail": "Confirmez votre adresse email pour vous inscrire à cette partie.",
+        "verifyEmail": "Confirmez votre adresse e-mail pour vous inscrire à cette partie.",
         "organizer": "Vous organisez cette partie",
         "register": "S’inscrire",
         "unregister": "Se désinscrire",
@@ -95,8 +95,8 @@
         "legend": "Me rappeler",
         "day": "La veille",
         "hour": "Une heure avant",
-        "hint": "Dans vos notifications, et par email si vous l’avez activé dans vos {preferences}.",
-        "preferences": "réglages d’emails",
+        "hint": "Dans vos notifications, et par e-mail si vous l’avez activé dans vos {preferences}.",
+        "preferences": "réglages d’e-mails",
         "saved": "Vos rappels sont enregistrés.",
         "failed": "Vos rappels n’ont pas pu être enregistrés. Réessayez.",
         "button": "Mes rappels",
@@ -165,7 +165,7 @@
         "export": "Exporter pour Skribbl.io",
         "plan": "Planifier cette partie",
         "planGuest": "Connectez-vous pour planifier cette partie.",
-        "planVerify": "Confirmez votre adresse email pour planifier cette partie."
+        "planVerify": "Confirmez votre adresse e-mail pour planifier cette partie."
     },
     "plan": {
         "description": "Choisissez quand jouer les mots que vous avez réunis : la partie aura sa propre page, où les joueurs s’inscrivent.",

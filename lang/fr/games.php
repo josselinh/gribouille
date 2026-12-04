@@ -28,7 +28,7 @@ return [
     'mail' => [
         'greeting' => 'Bonjour :name,',
         'open' => 'Voir la partie',
-        'outro' => 'Vous pouvez choisir les emails que vous recevez dans vos réglages d’emails.',
+        'outro' => 'Vous pouvez choisir les e-mails que vous recevez dans vos réglages d’e-mails.',
         'link_published' => [
             'subject' => 'La partie « :name » ouvre',
             'line' => 'L’organisateur de la partie « :name » du :date a publié le lien pour la rejoindre.',
