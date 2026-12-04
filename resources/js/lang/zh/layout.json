@@ -3,8 +3,7 @@
         "license": "基于 MIT 许可证的开源项目",
         "sourceCode": "GitHub 上的源代码",
         "reportIssue": "报告问题",
-        "notAffiliated": "独立项目，与 Skribbl.io 无关。",
-        "language": "语言"
+        "notAffiliated": "独立项目，与 Skribbl.io 无关。"
     },
     "notFound": {
         "title": "页面未找到",
@@ -47,7 +46,8 @@
             "play": "游戏",
             "create": "创建",
             "myLists": "我的列表",
-            "appearance": "外观"
+            "appearance": "外观",
+            "language": "语言"
         },
         "games": "我的游戏",
         "wordGroup": "新建词组",

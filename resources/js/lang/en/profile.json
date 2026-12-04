@@ -34,10 +34,6 @@
         "title": "Preferences",
         "saved": "Your preferences have been saved.",
         "failed": "Your preferences could not be saved. Try again.",
-        "language": {
-            "title": "Interface language",
-            "description": "The language of the menus, buttons and emails. It does not change the language of the words."
-        },
         "theme": {
             "title": "Theme",
             "system": "System",
