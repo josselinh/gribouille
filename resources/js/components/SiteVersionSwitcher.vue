@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink, useRoute } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
+import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { menuItemClass } from '@/lib/buttons';
 import { currentSiteVersion, rememberSiteVersionChoice, SITE_VERSIONS, siteVersionLinkFrom } from '@/lib/siteVersion';
@@ -23,9 +24,10 @@ function onVersionChosen(): void {
 
 <template>
     <div class="relative" @focusout="onFocusOut" @keydown="onKeydown">
+        <MenuBackdrop :is-shown="isOpen" @close="close" />
         <button
             type="button"
-            class="inline-flex items-center gap-0.5 rounded-full border border-zinc-300 dark:border-zinc-700 py-0.5 pr-1.5 pl-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+            class="relative z-20 inline-flex items-center gap-0.5 rounded-full border border-zinc-300 dark:border-zinc-700 py-0.5 pr-1.5 pl-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 aria-expanded:bg-white dark:aria-expanded:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
             aria-haspopup="menu"
             :aria-expanded="isOpen"
             aria-controls="site-version-menu"

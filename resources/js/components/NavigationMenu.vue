@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
+import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { STYLES, THEMES, useAppearanceChoice } from '@/composables/useAppearanceChoice';
 import { useLocaleChoice } from '@/composables/useLocaleChoice';
@@ -77,9 +78,10 @@ const sections = computed<MenuSection[]>(() => {
 
 <template>
     <div class="relative" @focusout="onFocusOut" @keydown="onKeydown">
+        <MenuBackdrop :is-shown="isOpen" @close="close" />
         <button
             type="button"
-            :class="headerIconButtonClass"
+            :class="[headerIconButtonClass, 'z-20 aria-expanded:bg-white dark:aria-expanded:bg-zinc-900']"
             aria-haspopup="menu"
             :aria-expanded="isOpen"
             aria-controls="navigation-menu"
