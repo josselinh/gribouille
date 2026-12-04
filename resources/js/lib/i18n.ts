@@ -26,7 +26,7 @@ function isLocale(value: unknown): value is InterfaceLocale {
 }
 
 /** The language chosen in the navigation menu on this device, or the logged-in user's; storage may be unavailable (private browsing). */
-function chosenLocale(): InterfaceLocale | null {
+export function chosenLocale(): InterfaceLocale | null {
     try {
         const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
 

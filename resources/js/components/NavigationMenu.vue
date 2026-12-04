@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { STYLES, THEMES, useAppearanceChoice } from '@/composables/useAppearanceChoice';
 import { useLocaleChoice } from '@/composables/useLocaleChoice';
 import { headerIconButtonClass, menuItemClass } from '@/lib/buttons';
 import { LOCALES } from '@/lib/i18n';
+import { currentSiteVersion, rememberSiteVersionChoice, SITE_VERSIONS, siteVersionLinkFrom } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { Style, Theme } from '@/types/models';
 
@@ -14,14 +15,21 @@ import type { Style, Theme } from '@/types/models';
  * Burger button of the header, opening the main menu in titled sections: playing (preparing a game, the user's games),
  * creating a group or a collection (guests are sent to the login page by the router), the user's lists (shortcuts to
  * the Explorer showing their groups, collections, favorites or what is shared with them), then the Explorer, and last
- * the appearance (colour theme and style) and the interface's language, offered to everyone (the menu stays open to
- * compare the choices). What belongs to the user only shows once logged in; the account stays in the user menu.
+ * the appearance (colour theme and style), the version of the site (the language of the content, also given by the
+ * header's `SiteVersionSwitcher`; choosing one leads to the same page in it) and the interface's language, told apart
+ * as they may differ, offered to everyone (the menu stays open to compare the appearance and language choices). What belongs to the user only shows once logged in; the account stays in the user menu.
  */
+const route = useRoute();
 const auth = useAuthStore();
 
 const { isOpen, close, toggle, onFocusOut, onKeydown } = useDropdownMenu();
 const { theme, changeTheme, style, changeStyle } = useAppearanceChoice();
 const { locale, changeLocale } = useLocaleChoice();
+
+function onSiteVersionChosen(): void {
+    rememberSiteVersionChoice();
+    close();
+}
 
 const themeIcons: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' };
 const styleIcons: Record<Style, IconName> = { colorful: 'palette', sober: 'square', christmas: 'tree' };
@@ -160,6 +168,33 @@ const sections = computed<MenuSection[]>(() => {
                         {{ $t(`profile.preferences.style.${choice}.label`) }}
                     </button>
                 </div>
+            </div>
+
+            <div role="group" aria-labelledby="navigation-menu-site-version" class="mt-1 border-t border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">
+                <p
+                    id="navigation-menu-site-version"
+                    role="presentation"
+                    class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                >
+                    <AppIcon name="word-groups" class="size-3.5!" />
+                    {{ $t('layout.siteVersion.title') }}
+                </p>
+                <div class="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+                    <RouterLink
+                        v-for="version in SITE_VERSIONS"
+                        :key="version"
+                        :to="siteVersionLinkFrom(route, version)"
+                        role="menuitemradio"
+                        :lang="version"
+                        :hreflang="version"
+                        :aria-checked="currentSiteVersion() === version"
+                        :class="appearanceChoiceClass"
+                        @click="onSiteVersionChosen"
+                    >
+                        {{ $t(`layout.locales.${version}`) }}
+                    </RouterLink>
+                </div>
+                <p class="mt-1.5 px-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('layout.siteVersion.description') }}</p>
             </div>
 
             <div role="group" aria-labelledby="navigation-menu-language" class="mt-1 border-t border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">

@@ -6,12 +6,15 @@ import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
 import AppFooter from '@/components/AppFooter.vue';
 import NavigationMenu from '@/components/NavigationMenu.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
+import SiteVersionSuggestion from '@/components/SiteVersionSuggestion.vue';
+import SiteVersionSwitcher from '@/components/SiteVersionSwitcher.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import { headerIconButtonClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * The same header at every width: the burger menu on the left, the application's name in the middle, and on the right
+ * The same header at every width: the burger menu on the left, the application's name in the middle followed by the
+ * version of the site (`SiteVersionSwitcher`), and on the right
  * the search (a magnifying glass opening the Explorer with its search field focused) and the user: the user menu, or
  * for guests an icon leading to the login page, which also links to registering. It sticks to the top of the screen
  * while scrolling, above the content but under the toasts and the navigation progress bar.
@@ -42,13 +45,16 @@ function focusExplorerSearch(): void {
                 <nav class="flex items-center" :aria-label="$t('layout.header.mainNavigation')">
                     <NavigationMenu />
                 </nav>
-                <RouterLink
-                    :to="{ name: 'home' }"
-                    class="flex items-center gap-2 justify-self-center rounded-lg py-1 font-semibold tracking-tight whitespace-nowrap text-brand-700 dark:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
-                >
-                    <img src="/icons/icon.svg" alt="" class="size-7" />
-                    <span class="max-[24.99rem]:sr-only">{{ $t('common.appName') }}</span>
-                </RouterLink>
+                <div class="flex min-w-0 items-center gap-2 justify-self-center">
+                    <RouterLink
+                        :to="{ name: 'home' }"
+                        class="flex items-center gap-2 rounded-lg py-1 font-semibold tracking-tight whitespace-nowrap text-brand-700 dark:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                    >
+                        <img src="/icons/icon.svg" alt="" class="size-7" />
+                        <span class="max-[24.99rem]:sr-only">{{ $t('common.appName') }}</span>
+                    </RouterLink>
+                    <SiteVersionSwitcher />
+                </div>
                 <div class="flex items-center justify-end gap-1 sm:gap-2">
                     <button
                         v-if="route.name === 'explore'"
@@ -82,6 +88,7 @@ function focusExplorerSearch(): void {
                 </div>
             </div>
         </header>
+        <SiteVersionSuggestion />
         <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
             <AppBreadcrumb />
             <slot />

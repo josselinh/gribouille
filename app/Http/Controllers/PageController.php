@@ -10,6 +10,7 @@ use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\App;
@@ -18,8 +19,8 @@ use Illuminate\Support\Str;
 /**
  * Serves the HTML shell of the SPA, with the meta tags of each page: the public pages (home, Explorer, public
  * groups and collections) can be indexed, every other page is `noindex`. A path the SPA does not know, or a
- * group or collection the user cannot see, or one in another language than the version of the site, answers 404 with
- * the same shell (the SPA shows its "not found" page).
+ * group or collection the user cannot see, answers 404 with the same shell (the SPA shows its "not found" page); one
+ * asked in another version of the site than that of its language is redirected there.
  * The version of the site given by the address's prefix (`/fr/explore`, see `IndexedLocales`) sets the language of the
  * texts and is kept by the canonical address.
  */
@@ -65,12 +66,15 @@ class PageController extends Controller
      * Named after the group and described by its best scored words, in the group's language. Only a public
      * group with words is indexed.
      */
-    public function wordGroup(Request $request, string $wordGroupId): Response
+    public function wordGroup(Request $request, string $wordGroupId): Response|RedirectResponse
     {
         $interfaceLocale = $this->interfaceLocale($request);
         $wordGroup = Str::isUuid($wordGroupId) ? WordGroup::query()->withCount('words')->find($wordGroupId) : null;
-        if ($wordGroup === null || ! $wordGroup->isVisibleTo($this->viewer($request)) || ! $this->isInVersion($wordGroup->language, $interfaceLocale)) {
+        if ($wordGroup === null || ! $wordGroup->isVisibleTo($this->viewer($request))) {
             return $this->notFound();
+        }
+        if (! $this->isInVersion($wordGroup->language, $interfaceLocale)) {
+            return $this->redirectToVersionOf($request, $wordGroup->language);
         }
 
         $locale = $wordGroup->language->value;
@@ -98,13 +102,16 @@ class PageController extends Controller
      * Named after the collection and described by the groups the viewer can see (the public ones for search
      * engines), in the collection's language. Only a public collection showing groups is indexed.
      */
-    public function groupCollection(Request $request, string $groupCollectionId): Response
+    public function groupCollection(Request $request, string $groupCollectionId): Response|RedirectResponse
     {
         $interfaceLocale = $this->interfaceLocale($request);
         $viewer = $this->viewer($request);
         $groupCollection = Str::isUuid($groupCollectionId) ? GroupCollection::query()->find($groupCollectionId) : null;
-        if ($groupCollection === null || ! $groupCollection->isVisibleTo($viewer) || ! $this->isInVersion($groupCollection->language, $interfaceLocale)) {
+        if ($groupCollection === null || ! $groupCollection->isVisibleTo($viewer)) {
             return $this->notFound();
+        }
+        if (! $this->isInVersion($groupCollection->language, $interfaceLocale)) {
+            return $this->redirectToVersionOf($request, $groupCollection->language);
         }
 
         $locale = $groupCollection->language->value;
@@ -133,12 +140,15 @@ class PageController extends Controller
      * Named after its title and described by its date, for the previews of a shared link; never indexed,
      * as a game is soon over. Not found when the viewer cannot see it.
      */
-    public function game(Request $request, string $gameId): Response
+    public function game(Request $request, string $gameId): Response|RedirectResponse
     {
         $interfaceLocale = $this->interfaceLocale($request);
         $game = Str::isUuid($gameId) ? Game::query()->find($gameId) : null;
-        if ($game === null || ! $game->isVisibleTo($this->viewer($request)) || ! $this->isInVersion($game->language, $interfaceLocale)) {
+        if ($game === null || ! $game->isVisibleTo($this->viewer($request))) {
             return $this->notFound();
+        }
+        if (! $this->isInVersion($game->language, $interfaceLocale)) {
+            return $this->redirectToVersionOf($request, $game->language);
         }
 
         $name = $game->title;
@@ -183,11 +193,24 @@ class PageController extends Controller
 
     /**
      * Whether a group, a collection or a game is in the language of the version of the site asked: it only exists in
-     * that of its language, any other answering 404.
+     * that of its language, any other redirecting there.
      */
     private function isInVersion(Locale $language, InterfaceLocale $version): bool
     {
         return $language->value === $version->value;
+    }
+
+    /**
+     * Permanently redirects the page of a group, a collection or a game asked in another version of the site (an address
+     * written by hand, a link from before the versions) to the same address in the version of its language, keeping the
+     * query, as its language never changes.
+     */
+    private function redirectToVersionOf(Request $request, Locale $language): RedirectResponse
+    {
+        $url = IndexedLocales::urlIn(IndexedLocales::pathWithoutLocale($request->path()), $language);
+        $query = $request->getQueryString();
+
+        return redirect()->to($query === null ? $url : "{$url}?{$query}", 301);
     }
 
     private function notFound(): Response

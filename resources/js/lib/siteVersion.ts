@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { RouteLocationNamedRaw } from 'vue-router';
+import type { RouteLocationNamedRaw, RouteLocationNormalizedLoaded, Router } from 'vue-router';
 import type { Locale } from '@/types/models';
 
 /**
@@ -55,14 +55,57 @@ export function currentSiteVersion(): SiteVersion {
     return siteVersion.value;
 }
 
-/**
- * Whether a group, a collection or a game in this language is in the version of the site shown: its page only exists
- * in that of its language, any other showing it as not found (as the server answers 404, see `PageController`).
- */
-export function isInCurrentSiteVersion(language: Locale): boolean {
-    return language === siteVersion.value;
-}
-
 export function setSiteVersion(version: SiteVersion): void {
     siteVersion.value = version;
+}
+
+/** The pages of a group, a collection or a game, which only exist in the version of the site of its language. */
+const ITEM_ROUTE_NAMES = ['word-groups.show', 'word-groups.edit', 'group-collections.show', 'group-collections.edit', 'games.show'];
+
+/**
+ * Where a link to a version of the site leads from the page shown: the same page in that version, or the version's
+ * home page from the page of an item, which is not found there.
+ */
+export function siteVersionLinkFrom(route: Pick<RouteLocationNormalizedLoaded, 'fullPath' | 'name'>, version: SiteVersion): string {
+    if (version === siteVersionOfPath(route.fullPath)) {
+        return route.fullPath;
+    }
+
+    return ITEM_ROUTE_NAMES.includes(String(route.name)) ? siteVersionPath('/', version) : siteVersionPath(route.fullPath, version);
+}
+
+/**
+ * Shows the page of a group, a collection or a game in the version of the site of its language, the only one it exists
+ * in, when it was opened in another one (an address written by hand, an old link): the same address in that version,
+ * replacing this one, as the server redirects there (see `PageController`).
+ */
+export async function moveToSiteVersionOf(router: Router, language: Locale): Promise<void> {
+    const fullPath = router.currentRoute.value.fullPath;
+    if (language !== siteVersionOfPath(fullPath)) {
+        await router.replace(siteVersionPath(fullPath, language as SiteVersion));
+    }
+}
+
+/** Storage key remembering that the user chose a version of the site, or dismissed the suggestion of another one. */
+const SITE_VERSION_CHOSEN_STORAGE_KEY = 'siteVersionChosen';
+
+/**
+ * Remembers on this device that the user chose the version of the site (a link to a version, the suggestion of
+ * `SiteVersionSuggestion` followed or dismissed), so that no other version is suggested to them any more.
+ */
+export function rememberSiteVersionChoice(): void {
+    try {
+        localStorage.setItem(SITE_VERSION_CHOSEN_STORAGE_KEY, '1');
+    } catch {
+        // Storage unavailable.
+    }
+}
+
+/** Whether the user chose the version of the site on this device; storage may be unavailable (private browsing). */
+export function hasChosenSiteVersion(): boolean {
+    try {
+        return localStorage.getItem(SITE_VERSION_CHOSEN_STORAGE_KEY) !== null;
+    } catch {
+        return true;
+    }
 }
