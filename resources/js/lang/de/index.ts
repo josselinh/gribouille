@@ -15,6 +15,7 @@ import languages from './languages.json';
 import layout from './layout.json';
 import leaving from './leaving.json';
 import notifications from './notifications.json';
+import privacy from './privacy.json';
 import profile from './profile.json';
 import search from './search.json';
 import sharing from './sharing.json';
@@ -42,6 +43,7 @@ export default {
     layout,
     leaving,
     notifications,
+    privacy,
     profile,
     search,
     sharing,

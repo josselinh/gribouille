@@ -15,7 +15,10 @@
         "current": "Aktuelles Passwort",
         "confirmation": "Neues Passwort bestätigen",
         "submit": "Passwort ändern",
-        "saved": "Dein Passwort wurde geändert."
+        "saved": "Dein Passwort wurde geändert.",
+        "noneYet": "Du hast dich mit Google registriert. Lege ein Passwort fest, um dich auch mit deiner E-Mail-Adresse anzumelden.",
+        "create": "Passwort festlegen",
+        "created": "Dein Passwort wurde festgelegt."
     },
     "deletion": {
         "title": "Mein Konto löschen",
@@ -67,5 +70,16 @@
             "game_cancelled": "Ein Spiel, für das du angemeldet bist, wird abgesagt, verschoben oder gelöscht",
             "game_reminders": "Die Erinnerungen, die du vor einem Spiel wünschst"
         }
+    },
+    "google": {
+        "title": "Google-Konto",
+        "description": "Verknüpfe dein Google-Konto, um dich ohne Passwort damit anzumelden.",
+        "isLinked": "Dein Google-Konto ist verknüpft: Du kannst dich damit anmelden.",
+        "link": "Mein Google-Konto verknüpfen",
+        "linked": "Dein Google-Konto ist verknüpft.",
+        "unlink": "Verknüpfung aufheben",
+        "unlinked": "Die Verknüpfung mit deinem Google-Konto wurde aufgehoben.",
+        "unlinkFailed": "Die Verknüpfung mit deinem Google-Konto konnte nicht aufgehoben werden. Versuche es erneut.",
+        "needsPassword": "Lege ein Passwort fest, bevor du die Verknüpfung aufhebst, sonst könntest du dich nicht mehr anmelden."
     }
 }

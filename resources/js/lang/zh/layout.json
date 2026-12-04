@@ -4,7 +4,8 @@
         "sourceCode": "GitHub 上的源代码",
         "reportIssue": "报告问题",
         "notAffiliated": "独立项目，与 Skribbl.io 无关。",
-        "siteVersions": "网站版本"
+        "siteVersions": "网站版本",
+        "privacy": "隐私"
     },
     "notFound": {
         "title": "页面未找到",

@@ -111,6 +111,12 @@ export const router = createRouter({
                     meta: { isPublic: true },
                 },
                 {
+                    path: 'privacy',
+                    name: 'privacy',
+                    component: () => import('@/pages/PrivacyPage.vue'),
+                    meta: { isPublic: true },
+                },
+                {
                     path: 'share/:type(groups|collections)/:token',
                     name: 'share',
                     component: () => import('@/pages/share/SharePage.vue'),

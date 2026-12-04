@@ -15,7 +15,10 @@
         "current": "Mot de passe actuel",
         "confirmation": "Confirmation du nouveau mot de passe",
         "submit": "Modifier le mot de passe",
-        "saved": "Votre mot de passe a été modifié."
+        "saved": "Votre mot de passe a été modifié.",
+        "noneYet": "Vous vous êtes inscrit avec Google. Définissez un mot de passe pour pouvoir aussi vous connecter avec votre adresse e-mail.",
+        "create": "Définir le mot de passe",
+        "created": "Votre mot de passe a été défini."
     },
     "deletion": {
         "title": "Supprimer mon compte",
@@ -67,5 +70,16 @@
             "game_cancelled": "Une partie à laquelle vous êtes inscrit est annulée, déplacée ou supprimée",
             "game_reminders": "Les rappels que vous demandez avant une partie"
         }
+    },
+    "google": {
+        "title": "Compte Google",
+        "description": "Liez votre compte Google pour vous connecter avec lui, sans votre mot de passe.",
+        "isLinked": "Votre compte Google est lié : vous pouvez vous connecter avec lui.",
+        "link": "Lier mon compte Google",
+        "linked": "Votre compte Google est lié.",
+        "unlink": "Délier",
+        "unlinked": "Votre compte Google n’est plus lié.",
+        "unlinkFailed": "Votre compte Google n’a pas pu être délié. Réessayez.",
+        "needsPassword": "Définissez un mot de passe avant de le délier, sinon vous ne pourriez plus vous connecter."
     }
 }

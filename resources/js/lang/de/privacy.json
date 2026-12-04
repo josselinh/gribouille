@@ -1,0 +1,36 @@
+{
+    "title": "Datenschutzerklärung",
+    "updated": "Zuletzt aktualisiert: 4. Dezember 2026",
+    "intro": "Skribbl-Tools ist ein unabhängiges, quelloffenes und nicht kommerzielles Projekt, das von seinem Autor betrieben wird. Diese Seite erklärt, welche Daten die Website über dich speichert, warum und wie du sie löschst.",
+    "sections": {
+        "data": {
+            "title": "Was wir speichern",
+            "body": "Dein Konto: deinen Benutzernamen, den andere Nutzer sehen können, deine E-Mail-Adresse, die ihnen nie gezeigt wird, und dein Passwort, verschlüsselt gespeichert. Wenn du dich mit Google anmeldest, die Kennung deines Google-Kontos und sein Profilbild, das nur du oben auf der Seite siehst. Was du auf der Website erstellst: deine Gruppen und ihre Wörter, deine Sammlungen, Favoriten, Stimmen, Spiele und Anmeldungen sowie die Zugriffsanfragen, die du sendest oder erhältst. Deine Einstellungen: Design, Stil, Sprache und die E-Mails, die du erhalten möchtest."
+        },
+        "google": {
+            "title": "Anmeldung mit Google",
+            "body": "Wenn du dich mit Google anmeldest, übermittelt uns Google die Kennung deines Google-Kontos, deinen Namen, deine E-Mail-Adresse und dein Profilbild. Wenn du dich so registrierst, wird dein Name zu deinem Benutzernamen. Wir erhalten nie dein Google-Passwort und haben keinen Zugriff auf den Rest deines Google-Kontos. Dein Profilbild wird bei jeder Anmeldung mit Google aktualisiert und vergessen, wenn du die Verknüpfung aufhebst. Du kannst dein Google-Konto in deinen Sicherheitseinstellungen verknüpfen oder die Verknüpfung aufheben."
+        },
+        "use": {
+            "title": "Wofür wir sie verwenden",
+            "body": "Nur für den Betrieb der Website: um dich anzumelden, das anzuzeigen und zu teilen, was du erstellst, und dir die E-Mails zu deinem Konto und die von dir gewählten Benachrichtigungen zu senden. Es gibt keine Werbung und keine Reichweitenmessung, und deine Daten werden nie verkauft oder für etwas anderes verwendet."
+        },
+        "sharing": {
+            "title": "Wer sie sehen kann",
+            "body": "Deinen Benutzernamen und alles, was du öffentlich machst, kann jeder sehen. Deine privaten Gruppen und Sammlungen sehen nur die Personen, mit denen du sie teilst. Deine Daten werden nur von den Diensten verarbeitet, die die Website zum Betrieb benötigt (Hosting und E-Mail-Versand)."
+        },
+        "cookies": {
+            "title": "Cookies und Speicher",
+            "body": "Die Website verwendet nur die Cookies, die sie zum Funktionieren braucht: deine Sitzung, ein Sicherheitstoken und, wenn du es möchtest, das Cookie, das dich angemeldet hält. Dein Gerät merkt sich außerdem dein Design, deinen Stil, deine Sprache und die Version der Website. Es gibt keine Tracking-Cookies."
+        },
+        "retention": {
+            "title": "Wie lange wir sie speichern",
+            "body": "So lange dein Konto besteht. Du kannst es jederzeit in deinem Profil löschen: Alles, was du erstellt hast, wird dann endgültig gelöscht, außer den Wörtern, die du zu Gruppen anderer hinzugefügt hast; sie bleiben dort ohne deinen Benutzernamen."
+        },
+        "rights": {
+            "title": "Deine Rechte",
+            "body": "Du kannst deine Angaben in deinem Profil einsehen und ändern und dort dein Konto löschen. Bei allen anderen Fragen zu deinen Daten oder um deine Rechte auszuüben (Auskunft, Berichtigung, Löschung, Widerspruch), kontaktiere den Autor der Website."
+        }
+    },
+    "contact": "Kontakt zum Autor:"
+}

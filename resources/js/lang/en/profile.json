@@ -15,7 +15,10 @@
         "current": "Current password",
         "confirmation": "Confirm the new password",
         "submit": "Change the password",
-        "saved": "Your password has been changed."
+        "saved": "Your password has been changed.",
+        "noneYet": "You signed up with Google. Set a password to also log in with your email address.",
+        "create": "Set the password",
+        "created": "Your password has been set."
     },
     "deletion": {
         "title": "Delete my account",
@@ -67,5 +70,16 @@
             "game_cancelled": "A game you registered for is cancelled, moved or deleted",
             "game_reminders": "The reminders you ask for before a game"
         }
+    },
+    "google": {
+        "title": "Google account",
+        "description": "Link your Google account to log in with it, without your password.",
+        "isLinked": "Your Google account is linked: you can log in with it.",
+        "link": "Link my Google account",
+        "linked": "Your Google account is linked.",
+        "unlink": "Unlink",
+        "unlinked": "Your Google account is unlinked.",
+        "unlinkFailed": "Your Google account could not be unlinked. Try again.",
+        "needsPassword": "Set a password before unlinking it, or you could no longer log in."
     }
 }

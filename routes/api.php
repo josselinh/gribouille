@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\FavoriteWordGroupController;
 use App\Http\Controllers\Api\GameCalendarController;
 use App\Http\Controllers\Api\GameController;
 use App\Http\Controllers\Api\GameRegistrationController;
+use App\Http\Controllers\Api\GoogleAccountController;
 use App\Http\Controllers\Api\GroupCollectionController;
 use App\Http\Controllers\Api\GroupCollectionSharingController;
 use App\Http\Controllers\Api\GroupCollectionWordGroupController;
@@ -34,6 +35,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('verified')->group(function () {
         Route::patch('user/preferences', [PreferencesController::class, 'update'])->name('api.user.preferences.update');
+        Route::delete('user/google', [GoogleAccountController::class, 'destroy'])->name('api.user.google.destroy');
 
         Route::put('word-groups/{word_group}/favorite', [FavoriteWordGroupController::class, 'update'])->name('word-groups.favorite.update');
         Route::delete('word-groups/{word_group}/favorite', [FavoriteWordGroupController::class, 'destroy'])->name('word-groups.favorite.destroy');

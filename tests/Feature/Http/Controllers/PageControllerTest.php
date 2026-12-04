@@ -201,6 +201,17 @@ class PageControllerTest extends TestCase
         $this->get('/explore?q=noel')->assertOk()->assertDontSee('hreflang');
     }
 
+    public function test_privacy_policy_is_indexed_in_each_version_of_the_site(): void
+    {
+        $this->get('/privacy')->assertOk()
+            ->assertSee('<title>Privacy policy · Skribbl-Tools</title>', false)
+            ->assertSee('<link rel="canonical" href="'.url('/privacy').'">', false)
+            ->assertDontSee('noindex');
+        $this->get('/fr/privacy')->assertOk()
+            ->assertSee('<title>Politique de confidentialité · Skribbl-Tools</title>', false)
+            ->assertSee('<link rel="canonical" href="'.url('/fr/privacy').'">', false);
+    }
+
     public function test_home_is_indexable(): void
     {
         $this->get('/')->assertOk()

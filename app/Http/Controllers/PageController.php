@@ -63,6 +63,22 @@ class PageController extends Controller
     }
 
     /**
+     * The privacy policy, indexed in every version of the site.
+     */
+    public function privacy(Request $request): Response
+    {
+        $interfaceLocale = $this->interfaceLocale($request);
+
+        return $this->render(new PageMeta(
+            title: __('seo.privacy.title'),
+            description: __('seo.privacy.description'),
+            path: '/privacy',
+            indexable: true,
+            interfaceLocale: $interfaceLocale,
+        ));
+    }
+
+    /**
      * Named after the group and described by its best scored words, in the group's language. Only a public
      * group with words is indexed.
      */

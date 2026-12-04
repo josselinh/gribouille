@@ -9,6 +9,10 @@ return [
         'title' => 'Entdecken',
         'description' => 'Durchstöbere die von der Community geteilten Wortlisten und exportiere sie für deine Skribbl.io-Spiele.',
     ],
+    'privacy' => [
+        'title' => 'Datenschutzerklärung',
+        'description' => 'Welche Daten Skribbl-Tools über dich speichert, warum und wie du sie löschst.',
+    ],
     'word_group' => [
         'description' => 'Eine Liste mit einem Wort für Skribbl.io: :words|Eine Liste mit :count Wörtern für Skribbl.io: :words',
     ],

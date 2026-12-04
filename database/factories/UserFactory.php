@@ -45,6 +45,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user signed up with their Google account and has no password.
+     */
+    public function signedUpWithGoogle(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'password' => null,
+            'google_id' => fake()->unique()->numerify('google-#########'),
+        ]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

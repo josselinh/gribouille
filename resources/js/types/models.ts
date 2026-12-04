@@ -30,6 +30,12 @@ export interface User {
     name: string;
     email: string;
     email_verified_at: string | null;
+    /** False for a user who signed up with Google and has not set a password. */
+    has_password: boolean;
+    /** Whether a Google account is linked, to log in with it. */
+    has_google: boolean;
+    /** Profile picture of the linked Google account, shown to the user in the header. */
+    avatar_url: string | null;
     theme: Theme;
     style: Style;
     /** Language of the interface and of the emails. */

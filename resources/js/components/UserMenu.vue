@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import MenuBackdrop from '@/components/MenuBackdrop.vue';
@@ -8,7 +8,8 @@ import { menuItemClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Header button with the user's initials, opening the menu of the account: its pages and logout. The user's own
+ * Header button with the user's profile picture (that of their Google account) or, without one or if it does not load,
+ * their initials, opening the menu of the account: its pages and logout. The user's own
  * content (games, groups, collections, favorites) is in the burger menu (`NavigationMenu`).
  */
 const auth = useAuthStore();
@@ -31,6 +32,16 @@ const initials = computed(() =>
         .join(''),
 );
 
+/** False once the picture failed to load (e.g. an outdated address), until it changes. */
+const isAvatarLoadable = ref(true);
+watch(
+    () => auth.user?.avatar_url,
+    () => {
+        isAvatarLoadable.value = true;
+    },
+);
+const avatarUrl = computed(() => (isAvatarLoadable.value ? auth.user?.avatar_url : null) ?? null);
+
 async function logout(): Promise<void> {
     close();
     await auth.logout();
@@ -49,13 +60,23 @@ async function logout(): Promise<void> {
             aria-controls="user-menu"
             @click="toggle"
         >
+            <!-- Google's pictures are refused when the request names the site (referrer). -->
+            <img
+                v-if="avatarUrl"
+                :src="avatarUrl"
+                alt=""
+                referrerpolicy="no-referrer"
+                class="size-7 rounded-full object-cover"
+                @error="isAvatarLoadable = false"
+            />
             <span
+                v-else
                 class="flex size-7 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white"
                 aria-hidden="true"
             >
                 {{ initials }}
             </span>
-            <!-- Only the initials are shown; the pseudo stays readable by screen readers. -->
+            <!-- Only the picture or the initials are shown; the pseudo stays readable by screen readers. -->
             <span class="sr-only">{{ auth.user?.name }}</span>
         </button>
 

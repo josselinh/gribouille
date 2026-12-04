@@ -4,7 +4,8 @@
         "sourceCode": "Source code on GitHub",
         "reportIssue": "Report an issue",
         "notAffiliated": "Independent project, not affiliated with Skribbl.io.",
-        "siteVersions": "Versions of the site"
+        "siteVersions": "Versions of the site",
+        "privacy": "Privacy"
     },
     "notFound": {
         "title": "Page not found",
