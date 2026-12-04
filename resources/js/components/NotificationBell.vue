@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
+import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import RelativeTime from '@/components/RelativeTime.vue';
 import { headerIconButtonClass } from '@/lib/buttons';
 import { formatGameStart } from '@/lib/games';
@@ -129,9 +130,10 @@ async function open(notification: AppNotification): Promise<void> {
 
 <template>
     <div class="relative" @focusout="onFocusOut" @keydown.esc="close">
+        <MenuBackdrop :is-shown="isOpen" @close="close" />
         <button
             type="button"
-            :class="headerIconButtonClass"
+            :class="[headerIconButtonClass, 'z-20 aria-expanded:bg-white dark:aria-expanded:bg-zinc-900']"
             :aria-label="buttonLabel"
             :aria-expanded="isOpen"
             aria-controls="notification-list"
