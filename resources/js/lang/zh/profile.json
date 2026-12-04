@@ -4,7 +4,7 @@
         "label": "我的账号",
         "profile": "资料",
         "security": "安全",
-        "emails": "邮件"
+        "emails": "邮件通知"
     },
     "information": {
         "title": "个人信息",
@@ -51,7 +51,7 @@
             }
         },
         "emails": {
-            "title": "邮件",
+            "title": "邮件通知",
             "description": "选择你要接收的邮件。与账号相关的邮件（地址确认、忘记密码）始终会发送。",
             "accessRequests": "访问和贡献请求",
             "favorites": "收藏",
