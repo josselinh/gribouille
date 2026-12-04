@@ -26,7 +26,7 @@ async function resend(): Promise<void> {
 
 async function logout(): Promise<void> {
     await auth.logout();
-    await router.push({ name: 'login' });
+    await router.push({ name: 'home' });
 }
 </script>
 
