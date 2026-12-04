@@ -20,15 +20,9 @@
         "mainNavigation": "Navigation principale",
         "explore": "Explorer",
         "searchLabel": "Rechercher un groupe ou une collection",
-        "searchPlaceholder": "Rechercher un groupe ou une collection…",
         "prepareGame": "Préparer une partie"
     },
     "userMenu": {
-        "myWordGroups": "Mes groupes",
-        "myGroupCollections": "Mes collections",
-        "favorites": "Mes favoris",
-        "shared": "Partagés avec moi",
-        "games": "Mes parties",
         "profile": "Mon profil",
         "security": "Sécurité",
         "preferences": "Préférences",
@@ -47,9 +41,19 @@
         "label": "Fil d’Ariane",
         "home": "Accueil"
     },
-    "createMenu": {
-        "label": "Créer",
+    "navigationMenu": {
+        "label": "Menu",
+        "sections": {
+            "play": "Jouer",
+            "create": "Créer",
+            "myLists": "Mes listes"
+        },
+        "games": "Mes parties",
         "wordGroup": "Nouveau groupe",
-        "groupCollection": "Nouvelle collection"
+        "groupCollection": "Nouvelle collection",
+        "myWordGroups": "Mes groupes",
+        "myGroupCollections": "Mes collections",
+        "favorites": "Mes favoris",
+        "shared": "Partagés avec moi"
     }
 }

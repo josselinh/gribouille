@@ -30,7 +30,8 @@ class GamePolicy
     }
 
     /**
-     * The organizer shares the link of a private game.
+     * The organizer shares the link of a private game while it is still to be played: nobody can join a cancelled or
+     * finished game.
      */
     public function share(User $user, Game $game): Response
     {
@@ -38,6 +39,7 @@ class GamePolicy
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
             ! $game->isPrivate() => Response::deny(__('games.share_public')),
+            ! $game->isActive() => Response::deny(__('games.not_active')),
             default => Response::allow(),
         };
     }

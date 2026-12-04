@@ -11,11 +11,23 @@ export const primaryButtonClass =
     'inline-flex items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:py-2';
 
 /**
- * Classes of an item of a header menu (`CreateMenu`, `UserMenu`): the keyboard focus gets an inset ring, the light
+ * Classes of a bright yellow button for an action that stands out without competing with the primary button next to it
+ * (planning a game, beside exporting its words). `sticker-button` gives it the outline of the primary buttons in the
+ * "Colourful" style.
+ */
+export const accentButtonClass =
+    'sticker-button inline-flex items-center justify-center gap-2 rounded-lg border border-amber-400 dark:border-amber-500 bg-amber-300 dark:bg-amber-400 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-950 hover:bg-amber-400 dark:hover:bg-amber-300 disabled:opacity-60 sm:py-2';
+
+/**
+ * Classes of an item of a header menu (`NavigationMenu`, `UserMenu`): the keyboard focus gets an inset ring, the light
  * background alone being too faint against the menu to show it.
  */
 export const menuItemClass =
     'flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 focus-visible:bg-zinc-50 dark:focus-visible:bg-zinc-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
+
+/** Classes of a round icon-only button of the header (navigation menu, search, notifications). */
+export const headerIconButtonClass =
+    'relative flex size-9 items-center justify-center rounded-full text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /**
  * Label of a button that only shows its icon on phones (the actions row of the title of a page): the label stays read by

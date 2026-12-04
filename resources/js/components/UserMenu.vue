@@ -7,25 +7,13 @@ import { menuItemClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Header button with the user's initials and pseudo, opening a menu: shortcuts to the Explorer showing the user's own
- * groups or collections, their favorites or the groups and collections shared with them, their games, then the pages of
- * the account and logout.
+ * Header button with the user's initials, opening the menu of the account: its pages and logout. The user's own
+ * content (games, groups, collections, favorites) is in the burger menu (`NavigationMenu`).
  */
 const auth = useAuthStore();
 const router = useRouter();
 
 const { isOpen, close, toggle, onFocusOut, onKeydown } = useDropdownMenu();
-
-const exploreLinks = [
-    { query: { type: 'word-groups', owner: 'mine' }, label: 'layout.userMenu.myWordGroups', icon: 'word-groups' },
-    { query: { type: 'group-collections', owner: 'mine' }, label: 'layout.userMenu.myGroupCollections', icon: 'group-collections' },
-    { query: { owner: 'favorites' }, label: 'layout.userMenu.favorites', icon: 'favorites' },
-    {
-        query: { type: 'word-groups,group-collections', owner: 'shared' },
-        label: 'layout.userMenu.shared',
-        icon: 'shared',
-    },
-] as const;
 
 const accountLinks = [
     { name: 'profile', label: 'layout.userMenu.profile', icon: 'profile' },
@@ -54,7 +42,7 @@ async function logout(): Promise<void> {
     <div class="relative" @focusout="onFocusOut" @keydown="onKeydown">
         <button
             type="button"
-            class="flex items-center gap-2 rounded-full p-0.5 text-sm sm:py-1 sm:pr-2 sm:pl-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+            class="flex size-9 items-center justify-center rounded-full text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
             aria-haspopup="menu"
             :aria-expanded="isOpen"
             aria-controls="user-menu"
@@ -66,9 +54,8 @@ async function logout(): Promise<void> {
             >
                 {{ initials }}
             </span>
-            <!-- On phones only the initials are shown; the pseudo stays readable by screen readers. -->
-            <span class="sr-only max-w-40 truncate font-medium sm:not-sr-only">{{ auth.user?.name }}</span>
-            <span class="hidden text-zinc-500 sm:inline dark:text-zinc-400" aria-hidden="true">▾</span>
+            <!-- Only the initials are shown; the pseudo stays readable by screen readers. -->
+            <span class="sr-only">{{ auth.user?.name }}</span>
         </button>
 
         <div
@@ -79,31 +66,11 @@ async function logout(): Promise<void> {
         >
             <p role="none" class="truncate border-b border-zinc-100 dark:border-zinc-800 px-4 py-2 text-xs text-zinc-500 dark:text-zinc-400">{{ auth.user?.email }}</p>
             <RouterLink
-                v-for="link in exploreLinks"
-                :key="link.label"
-                :to="{ name: 'explore', query: link.query }"
-                role="menuitem"
-                :class="menuItemClass"
-                @click="close"
-            >
-                <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
-                {{ $t(link.label) }}
-            </RouterLink>
-            <RouterLink
-                :to="{ name: 'games.mine' }"
-                role="menuitem"
-                :class="menuItemClass"
-                @click="close"
-            >
-                <AppIcon name="games" class="text-zinc-500 dark:text-zinc-400" />
-                {{ $t('layout.userMenu.games') }}
-            </RouterLink>
-            <RouterLink
-                v-for="(link, index) in accountLinks"
+                v-for="link in accountLinks"
                 :key="link.name"
                 :to="{ name: link.name }"
                 role="menuitem"
-                :class="[menuItemClass, { 'border-t border-zinc-100 dark:border-zinc-800': index === 0 }]"
+                :class="menuItemClass"
                 @click="close"
             >
                 <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />

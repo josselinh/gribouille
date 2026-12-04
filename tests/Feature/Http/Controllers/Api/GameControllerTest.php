@@ -246,6 +246,20 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('message', __('games.share_public'));
     }
 
+    public function test_the_share_link_of_a_finished_or_cancelled_game_is_refused(): void
+    {
+        $finished = Game::factory()->private()->past()->create();
+        $cancelled = Game::factory()->private()->cancelled()->create();
+
+        foreach ([$finished, $cancelled] as $game) {
+            $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/share-link")
+                ->assertForbidden()
+                ->assertJsonPath('message', __('games.not_active'));
+            $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/share-link/regenerate")->assertForbidden();
+            $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.share', false);
+        }
+    }
+
     public function test_the_organizer_publishes_the_link_of_the_room(): void
     {
         $game = Game::factory()->startingAt(now()->addMinutes(10))->create();

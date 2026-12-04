@@ -25,6 +25,7 @@ export type IconName =
     | 'leave'
     | 'link'
     | 'manage'
+    | 'menu'
     | 'plus'
     | 'preferences'
     | 'profile'
@@ -75,6 +76,9 @@ defineProps<{
         <template v-else-if="name === 'add-to-collection'">
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
             <path d="M12 10v6M9 13h6" />
+        </template>
+        <template v-else-if="name === 'menu'">
+            <path d="M4 7h16M4 12h16M4 17h16" />
         </template>
         <template v-else-if="name === 'close'">
             <path d="M6 6l12 12M18 6 6 18" />

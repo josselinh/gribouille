@@ -20,15 +20,9 @@
         "mainNavigation": "Main navigation",
         "explore": "Explore",
         "searchLabel": "Search for a group or a collection",
-        "searchPlaceholder": "Search for a group or a collection…",
         "prepareGame": "Prepare a game"
     },
     "userMenu": {
-        "myWordGroups": "My groups",
-        "myGroupCollections": "My collections",
-        "favorites": "My favorites",
-        "shared": "Shared with me",
-        "games": "My games",
         "profile": "My profile",
         "security": "Security",
         "preferences": "Preferences",
@@ -47,9 +41,19 @@
         "label": "Breadcrumb",
         "home": "Home"
     },
-    "createMenu": {
-        "label": "Create",
+    "navigationMenu": {
+        "label": "Menu",
+        "sections": {
+            "play": "Play",
+            "create": "Create",
+            "myLists": "My lists"
+        },
+        "games": "My games",
         "wordGroup": "New group",
-        "groupCollection": "New collection"
+        "groupCollection": "New collection",
+        "myWordGroups": "My groups",
+        "myGroupCollections": "My collections",
+        "favorites": "My favorites",
+        "shared": "Shared with me"
     }
 }
