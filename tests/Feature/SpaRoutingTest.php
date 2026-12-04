@@ -17,6 +17,13 @@ class SpaRoutingTest extends TestCase
         $this->get($path)->assertOk()->assertViewIs('app');
     }
 
+    public function test_spa_shell_links_the_manifest_with_a_hash_of_its_content(): void
+    {
+        $hash = substr(hash_file('xxh128', public_path('manifest.webmanifest')), 0, 12);
+
+        $this->get('/')->assertOk()->assertSee('<link rel="manifest" href="/manifest.webmanifest?v='.$hash.'">', false);
+    }
+
     public function test_unknown_front_end_path_renders_spa_shell_with_404(): void
     {
         $this->get('/any/unknown/page')->assertNotFound()->assertViewIs('app');

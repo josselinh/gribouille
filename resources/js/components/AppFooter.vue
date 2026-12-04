@@ -3,8 +3,8 @@ import { RouterLink, useRoute } from 'vue-router';
 import { currentSiteVersion, rememberSiteVersionChoice, SITE_VERSIONS, siteVersionLinkFrom } from '@/lib/siteVersion';
 
 /**
- * Footer of every page: the project's links, then the versions of the site (`@/lib/siteVersion`), each leading to the
- * same page in that version (its home page from the page of an item), named in its own language. The interface's language is chosen in the navigation menu.
+ * Footer of every page: the project's links, then the versions of the site (`@/lib/siteVersion`), each leading to its
+ * home page, named in its own language. The interface's language is chosen in the navigation menu.
  */
 const route = useRoute();
 

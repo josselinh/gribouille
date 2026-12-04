@@ -9,8 +9,7 @@ import { currentSiteVersion, rememberSiteVersionChoice, SITE_VERSIONS, siteVersi
 /**
  * Badge of the header, after the application's name, giving the version of the site shown (its code, "FR"), whose
  * language is that of the groups, collections and games: it is not the interface's, which may differ. It opens a menu
- * offering the versions, each named in its own language and leading to the same page in it (to its home page from the
- * page of an item, which only exists in the version of its language).
+ * offering the versions, each named in its own language and leading to its home page.
  */
 const route = useRoute();
 

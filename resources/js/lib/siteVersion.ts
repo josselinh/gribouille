@@ -55,23 +55,27 @@ export function currentSiteVersion(): SiteVersion {
     return siteVersion.value;
 }
 
+/**
+ * Storage key of the version of the last page shown on this device, read by `app.blade.php` to open the installed
+ * application (and the shortcuts of the home screen) on it rather than on the plain address of its `start_url`.
+ */
+const LAST_SITE_VERSION_STORAGE_KEY = 'siteVersion';
+
 export function setSiteVersion(version: SiteVersion): void {
     siteVersion.value = version;
+    try {
+        localStorage.setItem(LAST_SITE_VERSION_STORAGE_KEY, version);
+    } catch {
+        // Storage unavailable.
+    }
 }
 
-/** The pages of a group, a collection or a game, which only exist in the version of the site of its language. */
-const ITEM_ROUTE_NAMES = ['word-groups.show', 'word-groups.edit', 'group-collections.show', 'group-collections.edit', 'games.show'];
-
 /**
- * Where a link to a version of the site leads from the page shown: the same page in that version, or the version's
- * home page from the page of an item, which is not found there.
+ * Where a link to a version of the site leads from the page shown: the page itself in its own version, otherwise the
+ * home page of that version.
  */
-export function siteVersionLinkFrom(route: Pick<RouteLocationNormalizedLoaded, 'fullPath' | 'name'>, version: SiteVersion): string {
-    if (version === siteVersionOfPath(route.fullPath)) {
-        return route.fullPath;
-    }
-
-    return ITEM_ROUTE_NAMES.includes(String(route.name)) ? siteVersionPath('/', version) : siteVersionPath(route.fullPath, version);
+export function siteVersionLinkFrom(route: Pick<RouteLocationNormalizedLoaded, 'fullPath'>, version: SiteVersion): string {
+    return version === siteVersionOfPath(route.fullPath) ? route.fullPath : siteVersionPath('/', version);
 }
 
 /**

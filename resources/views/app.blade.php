@@ -26,8 +26,8 @@
         <meta property="og:image" content="{{ url('/icons/icon-512.png') }}">
         <meta name="twitter:card" content="summary">
 
-        {{-- Installable as a web app; the theme colour follows the header, kept in sync by resources/js/lib/theme.ts. --}}
-        <link rel="manifest" href="/manifest.webmanifest">
+        {{-- Installable as a web app; the theme colour follows the header, kept in sync by resources/js/lib/theme.ts. The manifest's address changes with its content, so that browsers never install the app from a former one they cached (served without Cache-Control). --}}
+        <link rel="manifest" href="/manifest.webmanifest?v={{ substr(hash_file('xxh128', public_path('manifest.webmanifest')), 0, 12) }}">
         <link rel="icon" href="/favicon.ico" sizes="48x48">
         <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -45,6 +45,17 @@
                     style = localStorage.getItem('style') ?? 'christmas';
                     locale = localStorage.getItem('locale');
                 } catch {}
+                // Opened from the installed application or a shortcut of the home screen (the manifest's start_url): on the version of the site of the last page shown, as resources/js/lib/siteVersion.ts remembers it.
+                const query = new URLSearchParams(location.search);
+                if (location.pathname === '/' && query.get('source') === 'app') {
+                    let lastSiteVersion = null;
+                    try {
+                        lastSiteVersion = localStorage.getItem('siteVersion');
+                    } catch {}
+                    query.delete('source');
+                    const search = query.size > 0 ? `?${query}` : '';
+                    history.replaceState(history.state, '', `${['fr', 'de'].includes(lastSiteVersion) ? `/${lastSiteVersion}` : '/'}${search}${location.hash}`);
+                }
                 if (style === 'colorful' || style === 'christmas') {
                     document.documentElement.classList.add(`style-${style}`);
                 }
