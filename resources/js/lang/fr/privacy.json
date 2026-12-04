@@ -1,0 +1,36 @@
+{
+    "title": "Politique de confidentialité",
+    "updated": "Dernière mise à jour : 4 décembre 2026",
+    "intro": "Skribbl-Tools est un projet indépendant, open source et non commercial, géré par son auteur. Cette page explique quelles données le site conserve à votre sujet, pourquoi, et comment les supprimer.",
+    "sections": {
+        "data": {
+            "title": "Ce que nous conservons",
+            "body": "Votre compte : votre pseudo, visible par les autres utilisateurs, votre adresse e-mail, qui ne leur est jamais montrée, et votre mot de passe, enregistré chiffré. Si vous vous connectez avec Google, l’identifiant de votre compte Google et sa photo de profil, que vous seul voyez, en haut de la page. Ce que vous créez sur le site : vos groupes et leurs mots, vos collections, favoris, votes, parties et inscriptions, et les demandes d’accès que vous envoyez ou recevez. Vos préférences : thème, style, langue et e-mails que vous souhaitez recevoir."
+        },
+        "google": {
+            "title": "Connexion avec Google",
+            "body": "Quand vous vous connectez avec Google, Google nous transmet l’identifiant de votre compte Google, votre nom, votre adresse e-mail et votre photo de profil. Votre nom devient votre pseudo si vous vous inscrivez de cette façon. Nous ne recevons jamais votre mot de passe Google et n’avons pas accès au reste de votre compte Google. Votre photo de profil est mise à jour à chaque connexion avec Google et oubliée quand vous déliez votre compte. Vous pouvez lier ou délier votre compte Google dans vos paramètres de sécurité."
+        },
+        "use": {
+            "title": "À quoi elles servent",
+            "body": "Uniquement à faire fonctionner le site : vous connecter, afficher et partager ce que vous créez, et vous envoyer les e-mails liés à votre compte et les notifications que vous avez choisies. Il n’y a ni publicité ni mesure d’audience, et vos données ne sont jamais vendues ni utilisées à d’autres fins."
+        },
+        "sharing": {
+            "title": "Qui peut les voir",
+            "body": "Votre pseudo et ce que vous rendez public sont visibles par tous. Vos groupes et collections privés ne sont visibles que par les personnes avec qui vous les partagez. Vos données ne sont traitées que par les services nécessaires au fonctionnement du site (hébergement et envoi des e-mails)."
+        },
+        "cookies": {
+            "title": "Cookies et stockage",
+            "body": "Le site n’utilise que les cookies nécessaires à son fonctionnement : votre session, un jeton de sécurité et, si vous le demandez, le cookie qui vous garde connecté. Votre appareil retient aussi votre thème, votre style, votre langue et la version du site. Il n’y a aucun cookie de suivi."
+        },
+        "retention": {
+            "title": "Combien de temps",
+            "body": "Tant que votre compte existe. Vous pouvez le supprimer à tout moment depuis votre profil : tout ce que vous avez créé est alors définitivement supprimé, sauf les mots que vous avez ajoutés aux groupes d’autres personnes, qui y restent sans votre pseudo."
+        },
+        "rights": {
+            "title": "Vos droits",
+            "body": "Vous pouvez consulter et modifier vos informations dans votre profil, et y supprimer votre compte. Pour toute autre question sur vos données, ou pour exercer vos droits (accès, rectification, effacement, opposition), contactez l’auteur du site."
+        }
+    },
+    "contact": "Pour contacter l’auteur :"
+}

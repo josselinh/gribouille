@@ -2,9 +2,11 @@
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import AuthCard from '@/components/AuthCard.vue';
 import FormField from '@/components/FormField.vue';
+import GoogleButton from '@/components/GoogleButton.vue';
 import PrimaryButton from '@/components/PrimaryButton.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import { useForm } from '@/composables/useForm';
+import { useGoogleAuthResult } from '@/composables/useGoogleAuthResult';
 import { consumeHistoryStatus } from '@/lib/historyStatus';
 import { consumePendingRedirect, rememberPendingRedirect } from '@/lib/pendingRedirect';
 import { useAuthStore } from '@/stores/auth';
@@ -16,6 +18,8 @@ const router = useRouter();
 const form = useForm({ email: '', password: '', remember: false });
 /** E.g. the confirmation that the account was deleted. */
 const status = consumeHistoryStatus();
+/** Why logging in with Google failed, if it did. */
+const { error: googleError } = useGoogleAuthResult();
 
 /**
  * Logging in goes back to the page the user was on: the one given in the `redirect` query (the header's link, a
@@ -73,6 +77,14 @@ async function submit(): Promise<void> {
             </div>
             <PrimaryButton :is-loading="form.isProcessing.value">{{ $t('auth.login.submit') }}</PrimaryButton>
         </form>
+
+        <div class="my-5 flex items-center gap-3 text-xs uppercase text-zinc-500 dark:text-zinc-400" aria-hidden="true">
+            <span class="h-px flex-1 bg-zinc-200 dark:bg-zinc-800"></span>
+            {{ $t('auth.google.or') }}
+            <span class="h-px flex-1 bg-zinc-200 dark:bg-zinc-800"></span>
+        </div>
+        <p v-if="googleError" role="alert" class="mb-4 rounded-lg bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-700 dark:text-red-400">{{ googleError }}</p>
+        <GoogleButton :label="$t('auth.google.continue')" />
 
         <template #footer>
             {{ $t('auth.login.noAccount') }}

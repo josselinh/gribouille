@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AccountNav from '@/components/AccountNav.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import FormField from '@/components/FormField.vue';
+import GoogleButton from '@/components/GoogleButton.vue';
 import { useForm } from '@/composables/useForm';
+import { useGoogleAuthResult } from '@/composables/useGoogleAuthResult';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { useAuthStore } from '@/stores/auth';
@@ -13,16 +16,45 @@ const { showToast } = useToasts();
 const { t } = useI18n();
 usePageTitle(() => t('profile.security.title'));
 
+/** A user who signed up with Google has no password: they set one without giving the current one. */
+const hasPassword = computed(() => auth.user?.has_password ?? true);
 const passwordForm = useForm({ current_password: '', password: '', password_confirmation: '' });
 
 async function savePassword(): Promise<void> {
-    const isSuccessful = await passwordForm.submit((data) => auth.updatePassword({ ...data }));
+    const wasSet = !hasPassword.value;
+    const isSuccessful = await passwordForm.submit(({ current_password, ...data }) =>
+        auth.updatePassword(wasSet ? data : { current_password, ...data }),
+    );
     passwordForm.reset();
 
     if (isSuccessful) {
-        showToast(t('profile.password.saved'));
+        showToast(t(wasSet ? 'profile.password.created' : 'profile.password.saved'));
     }
 }
+
+/** Back from Google after linking the account, or failing to. */
+const googleResult = useGoogleAuthResult();
+if (googleResult.isLinked) {
+    showToast(t('profile.google.linked'));
+}
+const googleError = ref(googleResult.error);
+const isUnlinking = ref(false);
+
+async function unlinkGoogle(): Promise<void> {
+    isUnlinking.value = true;
+    googleError.value = null;
+    try {
+        await auth.unlinkGoogle();
+        showToast(t('profile.google.unlinked'));
+    } catch {
+        googleError.value = t('profile.google.unlinkFailed');
+    } finally {
+        isUnlinking.value = false;
+    }
+}
+
+const buttonClass =
+    'rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60';
 </script>
 
 <template>
@@ -33,8 +65,10 @@ async function savePassword(): Promise<void> {
 
             <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="password-title">
                 <h2 id="password-title" class="text-lg font-semibold">{{ $t('auth.fields.password') }}</h2>
+                <p v-if="!hasPassword" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('profile.password.noneYet') }}</p>
                 <form class="mt-4 space-y-4" novalidate @submit.prevent="savePassword">
                     <FormField
+                        v-if="hasPassword"
                         id="current-password"
                         v-model="passwordForm.data.current_password"
                         :label="$t('profile.password.current')"
@@ -62,15 +96,35 @@ async function savePassword(): Promise<void> {
                         required
                     />
                     <div class="flex justify-end">
-                        <button
-                            type="submit"
-                            :disabled="passwordForm.isProcessing.value"
-                            class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            {{ $t('profile.password.submit') }}
+                        <button type="submit" :disabled="passwordForm.isProcessing.value" :class="buttonClass">
+                            {{ $t(hasPassword ? 'profile.password.submit' : 'profile.password.create') }}
                         </button>
                     </div>
                 </form>
+            </section>
+
+            <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="google-title">
+                <h2 id="google-title" class="text-lg font-semibold">{{ $t('profile.google.title') }}</h2>
+                <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                    {{ $t(auth.user?.has_google ? 'profile.google.isLinked' : 'profile.google.description') }}
+                </p>
+                <p v-if="googleError" role="alert" class="mt-4 rounded-lg bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-700 dark:text-red-400">{{ googleError }}</p>
+                <div class="mt-4">
+                    <template v-if="auth.user?.has_google">
+                        <p v-if="!hasPassword" class="mb-3 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('profile.google.needsPassword') }}</p>
+                        <div class="flex justify-end">
+                            <button
+                                type="button"
+                                :disabled="!hasPassword || isUnlinking"
+                                class="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                @click="unlinkGoogle"
+                            >
+                                {{ $t('profile.google.unlink') }}
+                            </button>
+                        </div>
+                    </template>
+                    <GoogleButton v-else :label="$t('profile.google.link')" />
+                </div>
             </section>
         </div>
     </AppLayout>

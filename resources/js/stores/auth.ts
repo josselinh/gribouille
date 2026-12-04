@@ -26,7 +26,8 @@ export interface ProfileInformationPayload {
 }
 
 export interface UpdatePasswordPayload {
-    current_password: string;
+    /** Not given by a user who signed up with Google and sets their first password. */
+    current_password?: string;
     password: string;
     password_confirmation: string;
 }
@@ -140,8 +141,14 @@ export const useAuthStore = defineStore('auth', () => {
         await http.put('/user/password', payload);
     }
 
+    /** Unlinks the Google account; refused to a user without a password, who could no longer log in. */
+    async function unlinkGoogle(): Promise<void> {
+        const { data } = await http.delete<ResourceResponse<User>>('/api/user/google');
+        setUser(data.data);
+    }
+
     /**
-     * Deletes the account (requires the current password) and everything the user created; the server
+     * Deletes the account (requires the current password, if the user has one) and everything the user created; the server
      * closes the session.
      */
     async function deleteAccount(password: string): Promise<void> {
@@ -169,6 +176,7 @@ export const useAuthStore = defineStore('auth', () => {
         updateProfileInformation,
         updatePassword,
         updatePreferences,
+        unlinkGoogle,
         deleteAccount,
         clear,
     };

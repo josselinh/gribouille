@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\RobotsTxtController;
 use App\Http\Controllers\SitemapController;
@@ -18,6 +19,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/robots.txt', RobotsTxtController::class);
 Route::get('/sitemap.xml', SitemapController::class);
 
+// Logging in with Google, or linking a Google account (see `GoogleAuthController`).
+Route::controller(GoogleAuthController::class)->prefix('auth/google')->name('google.')->group(function () {
+    Route::get('redirect', 'redirect')->name('redirect');
+    Route::get('callback', 'callback')->name('callback');
+});
+
 /*
  * Every page in each version of the site: English at the plain address, French and German under their prefix
  * (`/fr/explore`), named after the English ones (`fr.login`). See `IndexedLocales`.
@@ -25,6 +32,7 @@ Route::get('/sitemap.xml', SitemapController::class);
 $pages = function (string $namePrefix = ''): void {
     Route::get('/', 'home');
     Route::get('/explore', 'explore');
+    Route::get('/privacy', 'privacy');
     Route::get('/login', 'application')->name("{$namePrefix}login");
     Route::get('/reset-password/{token}', 'application')->name("{$namePrefix}password.reset");
     Route::get('/email/verify', 'application')->name("{$namePrefix}verification.notice");

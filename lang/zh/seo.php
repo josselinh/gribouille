@@ -9,6 +9,10 @@ return [
         'title' => '探索',
         'description' => '浏览社区分享的词语列表，并导出用于你的 Skribbl.io 游戏。',
     ],
+    'privacy' => [
+        'title' => '隐私政策',
+        'description' => 'Skribbl-Tools 会保存你的哪些数据、原因以及如何删除。',
+    ],
     'word_group' => [
         'description' => '可导出到 Skribbl.io 的 :count 个词语：:words',
     ],

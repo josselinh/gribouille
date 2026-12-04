@@ -131,6 +131,7 @@ const buttonClass =
             </p>
             <form id="delete-account-form" class="mt-4" novalidate @submit.prevent="deleteAccount">
                 <FormField
+                    v-if="auth.user?.has_password"
                     id="delete-account-password"
                     v-model="deletionForm.data.password"
                     :label="$t('profile.deletion.password')"

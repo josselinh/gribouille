@@ -13,7 +13,8 @@ class UpdateUserPassword implements UpdatesUserPasswords
     use PasswordValidationRules;
 
     /**
-     * Validate and update the user's password.
+     * Validate and update the user's password. A user who signed up with Google sets their first one without a
+     * current password.
      *
      * @param  array<string, string>  $input
      *
@@ -22,7 +23,7 @@ class UpdateUserPassword implements UpdatesUserPasswords
     public function update(User $user, array $input): void
     {
         Validator::make($input, [
-            'current_password' => ['required', 'string', 'current_password:web'],
+            'current_password' => $user->password === null ? ['prohibited'] : ['required', 'string', 'current_password:web'],
             'password' => $this->passwordRules(),
         ], [
             'current_password.current_password' => __('account.current_password_mismatch'),

@@ -20,7 +20,7 @@ class UserResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @return array{id: string, name: string, email: string, email_verified_at: ?string, theme: string, style: string, locale: string, email_notifications: array<string, bool>, created_at: ?string}
+     * @return array{id: string, name: string, email: string, email_verified_at: ?string, has_password: bool, has_google: bool, avatar_url: ?string, theme: string, style: string, locale: string, email_notifications: array<string, bool>, created_at: ?string}
      */
     public function toArray(Request $request): array
     {
@@ -29,6 +29,9 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
+            'has_password' => $this->password !== null,
+            'has_google' => $this->google_id !== null,
+            'avatar_url' => $this->avatar_url,
             'theme' => ($this->theme ?? Theme::System)->value,
             'style' => ($this->style ?? Style::Christmas)->value,
             'locale' => ($this->locale ?? InterfaceLocale::En)->value,

@@ -9,6 +9,10 @@ return [
         'title' => 'Explore',
         'description' => 'Browse the word lists shared by the community and export them for your Skribbl.io games.',
     ],
+    'privacy' => [
+        'title' => 'Privacy policy',
+        'description' => 'Which data Skribbl-Tools keeps about you, why, and how to delete it.',
+    ],
     'word_group' => [
         'description' => 'A list of one word to export to Skribbl.io: :words|A list of :count words to export to Skribbl.io: :words',
     ],

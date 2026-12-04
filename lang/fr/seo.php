@@ -9,6 +9,10 @@ return [
         'title' => 'Explorer',
         'description' => 'Parcourez les listes de mots partagées par la communauté et exportez-les pour vos parties de Skribbl.io.',
     ],
+    'privacy' => [
+        'title' => 'Politique de confidentialité',
+        'description' => 'Les données que Skribbl-Tools conserve à votre sujet, pourquoi, et comment les supprimer.',
+    ],
     'word_group' => [
         'description' => 'Liste d’un mot à exporter pour Skribbl.io : :words|Liste de :count mots à exporter pour Skribbl.io : :words',
     ],

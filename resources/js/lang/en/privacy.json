@@ -1,0 +1,36 @@
+{
+    "title": "Privacy policy",
+    "updated": "Last updated: December 4, 2026",
+    "intro": "Skribbl-Tools is an independent, open source and non-commercial project, run by its author. This page explains which data the site keeps about you, why, and how to delete it.",
+    "sections": {
+        "data": {
+            "title": "What we keep",
+            "body": "Your account: your username, which other users can see, your email address, which is never shown to them, and your password, stored encrypted. If you log in with Google, the identifier of your Google account and its profile picture, which only you see, at the top of the page. What you create on the site: your groups and their words, your collections, favorites, votes, games and registrations, and the access requests you send or receive. Your preferences: theme, style, language and the emails you want to receive."
+        },
+        "google": {
+            "title": "Logging in with Google",
+            "body": "When you log in with Google, Google sends us the identifier of your Google account, your name, your email address and your profile picture. We use your name as your username if you sign up this way. We never receive your Google password and have no access to the rest of your Google account. Your profile picture is updated each time you log in with Google and forgotten when you unlink your account. You can link or unlink your Google account in your security settings."
+        },
+        "use": {
+            "title": "What we use it for",
+            "body": "Only to run the site: logging you in, showing and sharing what you create, and sending you the emails about your account and the notifications you chose. There is no advertising, no audience measurement, and your data is never sold or used for anything else."
+        },
+        "sharing": {
+            "title": "Who can see it",
+            "body": "Your username and what you make public can be seen by everyone. Your private groups and collections can only be seen by the people you share them with. Your data is only handled by the services the site needs to run (hosting and sending emails)."
+        },
+        "cookies": {
+            "title": "Cookies and storage",
+            "body": "The site only uses the cookies it needs to work: your session, a security token and, if you ask for it, the cookie that keeps you logged in. Your device also remembers your theme, style, language and version of the site. There are no tracking cookies."
+        },
+        "retention": {
+            "title": "How long we keep it",
+            "body": "As long as your account exists. You can delete it at any time from your profile: everything you created is then permanently deleted, except the words you added to other people’s groups, which stay there without your username."
+        },
+        "rights": {
+            "title": "Your rights",
+            "body": "You can see and change your information in your profile, and delete your account there. For any other question about your data, or to exercise your rights (access, correction, deletion, objection), contact the author of the site."
+        }
+    },
+    "contact": "To contact the author:"
+}

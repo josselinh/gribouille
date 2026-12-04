@@ -6,7 +6,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Deleting one's account requires typing the current password again.
+ * Deleting one's account requires typing the current password again, for a user who has one (not one who signed up
+ * with Google and never set one).
  */
 class DeleteCurrentUserRequest extends FormRequest
 {
@@ -25,6 +26,10 @@ class DeleteCurrentUserRequest extends FormRequest
      */
     public function rules(): array
     {
+        if ($this->user()->password === null) {
+            return [];
+        }
+
         return [
             'password' => ['required', 'string', 'current_password:web'],
         ];

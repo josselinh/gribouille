@@ -10,9 +10,9 @@ use Illuminate\Support\Carbon;
 use XMLWriter;
 
 /**
- * The sitemap for search engines: the home page, the Explorer and the pages that can be indexed (see
+ * The sitemap for search engines: the home page, the Explorer, the privacy policy and the pages that can be indexed (see
  * `PageController`), public groups with words and public collections showing public groups, most recently
- * updated first. The home page and the Explorer are listed in every version of the site (`IndexedLocales`), naming the
+ * updated first. The home page, the Explorer and the privacy policy are listed in every version of the site (`IndexedLocales`), naming the
  * others; a group or a collection once, in the version of its language, the only one it exists in.
  */
 class SitemapController extends Controller
@@ -33,7 +33,8 @@ class SitemapController extends Controller
 
         $this->writePage($xml, '/');
         $this->writePage($xml, '/explore');
-        $remaining = self::MAX_URLS - 2 * count(IndexedLocales::all());
+        $this->writePage($xml, '/privacy');
+        $remaining = self::MAX_URLS - 3 * count(IndexedLocales::all());
 
         $wordGroups = WordGroup::query()->indexable()
             ->latest('updated_at')->limit($remaining)->get(['id', 'language', 'updated_at']);
