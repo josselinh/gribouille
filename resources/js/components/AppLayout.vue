@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
@@ -21,6 +22,10 @@ import { useAuthStore } from '@/stores/auth';
  */
 const route = useRoute();
 const auth = useAuthStore();
+const { t } = useI18n();
+
+/** The application's name, "Skribbl-Tools", split around its hyphen to show the second part as an exponent. */
+const appNameParts = computed(() => t('common.appName').split('-'));
 
 /**
  * The user icon of guests logs in and comes back to the current page; from another authentication page (registering, a
@@ -51,7 +56,11 @@ function focusExplorerSearch(): void {
                         class="flex items-center gap-2 rounded-lg py-1 font-semibold tracking-tight whitespace-nowrap text-brand-700 dark:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
                     >
                         <img src="/icons/icon.svg" alt="" class="size-7" />
-                        <span class="max-[24.99rem]:sr-only">{{ $t('common.appName') }}</span>
+                        <!-- "Skribbl-Tools" shown as "Skribbl" with "Tools" as its exponent; screen readers get the name. -->
+                        <span class="max-[24.99rem]:sr-only">
+                            <span class="sr-only">{{ $t('common.appName') }}</span>
+                            <span aria-hidden="true">{{ appNameParts[0] }}<sup class="ml-px text-[0.6em] font-medium tracking-normal">{{ appNameParts[1] }}</sup></span>
+                        </span>
                     </RouterLink>
                     <SiteVersionSwitcher />
                 </div>
