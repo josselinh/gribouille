@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { RouterLink, useRoute } from 'vue-router';
-import { currentSiteVersion, SITE_VERSIONS, siteVersionPath } from '@/lib/siteVersion';
+import { currentSiteVersion, rememberSiteVersionChoice, SITE_VERSIONS, siteVersionLinkFrom } from '@/lib/siteVersion';
 
 /**
  * Footer of every page: the project's links, then the versions of the site (`@/lib/siteVersion`), each leading to the
- * same page in that version, named in its own language. The interface's language is chosen in the navigation menu.
+ * same page in that version (its home page from the page of an item), named in its own language. The interface's language is chosen in the navigation menu.
  */
 const route = useRoute();
 
@@ -34,10 +34,11 @@ const repositoryUrl = 'https://github.com/josselinh/skribblio';
             <RouterLink
                 v-for="version in SITE_VERSIONS"
                 :key="version"
-                :to="siteVersionPath(route.fullPath, version)"
+                :to="siteVersionLinkFrom(route, version)"
                 :lang="version"
                 :hreflang="version"
                 :aria-current="currentSiteVersion() === version ? 'page' : undefined"
+                @click="rememberSiteVersionChoice"
                 class="rounded-md px-2 py-1 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
                 :class="
                     currentSiteVersion() === version

@@ -18,7 +18,7 @@ class SendGameRegistrationDigestsTest extends TestCase
     {
         Notification::fake();
         $this->travelTo(Carbon::parse('2026-12-01 19:50', 'Europe/Paris'));
-        $organizer = User::factory()->wantsEmails()->create();
+        $organizer = User::factory()->create();
         $game = Game::factory()->organizedBy($organizer)
             ->startingAt(now()->addDays(3))
             ->create();
@@ -50,7 +50,7 @@ class SendGameRegistrationDigestsTest extends TestCase
     {
         Notification::fake();
         $this->travelTo(Carbon::parse('2026-12-01 10:00', 'Europe/Paris'));
-        $organizer = User::factory()->wantsEmails()->create();
+        $organizer = User::factory()->create();
         $game = Game::factory()->organizedBy($organizer)
             ->startingAt(now()->addMinutes(45))
             ->create();
@@ -65,7 +65,7 @@ class SendGameRegistrationDigestsTest extends TestCase
     {
         Notification::fake();
         $this->travelTo(Carbon::parse('2026-12-01 21:00', 'Europe/Paris'));
-        $game = Game::factory()->create();
+        $game = Game::factory()->for(User::factory()->wantsNoEmails(), 'organizer')->create();
         $game->register(User::factory()->create());
 
         $this->artisan('games:send-registration-digests')->assertSuccessful();

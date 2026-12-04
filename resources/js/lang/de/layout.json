@@ -25,7 +25,7 @@
     "userMenu": {
         "profile": "Mein Profil",
         "security": "Sicherheit",
-        "emails": "E-Mails",
+        "emails": "E-Mail-Benachrichtigungen",
         "logout": "Abmelden"
     },
     "toasts": {
@@ -48,7 +48,7 @@
             "create": "Erstellen",
             "myLists": "Meine Listen",
             "appearance": "Darstellung",
-            "language": "Sprache"
+            "language": "Sprache der Oberfläche"
         },
         "games": "Meine Spiele",
         "wordGroup": "Neue Gruppe",
@@ -57,5 +57,29 @@
         "myGroupCollections": "Meine Sammlungen",
         "favorites": "Meine Favoriten",
         "shared": "Mit mir geteilt"
+    },
+    "siteVersion": {
+        "title": "Version der Website",
+        "description": "Bestimmt die Sprache der angezeigten und erstellten Gruppen, Sammlungen und Spiele, unabhängig von der Sprache der Oberfläche.",
+        "switcherLabel": "Website: {version}, Version wechseln",
+        "versions": {
+            "en": "englische Version",
+            "fr": "französische Version",
+            "de": "deutsche Version"
+        },
+        "suggestion": {
+            "text": "Hier siehst du die {version} der Website: Gruppen, Sammlungen und Spiele sind {inLanguage}.",
+            "go": "Die {version} öffnen",
+            "dismiss": "Die {version} behalten"
+        },
+        "contentIn": {
+            "all": "Gruppen, Sammlungen und Spiele {inLanguage}",
+            "games": "Spiele {inLanguage}",
+            "items": "Gruppen und Sammlungen {inLanguage}"
+        },
+        "createdIn": {
+            "wordGroup": "Diese Gruppe wird {inLanguage} sein, der Sprache dieser Version der Website. Das lässt sich später nicht mehr ändern.",
+            "groupCollection": "Diese Sammlung wird Gruppen {inLanguage} enthalten, der Sprache dieser Version der Website. Das lässt sich später nicht mehr ändern."
+        }
     }
 }

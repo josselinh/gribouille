@@ -40,7 +40,7 @@ import { cardGridItemClass } from '@/lib/cards';
 import { canStillRemind, deviceTimeZone, formatDuration, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, googleCalendarUrl } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
-import { currentSiteVersion, isInCurrentSiteVersion } from '@/lib/siteVersion';
+import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { Game } from '@/types/models';
 
@@ -84,7 +84,8 @@ async function load(): Promise<void> {
         game.value = await fetchGame(gameId.value);
         reminders.value = { ...(game.value.registration ?? { remind_day_before: false, remind_hour_before: false }) };
         linkInput.value = game.value.skribbl_url ?? '';
-        status.value = isInCurrentSiteVersion(game.value.language) ? 'loaded' : 'not-found';
+        await moveToSiteVersionOf(router, game.value.language);
+        status.value = 'loaded';
     } catch (error) {
         status.value = isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'failed';
     }

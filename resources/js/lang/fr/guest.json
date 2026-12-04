@@ -1,7 +1,7 @@
 {
     "login": "Se connecter",
     "register": "Créer un compte",
-    "verifyEmail": "Confirmez votre adresse email pour contribuer.",
+    "verifyEmail": "Confirmez votre adresse e-mail pour contribuer.",
     "contribute": {
         "wordGroup": "Créez un compte ou connectez-vous pour ajouter des mots à ce groupe et voter.",
         "groupCollection": "Créez un compte ou connectez-vous pour ajouter des groupes à cette collection."

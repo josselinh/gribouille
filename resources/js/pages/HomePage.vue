@@ -8,6 +8,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
 import GameCalendar from '@/components/GameCalendar.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
+import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
@@ -90,6 +91,7 @@ const limits = computed(() => {
         <section class="py-6 text-center sm:py-12">
             <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
             <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
+            <SiteVersionNote class="mt-3 justify-center" message="contentIn.all" />
             <div class="mt-8 flex justify-center">
                 <RouterLink :to="{ name: 'explore' }" :class="primaryButtonClass">
                     <AppIcon name="search" />

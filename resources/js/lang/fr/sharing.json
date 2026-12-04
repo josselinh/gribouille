@@ -107,8 +107,8 @@
         },
         "seeContent": "Voir le contenu",
         "sent": {
-            "access": "Demande d'accès envoyée. Vous recevrez un email dès que {name} l'aura traitée.",
-            "contribution": "Demande de contribution envoyée. Vous recevrez un email dès que {name} l'aura traitée."
+            "access": "Demande d'accès envoyée. Vous recevrez un e-mail dès que {name} l'aura traitée.",
+            "contribution": "Demande de contribution envoyée. Vous recevrez un e-mail dès que {name} l'aura traitée."
         },
         "refused": "Votre précédente demande a été refusée. Vous pouvez en envoyer une nouvelle.",
         "send": {
@@ -163,16 +163,16 @@
             },
             "message": {
                 "view": {
-                    "wordGroup": "{name} pourra seulement consulter le groupe, sans y contribuer. Ses mots sont conservés. Cette personne sera prévenue par email si elle l’a activé.",
-                    "groupCollection": "{name} pourra seulement consulter la collection, sans y contribuer. Les groupes qu’elle a ajoutés sont conservés. Cette personne sera prévenue par email si elle l’a activé."
+                    "wordGroup": "{name} pourra seulement consulter le groupe, sans y contribuer. Ses mots sont conservés. Cette personne sera prévenue par e-mail si elle l’a activé.",
+                    "groupCollection": "{name} pourra seulement consulter la collection, sans y contribuer. Les groupes qu’elle a ajoutés sont conservés. Cette personne sera prévenue par e-mail si elle l’a activé."
                 },
                 "partial": {
-                    "wordGroup": "{name} ne pourra plus modifier ni supprimer que ses propres mots. Cette personne sera prévenue par email si elle l’a activé.",
-                    "groupCollection": "{name} ne pourra plus retirer que les groupes qu’elle a ajoutés. Cette personne sera prévenue par email si elle l’a activé."
+                    "wordGroup": "{name} ne pourra plus modifier ni supprimer que ses propres mots. Cette personne sera prévenue par e-mail si elle l’a activé.",
+                    "groupCollection": "{name} ne pourra plus retirer que les groupes qu’elle a ajoutés. Cette personne sera prévenue par e-mail si elle l’a activé."
                 },
                 "full": {
-                    "wordGroup": "{name} pourra modifier et supprimer tous les mots du groupe, y compris les vôtres, tant qu’il est ouvert aux contributions. Cette personne sera prévenue par email si elle l’a activé.",
-                    "groupCollection": "{name} pourra retirer tous les groupes de la collection, y compris ceux que vous avez ajoutés, tant qu’elle est ouverte aux contributions. Cette personne sera prévenue par email si elle l’a activé."
+                    "wordGroup": "{name} pourra modifier et supprimer tous les mots du groupe, y compris les vôtres, tant qu’il est ouvert aux contributions. Cette personne sera prévenue par e-mail si elle l’a activé.",
+                    "groupCollection": "{name} pourra retirer tous les groupes de la collection, y compris ceux que vous avez ajoutés, tant qu’elle est ouverte aux contributions. Cette personne sera prévenue par e-mail si elle l’a activé."
                 }
             }
         },

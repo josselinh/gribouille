@@ -21,7 +21,7 @@ class GameNotificationsTest extends TestCase
     public function test_a_registration_tells_the_organizer_in_the_app_only(): void
     {
         Notification::fake();
-        $organizer = User::factory()->wantsEmails()->create();
+        $organizer = User::factory()->create();
         $game = Game::factory()->organizedBy($organizer)->create();
         $player = User::factory()->create();
 
@@ -35,7 +35,7 @@ class GameNotificationsTest extends TestCase
     {
         Notification::fake();
         $game = Game::factory()->private()->startingAt(now()->addMinutes(5))->create();
-        $player = User::factory()->wantsEmails()->create();
+        $player = User::factory()->create();
         $viewer = User::factory()->create();
         $game->players()->attach($player);
         $game->viewers()->attach($viewer);

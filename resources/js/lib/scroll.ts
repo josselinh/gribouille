@@ -31,3 +31,14 @@ export function scrollToList(list: Element): void {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: window.scrollY + top - LIST_TOP_MARGIN_PX, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
 }
+
+/**
+ * Keeps the page behind a modal or an open header menu from scrolling, one at most being open at a time (a modal makes
+ * the rest of the page inert, a menu's backdrop covers the other menus); the scrollbar's room stays reserved, so that
+ * the page does not move.
+ */
+export function lockPageScroll(isLocked: boolean): void {
+    const style = document.documentElement.style;
+    style.overflow = isLocked ? 'hidden' : '';
+    style.scrollbarGutter = isLocked ? 'stable' : '';
+}

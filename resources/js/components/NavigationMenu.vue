@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
+import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { STYLES, THEMES, useAppearanceChoice } from '@/composables/useAppearanceChoice';
 import { useLocaleChoice } from '@/composables/useLocaleChoice';
@@ -14,8 +15,10 @@ import type { Style, Theme } from '@/types/models';
  * Burger button of the header, opening the main menu in titled sections: playing (preparing a game, the user's games),
  * creating a group or a collection (guests are sent to the login page by the router), the user's lists (shortcuts to
  * the Explorer showing their groups, collections, favorites or what is shared with them), then the Explorer, and last
- * the appearance (colour theme and style) and the interface's language, offered to everyone (the menu stays open to
- * compare the choices). What belongs to the user only shows once logged in; the account stays in the user menu.
+ * the appearance (colour theme and style) and the interface's language (not the version of the site, the language of
+ * the content, chosen with the header's `SiteVersionSwitcher`), offered to everyone (the menu stays open to compare the appearance and language choices). From
+ * `sm`, the menu has two columns: the pages on the left, those preferences on the right; on phones, it fills the
+ * screen under the header, in one column, the burger button (then a cross) closing it. What belongs to the user only shows once logged in; the account stays in the user menu.
  */
 const auth = useAuthStore();
 
@@ -75,10 +78,13 @@ const sections = computed<MenuSection[]>(() => {
 </script>
 
 <template>
-    <div class="relative" @focusout="onFocusOut" @keydown="onKeydown">
+    <!-- Not positioned on phones, so that the menu is placed against the header, on its whole width. -->
+    <div class="sm:relative" @focusout="onFocusOut" @keydown="onKeydown">
+        <!-- On phones, the menu covers the page by itself: nothing to dim. -->
+        <MenuBackdrop class="max-sm:hidden" :is-shown="isOpen" @close="close" />
         <button
             type="button"
-            :class="headerIconButtonClass"
+            :class="[headerIconButtonClass, 'z-20 aria-expanded:bg-white dark:aria-expanded:bg-zinc-900']"
             aria-haspopup="menu"
             :aria-expanded="isOpen"
             aria-controls="navigation-menu"
@@ -88,104 +94,117 @@ const sections = computed<MenuSection[]>(() => {
             <AppIcon :name="isOpen ? 'close' : 'menu'" class="size-5!" />
         </button>
 
-        <!-- Scrolls inside the screen's height on short screens, the menu being long once logged in. -->
-        <div
-            v-if="isOpen"
-            id="navigation-menu"
-            role="menu"
-            class="absolute left-0 z-20 mt-2 max-h-[calc(100dvh-5rem)] w-60 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-1 shadow-lg"
+        <!-- On phones, a panel filling the screen under the header (whose top border is 4px high), sliding in from the
+             left; from `sm`, a dropdown in two columns. Both scroll inside the screen's height, the menu being long once
+             logged in. -->
+        <Transition
+            enter-active-class="transition-transform duration-200 ease-out motion-reduce:transition-none sm:transition-none"
+            enter-from-class="max-sm:-translate-x-full"
+            leave-active-class="transition-transform duration-150 ease-in motion-reduce:transition-none sm:transition-none"
+            leave-to-class="max-sm:-translate-x-full"
         >
             <div
-                v-for="(section, index) in sections"
-                :key="section.key"
-                role="group"
-                :aria-labelledby="section.title ? `navigation-menu-${section.key}` : undefined"
-                :class="{ 'mt-1 border-t border-zinc-100 dark:border-zinc-800 pt-1': index > 0 }"
+                v-if="isOpen"
+                id="navigation-menu"
+                role="menu"
+                class="absolute z-20 overflow-y-auto bg-white dark:bg-zinc-900 py-1 max-sm:inset-x-0 max-sm:top-full max-sm:h-[calc(100dvh-100%-4px)] sm:left-0 sm:mt-2 sm:grid sm:max-h-[calc(100dvh-5rem)] sm:w-[34rem] sm:max-w-[calc(100vw-2rem)] sm:grid-cols-2 sm:rounded-xl sm:border sm:border-zinc-200 sm:dark:border-zinc-800 sm:shadow-lg"
             >
-                <p
-                    v-if="section.title"
-                    :id="`navigation-menu-${section.key}`"
-                    role="presentation"
-                    class="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
-                >
-                    {{ $t(section.title) }}
-                </p>
-                <RouterLink
-                    v-for="link in section.links"
-                    :key="link.label"
-                    :to="link.to"
-                    role="menuitem"
-                    :class="menuItemClass"
-                    @click="close"
-                >
-                    <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
-                    {{ $t(link.label) }}
-                </RouterLink>
-            </div>
+                <!-- From `sm`, two columns: the pages on the left, the preferences (appearance, language) on the right. -->
+                <div role="none">
+                    <div
+                        v-for="(section, index) in sections"
+                        :key="section.key"
+                        role="group"
+                        :aria-labelledby="section.title ? `navigation-menu-${section.key}` : undefined"
+                        :class="{ 'mt-1 border-t border-zinc-100 dark:border-zinc-800 pt-1': index > 0 }"
+                    >
+                        <p
+                            v-if="section.title"
+                            :id="`navigation-menu-${section.key}`"
+                            role="presentation"
+                            class="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                        >
+                            {{ $t(section.title) }}
+                        </p>
+                        <RouterLink
+                            v-for="link in section.links"
+                            :key="link.label"
+                            :to="link.to"
+                            role="menuitem"
+                            :class="menuItemClass"
+                            @click="close"
+                        >
+                            <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
+                            {{ $t(link.label) }}
+                        </RouterLink>
+                    </div>
+                </div>
+                <div role="none" class="sm:border-l sm:border-zinc-100 sm:dark:border-zinc-800">
+                    <div role="group" aria-labelledby="navigation-menu-appearance" class="mt-1 sm:mt-0 border-t sm:border-t-0 border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">
+                        <p
+                            id="navigation-menu-appearance"
+                            role="presentation"
+                            class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                        >
+                            <AppIcon name="brush" class="size-3.5!" />
+                            {{ $t('layout.navigationMenu.sections.appearance') }}
+                        </p>
+                        <div role="group" :aria-label="$t('profile.preferences.theme.title')" class="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+                            <button
+                                v-for="choice in THEMES"
+                                :key="choice"
+                                type="button"
+                                role="menuitemradio"
+                                :aria-checked="theme === choice"
+                                :class="appearanceChoiceClass"
+                                @click="changeTheme(choice)"
+                            >
+                                <AppIcon :name="themeIcons[choice]" />
+                                {{ $t(`profile.preferences.theme.${choice}`) }}
+                            </button>
+                        </div>
+                        <div role="group" :aria-label="$t('profile.preferences.style.title')" class="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+                            <button
+                                v-for="choice in STYLES"
+                                :key="choice"
+                                type="button"
+                                role="menuitemradio"
+                                :aria-checked="style === choice"
+                                :class="appearanceChoiceClass"
+                                @click="changeStyle(choice)"
+                            >
+                                <AppIcon :name="styleIcons[choice]" />
+                                {{ $t(`profile.preferences.style.${choice}.label`) }}
+                            </button>
+                        </div>
+                    </div>
 
-            <div role="group" aria-labelledby="navigation-menu-appearance" class="mt-1 border-t border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">
-                <p
-                    id="navigation-menu-appearance"
-                    role="presentation"
-                    class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
-                >
-                    <AppIcon name="brush" class="size-3.5!" />
-                    {{ $t('layout.navigationMenu.sections.appearance') }}
-                </p>
-                <div role="group" :aria-label="$t('profile.preferences.theme.title')" class="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
-                    <button
-                        v-for="choice in THEMES"
-                        :key="choice"
-                        type="button"
-                        role="menuitemradio"
-                        :aria-checked="theme === choice"
-                        :class="appearanceChoiceClass"
-                        @click="changeTheme(choice)"
-                    >
-                        <AppIcon :name="themeIcons[choice]" />
-                        {{ $t(`profile.preferences.theme.${choice}`) }}
-                    </button>
-                </div>
-                <div role="group" :aria-label="$t('profile.preferences.style.title')" class="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
-                    <button
-                        v-for="choice in STYLES"
-                        :key="choice"
-                        type="button"
-                        role="menuitemradio"
-                        :aria-checked="style === choice"
-                        :class="appearanceChoiceClass"
-                        @click="changeStyle(choice)"
-                    >
-                        <AppIcon :name="styleIcons[choice]" />
-                        {{ $t(`profile.preferences.style.${choice}.label`) }}
-                    </button>
+                    <div role="group" aria-labelledby="navigation-menu-language" class="mt-1 border-t border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">
+                        <p
+                            id="navigation-menu-language"
+                            role="presentation"
+                            class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                        >
+                            <AppIcon name="globe" class="size-3.5!" />
+                            {{ $t('layout.navigationMenu.sections.language') }}
+                        </p>
+                        <div class="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+                            <button
+                                v-for="choice in LOCALES"
+                                :key="choice"
+                                type="button"
+                                role="menuitemradio"
+                                :lang="choice"
+                                :aria-checked="locale === choice"
+                                :class="appearanceChoiceClass"
+                                @click="changeLocale(choice)"
+                            >
+                                {{ $t(`layout.locales.${choice}`) }}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
-
-            <div role="group" aria-labelledby="navigation-menu-language" class="mt-1 border-t border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">
-                <p
-                    id="navigation-menu-language"
-                    role="presentation"
-                    class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
-                >
-                    <AppIcon name="globe" class="size-3.5!" />
-                    {{ $t('layout.navigationMenu.sections.language') }}
-                </p>
-                <div class="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
-                    <button
-                        v-for="choice in LOCALES"
-                        :key="choice"
-                        type="button"
-                        role="menuitemradio"
-                        :lang="choice"
-                        :aria-checked="locale === choice"
-                        :class="appearanceChoiceClass"
-                        @click="changeLocale(choice)"
-                    >
-                        {{ $t(`layout.locales.${choice}`) }}
-                    </button>
-                </div>
-            </div>
-        </div>
+        </Transition>
     </div>
 </template>

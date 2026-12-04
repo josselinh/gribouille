@@ -30,7 +30,7 @@ class FavoriteWordGroupControllerTest extends TestCase
     {
         Notification::fake();
         $user = User::factory()->create();
-        $item = WordGroup::factory()->public()->createdBy(User::factory()->wantsEmails()->create())->create();
+        $item = WordGroup::factory()->public()->createdBy(User::factory()->create())->create();
 
         $this->actingAs($user)->putJson("/api/word-groups/{$item->id}/favorite")->assertNoContent();
         $this->actingAs($user)->putJson("/api/word-groups/{$item->id}/favorite")->assertNoContent();
@@ -63,7 +63,7 @@ class FavoriteWordGroupControllerTest extends TestCase
     public function test_update_does_not_notify_when_favoriting_own_item(): void
     {
         Notification::fake();
-        $user = User::factory()->wantsEmails()->create();
+        $user = User::factory()->create();
         $item = WordGroup::factory()->private()->createdBy($user)->create();
 
         $this->actingAs($user)->putJson("/api/word-groups/{$item->id}/favorite")->assertNoContent();
@@ -71,10 +71,10 @@ class FavoriteWordGroupControllerTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_update_sends_no_email_to_a_creator_who_did_not_turn_them_on(): void
+    public function test_update_sends_no_email_to_a_creator_who_only_turned_off_group_emails(): void
     {
         Notification::fake();
-        $creator = User::factory()->create(['email_notifications' => [EmailNotification::GroupCollectionFavorited->value => true]]);
+        $creator = User::factory()->create(['email_notifications' => [EmailNotification::WordGroupFavorited->value => false]]);
         $item = WordGroup::factory()->public()->createdBy($creator)->create();
 
         $this->actingAs(User::factory()->create())->putJson("/api/word-groups/{$item->id}/favorite")->assertNoContent();

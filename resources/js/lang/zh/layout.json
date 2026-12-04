@@ -25,7 +25,7 @@
     "userMenu": {
         "profile": "我的资料",
         "security": "安全",
-        "emails": "邮件",
+        "emails": "邮件通知",
         "logout": "退出登录"
     },
     "toasts": {
@@ -48,7 +48,7 @@
             "create": "创建",
             "myLists": "我的列表",
             "appearance": "外观",
-            "language": "语言"
+            "language": "界面语言"
         },
         "games": "我的游戏",
         "wordGroup": "新建词组",
@@ -57,5 +57,29 @@
         "myGroupCollections": "我的合集",
         "favorites": "我的收藏",
         "shared": "与我共享"
+    },
+    "siteVersion": {
+        "title": "网站版本",
+        "description": "决定所显示和创建的词组、合集和游戏的语言，与界面语言无关。",
+        "switcherLabel": "网站{version}，切换版本",
+        "versions": {
+            "en": "英语版",
+            "fr": "法语版",
+            "de": "德语版"
+        },
+        "suggestion": {
+            "text": "你正在浏览网站的{version}：其中的词组、合集和游戏均为{inLanguage}。",
+            "go": "前往{version}",
+            "dismiss": "留在{version}"
+        },
+        "contentIn": {
+            "all": "{inLanguage}的词组、合集和游戏",
+            "games": "{inLanguage}的游戏",
+            "items": "{inLanguage}的词组和合集"
+        },
+        "createdIn": {
+            "wordGroup": "该词组将使用{inLanguage}，即此网站版本的语言，之后无法更改。",
+            "groupCollection": "该合集将汇集{inLanguage}的词组，即此网站版本的语言，之后无法更改。"
+        }
     }
 }

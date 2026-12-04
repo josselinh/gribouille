@@ -6,6 +6,7 @@ import { fetchGames } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GameListRow from '@/components/GameListRow.vue';
+import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { explorerPillClass, secondaryButtonClass } from '@/lib/buttons';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
@@ -93,6 +94,7 @@ const sections = computed(() => [
 <template>
     <AppLayout>
         <h1 class="mt-2 text-2xl font-semibold">{{ $t('games.mine.title') }}</h1>
+        <SiteVersionNote class="mt-1" message="contentIn.games" />
 
         <nav class="mt-4 flex flex-wrap gap-2" :aria-label="$t('games.mine.involvementLabel')">
             <RouterLink

@@ -23,7 +23,7 @@ class AccessRequestControllerTest extends TestCase
         $creator = User::factory()->create();
         $accessRequest = WordGroupAccessRequest::factory()
             ->for(WordGroup::factory()->private()->openToContributions()->createdBy($creator), 'item')
-            ->by(User::factory()->wantsEmails()->create())
+            ->by(User::factory()->create())
             ->create();
 
         $this->actingAs($creator)->postJson("/api/access-requests/word-groups/{$accessRequest->id}/accept")->assertNoContent();
@@ -39,7 +39,7 @@ class AccessRequestControllerTest extends TestCase
         $creator = User::factory()->create();
         $accessRequest = GroupCollectionAccessRequest::factory()
             ->for(GroupCollection::factory()->private()->createdBy($creator), 'item')
-            ->by(User::factory()->wantsEmails()->create())
+            ->by(User::factory()->create())
             ->create();
 
         $this->actingAs($creator)->postJson("/api/access-requests/group-collections/{$accessRequest->id}/refuse")->assertNoContent();
@@ -49,10 +49,10 @@ class AccessRequestControllerTest extends TestCase
         Notification::assertSentTo($accessRequest->requester, AccessRequestDecided::class);
     }
 
-    public function test_decision_sends_no_email_to_a_requester_who_did_not_turn_them_on(): void
+    public function test_decision_sends_no_email_to_a_requester_who_turned_them_off(): void
     {
         Notification::fake();
-        $requester = User::factory()->create();
+        $requester = User::factory()->wantsNoEmails()->create();
         $accessRequest = WordGroupAccessRequest::factory()
             ->for(WordGroup::factory()->private()->openToContributions(), 'item')
             ->by($requester)

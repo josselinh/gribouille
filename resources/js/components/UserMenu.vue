@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
+import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { menuItemClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
@@ -39,9 +40,10 @@ async function logout(): Promise<void> {
 
 <template>
     <div class="relative" @focusout="onFocusOut" @keydown="onKeydown">
+        <MenuBackdrop :is-shown="isOpen" @close="close" />
         <button
             type="button"
-            class="flex size-9 items-center justify-center rounded-full text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+            class="relative z-20 flex size-9 items-center justify-center rounded-full text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 aria-expanded:bg-white dark:aria-expanded:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
             aria-haspopup="menu"
             :aria-expanded="isOpen"
             aria-controls="user-menu"

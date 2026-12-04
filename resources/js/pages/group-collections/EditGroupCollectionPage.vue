@@ -2,7 +2,7 @@
 import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { attachWordGroup, detachWordGroups, fetchGroupCollection, updateGroupCollection } from '@/api/groupCollections';
 import AppIcon from '@/components/AppIcon.vue';
 import AccessManagement from '@/components/AccessManagement.vue';
@@ -19,7 +19,7 @@ import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { cardGridItemClass } from '@/lib/cards';
 import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } from '@/lib/contributions';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
-import { currentSiteVersion, isInCurrentSiteVersion } from '@/lib/siteVersion';
+import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { ValidationErrorResponse } from '@/types/api';
 import type { AccessPurpose, GroupCollectionDetail, WordGroup } from '@/types/models';
@@ -31,6 +31,7 @@ import type { AccessPurpose, GroupCollectionDetail, WordGroup } from '@/types/mo
  * groups are selectable at once, to remove several together.
  */
 const route = useRoute();
+const router = useRouter();
 const { t } = useI18n();
 const { showToast } = useToasts();
 const auth = useAuthStore();
@@ -73,7 +74,8 @@ const accessPurpose = computed<AccessPurpose>(() =>
 async function loadGroupCollection(): Promise<void> {
     try {
         groupCollection.value = await fetchGroupCollection(groupCollectionId.value);
-        status.value = isInCurrentSiteVersion(groupCollection.value.language) ? 'loaded' : 'not-found';
+        await moveToSiteVersionOf(router, groupCollection.value.language);
+        status.value = 'loaded';
         selectedWordGroupIds.value = selectedWordGroupIds.value.filter((id) =>
             removableWordGroups.value.some((wordGroup) => wordGroup.id === id),
         );

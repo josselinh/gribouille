@@ -130,7 +130,7 @@ class WordGroupSharingControllerTest extends TestCase
         Notification::fake();
         $creator = User::factory()->create(['name' => 'Alice']);
         $wordGroup = WordGroup::factory()->private()->createdBy($creator)->create(['name' => 'Animals']);
-        $wordGroup->members()->attach($member = User::factory()->wantsEmails()->create());
+        $wordGroup->members()->attach($member = User::factory()->create());
 
         $this->actingAs($creator)
             ->patchJson("/api/word-groups/{$wordGroup->id}/members/{$member->id}", ['share_type' => 'full'])
@@ -153,7 +153,7 @@ class WordGroupSharingControllerTest extends TestCase
         Notification::fake();
         $creator = User::factory()->create();
         $wordGroup = WordGroup::factory()->private()->createdBy($creator)->create();
-        $wordGroup->members()->attach($member = User::factory()->wantsEmails()->create());
+        $wordGroup->members()->attach($member = User::factory()->create());
 
         $this->actingAs($creator)
             ->patchJson("/api/word-groups/{$wordGroup->id}/members/{$member->id}", ['share_type' => 'partial'])

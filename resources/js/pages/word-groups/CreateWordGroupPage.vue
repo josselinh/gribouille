@@ -6,6 +6,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import ContributionsField from '@/components/ContributionsField.vue';
 import FormField from '@/components/FormField.vue';
 import PrimaryButton from '@/components/PrimaryButton.vue';
+import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -39,6 +40,7 @@ async function submit(): Promise<void> {
     <AppLayout>
         <div>
             <h1 class="text-2xl font-semibold">{{ $t('wordGroups.create.title') }}</h1>
+            <SiteVersionNote class="mt-1" message="createdIn.wordGroup" />
 
             <form
                 class="mt-6 space-y-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm"

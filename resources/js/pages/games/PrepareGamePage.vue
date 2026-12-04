@@ -9,6 +9,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import ItemSearch from '@/components/ItemSearch.vue';
 import SignInCallout from '@/components/SignInCallout.vue';
+import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import WordsExportButton from '@/components/WordsExportButton.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -144,6 +145,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
     <AppLayout>
         <h1 class="mt-2 text-2xl font-semibold">{{ $t('games.prepare.title') }}</h1>
         <p class="mt-1 text-zinc-600 dark:text-zinc-400">{{ $t('games.prepare.description') }}</p>
+        <SiteVersionNote class="mt-1" message="contentIn.items" />
 
         <section class="mt-6" :class="formPanelClass" aria-labelledby="prepare-content-title">
             <div :class="listPanelHeaderClass">

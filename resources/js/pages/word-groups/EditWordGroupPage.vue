@@ -22,7 +22,7 @@ import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } from '@/lib/contributions';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
-import { currentSiteVersion, isInCurrentSiteVersion } from '@/lib/siteVersion';
+import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import type { WordsResponse } from '@/types/api';
 import type { AccessPurpose, WordGroup } from '@/types/models';
 
@@ -69,7 +69,8 @@ async function loadWordGroup(): Promise<void> {
     groupStatus.value = 'loading';
     try {
         wordGroup.value = await fetchWordGroup(wordGroupId.value);
-        groupStatus.value = isInCurrentSiteVersion(wordGroup.value.language) ? 'loaded' : 'not-found';
+        await moveToSiteVersionOf(router, wordGroup.value.language);
+        groupStatus.value = 'loaded';
     } catch (error) {
         groupStatus.value = isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'failed';
     }

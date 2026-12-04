@@ -166,7 +166,7 @@ class PageControllerTest extends TestCase
         $this->get('/zh/explore')->assertNotFound();
     }
 
-    public function test_a_german_group_only_exists_on_the_german_version_without_other_language_versions(): void
+    public function test_a_german_group_is_on_the_german_version_without_other_language_versions(): void
     {
         $wordGroup = WordGroup::factory()->public()->inLanguage(Locale::De)->create(['name' => 'Tiere']);
         Word::factory()->for($wordGroup)->create(['name' => 'Hund']);
@@ -176,19 +176,24 @@ class PageControllerTest extends TestCase
             ->assertSee('<meta name="description" content="Eine Liste mit 2 Wörtern für Skribbl.io: Hund, Katze">', false)
             ->assertSee('<link rel="canonical" href="'.url("/de/groups/{$wordGroup->id}").'">', false)
             ->assertDontSee('hreflang');
-        $this->get("/fr/groups/{$wordGroup->id}")->assertNotFound();
-        $this->get("/groups/{$wordGroup->id}")->assertNotFound();
     }
 
-    public function test_games_and_collections_only_exist_on_the_version_of_their_language(): void
+    public function test_an_item_asked_in_another_version_is_permanently_redirected_to_the_version_of_its_language(): void
     {
+        $wordGroup = WordGroup::factory()->public()->inLanguage(Locale::De)->create();
         $game = Game::factory()->create(['language' => Locale::Fr]);
         $groupCollection = GroupCollection::factory()->public()->inLanguage(Locale::Fr)->create();
 
-        $this->get("/fr/games/{$game->id}")->assertOk();
-        $this->get("/games/{$game->id}")->assertNotFound();
-        $this->get("/fr/collections/{$groupCollection->id}")->assertOk();
-        $this->get("/de/collections/{$groupCollection->id}")->assertNotFound();
+        $this->get("/fr/groups/{$wordGroup->id}?sort=name")->assertMovedPermanently()->assertRedirect(url("/de/groups/{$wordGroup->id}").'?sort=name');
+        $this->get("/games/{$game->id}")->assertMovedPermanently()->assertRedirect(url("/fr/games/{$game->id}"));
+        $this->get("/de/collections/{$groupCollection->id}")->assertMovedPermanently()->assertRedirect(url("/fr/collections/{$groupCollection->id}"));
+    }
+
+    public function test_a_hidden_item_asked_in_another_version_is_not_found(): void
+    {
+        $wordGroup = WordGroup::factory()->private()->inLanguage(Locale::De)->create();
+
+        $this->get("/fr/groups/{$wordGroup->id}")->assertNotFound();
     }
 
     public function test_pages_that_are_not_indexed_name_no_language_version(): void

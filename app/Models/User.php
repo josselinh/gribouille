@@ -64,11 +64,11 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * Whether the user wants to receive this kind of email (no unless they turned it on).
+     * Whether the user wants to receive this kind of email (yes unless they turned it off).
      */
     public function wantsEmail(EmailNotification $notification): bool
     {
-        return (bool) ($this->email_notifications[$notification->value] ?? false);
+        return (bool) ($this->email_notifications[$notification->value] ?? true);
     }
 
     /**

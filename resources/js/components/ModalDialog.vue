@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, useId, useTemplateRef, watch } from 'vue';
+import { lockPageScroll } from '@/lib/scroll';
 
 /**
  * Modal built on the native <dialog> (focus trap, Esc, backdrop): a bottom sheet on phones, a centered card from
@@ -24,11 +25,6 @@ const props = withDefaults(
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const titleId = useId();
 
-/** The page behind must not scroll while the dialog is open (mostly visible on phones). */
-function lockPageScroll(isLocked: boolean): void {
-    document.documentElement.style.overflow = isLocked ? 'hidden' : '';
-}
-
 watch(
     [isOpen, dialog],
     ([open, element]) => {
@@ -40,6 +36,7 @@ watch(
         } else if (!open && element.open) {
             element.close();
         }
+        // The page behind must not scroll while the dialog is open (mostly visible on phones).
         lockPageScroll(open);
     },
     { immediate: true },

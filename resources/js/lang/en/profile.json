@@ -4,7 +4,7 @@
         "label": "My account",
         "profile": "Profile",
         "security": "Security",
-        "emails": "Emails"
+        "emails": "Email notifications"
     },
     "information": {
         "title": "Information",
@@ -51,7 +51,7 @@
             }
         },
         "emails": {
-            "title": "Emails",
+            "title": "Email notifications",
             "description": "Choose which emails you receive. The ones about your account (address confirmation, forgotten password) are always sent.",
             "accessRequests": "Access and contribution requests",
             "favorites": "Favorites",

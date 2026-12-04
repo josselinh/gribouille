@@ -4,7 +4,7 @@
         "label": "Mein Konto",
         "profile": "Profil",
         "security": "Sicherheit",
-        "emails": "E-Mails"
+        "emails": "E-Mail-Benachrichtigungen"
     },
     "information": {
         "title": "Informationen",
@@ -51,7 +51,7 @@
             }
         },
         "emails": {
-            "title": "E-Mails",
+            "title": "E-Mail-Benachrichtigungen",
             "description": "Wähle, welche E-Mails du erhältst. Die zu deinem Konto (Adressbestätigung, vergessenes Passwort) werden immer gesendet.",
             "accessRequests": "Zugriffs- und Beitragsanfragen",
             "favorites": "Favoriten",

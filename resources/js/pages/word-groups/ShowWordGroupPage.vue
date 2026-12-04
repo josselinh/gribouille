@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { fetchWordGroup } from '@/api/wordGroups';
 import { fetchWords } from '@/api/words';
 import AppIcon from '@/components/AppIcon.vue';
@@ -25,7 +25,7 @@ import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
-import { currentSiteVersion, isInCurrentSiteVersion } from '@/lib/siteVersion';
+import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup } from '@/types/models';
@@ -36,6 +36,7 @@ import type { Word, WordGroup } from '@/types/models';
  * reached through "Manage" (creator) or "Contribute" (contributors).
  */
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
 
 /** Visitors (and unverified users, treated the same way by the API) see neither the authors nor their actions. */
@@ -67,7 +68,8 @@ async function loadWordGroup(): Promise<void> {
     groupStatus.value = 'loading';
     try {
         wordGroup.value = await fetchWordGroup(wordGroupId.value);
-        groupStatus.value = isInCurrentSiteVersion(wordGroup.value.language) ? 'loaded' : 'not-found';
+        await moveToSiteVersionOf(router, wordGroup.value.language);
+        groupStatus.value = 'loaded';
     } catch (error) {
         groupStatus.value = isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'failed';
     }

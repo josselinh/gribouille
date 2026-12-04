@@ -28,32 +28,32 @@ class PreferencesControllerTest extends TestCase
 
     public function test_updates_theme_and_only_the_given_emails(): void
     {
-        $user = User::factory()->create(['email_notifications' => [EmailNotification::AccessRequestDecided->value => true]]);
+        $user = User::factory()->create(['email_notifications' => [EmailNotification::AccessRequestDecided->value => false]]);
 
         $response = $this->actingAs($user)->patchJson('/api/user/preferences', [
             'theme' => 'dark',
-            'email_notifications' => [EmailNotification::WordGroupFavorited->value => true],
+            'email_notifications' => [EmailNotification::WordGroupFavorited->value => false],
         ]);
 
         $response->assertOk()
             ->assertJsonPath('data.theme', 'dark')
             ->assertJsonPath('data.email_notifications', [
-                'word_group_access_requested' => false,
-                'group_collection_access_requested' => false,
-                'access_request_decided' => true,
-                'share_type_changed' => false,
-                'word_group_favorited' => true,
-                'group_collection_favorited' => false,
-                'game_registrations' => false,
-                'game_link_published' => false,
-                'game_cancelled' => false,
-                'game_reminders' => false,
+                'word_group_access_requested' => true,
+                'group_collection_access_requested' => true,
+                'access_request_decided' => false,
+                'share_type_changed' => true,
+                'word_group_favorited' => false,
+                'group_collection_favorited' => true,
+                'game_registrations' => true,
+                'game_link_published' => true,
+                'game_cancelled' => true,
+                'game_reminders' => true,
             ]);
         $user->refresh();
         $this->assertSame(Theme::Dark, $user->theme);
-        $this->assertTrue($user->wantsEmail(EmailNotification::AccessRequestDecided));
-        $this->assertTrue($user->wantsEmail(EmailNotification::WordGroupFavorited));
-        $this->assertFalse($user->wantsEmail(EmailNotification::GroupCollectionFavorited));
+        $this->assertFalse($user->wantsEmail(EmailNotification::AccessRequestDecided));
+        $this->assertFalse($user->wantsEmail(EmailNotification::WordGroupFavorited));
+        $this->assertTrue($user->wantsEmail(EmailNotification::GroupCollectionFavorited));
     }
 
     public function test_updates_the_style_without_changing_the_theme(): void
@@ -86,7 +86,7 @@ class PreferencesControllerTest extends TestCase
 
     public function test_turning_an_email_back_off_stops_it(): void
     {
-        $user = User::factory()->wantsEmails()->create();
+        $user = User::factory()->create();
 
         $this->actingAs($user)
             ->patchJson('/api/user/preferences', ['email_notifications' => [EmailNotification::WordGroupFavorited->value => false]])

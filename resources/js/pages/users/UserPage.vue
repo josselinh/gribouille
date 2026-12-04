@@ -7,6 +7,7 @@ import { fetchUser, fetchUserGroupCollections, fetchUserWordGroups } from '@/api
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
+import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
@@ -69,6 +70,7 @@ watch(userId, loadUser, { immediate: true });
         <template v-else-if="user">
             <h1 class="mt-2 text-2xl font-semibold">{{ user.name }}</h1>
             <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ isOwnPage ? $t('users.ownDescription') : $t('users.description') }}</p>
+            <SiteVersionNote class="mt-1" message="contentIn.items" />
 
             <div class="mt-8 space-y-12">
                 <CardListSection
