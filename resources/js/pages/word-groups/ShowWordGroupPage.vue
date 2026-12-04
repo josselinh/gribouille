@@ -25,6 +25,7 @@ import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
+import { currentSiteVersion, isInCurrentSiteVersion } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup } from '@/types/models';
@@ -66,7 +67,7 @@ async function loadWordGroup(): Promise<void> {
     groupStatus.value = 'loading';
     try {
         wordGroup.value = await fetchWordGroup(wordGroupId.value);
-        groupStatus.value = 'loaded';
+        groupStatus.value = isInCurrentSiteVersion(wordGroup.value.language) ? 'loaded' : 'not-found';
     } catch (error) {
         groupStatus.value = isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'failed';
     }
@@ -106,7 +107,7 @@ function onWordUpdated(updatedWord: Word): void {
     }
 }
 
-watch(wordGroupId, loadWordGroup, { immediate: true });
+watch([wordGroupId, currentSiteVersion], loadWordGroup, { immediate: true });
 watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true });
 </script>
 

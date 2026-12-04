@@ -90,7 +90,7 @@ class CommunityActivitySeeder extends Seeder
         config(['queue.default' => 'sync']);
 
         $this->deleteUsers(['test']);
-        $this->createUser('test', 'Test User', InterfaceLocale::En, Locale::En);
+        $this->createUser('test', 'Test User', InterfaceLocale::En);
         foreach (self::TEST_WORD_GROUPS as $name => $spec) {
             $this->createWordGroup($name, Locale::En, $spec);
         }

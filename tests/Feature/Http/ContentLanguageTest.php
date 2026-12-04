@@ -13,14 +13,14 @@ class ContentLanguageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_new_group_is_in_the_users_content_language_unless_another_one_is_given(): void
+    public function test_a_new_group_is_in_the_language_given_which_is_required(): void
     {
-        $user = User::factory()->create(['content_locale' => Locale::En]);
+        $user = User::factory()->create();
 
         $this->actingAs($user)
             ->postJson('/api/word-groups', ['name' => 'Animals', 'visibility' => 'private'])
-            ->assertCreated()
-            ->assertJsonPath('data.language', 'en');
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['language']);
         $this->actingAs($user)
             ->postJson('/api/word-groups', ['name' => 'Animaux', 'visibility' => 'private', 'language' => 'fr'])
             ->assertCreated()
@@ -40,14 +40,14 @@ class ContentLanguageTest extends TestCase
         $this->assertSame(Locale::En, $wordGroup->fresh()->language);
     }
 
-    public function test_a_new_collection_is_in_the_users_content_language_unless_another_one_is_given(): void
+    public function test_a_new_collection_is_in_the_language_given_which_is_required(): void
     {
-        $user = User::factory()->create(['content_locale' => Locale::En]);
+        $user = User::factory()->create();
 
         $this->actingAs($user)
             ->postJson('/api/group-collections', ['name' => 'Party', 'visibility' => 'private'])
-            ->assertCreated()
-            ->assertJsonPath('data.language', 'en');
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['language']);
         $this->actingAs($user)
             ->postJson('/api/group-collections', ['name' => 'Fête', 'visibility' => 'private', 'language' => 'fr'])
             ->assertCreated()

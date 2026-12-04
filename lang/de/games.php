@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'already_registered' => 'Du bist bereits für dieses Spiel angemeldet.',
+    'not_registered' => 'Du bist nicht für dieses Spiel angemeldet.',
+    'registrations_closed' => 'Die Anmeldungen für dieses Spiel sind geschlossen.',
+    'full' => 'Dieses Spiel ist voll.',
+    'not_active' => 'Dieses Spiel ist vorbei oder abgesagt.',
+    'organizer_stays' => 'Der Organisator eines Spiels kann es nicht verlassen. Sage es stattdessen ab.',
+    'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
+    'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
+    'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
+    'validation' => [
+        'period_too_long' => 'Der Zeitraum darf nicht länger als :days Tage sein.',
+        'in_the_past' => 'Das Spiel muss in der Zukunft beginnen.',
+        'too_far' => 'Ein Spiel kann höchstens :months Monate im Voraus geplant werden.',
+        'too_many' => 'Du organisierst bereits :max bevorstehende Spiele. Warte, bis eines endet, oder sage eines ab.',
+        'skribbl_url' => 'Füge den Link deines Skribbl.io-Raums ein, z. B. https://skribbl.io/?AbCd1234.',
+        'word_group_not_found' => 'Eine der Gruppen existiert nicht oder du kannst sie nicht sehen.',
+        'word_group_wrong_language' => 'Die Gruppe „:name“ ist auf :group_language, das Spiel aber auf :language.',
+    ],
+    'calendar' => [
+        'title' => 'Skribbl.io-Spiel: :name',
+        'description' => 'Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: :url',
+    ],
+    'mail' => [
+        'greeting' => 'Hallo :name,',
+        'open' => 'Spiel ansehen',
+        'outro' => 'In deinen E-Mail-Einstellungen kannst du wählen, welche E-Mails du erhältst.',
+        'link_published' => [
+            'subject' => 'Das Spiel „:name“ öffnet',
+            'line' => 'Der Organisator des Spiels „:name“ am :date hat den Link zur Teilnahme veröffentlicht.',
+            'action' => 'Am Spiel teilnehmen',
+        ],
+        'cancelled' => [
+            'subject' => 'Spiel „:name“ abgesagt',
+            'line' => 'Das Spiel „:name“ am :date wurde von seinem Organisator abgesagt.',
+        ],
+        'rescheduled' => [
+            'subject' => 'Spiel „:name“ verschoben',
+            'line' => 'Das Spiel „:name“ am :date wurde auf :new_date verschoben. Du bist für das neue Spiel nicht angemeldet: Melde dich erneut an, wenn es dir passt.',
+            'action' => 'Neues Spiel ansehen',
+        ],
+        'deleted' => [
+            'subject' => 'Spiel „:name“ gelöscht',
+            'line' => 'Das Spiel „:name“ am :date wurde gelöscht.',
+        ],
+        'reminder' => [
+            'day' => [
+                'subject' => 'Morgen: Spiel „:name“',
+                'line' => 'Erinnerung: Das Spiel „:name“ beginnt am :date.',
+            ],
+            'hour' => [
+                'subject' => 'Innerhalb der nächsten Stunde: Spiel „:name“',
+                'line' => 'Erinnerung: Das Spiel „:name“ beginnt am :date, innerhalb der nächsten Stunde.',
+            ],
+            'link' => 'Der Link zur Teilnahme erscheint kurz vor Beginn auf seiner Seite.',
+        ],
+        'digest' => [
+            'subject' => 'Ein neuer Spieler für dein Spiel „:name“|:count neue Spieler für dein Spiel „:name“',
+            'line' => ':players hat sich für dein Spiel „:name“ am :date angemeldet.|:players haben sich für dein Spiel „:name“ am :date angemeldet.',
+            'seats' => ':taken der :capacity Plätze sind jetzt belegt.',
+        ],
+    ],
+    'command' => [
+        'reminders_sent' => ':count Erinnerung(en) gesendet.',
+        'digests_sent' => ':count Spiel(e) zusammengefasst.',
+    ],
+];

@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 
-/** Tabs between the pages of the account (profile, security, preferences, emails), also reachable from `UserMenu`. */
+/** Tabs between the pages of the account (profile, security, emails), also reachable from `UserMenu`. */
 const tabs = [
     { name: 'profile', label: 'profile.nav.profile' },
     { name: 'security', label: 'profile.nav.security' },
-    { name: 'preferences', label: 'profile.nav.preferences' },
     { name: 'emails', label: 'profile.nav.emails' },
 ] as const;
 </script>

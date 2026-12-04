@@ -30,7 +30,6 @@ class CurrentUserTest extends TestCase
                 'theme' => 'system',
                 'style' => 'christmas',
                 'locale' => 'en',
-                'content_locale' => 'en',
                 'email_notifications' => [
                     'word_group_access_requested' => false,
                     'group_collection_access_requested' => false,

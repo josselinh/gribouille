@@ -124,7 +124,12 @@ const sections = computed<MenuSection[]>(() => {
             </div>
 
             <div role="group" aria-labelledby="navigation-menu-appearance" class="mt-1 border-t border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">
-                <p id="navigation-menu-appearance" role="presentation" class="px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+                <p
+                    id="navigation-menu-appearance"
+                    role="presentation"
+                    class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                >
+                    <AppIcon name="brush" class="size-3.5!" />
                     {{ $t('layout.navigationMenu.sections.appearance') }}
                 </p>
                 <div role="group" :aria-label="$t('profile.preferences.theme.title')" class="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
@@ -158,10 +163,15 @@ const sections = computed<MenuSection[]>(() => {
             </div>
 
             <div role="group" aria-labelledby="navigation-menu-language" class="mt-1 border-t border-zinc-100 dark:border-zinc-800 px-3 pt-1 pb-2">
-                <p id="navigation-menu-language" role="presentation" class="px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+                <p
+                    id="navigation-menu-language"
+                    role="presentation"
+                    class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                >
+                    <AppIcon name="globe" class="size-3.5!" />
                     {{ $t('layout.navigationMenu.sections.language') }}
                 </p>
-                <div class="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+                <div class="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
                     <button
                         v-for="choice in LOCALES"
                         :key="choice"

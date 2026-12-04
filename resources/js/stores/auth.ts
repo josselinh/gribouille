@@ -35,7 +35,6 @@ export interface PreferencesPayload {
     theme?: Theme;
     style?: Style;
     locale?: InterfaceLocale;
-    content_locale?: Locale;
     email_notifications?: Partial<Record<EmailNotification, boolean>>;
 }
 
@@ -54,7 +53,8 @@ export const useAuthStore = defineStore('auth', () => {
     const isVerified = computed(() => user.value?.email_verified_at != null);
 
     /**
-     * Stores the user and applies their theme, style and language (a visitor keeps the ones last used on this device).
+     * Stores the user and applies their theme, style and language, whatever the version of the site (a visitor keeps the
+     * ones last chosen on this device).
      */
     function setUser(newUser: User): void {
         user.value = newUser;

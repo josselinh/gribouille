@@ -28,6 +28,7 @@ class ShareInvitationControllerTest extends TestCase
             ->assertExactJson(['data' => [
                 'kind' => 'word-groups',
                 'name' => 'Animals',
+                'language' => 'en',
                 'creator' => ['name' => 'Alice'],
                 'purpose' => 'access',
                 'status' => 'none',

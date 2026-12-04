@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\EmailNotification;
+use App\Enums\Locale;
 use App\Models\User;
 use App\Models\WordGroup;
 use App\Notifications\ItemFavorited;
@@ -42,6 +43,20 @@ class FavoriteWordGroupControllerTest extends TestCase
             ItemFavorited::class,
             fn (ItemFavorited $notification): bool => $notification->toMail($item->creator)->subject
                 === "{$user->name} added your group “{$item->name}” to their favorites",
+        );
+    }
+
+    public function test_the_email_links_to_the_group_on_the_version_of_the_site_of_its_language(): void
+    {
+        Notification::fake();
+        $item = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create();
+
+        $this->actingAs(User::factory()->create())->putJson("/api/word-groups/{$item->id}/favorite")->assertNoContent();
+
+        Notification::assertSentTo(
+            $item->creator,
+            ItemFavorited::class,
+            fn (ItemFavorited $notification): bool => $notification->toMail($item->creator)->actionUrl === url("/fr/groups/{$item->id}"),
         );
     }
 

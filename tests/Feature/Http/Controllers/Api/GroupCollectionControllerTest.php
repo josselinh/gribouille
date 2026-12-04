@@ -25,6 +25,7 @@ class GroupCollectionControllerTest extends TestCase
 
         $response = $this->actingAs($user)->postJson('/api/group-collections', [
             'name' => 'Game night',
+            'language' => 'en',
             'visibility' => 'public',
         ]);
 
@@ -41,7 +42,7 @@ class GroupCollectionControllerTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->postJson('/api/group-collections', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name', 'visibility']);
+            ->assertJsonValidationErrors(['name', 'language', 'visibility']);
     }
 
     public function test_show_returns_collection_with_all_groups_for_its_creator(): void
@@ -154,6 +155,7 @@ class GroupCollectionControllerTest extends TestCase
 
         $response = $this->actingAs($user)->postJson('/api/group-collections', [
             'name' => 'Game night',
+            'language' => 'en',
             'visibility' => 'public',
             'accepts_contributions' => true,
         ]);

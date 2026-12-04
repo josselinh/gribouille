@@ -13,14 +13,15 @@ import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { explorerPillClass } from '@/lib/buttons';
-import { CONTENT_LOCALES, preferredContentLanguage } from '@/lib/contentLanguage';
+import { currentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
 import type { Locale, SearchScope, SearchSort, SortDirection } from '@/types/models';
 
 /**
- * The Explorer: the groups and collections the user can see, searched by name (`q`). At the top, the types
- * shown and the languages, several of each at once (`type=word-groups,group-collections`, `lang=fr,en`), and, for
+ * The Explorer: the groups and collections the user can see in the language of the version of the site
+ * (`currentSiteVersion()`), searched by name (`q`). At the top, the type shown: all of them (the default), the groups
+ * (`type=word-groups`) or the collections, and, for
  * members, whose items (`owner`: other users', their own, those shared with them or their favorites, a single pill
  * checked at most, none meaning every item), then the sort (`sort`, `direction`), all of them common to the groups and the collections. One type
  * shows its full list, paginated; several show a preview of each.
@@ -71,40 +72,20 @@ const router = useRouter();
  */
 const isMember = computed(() => auth.isVerified);
 
-const TYPE_LABELS: Record<TypeName, string> = { 'word-groups': 'search.types.wordGroups', 'group-collections': 'search.types.groupCollections' };
-const typeOptions = computed(() => TYPE_NAMES.map((value) => ({ value, label: t(TYPE_LABELS[value]) })));
-const languageOptions = computed(() => CONTENT_LOCALES.map((value) => ({ value, label: t(`languages.names.${value}`) })));
+/** The choice of the type filter: every type, or one of them. */
+type TypeChoice = 'all' | TypeName;
+const TYPE_CHOICES: TypeChoice[] = ['all', ...TYPE_NAMES];
+const TYPE_LABELS: Record<TypeChoice, string> = {
+    all: 'search.types.all',
+    'word-groups': 'search.types.wordGroups',
+    'group-collections': 'search.types.groupCollections',
+};
+const typeOptions = computed(() => TYPE_CHOICES.map((value) => ({ value, label: t(TYPE_LABELS[value]) })));
 
 function queryValue<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
     const value = route.query[key];
 
     return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
-}
-
-/**
- * Several values of the URL, separated by commas (`lang=fr,en`), in the order of `allowed`; `all` stands for all of
- * them (former links); the fallback when none is valid.
- */
-function queryList<T extends string>(key: string, allowed: readonly T[], fallback: readonly T[]): T[] {
-    const value = route.query[key];
-    if (typeof value !== 'string') {
-        return [...fallback];
-    }
-    if (value === 'all') {
-        return [...allowed];
-    }
-    const values = value.split(',');
-    const chosen = allowed.filter((option) => values.includes(option));
-
-    return chosen.length > 0 ? chosen : [...fallback];
-}
-
-/** Several values for the URL, in the order of `allowed`; left out when they are the default ones. */
-function listQueryValue<T extends string>(values: readonly T[], allowed: readonly T[], defaults: readonly T[]): string | undefined {
-    const ordered = allowed.filter((option) => values.includes(option));
-    const isDefault = ordered.length === defaults.length && ordered.every((option) => defaults.includes(option));
-
-    return isDefault ? undefined : ordered.join(',');
 }
 
 /** Changes the URL, which reloads the lists, going back to their first page. */
@@ -113,33 +94,17 @@ function pushQuery(changes: LocationQueryRaw): Promise<unknown> {
 }
 
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
-/** The types chosen, all of them by default. */
-const types = computed(() => queryList<TypeName>('type', TYPE_NAMES, TYPE_NAMES));
+/** The type chosen, every type by default (also for the former `type=all` and lists of several types). */
+const typeChoice = computed(() => queryValue<TypeChoice>('type', TYPE_NAMES, 'all'));
+/** The types shown. */
+const types = computed<TypeName[]>(() => (typeChoice.value === 'all' ? [...TYPE_NAMES] : [typeChoice.value]));
 /** The only type chosen, which shows its full list; null when several are chosen, each showing a preview. */
 const singleType = computed(() => (types.value.length === 1 ? types.value[0]! : null));
-/** The default language: the one of the lists (the user's, or the interface's for a visitor). */
-const defaultLanguages = computed<Locale[]>(() => [preferredContentLanguage()]);
-const languages = computed(() => queryList<Locale>('lang', CONTENT_LOCALES, defaultLanguages.value));
-/** The languages the API filters on; none when all of them are chosen. */
-const contentLanguages = computed(() => (languages.value.length === CONTENT_LOCALES.length ? [] : languages.value));
+/** The language of the groups and collections: the one of the version of the site. */
+const language = computed(() => currentSiteVersion());
 
-/** Checks or unchecks a type or a language; the last one checked stays checked. */
-function toggleListValue<T extends string>(key: 'type' | 'lang', chosen: readonly T[], value: T, allowed: readonly T[], defaults: readonly T[], event: Event): void {
-    const next = chosen.includes(value) ? chosen.filter((option) => option !== value) : [...chosen, value];
-    if (next.length === 0) {
-        (event.target as HTMLInputElement).checked = true;
-
-        return;
-    }
-    void pushQuery({ [key]: listQueryValue(next, allowed, defaults) });
-}
-
-function toggleType(value: TypeName, event: Event): void {
-    toggleListValue('type', types.value, value, TYPE_NAMES, TYPE_NAMES, event);
-}
-
-function toggleLanguage(value: Locale, event: Event): void {
-    toggleListValue('lang', languages.value, value, CONTENT_LOCALES, defaultLanguages.value, event);
+function chooseType(choice: TypeChoice): void {
+    void pushQuery({ type: choice === 'all' ? undefined : choice });
 }
 
 /** Removes from the query the sort that the filters it holds no longer offer. */
@@ -218,15 +183,14 @@ const wordGroups = usePaginatedList(
                   show: 'all',
                   owner: isMember.value && owner.value !== 'favorites' ? owner.value : undefined,
                   favorites: owner.value === 'favorites',
-                  language: null,
-                  languages: contentLanguages.value,
+                  language: language.value,
                   sort: sort.value,
                   direction: direction.value,
                   ...pageOf(page),
               })
             : Promise.resolve(null),
     'page',
-    [q, types, languages, owner, sort, direction],
+    [q, types, language, owner, sort, direction],
 );
 
 const groupCollections = usePaginatedList(
@@ -237,15 +201,14 @@ const groupCollections = usePaginatedList(
                   show: 'all',
                   owner: isMember.value && owner.value !== 'favorites' ? owner.value : undefined,
                   favorites: owner.value === 'favorites',
-                  language: null,
-                  languages: contentLanguages.value,
+                  language: language.value,
                   sort: sort.value,
                   direction: direction.value,
                   ...pageOf(page),
               })
             : Promise.resolve(null),
     'page',
-    [q, types, languages, owner, sort, direction],
+    [q, types, language, owner, sort, direction],
 );
 
 /** In preview mode (several types), link to the full list of one type when there are more results. */
@@ -290,18 +253,19 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
         </form>
 
         <div class="mt-4 flex flex-col gap-3">
-            <!-- The types, the owner (members), the languages, then the sort, each on its own line. -->
+            <!-- The types, the owner (members), then the sort, each on its own line. -->
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('search.filters.type') }}</legend>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.typePrefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in typeOptions" :key="option.value" :class="explorerPillClass(types.includes(option.value))">
+                    <label v-for="option in typeOptions" :key="option.value" :class="explorerPillClass(typeChoice === option.value)">
                         <input
-                            type="checkbox"
+                            type="radio"
                             name="type"
                             class="sr-only"
-                            :checked="types.includes(option.value)"
-                            @change="toggleType(option.value, $event)"
+                            :value="option.value"
+                            :checked="typeChoice === option.value"
+                            @change="chooseType(option.value)"
                         />
                         {{ option.label }}
                     </label>
@@ -318,22 +282,6 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                             class="sr-only"
                             :checked="owner === option.value"
                             @change="toggleOwner(option.value, ($event.target as HTMLInputElement).checked)"
-                        />
-                        {{ option.label }}
-                    </label>
-                </ScrollingRow>
-            </fieldset>
-            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('languages.filter.label') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('languages.filter.prefix') }}</span>
-                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in languageOptions" :key="option.value" :class="explorerPillClass(languages.includes(option.value))">
-                        <input
-                            type="checkbox"
-                            name="lang"
-                            class="sr-only"
-                            :checked="languages.includes(option.value)"
-                            @change="toggleLanguage(option.value, $event)"
                         />
                         {{ option.label }}
                     </label>

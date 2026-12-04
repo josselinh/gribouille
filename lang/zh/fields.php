@@ -9,7 +9,6 @@ return [
     'pseudo' => '昵称',
     'theme' => '主题',
     'style' => '风格',
-    'content_locale' => '列表语言',
     'language' => '语言',
     'locale' => '语言',
     'email_notifications' => '邮件通知',

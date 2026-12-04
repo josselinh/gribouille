@@ -1,0 +1,194 @@
+{
+    "request": {
+        "access": "{user} bittet um Zugriff",
+        "contribution": "{user} möchte beitragen",
+        "viaCollection": "Über die Sammlung „{name}“",
+        "accept": "Annehmen",
+        "refuse": "Ablehnen",
+        "accepted": "Anfrage von {name} angenommen.",
+        "refused": "Anfrage von {name} abgelehnt."
+    },
+    "accept": {
+        "processing": "Wird angenommen…",
+        "title": {
+            "access": "Zugriff gewähren?",
+            "contribution": "Beiträge erlauben?"
+        },
+        "message": {
+            "access": {
+                "wordGroup": "{name} kann die Gruppe „{item}“ ansehen und ihre Wörter exportieren, ohne beizutragen. Du kannst später Beiträge erlauben, indem du die Art des Teilens änderst, und den Zugriff jederzeit entziehen.",
+                "groupCollection": "{name} kann die Sammlung „{item}“ ansehen und ihre Wörter exportieren, ohne beizutragen. Du kannst später Beiträge erlauben, indem du die Art des Teilens änderst, und den Zugriff jederzeit entziehen."
+            },
+            "contribution": {
+                "wordGroup": "{name} kann zur Gruppe „{item}“ beitragen. Du kannst diese Erlaubnis jederzeit zurückziehen.",
+                "groupCollection": "{name} kann zur Sammlung „{item}“ beitragen. Du kannst diese Erlaubnis jederzeit zurückziehen."
+            }
+        }
+    },
+    "management": {
+        "label": "Zugriff",
+        "loadFailed": "Die Zugriffsliste konnte nicht geladen werden.",
+        "requests": {
+            "access": "Zugriffsanfragen",
+            "contribution": "Beitragsanfragen"
+        },
+        "members": {
+            "access": "Personen mit Zugriff",
+            "contribution": "Personen, die beitragen dürfen"
+        },
+        "noMembers": "Vorerst niemand außer dir. Sende den Einladungslink, um Anfragen zu erhalten.",
+        "since": "Zugriff gewährt {date}"
+    },
+    "revoke": {
+        "button": "Entfernen",
+        "memberLabel": "{name} entfernen",
+        "processing": "Wird entfernt…",
+        "title": {
+            "access": "Zugriff entziehen?",
+            "contribution": "Erlaubnis zum Beitragen zurückziehen?"
+        },
+        "message": {
+            "access": {
+                "wordGroup": "{name} hat keinen Zugriff mehr auf diese Gruppe. Diese Person kann mit dem Teilen-Link erneut um Zugriff bitten.",
+                "groupCollection": "{name} hat keinen Zugriff mehr auf diese Sammlung. Diese Person kann mit dem Teilen-Link erneut um Zugriff bitten."
+            },
+            "contribution": {
+                "wordGroup": "{name} kann nicht mehr zu dieser Gruppe beitragen. Die Beiträge bleiben erhalten, und die Person kann erneut um Erlaubnis bitten.",
+                "groupCollection": "{name} kann nicht mehr zu dieser Sammlung beitragen. Die Beiträge bleiben erhalten, und die Person kann erneut um Erlaubnis bitten."
+            }
+        },
+        "done": {
+            "access": "{name} hat keinen Zugriff mehr.",
+            "contribution": "{name} kann nicht mehr beitragen."
+        }
+    },
+    "invite": {
+        "button": "Einladen",
+        "title": {
+            "access": "Personen einladen",
+            "contribution": "Mitwirkende einladen"
+        },
+        "description": {
+            "access": "Personen, die diesen Link öffnen, können dich um Zugriff bitten. Du nimmst jede Anfrage an oder lehnst sie ab.",
+            "contribution": "Personen, die diesen Link öffnen, können dich bitten, beitragen zu dürfen. Du nimmst jede Anfrage an oder lehnst sie ab."
+        },
+        "link": {
+            "access": "Link für Zugriffsanfragen",
+            "contribution": "Link für Beitragsanfragen"
+        }
+    },
+    "link": {
+        "copied": "Link kopiert.",
+        "copyFailed": "Kopieren fehlgeschlagen: Markiere den Link und kopiere ihn.",
+        "regenerated": "Neuer Link erstellt. Der alte funktioniert nicht mehr.",
+        "regenerate": "Link neu erstellen",
+        "regenerateConfirm": "Neu erstellen",
+        "regenerateWarning": "Der alte Link funktioniert dann nicht mehr. Fortfahren?"
+    },
+    "invitation": {
+        "invalid": {
+            "title": "Ungültiger Link",
+            "description": "Dieser Teilen-Link existiert nicht oder ist nicht mehr gültig. Bitte um einen neuen."
+        },
+        "loadFailed": "Die Freigabe konnte nicht geladen werden.",
+        "sharedBy": {
+            "access": {
+                "wordGroup": "{name} teilt die private Gruppe",
+                "groupCollection": "{name} teilt die private Sammlung"
+            },
+            "contribution": {
+                "wordGroup": "{name} teilt die Gruppe",
+                "groupCollection": "{name} teilt die Sammlung"
+            }
+        },
+        "membersOnly": {
+            "wordGroup": "Alle können sie ansehen, aber nur die von {name} zugelassenen Personen können dazu beitragen.",
+            "groupCollection": "Alle können sie ansehen, aber nur die von {name} zugelassenen Personen können dazu beitragen."
+        },
+        "seeContent": "Inhalt ansehen",
+        "sent": {
+            "access": "Zugriffsanfrage gesendet. Du erhältst eine E-Mail, sobald {name} sie bearbeitet hat.",
+            "contribution": "Beitragsanfrage gesendet. Du erhältst eine E-Mail, sobald {name} sie bearbeitet hat."
+        },
+        "refused": "Deine vorherige Anfrage wurde abgelehnt. Du kannst eine neue senden.",
+        "send": {
+            "access": "Zugriffsanfrage senden",
+            "contribution": "Um Beitragsrecht bitten"
+        }
+    },
+    "shareType": {
+        "label": "Art des Teilens",
+        "memberLabel": "Art des Teilens von {name}",
+        "view": {
+            "label": "Ansehen",
+            "description": {
+                "wordGroup": "Diese Person sieht die Gruppe und exportiert ihre Wörter, ohne beizutragen.",
+                "groupCollection": "Diese Person sieht die Sammlung und exportiert ihre Wörter, ohne beizutragen."
+            }
+        },
+        "partial": {
+            "label": "Teilweise",
+            "description": {
+                "wordGroup": "Diese Person fügt Wörter hinzu und bearbeitet oder löscht nur ihre eigenen.",
+                "groupCollection": "Diese Person fügt Gruppen hinzu und entfernt nur die von ihr hinzugefügten."
+            }
+        },
+        "full": {
+            "label": "Vollständig",
+            "description": {
+                "wordGroup": "Diese Person bearbeitet und löscht auch die Wörter anderer, deine eingeschlossen.",
+                "groupCollection": "Diese Person entfernt auch die von anderen hinzugefügten Gruppen, deine eingeschlossen."
+            }
+        },
+        "note": {
+            "wordGroup": "Diese Rechte gelten nur, solange die Gruppe für Beiträge offen ist. Name, Sichtbarkeit, Teilen und Löschen der Gruppe bleiben bei dir.",
+            "groupCollection": "Diese Rechte gelten nur, solange die Sammlung für Beiträge offen ist. Name, Sichtbarkeit, Teilen und Löschen der Sammlung bleiben bei dir."
+        },
+        "help": {
+            "wordGroup": "Beim Teilen zum Ansehen sieht die Person nur die Gruppe. Beim teilweisen Teilen fügt sie auch Wörter hinzu und bearbeitet oder löscht nur ihre eigenen. Beim vollständigen Teilen kann sie auch die Wörter anderer bearbeiten und löschen, deine eingeschlossen. Beitragen ist nur möglich, solange die Gruppe für Beiträge offen ist.",
+            "groupCollection": "Beim Teilen zum Ansehen sieht die Person nur die Sammlung. Beim teilweisen Teilen fügt sie auch Gruppen hinzu und entfernt nur die von ihr hinzugefügten. Beim vollständigen Teilen kann sie auch die Gruppen anderer entfernen, deine eingeschlossen. Beitragen ist nur möglich, solange die Sammlung für Beiträge offen ist."
+        },
+        "changed": {
+            "view": "{name} hat jetzt ein Teilen zum Ansehen.",
+            "partial": "{name} hat jetzt ein teilweises Teilen.",
+            "full": "{name} hat jetzt ein vollständiges Teilen."
+        },
+        "confirm": {
+            "title": "Art des Teilens ändern?",
+            "processing": "Wird gespeichert…",
+            "button": {
+                "view": "Zu Teilen zum Ansehen wechseln",
+                "partial": "Zu teilweisem Teilen wechseln",
+                "full": "Zu vollständigem Teilen wechseln"
+            },
+            "message": {
+                "view": {
+                    "wordGroup": "{name} kann die Gruppe nur noch ansehen, ohne beizutragen. Die Wörter dieser Person bleiben erhalten. Sie wird per E-Mail benachrichtigt, wenn sie es aktiviert hat.",
+                    "groupCollection": "{name} kann die Sammlung nur noch ansehen, ohne beizutragen. Die von dieser Person hinzugefügten Gruppen bleiben erhalten. Sie wird per E-Mail benachrichtigt, wenn sie es aktiviert hat."
+                },
+                "partial": {
+                    "wordGroup": "{name} kann nur noch die eigenen Wörter bearbeiten und löschen. Die Person wird per E-Mail benachrichtigt, wenn sie es aktiviert hat.",
+                    "groupCollection": "{name} kann nur noch die selbst hinzugefügten Gruppen entfernen. Die Person wird per E-Mail benachrichtigt, wenn sie es aktiviert hat."
+                },
+                "full": {
+                    "wordGroup": "{name} kann alle Wörter der Gruppe bearbeiten und löschen, deine eingeschlossen, solange sie für Beiträge offen ist. Die Person wird per E-Mail benachrichtigt, wenn sie es aktiviert hat.",
+                    "groupCollection": "{name} kann alle Gruppen der Sammlung entfernen, auch die von dir hinzugefügten, solange sie für Beiträge offen ist. Die Person wird per E-Mail benachrichtigt, wenn sie es aktiviert hat."
+                }
+            }
+        },
+        "inactive": {
+            "privateClosed": {
+                "wordGroup": "Solange die Gruppe für Beiträge geschlossen ist, können diese Personen sie nur ansehen. Ihre Art des Teilens gilt wieder, wenn du die Gruppe erneut öffnest.",
+                "groupCollection": "Solange die Sammlung für Beiträge geschlossen ist, können diese Personen sie nur ansehen. Ihre Art des Teilens gilt wieder, wenn du die Sammlung erneut öffnest."
+            },
+            "publicClosed": {
+                "wordGroup": "Solange die Gruppe für Beiträge geschlossen ist, sehen diese Personen sie wie alle anderen, ohne beizutragen. Ihre Art des Teilens gilt wieder, wenn du Beiträge für zugelassene Personen erneut öffnest.",
+                "groupCollection": "Solange die Sammlung für Beiträge geschlossen ist, sehen diese Personen sie wie alle anderen, ohne beizutragen. Ihre Art des Teilens gilt wieder, wenn du Beiträge für zugelassene Personen erneut öffnest."
+            },
+            "openToEveryone": {
+                "wordGroup": "Die Gruppe ist für Beiträge aller offen: Diese Personen tragen wie alle anderen bei, mit teilweisem Teilen. Ihre Art des Teilens gilt wieder, wenn du Beiträge erneut auf zugelassene Personen beschränkst.",
+                "groupCollection": "Die Sammlung ist für Beiträge aller offen: Diese Personen tragen wie alle anderen bei, mit teilweisem Teilen. Ihre Art des Teilens gilt wieder, wenn du Beiträge erneut auf zugelassene Personen beschränkst."
+            }
+        }
+    }
+}

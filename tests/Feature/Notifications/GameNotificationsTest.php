@@ -69,7 +69,7 @@ class GameNotificationsTest extends TestCase
         $this->assertSame(url('/games/'.$response->json('data.id')), $mail->actionUrl);
         $this->actingAs($player)->getJson('/api/notifications')
             ->assertJsonPath('data.0.type', 'game_cancelled')
-            ->assertJsonPath('data.0.item', ['kind' => 'games', 'id' => $game->id, 'name' => 'Animals'])
+            ->assertJsonPath('data.0.item', ['kind' => 'games', 'id' => $game->id, 'name' => 'Animals', 'language' => 'en'])
             ->assertJsonPath('data.0.game.rescheduled_to_id', $response->json('data.id'))
             ->assertJsonPath('data.0.game.timezone', 'Europe/Paris');
     }
@@ -99,7 +99,7 @@ class GameNotificationsTest extends TestCase
         $this->actingAs($player)->getJson('/api/notifications')
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.type', 'game_deleted')
-            ->assertJsonPath('data.0.item', ['kind' => 'games', 'id' => null, 'name' => 'Animals']);
+            ->assertJsonPath('data.0.item', ['kind' => 'games', 'id' => null, 'name' => 'Animals', 'language' => null]);
         $this->assertSame(0, $game->organizer->notifications()->count());
     }
 

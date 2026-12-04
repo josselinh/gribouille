@@ -2,11 +2,12 @@
 import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter, type RouteLocationNamedRaw } from 'vue-router';
 import { fetchShareInvitation, requestAccess } from '@/api/sharing';
 import AppLayout from '@/components/AppLayout.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { itemKey } from '@/lib/i18n';
+import { inSiteVersion } from '@/lib/siteVersion';
 import type { FavoriteKind, ShareInvitation } from '@/types/models';
 
 /**
@@ -27,28 +28,26 @@ const purpose = computed(() => invitation.value?.purpose ?? 'access');
 const sharedBy = computed(() =>
     t(`sharing.invitation.sharedBy.${purpose.value}.${itemKey(kind.value)}`, { name: invitation.value?.creator.name ?? '' }),
 );
-const itemRoute = computed(() =>
-    invitation.value?.id
-        ? {
-              name: invitation.value.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show',
-              params: { id: invitation.value.id },
-          }
-        : null,
-);
+/** The page of the item, in the version of the site of its language (the link may come from another one). */
+const itemRoute = computed(() => (invitation.value?.id ? routeOf(invitation.value) : null));
 const status = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
 const isRequesting = ref(false);
 usePageTitle(() => (status.value === 'not-found' ? t('sharing.invitation.invalid.title') : invitation.value?.name));
 const requestFailed = ref(false);
+
+function routeOf(loaded: ShareInvitation): RouteLocationNamedRaw {
+    return inSiteVersion(
+        { name: loaded.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show', params: { id: loaded.id ?? '' } },
+        loaded.language,
+    );
+}
 
 /** When the user already has access, opens the item directly. */
 async function show(loaded: ShareInvitation): Promise<void> {
     invitation.value = loaded;
     status.value = 'loaded';
     if (loaded.status === 'accessible' && loaded.id) {
-        await router.replace({
-            name: loaded.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show',
-            params: { id: loaded.id },
-        });
+        await router.replace(routeOf(loaded));
     }
 }
 

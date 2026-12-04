@@ -13,19 +13,5 @@
         "fr": "Mots en français",
         "en": "Mots en anglais",
         "de": "Mots en allemand"
-    },
-    "field": {
-        "wordGroup": "Langue des mots",
-        "groupCollection": "Langue des groupes",
-        "wordGroupHint": "Elle ne pourra plus être modifiée.",
-        "groupCollectionHint": "Tous ses groupes devront être dans cette langue, qui ne pourra plus être modifiée."
-    },
-    "filter": {
-        "label": "Langue des listes",
-        "prefix": "Langue :"
-    },
-    "preference": {
-        "title": "Langue des listes",
-        "description": "La langue des groupes et collections proposés par défaut dans l’Explorer, et de vos nouveaux groupes. Elle peut différer de celle de l’interface, par exemple pour progresser dans une langue."
     }
 }

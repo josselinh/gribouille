@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Api;
 
+use App\Enums\Locale;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -46,6 +47,22 @@ class UserProfileControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$publicGroup->id, $sharedGroup->id])
             ->assertJsonPath('data.0.words_count', 0)
             ->assertJsonPath('data.0.is_favorite', false);
+    }
+
+    public function test_lists_the_items_of_one_language_when_asked(): void
+    {
+        $alice = User::factory()->create();
+        $frenchGroup = WordGroup::factory()->public()->inLanguage(Locale::Fr)->createdBy($alice)->create();
+        WordGroup::factory()->public()->createdBy($alice)->create();
+        $germanCollection = GroupCollection::factory()->public()->inLanguage(Locale::De)->createdBy($alice)->create();
+        GroupCollection::factory()->public()->createdBy($alice)->create();
+
+        $this->actingAs(User::factory()->create())->getJson("/api/users/{$alice->id}/word-groups?language=fr")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$frenchGroup->id]);
+        $this->actingAs(User::factory()->create())->getJson("/api/users/{$alice->id}/group-collections?language=de")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$germanCollection->id]);
     }
 
     public function test_group_collections_lists_the_users_public_and_shared_collections(): void

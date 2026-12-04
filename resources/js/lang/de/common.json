@@ -1,0 +1,34 @@
+{
+    "appName": "Skribblio Tools",
+    "byUser": "von {user}",
+    "addition": {
+        "by": "Hinzugefügt von {user}, {date}",
+        "on": "Hinzugefügt {date}"
+    },
+    "modification": {
+        "by": "Geändert von {user}, {date}",
+        "on": "Geändert {date}"
+    },
+    "deletedAccount": "Gelöschtes Konto",
+    "cancel": "Abbrechen",
+    "maintenance": "Skribblio Tools wird gerade gewartet. Versuche es in ein paar Minuten erneut.",
+    "loading": "Wird geladen…",
+    "listLoadFailed": "Die Liste konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "unexpectedError": "Etwas ist schiefgelaufen, bitte versuche es erneut.",
+    "copy": "Kopieren",
+    "close": "Schließen",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "searching": "Suche läuft…",
+    "selectAll": "Alle auswählen",
+    "deleteSelection": "Auswahl löschen",
+    "words": "Wörter",
+    "wordGroups": "Gruppen",
+    "groupCollections": "Sammlungen",
+    "actions": "Aktionen",
+    "time": {
+        "justNow": "gerade eben",
+        "onDate": "am {date}"
+    }
+}

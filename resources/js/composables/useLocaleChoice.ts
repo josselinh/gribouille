@@ -6,9 +6,9 @@ import { useAuthStore } from '@/stores/auth';
 import type { InterfaceLocale } from '@/types/models';
 
 /**
- * Changing the interface's language, from the navigation menu: applied at once and remembered on
- * this device; a verified user's choice is also saved on their account (optimistic, reverted on failure), which
- * sets the language of their emails.
+ * Changing the interface's language, from the navigation menu: applied at once on every version of the site (the
+ * address does not change) and remembered on this device; a verified user's choice is also saved on their account
+ * (optimistic, reverted on failure), which sets the language of their emails.
  */
 export function useLocaleChoice(): { locale: ComputedRef<InterfaceLocale>; changeLocale: (locale: InterfaceLocale) => Promise<void> } {
     const auth = useAuthStore();

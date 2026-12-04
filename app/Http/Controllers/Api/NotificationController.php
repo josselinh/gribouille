@@ -75,34 +75,33 @@ class NotificationController extends Controller
 
     /**
      * Deletes the notifications whose group, collection or game no longer exists, and gives the other ones the
-     * item's current name (`item_name`; for a game, the name of its group or collection). A notification naming no item
-     * (a deleted game) keeps the name it holds.
+     * item's current name (`item_name`; for a game, its title) and its language (`item_language`, which gives the version
+     * of the site of its page). A notification naming no item (a deleted game) keeps the name it holds.
      *
      * @param  Collection<int, DatabaseNotification>  $notifications
      * @return Collection<int, DatabaseNotification>
      */
     private function withExistingItems(Collection $notifications): Collection
     {
-        $itemNames = [
-            'word-groups' => WordGroup::query()->whereKey($this->itemIds($notifications, 'word-groups'))->pluck('name', 'id'),
-            'group-collections' => GroupCollection::query()->whereKey($this->itemIds($notifications, 'group-collections'))->pluck('name', 'id'),
-            'games' => Game::query()->whereKey($this->itemIds($notifications, 'games'))->pluck('title', 'id'),
+        $items = [
+            'word-groups' => WordGroup::query()->whereKey($this->itemIds($notifications, 'word-groups'))->get(['id', 'name', 'language'])->keyBy('id'),
+            'group-collections' => GroupCollection::query()->whereKey($this->itemIds($notifications, 'group-collections'))->get(['id', 'name', 'language'])->keyBy('id'),
+            'games' => Game::query()->whereKey($this->itemIds($notifications, 'games'))->get(['id', 'title', 'language'])->keyBy('id'),
         ];
 
         [$existing, $missing] = $notifications->partition(
             fn (DatabaseNotification $notification) => ($notification->data['item_id'] ?? null) === null
-                || isset($itemNames[$notification->data['kind'] ?? ''][$notification->data['item_id']]),
+                || isset($items[$notification->data['kind'] ?? ''][$notification->data['item_id']]),
         );
         if ($missing->isNotEmpty()) {
             DatabaseNotification::query()->whereKey($missing->modelKeys())->delete();
         }
 
-        return $existing->each(fn (DatabaseNotification $notification) => $notification->setAttribute(
-            'item_name',
-            $notification->data['item_id'] === null
-                ? $notification->data['item_name'] ?? null
-                : $itemNames[$notification->data['kind']][$notification->data['item_id']],
-        ))->values();
+        return $existing->each(function (DatabaseNotification $notification) use ($items): void {
+            $item = $notification->data['item_id'] === null ? null : $items[$notification->data['kind']][$notification->data['item_id']];
+            $notification->setAttribute('item_name', $item === null ? $notification->data['item_name'] ?? null : ($item instanceof Game ? $item->title : $item->name));
+            $notification->setAttribute('item_language', $item?->language->value);
+        })->values();
     }
 
     /**

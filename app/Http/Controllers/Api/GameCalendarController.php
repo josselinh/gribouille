@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Pages\IndexedLocales;
 use App\Models\Game;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -19,7 +20,7 @@ class GameCalendarController extends Controller
     {
         Gate::authorize('view', $game);
 
-        $url = url("/games/{$game->getKey()}");
+        $url = IndexedLocales::urlIn("/games/{$game->getKey()}", $game->language);
         $description = implode("\n\n", array_filter([
             $game->description,
             __('games.calendar.description', ['url' => $url]),

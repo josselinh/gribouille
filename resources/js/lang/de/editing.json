@@ -1,0 +1,15 @@
+{
+    "done": {
+        "wordGroup": "Gruppe aktualisiert.",
+        "groupCollection": "Sammlung aktualisiert."
+    },
+    "createdBy": {
+        "wordGroup": "Erstellt von {user}",
+        "groupCollection": "Erstellt von {user}"
+    },
+    "updatedOn": "Aktualisiert {date}",
+    "doneInvite": {
+        "wordGroup": "Gruppe aktualisiert. Lade jetzt Personen mit der Schaltfläche „Einladen“ im Abschnitt Teilen ein.",
+        "groupCollection": "Sammlung aktualisiert. Lade jetzt Personen mit der Schaltfläche „Einladen“ im Abschnitt Teilen ein."
+    }
+}

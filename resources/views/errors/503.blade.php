@@ -1,10 +1,13 @@
 @php
     /*
      * Shown while the site is down for maintenance (`php artisan down`), for every page load. The maintenance
-     * middleware runs before SetLocale, so the language comes from the browser. Self-contained (inline CSS, no
+     * middleware runs before SetLocale, so the language comes from the version of the site (`/fr/explore`), otherwise
+     * from the browser. Self-contained (inline CSS, no
      * build assets), so that it shows even while a deployment replaces them.
      */
-    $locale = request()->getPreferredLanguage(['en', 'fr', 'zh']) ?? 'en';
+    $locale = in_array(request()->segment(1), ['fr', 'de'], true)
+        ? request()->segment(1)
+        : (request()->getPreferredLanguage(['en', 'fr', 'de', 'zh']) ?? 'en');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale }}">

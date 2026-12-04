@@ -8,7 +8,7 @@ export type Style = 'sober' | 'colorful' | 'christmas';
 export type Locale = 'en' | 'fr' | 'de';
 
 /** A language of the interface (and of the emails), chosen independently of the content's: neither includes the other. */
-export type InterfaceLocale = 'en' | 'fr' | 'zh';
+export type InterfaceLocale = 'en' | 'fr' | 'de' | 'zh';
 
 /** Kinds of emails the user chooses to receive or not (account emails are always sent). */
 export type EmailNotification =
@@ -34,8 +34,6 @@ export interface User {
     style: Style;
     /** Language of the interface and of the emails. */
     locale: InterfaceLocale;
-    /** Language of the lists the user browses by default (Explorer). */
-    content_locale: Locale;
     /** Whether each kind of email is sent to the user. */
     email_notifications: Record<EmailNotification, boolean>;
     created_at: string | null;
@@ -213,7 +211,8 @@ export interface AppNotification {
      * Null when the notification must not name the item (a refused request sent from a collection). For a game, its
      * title, and no id once the game was deleted.
      */
-    item: { kind: FavoriteKind; id: string; name: string } | { kind: 'games'; id: string | null; name: string } | null;
+    /** `language` gives the version of the site of the item's page; null for a deleted game. */
+    item: { kind: FavoriteKind; id: string; name: string; language: Locale } | { kind: 'games'; id: string | null; name: string; language: Locale | null } | null;
     /** Access requests and their decisions. */
     purpose: AccessPurpose | null;
     /** Decisions only. */
@@ -239,6 +238,8 @@ export interface ShareInvitation {
     /** Only when the user can see the item. */
     id?: string;
     name: string;
+    /** Gives the version of the site of the item's page. */
+    language: Locale;
     creator: { name: string };
     purpose: AccessPurpose;
     /** `accessible`: the user already has what the link gives. */

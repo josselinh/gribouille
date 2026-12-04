@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\GameInvolvement;
 use App\Enums\GameStatus;
+use App\Enums\Locale;
 use App\Enums\SortDirection;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -40,6 +41,7 @@ class ListGamesRequest extends FormRequest
             'status' => ['nullable', is_array($this->input('status')) ? 'array' : Rule::enum(GameStatus::class)],
             'status.*' => [Rule::enum(GameStatus::class)],
             'involvement' => ['nullable', $this->user() ? Rule::enum(GameInvolvement::class) : Rule::enum(GameInvolvement::class)->only(GameInvolvement::All)],
+            'language' => ['nullable', Rule::enum(Locale::class)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ];
     }
@@ -92,5 +94,13 @@ class ListGamesRequest extends FormRequest
     public function perPage(): int
     {
         return (int) ($this->validated('per_page') ?? self::DEFAULT_PER_PAGE);
+    }
+
+    /**
+     * Language of the games listed (that of the version of the site); every language when none is given.
+     */
+    public function language(): ?Locale
+    {
+        return Locale::tryFrom((string) $this->validated('language'));
     }
 }

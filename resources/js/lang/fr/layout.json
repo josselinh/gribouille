@@ -3,7 +3,8 @@
         "license": "Projet open source sous licence MIT",
         "sourceCode": "Code source sur GitHub",
         "reportIssue": "Signaler un problème",
-        "notAffiliated": "Projet indépendant, non affilié à Skribbl.io."
+        "notAffiliated": "Projet indépendant, non affilié à Skribbl.io.",
+        "siteVersions": "Versions du site"
     },
     "notFound": {
         "title": "Page introuvable",
@@ -24,7 +25,6 @@
     "userMenu": {
         "profile": "Mon profil",
         "security": "Sécurité",
-        "preferences": "Préférences",
         "emails": "Emails",
         "logout": "Se déconnecter"
     },
@@ -34,6 +34,7 @@
     "locales": {
         "fr": "Français",
         "en": "English",
+        "de": "Deutsch",
         "zh": "中文"
     },
     "breadcrumb": {

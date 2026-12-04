@@ -4,7 +4,6 @@ namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\EmailNotification;
 use App\Enums\InterfaceLocale;
-use App\Enums\Locale;
 use App\Enums\Style;
 use App\Enums\Theme;
 use App\Models\User;
@@ -72,40 +71,17 @@ class PreferencesControllerTest extends TestCase
         $this->assertSame(Theme::Dark, $user->theme);
     }
 
-    public function test_updates_the_interface_and_content_languages_independently(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)
-            ->patchJson('/api/user/preferences', ['locale' => 'fr'])
-            ->assertOk()
-            ->assertJsonPath('data.locale', 'fr')
-            ->assertJsonPath('data.content_locale', 'en');
-        $this->actingAs($user)
-            ->patchJson('/api/user/preferences', ['content_locale' => 'de'])
-            ->assertOk()
-            ->assertJsonPath('data.content_locale', 'de');
-
-        $user->refresh();
-        $this->assertSame(InterfaceLocale::Fr, $user->locale);
-        $this->assertSame(Locale::De, $user->content_locale);
-    }
-
-    public function test_chinese_is_offered_for_the_interface_but_not_for_the_content(): void
+    public function test_updates_the_interface_language_chinese_included(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->patchJson('/api/user/preferences', ['locale' => 'zh'])
             ->assertOk()
-            ->assertJsonPath('data.locale', 'zh');
-        $this->actingAs($user)
-            ->patchJson('/api/user/preferences', ['content_locale' => 'zh'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['content_locale']);
+            ->assertJsonPath('data.locale', 'zh')
+            ->assertJsonMissingPath('data.content_locale');
 
         $this->assertSame(InterfaceLocale::Zh, $user->fresh()->locale);
-        $this->assertSame(Locale::En, $user->fresh()->content_locale);
     }
 
     public function test_turning_an_email_back_off_stops_it(): void
@@ -136,7 +112,7 @@ class PreferencesControllerTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->patchJson('/api/user/preferences', ['theme' => 'pink', 'style' => 'neon', 'locale' => 'de', 'email_notifications' => ['newsletter' => true]])
+            ->patchJson('/api/user/preferences', ['theme' => 'pink', 'style' => 'neon', 'locale' => 'es', 'email_notifications' => ['newsletter' => true]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
                 'theme' => 'The selected theme is invalid.',

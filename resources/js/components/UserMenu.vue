@@ -18,7 +18,6 @@ const { isOpen, close, toggle, onFocusOut, onKeydown } = useDropdownMenu();
 const accountLinks = [
     { name: 'profile', label: 'layout.userMenu.profile', icon: 'profile' },
     { name: 'security', label: 'layout.userMenu.security', icon: 'security' },
-    { name: 'preferences', label: 'layout.userMenu.preferences', icon: 'preferences' },
     { name: 'emails', label: 'layout.userMenu.emails', icon: 'bell' },
 ] as const;
 

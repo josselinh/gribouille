@@ -13,19 +13,5 @@
         "fr": "Words in French",
         "en": "Words in English",
         "de": "Words in German"
-    },
-    "field": {
-        "wordGroup": "Language of the words",
-        "groupCollection": "Language of the groups",
-        "wordGroupHint": "It cannot be changed afterwards.",
-        "groupCollectionHint": "All its groups must be in this language, which cannot be changed afterwards."
-    },
-    "filter": {
-        "label": "Language of the lists",
-        "prefix": "Language:"
-    },
-    "preference": {
-        "title": "Language of the lists",
-        "description": "The language of the groups and collections suggested by default in Explore, and of your new groups. It can differ from the interface’s, for instance to practise a language."
     }
 }

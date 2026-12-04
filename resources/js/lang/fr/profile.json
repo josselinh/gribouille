@@ -4,7 +4,6 @@
         "label": "Mon compte",
         "profile": "Profil",
         "security": "Sécurité",
-        "preferences": "Préférences",
         "emails": "Emails"
     },
     "information": {
@@ -31,7 +30,6 @@
         "title": "Sécurité"
     },
     "preferences": {
-        "title": "Préférences",
         "saved": "Vos préférences ont été enregistrées.",
         "failed": "Impossible d’enregistrer vos préférences. Réessayez.",
         "theme": {

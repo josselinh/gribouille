@@ -40,6 +40,7 @@ import { cardGridItemClass } from '@/lib/cards';
 import { canStillRemind, deviceTimeZone, formatDuration, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, googleCalendarUrl } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { currentSiteVersion, isInCurrentSiteVersion } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { Game } from '@/types/models';
 
@@ -83,13 +84,13 @@ async function load(): Promise<void> {
         game.value = await fetchGame(gameId.value);
         reminders.value = { ...(game.value.registration ?? { remind_day_before: false, remind_hour_before: false }) };
         linkInput.value = game.value.skribbl_url ?? '';
-        status.value = 'loaded';
+        status.value = isInCurrentSiteVersion(game.value.language) ? 'loaded' : 'not-found';
     } catch (error) {
         status.value = isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'failed';
     }
 }
 
-watch(gameId, load, { immediate: true });
+watch([gameId, currentSiteVersion], load, { immediate: true });
 
 /** The message of a refusal (game full meanwhile…), or a generic one. */
 function errorMessage(error: unknown, fallback: string): string {

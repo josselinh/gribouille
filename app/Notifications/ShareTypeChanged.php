@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\AppNotificationType;
 use App\Enums\EmailNotification;
 use App\Enums\ShareType;
+use App\Http\Pages\IndexedLocales;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
 use App\Notifications\Concerns\ShownInApp;
@@ -70,6 +71,6 @@ class ShareTypeChanged extends Notification implements ShouldQueue
             ->greeting(__('access_requests.mail.greeting', ['name' => $notifiable->name]))
             ->line(__("access_requests.mail.share_type_changed.line.{$kind}", $replacements))
             ->line(__("access_requests.mail.share_type.{$this->shareType->value}.{$kind}"))
-            ->action(__('access_requests.mail.open'), url($path));
+            ->action(__('access_requests.mail.open'), IndexedLocales::urlIn($path, $this->item->language));
     }
 }

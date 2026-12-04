@@ -1,0 +1,71 @@
+{
+    "title": "Mein Profil",
+    "nav": {
+        "label": "Mein Konto",
+        "profile": "Profil",
+        "security": "Sicherheit",
+        "emails": "E-Mails"
+    },
+    "information": {
+        "title": "Informationen",
+        "emailHint": "Wenn du sie änderst, musst du die neue Adresse bestätigen, bevor es weitergeht.",
+        "saved": "Dein Profil wurde aktualisiert."
+    },
+    "password": {
+        "current": "Aktuelles Passwort",
+        "confirmation": "Neues Passwort bestätigen",
+        "submit": "Passwort ändern",
+        "saved": "Dein Passwort wurde geändert."
+    },
+    "deletion": {
+        "title": "Mein Konto löschen",
+        "description": "Deine Gruppen, ihre Wörter, deine Sammlungen und deine Favoriten werden endgültig gelöscht. Die Wörter, die du zu Gruppen anderer hinzugefügt hast, bleiben dort, ohne deinen Benutzernamen.",
+        "confirmTitle": "Dein Konto löschen?",
+        "confirmMessage": "Alles, was du erstellt hast, wird gelöscht, und die Personen, mit denen du es geteilt hast, haben keinen Zugriff mehr darauf. Dies kann nicht rückgängig gemacht werden.",
+        "password": "Passwort, zur Bestätigung",
+        "failed": "Dein Konto konnte nicht gelöscht werden. Versuche es erneut.",
+        "done": "Dein Konto wurde gelöscht."
+    },
+    "security": {
+        "title": "Sicherheit"
+    },
+    "preferences": {
+        "saved": "Deine Einstellungen wurden gespeichert.",
+        "failed": "Deine Einstellungen konnten nicht gespeichert werden. Versuche es erneut.",
+        "theme": {
+            "title": "Design",
+            "system": "System",
+            "light": "Hell",
+            "dark": "Dunkel"
+        },
+        "style": {
+            "title": "Stil",
+            "sober": {
+                "label": "Schlicht"
+            },
+            "colorful": {
+                "label": "Bunt"
+            },
+            "christmas": {
+                "label": "Weihnachten"
+            }
+        },
+        "emails": {
+            "title": "E-Mails",
+            "description": "Wähle, welche E-Mails du erhältst. Die zu deinem Konto (Adressbestätigung, vergessenes Passwort) werden immer gesendet.",
+            "accessRequests": "Zugriffs- und Beitragsanfragen",
+            "favorites": "Favoriten",
+            "word_group_access_requested": "Jemand bittet um Zugriff auf eine deiner Gruppen oder möchte dazu beitragen",
+            "group_collection_access_requested": "Jemand bittet um Zugriff auf eine deiner Sammlungen oder möchte dazu beitragen",
+            "access_request_decided": "Eine deiner Anfragen wird angenommen oder abgelehnt",
+            "share_type_changed": "Die Art, wie eine Gruppe oder Sammlung mit dir geteilt wird, ändert sich",
+            "word_group_favorited": "Jemand fügt eine deiner Gruppen zu seinen Favoriten hinzu",
+            "group_collection_favorited": "Jemand fügt eine deiner Sammlungen zu seinen Favoriten hinzu",
+            "games": "Spiele",
+            "game_registrations": "Spieler melden sich für eines deiner Spiele an (höchstens eine E-Mail pro Tag und Spiel)",
+            "game_link_published": "Der Link zu einem Spiel, für das du angemeldet bist, ist verfügbar",
+            "game_cancelled": "Ein Spiel, für das du angemeldet bist, wird abgesagt, verschoben oder gelöscht",
+            "game_reminders": "Die Erinnerungen, die du vor einem Spiel wünschst"
+        }
+    }
+}

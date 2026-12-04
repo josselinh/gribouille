@@ -7,6 +7,8 @@ export interface GameListParams {
     status?: GameStatus[];
     /** The games the user plays without organizing them, or organizes (logged-in users). */
     involvement?: GameInvolvement;
+    /** The games in this language: that of the version of the site. */
+    language: Locale;
     page: number;
     /** 12 by default, 24 at most. */
     perPage?: number;
@@ -18,7 +20,7 @@ export interface GameListParams {
  */
 export async function fetchGames(params: GameListParams): Promise<PaginatedResponse<Game>> {
     const { data } = await http.get<PaginatedResponse<Game>>('/api/games', {
-        params: { status: params.status, involvement: params.involvement, page: params.page, per_page: params.perPage },
+        params: { status: params.status, involvement: params.involvement, language: params.language, page: params.page, per_page: params.perPage },
     });
 
     return data;
@@ -50,8 +52,8 @@ export interface PlanGamePayload extends GamePayload {
 }
 
 /** Games the current user can see starting from `from` until `to` (six weeks at most), not cancelled, the soonest first. */
-export async function fetchGamesBetween(from: Date, to: Date): Promise<Game[]> {
-    const { data } = await http.get<{ data: Game[] }>('/api/games/between', { params: { from: from.toISOString(), to: to.toISOString() } });
+export async function fetchGamesBetween(from: Date, to: Date, language: Locale): Promise<Game[]> {
+    const { data } = await http.get<{ data: Game[] }>('/api/games/between', { params: { from: from.toISOString(), to: to.toISOString(), language } });
 
     return data.data;
 }
@@ -73,10 +75,10 @@ export async function fetchGameShareLink(id: string, regenerate = false): Promis
 }
 
 /** Opens the share link of a private game, which the current user sees from then on; returns its id. */
-export async function openGameShareLink(token: string): Promise<string> {
-    const { data } = await http.post<{ data: { id: string } }>(`/api/share/games/${token}`);
+export async function openGameShareLink(token: string): Promise<Pick<Game, 'id' | 'language'>> {
+    const { data } = await http.post<{ data: Pick<Game, 'id' | 'language'> }>(`/api/share/games/${token}`);
 
-    return data.data.id;
+    return data.data;
 }
 
 /** Cancels the game and plans the one replacing it, which it returns. */

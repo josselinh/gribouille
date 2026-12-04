@@ -16,15 +16,12 @@ use Illuminate\Support\Facades\Gate;
 class GroupCollectionController extends Controller
 {
     /**
-     * Create an empty collection owned by the current user, in their content language unless another one is
-     * given; its groups are added afterwards.
+     * Create an empty collection owned by the current user, in the language given (that of the version of the
+     * site); its groups are added afterwards.
      */
     public function store(StoreGroupCollectionRequest $request): JsonResponse
     {
-        $groupCollection = $request->user()->groupCollections()->create([
-            'language' => $request->user()->content_locale,
-            ...$request->validated(),
-        ]);
+        $groupCollection = $request->user()->groupCollections()->create($request->validated());
         $groupCollection->setAttribute('is_favorite', false);
 
         return (new GroupCollectionResource($groupCollection))->response()->setStatusCode(201);

@@ -2,6 +2,7 @@
 
 namespace App\Notifications\Concerns;
 
+use App\Http\Pages\IndexedLocales;
 use App\Models\Game;
 
 /**
@@ -25,10 +26,10 @@ trait AboutGame
     }
 
     /**
-     * The address of the page of the game.
+     * The address of the page of the game, in the version of the site of its language.
      */
     protected static function gameUrl(Game $game): string
     {
-        return url("/games/{$game->getKey()}");
+        return IndexedLocales::urlIn("/games/{$game->getKey()}", $game->language);
     }
 }

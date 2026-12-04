@@ -4,7 +4,6 @@
         "label": "我的账号",
         "profile": "资料",
         "security": "安全",
-        "preferences": "偏好设置",
         "emails": "邮件"
     },
     "information": {
@@ -31,7 +30,6 @@
         "title": "安全"
     },
     "preferences": {
-        "title": "偏好设置",
         "saved": "你的偏好设置已保存。",
         "failed": "无法保存你的偏好设置，请重试。",
         "theme": {

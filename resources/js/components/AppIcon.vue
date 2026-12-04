@@ -8,6 +8,7 @@ export type IconName =
     | 'arrow-down'
     | 'arrow-up'
     | 'bell'
+    | 'brush'
     | 'calendar'
     | 'check'
     | 'clock'
@@ -19,6 +20,7 @@ export type IconName =
     | 'export'
     | 'favorites'
     | 'games'
+    | 'globe'
     | 'group-collections'
     | 'info'
     | 'invite'
@@ -30,7 +32,6 @@ export type IconName =
     | 'palette'
     | 'moon'
     | 'plus'
-    | 'preferences'
     | 'profile'
     | 'regenerate'
     | 'search'
@@ -135,12 +136,6 @@ defineProps<{
         <template v-else-if="name === 'arrow-down'">
             <path d="M12 5v14M6 13l6 6 6-6" />
         </template>
-        <template v-else-if="name === 'preferences'">
-            <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
-            <circle cx="15" cy="6" r="2" />
-            <circle cx="9" cy="12" r="2" />
-            <circle cx="17" cy="18" r="2" />
-        </template>
         <template v-else-if="name === 'bell'">
             <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10.3 20a1.94 1.94 0 0 0 3.4 0" />
         </template>
@@ -175,6 +170,13 @@ defineProps<{
         </template>
         <template v-else-if="name === 'moon'">
             <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+        </template>
+        <template v-else-if="name === 'brush'">
+            <path d="m11 10 3 3M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21zM9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031" />
+        </template>
+        <template v-else-if="name === 'globe'">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" />
         </template>
         <template v-else-if="name === 'palette'">
             <path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.3-4-7.7-9-7.7Z" />

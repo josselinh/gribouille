@@ -55,7 +55,7 @@
         },
         "languages": {
             "question": "Dans quelles langues sont les listes ?",
-            "answer": "Les listes de mots sont en anglais, en français ou en allemand, une seule langue par liste. L’interface est disponible en anglais, en français et en chinois."
+            "answer": "Les listes de mots sont en anglais, en français ou en allemand, une seule langue par liste. L’interface est disponible en anglais, en français, en allemand et en chinois."
         }
     },
     "calendar": {

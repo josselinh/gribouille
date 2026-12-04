@@ -79,6 +79,7 @@ class WordGroupControllerTest extends TestCase
 
         $response = $this->actingAs($user)->postJson('/api/word-groups', [
             'name' => 'Animals',
+            'language' => 'en',
             'visibility' => 'private',
         ]);
 
@@ -108,6 +109,7 @@ class WordGroupControllerTest extends TestCase
     {
         $response = $this->actingAs(User::factory()->create())->postJson('/api/word-groups', [
             'name' => 'Animals',
+            'language' => 'en',
             'visibility' => 'friends',
         ]);
 
@@ -185,6 +187,7 @@ class WordGroupControllerTest extends TestCase
 
         $response = $this->actingAs($user)->postJson('/api/word-groups', [
             'name' => 'Animals',
+            'language' => 'en',
             'visibility' => 'public',
             'accepts_contributions' => false,
         ]);

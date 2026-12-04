@@ -86,7 +86,7 @@ class PageControllerTest extends TestCase
             WordGroup::factory()->private()->inLanguage(Locale::Fr)->create(['name' => 'Caché'])->id,
         ]);
 
-        $response = $this->get("/collections/{$groupCollection->id}");
+        $response = $this->get("/fr/collections/{$groupCollection->id}");
 
         $response->assertOk()
             ->assertSee('<title>Noël · Skribblio Tools</title>', false)
@@ -124,7 +124,7 @@ class PageControllerTest extends TestCase
         $this->get('/explore?owner=favorites')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
     }
 
-    public function test_explore_is_in_english_by_default_and_names_its_french_version(): void
+    public function test_explore_is_in_english_by_default_and_names_its_french_and_german_versions(): void
     {
         $response = $this->get('/explore');
 
@@ -132,36 +132,63 @@ class PageControllerTest extends TestCase
             ->assertSee('<title>Explore · Skribblio Tools</title>', false)
             ->assertSee('<link rel="canonical" href="'.url('/explore').'">', false)
             ->assertSee('<link rel="alternate" hreflang="en" href="'.url('/explore').'">', false)
-            ->assertSee('<link rel="alternate" hreflang="fr" href="'.url('/explore').'?hl=fr">', false)
+            ->assertSee('<link rel="alternate" hreflang="fr" href="'.url('/fr/explore').'">', false)
+            ->assertSee('<link rel="alternate" hreflang="de" href="'.url('/de/explore').'">', false)
+            ->assertDontSee('hreflang="zh"', false)
             ->assertSee('<link rel="alternate" hreflang="x-default" href="'.url('/explore').'">', false);
     }
 
-    public function test_explore_asked_in_french_is_in_french_with_its_own_canonical_address(): void
+    public function test_explore_of_a_version_of_the_site_is_in_its_language_with_its_own_canonical_address(): void
     {
-        $response = $this->get('/explore?hl=fr&type=collections');
-
-        $response->assertOk()
+        $this->get('/fr/explore?type=collections')->assertOk()
             ->assertSee('<html lang="fr">', false)
             ->assertSee('<title>Explorer · Skribblio Tools</title>', false)
-            ->assertSee('<link rel="canonical" href="'.url('/explore').'?hl=fr">', false);
+            ->assertSee('<link rel="canonical" href="'.url('/fr/explore').'">', false);
+        $this->get('/de/explore')->assertOk()
+            ->assertSee('<html lang="de">', false)
+            ->assertSee('<title>Entdecken · Skribblio Tools</title>', false)
+            ->assertSee('<link rel="canonical" href="'.url('/de/explore').'">', false);
     }
 
-    public function test_a_language_that_is_not_indexed_keeps_the_default_canonical_address(): void
+    public function test_the_former_language_parameter_is_permanently_redirected_to_the_version_of_the_site(): void
     {
-        $this->get('/explore?hl=zh')->assertOk()
-            ->assertSee('<title>探索 · Skribblio Tools</title>', false)
-            ->assertSee('<link rel="canonical" href="'.url('/explore').'">', false);
+        $this->get('/explore?hl=fr&type=collections')->assertMovedPermanently()->assertRedirect(url('/fr/explore').'?type=collections');
+        $this->get('/?hl=de')->assertMovedPermanently()->assertRedirect(url('/de'));
+        $this->get('/fr/explore?hl=en')->assertMovedPermanently()->assertRedirect(url('/explore'));
+        $this->get('/fr/explore?hl=xx')->assertMovedPermanently()->assertRedirect(url('/fr/explore'));
+        $this->get('/explore?hl=zh')->assertMovedPermanently()->assertRedirect(url('/explore'));
     }
 
-    public function test_german_group_is_described_in_german(): void
+    public function test_a_page_unknown_in_a_version_of_the_site_is_not_found_in_its_language(): void
+    {
+        $this->get('/de/unknown')->assertNotFound()->assertViewIs('app')->assertSee('<html lang="de">', false);
+        $this->get('/en/explore')->assertNotFound();
+        $this->get('/zh/explore')->assertNotFound();
+    }
+
+    public function test_a_german_group_only_exists_on_the_german_version_without_other_language_versions(): void
     {
         $wordGroup = WordGroup::factory()->public()->inLanguage(Locale::De)->create(['name' => 'Tiere']);
         Word::factory()->for($wordGroup)->create(['name' => 'Hund']);
         Word::factory()->for($wordGroup)->create(['name' => 'Katze']);
 
-        $this->get("/groups/{$wordGroup->id}?hl=fr")->assertOk()
+        $this->get("/de/groups/{$wordGroup->id}")->assertOk()
             ->assertSee('<meta name="description" content="Eine Liste mit 2 Wörtern für Skribbl.io: Hund, Katze">', false)
-            ->assertSee('<link rel="canonical" href="'.url("/groups/{$wordGroup->id}").'?hl=fr">', false);
+            ->assertSee('<link rel="canonical" href="'.url("/de/groups/{$wordGroup->id}").'">', false)
+            ->assertDontSee('hreflang');
+        $this->get("/fr/groups/{$wordGroup->id}")->assertNotFound();
+        $this->get("/groups/{$wordGroup->id}")->assertNotFound();
+    }
+
+    public function test_games_and_collections_only_exist_on_the_version_of_their_language(): void
+    {
+        $game = Game::factory()->create(['language' => Locale::Fr]);
+        $groupCollection = GroupCollection::factory()->public()->inLanguage(Locale::Fr)->create();
+
+        $this->get("/fr/games/{$game->id}")->assertOk();
+        $this->get("/games/{$game->id}")->assertNotFound();
+        $this->get("/fr/collections/{$groupCollection->id}")->assertOk();
+        $this->get("/de/collections/{$groupCollection->id}")->assertNotFound();
     }
 
     public function test_pages_that_are_not_indexed_name_no_language_version(): void
@@ -174,13 +201,14 @@ class PageControllerTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('<title>Skribblio Tools</title>', false)
             ->assertSee('<link rel="canonical" href="'.url('/').'/">', false)
-            ->assertSee('<link rel="alternate" hreflang="fr" href="'.url('/').'/?hl=fr">', false)
+            ->assertSee('<link rel="alternate" hreflang="fr" href="'.url('/fr').'">', false)
             ->assertDontSee('noindex');
     }
 
     public function test_application_pages_are_not_indexed(): void
     {
         $this->get('/groups/new')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/fr/groups/new')->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
     }
 
     public function test_a_game_is_named_after_its_title_without_being_indexed(): void

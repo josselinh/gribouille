@@ -19,6 +19,7 @@ import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { cardGridItemClass } from '@/lib/cards';
 import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } from '@/lib/contributions';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { currentSiteVersion, isInCurrentSiteVersion } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { ValidationErrorResponse } from '@/types/api';
 import type { AccessPurpose, GroupCollectionDetail, WordGroup } from '@/types/models';
@@ -72,7 +73,7 @@ const accessPurpose = computed<AccessPurpose>(() =>
 async function loadGroupCollection(): Promise<void> {
     try {
         groupCollection.value = await fetchGroupCollection(groupCollectionId.value);
-        status.value = 'loaded';
+        status.value = isInCurrentSiteVersion(groupCollection.value.language) ? 'loaded' : 'not-found';
         selectedWordGroupIds.value = selectedWordGroupIds.value.filter((id) =>
             removableWordGroups.value.some((wordGroup) => wordGroup.id === id),
         );
@@ -204,7 +205,7 @@ async function removeSelectedWordGroups(): Promise<void> {
 }
 
 watch(
-    groupCollectionId,
+    [groupCollectionId, currentSiteVersion],
     () => {
         status.value = 'loading';
         selectedWordGroupIds.value = [];

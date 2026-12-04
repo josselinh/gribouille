@@ -7,11 +7,12 @@ import LanguageBadge from '@/components/LanguageBadge.vue';
 import { useNow } from '@/composables/useNow';
 import { GAME_MAX_MONTHS_AHEAD } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
+import { currentSiteVersion } from '@/lib/siteVersion';
 import type { Game } from '@/types/models';
 
 /**
  * Calendar of the games the user can see (public ones, and the private ones they organize, play or opened the link of),
- * in every language, from the current month to the last one a game can be planned in. The ongoing games sit in a strip
+ * in the language of the version of the site, from the current month to the last one a game can be planned in. The ongoing games sit in a strip
  * above it. Days and times are the device's, so that each game falls on the viewer's day. A day cell shows its first
  * games (dots on phones); the games of the selected day are listed under the grid, with a link to each.
  */
@@ -118,7 +119,7 @@ async function load(): Promise<void> {
     status.value = 'loading';
     try {
         const grid = days.value;
-        games.value = await fetchGamesBetween(grid[0]!, addDays(grid[grid.length - 1]!, 1));
+        games.value = await fetchGamesBetween(grid[0]!, addDays(grid[grid.length - 1]!, 1), currentSiteVersion());
         status.value = 'loaded';
         selectedDay.value = defaultDay();
     } catch {
@@ -128,7 +129,7 @@ async function load(): Promise<void> {
 
 async function loadOngoing(): Promise<void> {
     try {
-        ongoingGames.value = (await fetchGames({ status: ['ongoing'], page: 1, perPage: 24 })).data;
+        ongoingGames.value = (await fetchGames({ status: ['ongoing'], language: currentSiteVersion(), page: 1, perPage: 24 })).data;
     } catch {
         ongoingGames.value = [];
     }
@@ -136,6 +137,11 @@ async function loadOngoing(): Promise<void> {
 
 watch(month, load, { immediate: true });
 void loadOngoing();
+/* Another version of the site (footer) shows the games of its language. */
+watch(currentSiteVersion, () => {
+    void load();
+    void loadOngoing();
+});
 
 function formatTime(isoDate: string): string {
     return timeFormat.value.format(new Date(isoDate));

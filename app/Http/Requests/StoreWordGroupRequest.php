@@ -28,7 +28,7 @@ class StoreWordGroupRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'language' => ['sometimes', Rule::enum(Locale::class)],
+            'language' => ['required', Rule::enum(Locale::class)],
             'visibility' => ['required', Rule::enum(Visibility::class)],
             'accepts_contributions' => ['sometimes', 'boolean'],
             'contributions_members_only' => ['sometimes', 'boolean'],

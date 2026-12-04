@@ -1,0 +1,15 @@
+{
+    "added": {
+        "wordGroup": "Gruppe „{name}“ zu den Favoriten hinzugefügt.",
+        "groupCollection": "Sammlung „{name}“ zu den Favoriten hinzugefügt."
+    },
+    "removed": {
+        "wordGroup": "Gruppe „{name}“ aus den Favoriten entfernt.",
+        "groupCollection": "Sammlung „{name}“ aus den Favoriten entfernt."
+    },
+    "failed": "Deine Favoriten konnten nicht aktualisiert werden, bitte versuche es erneut.",
+    "add": "Zu den Favoriten hinzufügen",
+    "remove": "Aus den Favoriten entfernen",
+    "addNamed": "{name} zu den Favoriten hinzufügen",
+    "removeNamed": "{name} aus den Favoriten entfernen"
+}
