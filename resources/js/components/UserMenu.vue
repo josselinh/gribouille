@@ -46,7 +46,7 @@ const initials = computed(() =>
 async function logout(): Promise<void> {
     close();
     await auth.logout();
-    await router.push({ name: 'login' });
+    await router.push({ name: 'home' });
 }
 </script>
 
