@@ -59,6 +59,9 @@
                 if (style === 'colorful' || style === 'christmas') {
                     document.documentElement.classList.add(`style-${style}`);
                 }
+                if (style !== 'sober' && style !== 'colorful') {
+                    document.querySelector('link[rel="icon"][type="image/svg+xml"]').href = '/icons/icon-christmas.svg';
+                }
                 if (theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                     document.documentElement.classList.add('dark');
                 }

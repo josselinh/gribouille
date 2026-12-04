@@ -362,11 +362,6 @@
     background-origin: border-box;
 }
 
-/* The violet logo of the header turns cranberry (its yellow line turns pine), without a second image. */
-.style-christmas .app-header img[src$='/icons/icon.svg'] {
-    filter: hue-rotate(90deg) saturate(0.9);
-}
-
 .style-christmas :is(.shadow-xs, .shadow-sm) {
     --tw-shadow: var(--card-shadow);
 }

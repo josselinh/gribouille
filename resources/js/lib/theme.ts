@@ -90,6 +90,14 @@ function readStoredStyle(): Style {
     }
 }
 
+/**
+ * The logo of a style: the easel holds a Christmas tree on cranberry in the Christmas style, a landscape on violet
+ * otherwise. It is the home page's logo and the tab's icon; `app.blade.php` picks the same icon before the first paint.
+ */
+export function styleLogoUrl(style: Style): string {
+    return style === 'christmas' ? '/icons/icon-christmas.svg' : '/icons/icon.svg';
+}
+
 /** The style in use on this device: the account's once logged in, otherwise the one last chosen here. */
 export function currentStyle(): Style {
     return activeStyle.value;
@@ -104,5 +112,6 @@ export function applyStyle(style: Style): void {
     }
     document.documentElement.classList.toggle('style-colorful', style === 'colorful');
     document.documentElement.classList.toggle('style-christmas', style === 'christmas');
+    document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]')?.setAttribute('href', styleLogoUrl(style));
     syncThemeColor();
 }
