@@ -18,10 +18,12 @@ export const scrollBehavior: RouterScrollBehavior = (to, from) => {
 
 /**
  * Brings the top of a list back into view when it was scrolled past, e.g. after asking for another page of it at its
- * bottom; a list whose top is still visible does not move.
+ * bottom; a list whose top is still visible does not move. The sticky header covering the top of the screen, the list
+ * is brought under it.
  */
 export function scrollToList(list: Element): void {
-    const top = list.getBoundingClientRect().top;
+    const headerBottom = Math.max(0, document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0);
+    const top = list.getBoundingClientRect().top - headerBottom;
     if (top >= 0) {
         return;
     }

@@ -13,7 +13,8 @@ import { useAuthStore } from '@/stores/auth';
 /**
  * The same header at every width: the burger menu on the left, the application's name in the middle, and on the right
  * the search (a magnifying glass opening the Explorer with its search field focused) and the user: the user menu, or
- * for guests an icon leading to the login page, which also links to registering.
+ * for guests an icon leading to the login page, which also links to registering. It sticks to the top of the screen
+ * while scrolling, above the content but under the toasts and the navigation progress bar.
  */
 const route = useRoute();
 const auth = useAuthStore();
@@ -34,7 +35,7 @@ function focusExplorerSearch(): void {
 
 <template>
     <div class="flex min-h-screen flex-col">
-        <header class="app-header border-t-4 border-b border-t-brand-600 border-b-zinc-200 dark:border-b-zinc-800 bg-white dark:bg-zinc-900">
+        <header class="app-header sticky top-0 z-40 border-t-4 border-b border-t-brand-600 border-b-zinc-200 dark:border-b-zinc-800 bg-white dark:bg-zinc-900">
             <!-- On phones the middle column takes the room left by the icons, too few to keep the sides even; on the narrowest
                  ones, the name only stays readable by screen readers. -->
             <div class="mx-auto grid max-w-5xl grid-cols-[auto_1fr_auto] items-center gap-x-2 px-4 py-2.5 sm:grid-cols-[1fr_auto_1fr] sm:gap-x-3">
