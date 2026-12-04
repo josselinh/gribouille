@@ -3,8 +3,7 @@
         "license": "Projet open source sous licence MIT",
         "sourceCode": "Code source sur GitHub",
         "reportIssue": "Signaler un problème",
-        "notAffiliated": "Projet indépendant, non affilié à Skribbl.io.",
-        "language": "Langue"
+        "notAffiliated": "Projet indépendant, non affilié à Skribbl.io."
     },
     "notFound": {
         "title": "Page introuvable",
@@ -47,7 +46,8 @@
             "play": "Jouer",
             "create": "Créer",
             "myLists": "Mes listes",
-            "appearance": "Apparence"
+            "appearance": "Apparence",
+            "language": "Langue"
         },
         "games": "Mes parties",
         "wordGroup": "Nouveau groupe",
