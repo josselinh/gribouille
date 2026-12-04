@@ -16,7 +16,8 @@ import type { AppNotification } from '@/types/models';
  * Bell of the header, with the number of unread notifications; it opens their list, loaded on each opening. A
  * notification is marked as read when clicked, or with its own button (the only way for one leading nowhere to look
  * handled), and leads to the page of its item (group, collection or game), if it may name it and it still exists. All
- * of them can be marked as read at once. Each one shows an icon telling its kind.
+ * of them can be marked as read at once. Each one shows an icon telling its kind. On phones, the list fills the screen
+ * under the header, sliding in from the right, like the burger menu (`NavigationMenu`); a dropdown from `sm`.
  */
 const notifications = useNotificationsStore();
 const router = useRouter();
@@ -129,8 +130,10 @@ async function open(notification: AppNotification): Promise<void> {
 </script>
 
 <template>
-    <div class="relative" @focusout="onFocusOut" @keydown.esc="close">
-        <MenuBackdrop :is-shown="isOpen" @close="close" />
+    <!-- Not positioned on phones, so that the list is placed against the header, on its whole width. -->
+    <div class="sm:relative" @focusout="onFocusOut" @keydown.esc="close">
+        <!-- On phones, the list covers the page by itself: nothing to dim. -->
+        <MenuBackdrop class="max-sm:hidden" :is-shown="isOpen" @close="close" />
         <button
             type="button"
             :class="[headerIconButtonClass, 'z-20 aria-expanded:bg-white dark:aria-expanded:bg-zinc-900']"
@@ -149,95 +152,104 @@ async function open(notification: AppNotification): Promise<void> {
             </span>
         </button>
 
-        <div
-            v-if="isOpen"
-            id="notification-list"
-            class="absolute -right-12 z-20 mt-2 w-88 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-lg sm:right-0"
+        <!-- On phones, a panel filling the screen under the header (whose top border is 4px high), sliding in from the
+             right; from `sm`, a dropdown. -->
+        <Transition
+            enter-active-class="transition-transform duration-200 ease-out motion-reduce:transition-none sm:transition-none"
+            enter-from-class="max-sm:translate-x-full"
+            leave-active-class="transition-transform duration-150 ease-in motion-reduce:transition-none sm:transition-none"
+            leave-to-class="max-sm:translate-x-full"
         >
-            <div class="flex items-center justify-between gap-3 border-b border-zinc-100 dark:border-zinc-800 px-4 py-2">
-                <h2 class="text-sm font-semibold">{{ $t('notifications.title') }}</h2>
-                <button
-                    v-if="notifications.unreadCount > 0 && notifications.notifications?.length"
-                    type="button"
-                    class="flex items-center gap-1 rounded text-xs font-medium text-brand-700 dark:text-brand-300 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
-                    @click="notifications.markAllAsRead()"
-                >
-                    <AppIcon name="check" class="size-3.5!" />
-                    {{ $t('notifications.markAllAsRead') }}
-                </button>
-            </div>
-            <div class="max-h-[min(28rem,70vh)] overflow-y-auto">
-                <p v-if="notifications.hasFailed" role="alert" class="px-4 py-3 text-sm text-red-600 dark:text-red-400">
-                    {{ $t('notifications.loadFailed') }}
-                    <button type="button" class="underline" @click="notifications.load()">{{ $t('common.retry') }}</button>
-                </p>
-                <p
-                    v-else-if="notifications.notifications === null"
-                    class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400"
-                >
-                    {{ $t('common.loading') }}
-                </p>
-                <p v-else-if="notifications.notifications.length === 0" class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
-                    {{ $t('notifications.empty') }}
-                </p>
-                <ul v-else class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    <li
-                        v-for="notification in notifications.notifications"
-                        :key="notification.id"
-                        class="flex items-start hover:bg-zinc-50 dark:hover:bg-zinc-800 focus-within:bg-zinc-50 dark:focus-within:bg-zinc-800"
+            <div
+                v-if="isOpen"
+                id="notification-list"
+                class="absolute z-20 flex flex-col overflow-hidden bg-white dark:bg-zinc-900 max-sm:inset-x-0 max-sm:top-full max-sm:h-[calc(100dvh-100%-4px)] sm:right-0 sm:mt-2 sm:w-88 sm:max-w-[calc(100vw-2rem)] sm:rounded-xl sm:border sm:border-zinc-200 sm:dark:border-zinc-800 sm:shadow-lg"
+            >
+                <div class="flex items-center justify-between gap-3 border-b border-zinc-100 dark:border-zinc-800 px-4 py-2">
+                    <h2 class="text-sm font-semibold">{{ $t('notifications.title') }}</h2>
+                    <button
+                        v-if="notifications.unreadCount > 0 && notifications.notifications?.length"
+                        type="button"
+                        class="flex items-center gap-1 rounded text-xs font-medium text-brand-700 dark:text-brand-300 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                        @click="notifications.markAllAsRead()"
                     >
-                        <button
-                            type="button"
-                            class="flex min-w-0 flex-1 gap-3 py-3 pl-4 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
-                            :class="[destination(notification) ? 'cursor-pointer' : 'cursor-default', notification.read_at === null ? 'pr-1' : 'pr-4']"
-                            @click="open(notification)"
+                        <AppIcon name="check" class="size-3.5!" />
+                        {{ $t('notifications.markAllAsRead') }}
+                    </button>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto sm:max-h-[min(28rem,70vh)]">
+                    <p v-if="notifications.hasFailed" role="alert" class="px-4 py-3 text-sm text-red-600 dark:text-red-400">
+                        {{ $t('notifications.loadFailed') }}
+                        <button type="button" class="underline" @click="notifications.load()">{{ $t('common.retry') }}</button>
+                    </p>
+                    <p
+                        v-else-if="notifications.notifications === null"
+                        class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400"
+                    >
+                        {{ $t('common.loading') }}
+                    </p>
+                    <p v-else-if="notifications.notifications.length === 0" class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
+                        {{ $t('notifications.empty') }}
+                    </p>
+                    <ul v-else class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        <li
+                            v-for="notification in notifications.notifications"
+                            :key="notification.id"
+                            class="flex items-start hover:bg-zinc-50 dark:hover:bg-zinc-800 focus-within:bg-zinc-50 dark:focus-within:bg-zinc-800"
                         >
-                            <span
-                                class="relative flex size-8 shrink-0 items-center justify-center rounded-full"
-                                :class="
-                                    notification.read_at === null
-                                        ? 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300'
-                                        : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
-                                "
-                                aria-hidden="true"
+                            <button
+                                type="button"
+                                class="flex min-w-0 flex-1 gap-3 py-3 pl-4 text-left text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                                :class="[destination(notification) ? 'cursor-pointer' : 'cursor-default', notification.read_at === null ? 'pr-1' : 'pr-4']"
+                                @click="open(notification)"
                             >
-                                <AppIcon :name="icon(notification)" />
                                 <span
-                                    v-if="notification.read_at === null"
-                                    class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand-600 ring-2 ring-white dark:bg-brand-400 dark:ring-zinc-900"
-                                />
-                            </span>
-                            <span class="min-w-0 flex-1 pt-1.5" :class="notification.read_at === null ? '' : 'text-zinc-600 dark:text-zinc-400'">
-                                <span v-if="notification.read_at === null" class="sr-only">{{ $t('notifications.unreadMarker') }} </span>
-                                <i18n-t :keypath="keypath(notification)" tag="span" scope="global" class="break-words">
-                                    <template #user>
-                                        <strong class="font-semibold">{{ notification.actor?.name ?? $t('common.deletedAccount') }}</strong>
-                                    </template>
-                                    <template #item>
-                                        <strong class="font-semibold">{{ notification.item?.name }}</strong>
-                                    </template>
-                                    <template v-if="notification.game" #date>
-                                        {{ formatGameStart(notification.game.scheduled_at, notification.game.timezone) }}
-                                    </template>
-                                </i18n-t>
-                                <span v-if="notification.created_at" class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">
-                                    <RelativeTime :date="notification.created_at" capitalized />
+                                    class="relative flex size-8 shrink-0 items-center justify-center rounded-full"
+                                    :class="
+                                        notification.read_at === null
+                                            ? 'bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300'
+                                            : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                                    "
+                                    aria-hidden="true"
+                                >
+                                    <AppIcon :name="icon(notification)" />
+                                    <span
+                                        v-if="notification.read_at === null"
+                                        class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-brand-600 ring-2 ring-white dark:bg-brand-400 dark:ring-zinc-900"
+                                    />
                                 </span>
-                            </span>
-                        </button>
-                        <button
-                            v-if="notification.read_at === null"
-                            type="button"
-                            class="mt-2.5 mr-2 flex size-7 shrink-0 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
-                            :title="$t('notifications.markAsRead')"
-                            :aria-label="$t('notifications.markAsRead')"
-                            @click="notifications.markAsRead(notification)"
-                        >
-                            <AppIcon name="check" />
-                        </button>
-                    </li>
-                </ul>
+                                <span class="min-w-0 flex-1 pt-1.5" :class="notification.read_at === null ? '' : 'text-zinc-600 dark:text-zinc-400'">
+                                    <span v-if="notification.read_at === null" class="sr-only">{{ $t('notifications.unreadMarker') }} </span>
+                                    <i18n-t :keypath="keypath(notification)" tag="span" scope="global" class="break-words">
+                                        <template #user>
+                                            <strong class="font-semibold">{{ notification.actor?.name ?? $t('common.deletedAccount') }}</strong>
+                                        </template>
+                                        <template #item>
+                                            <strong class="font-semibold">{{ notification.item?.name }}</strong>
+                                        </template>
+                                        <template v-if="notification.game" #date>
+                                            {{ formatGameStart(notification.game.scheduled_at, notification.game.timezone) }}
+                                        </template>
+                                    </i18n-t>
+                                    <span v-if="notification.created_at" class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">
+                                        <RelativeTime :date="notification.created_at" capitalized />
+                                    </span>
+                                </span>
+                            </button>
+                            <button
+                                v-if="notification.read_at === null"
+                                type="button"
+                                class="mt-2.5 mr-2 flex size-7 shrink-0 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                                :title="$t('notifications.markAsRead')"
+                                :aria-label="$t('notifications.markAsRead')"
+                                @click="notifications.markAsRead(notification)"
+                            >
+                                <AppIcon name="check" />
+                            </button>
+                        </li>
+                    </ul>
+                </div>
             </div>
-        </div>
+        </Transition>
     </div>
 </template>
