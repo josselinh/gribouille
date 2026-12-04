@@ -32,13 +32,29 @@ export function scrollToList(list: Element): void {
     window.scrollTo({ top: window.scrollY + top - LIST_TOP_MARGIN_PX, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
 }
 
+/** Scroll position of the page when it was locked, given back when it is unlocked. */
+let lockedScrollY: number | null = null;
+
 /**
  * Keeps the page behind a modal or an open header menu from scrolling, one at most being open at a time (a modal makes
- * the rest of the page inert, a menu's backdrop covers the other menus); the scrollbar's room stays reserved, so that
- * the page does not move.
+ * the rest of the page inert, a menu's backdrop covers the other menus). `overflow: hidden` alone does not stop a
+ * finger on every touch screen (Safari on iOS): the body is fixed where it was scrolled to, and scrolled back there
+ * when unlocked. The scrollbar's room stays reserved, so that the page does not move.
  */
 export function lockPageScroll(isLocked: boolean): void {
-    const style = document.documentElement.style;
-    style.overflow = isLocked ? 'hidden' : '';
-    style.scrollbarGutter = isLocked ? 'stable' : '';
+    const root = document.documentElement.style;
+    const body = document.body.style;
+    if (isLocked && lockedScrollY === null) {
+        lockedScrollY = window.scrollY;
+        root.overflow = 'hidden';
+        root.scrollbarGutter = 'stable';
+        Object.assign(body, { position: 'fixed', top: `-${lockedScrollY}px`, left: '0', right: '0' });
+    } else if (!isLocked && lockedScrollY !== null) {
+        const scrollY = lockedScrollY;
+        lockedScrollY = null;
+        root.overflow = '';
+        root.scrollbarGutter = '';
+        Object.assign(body, { position: '', top: '', left: '', right: '' });
+        window.scrollTo({ top: scrollY, behavior: 'instant' });
+    }
 }
