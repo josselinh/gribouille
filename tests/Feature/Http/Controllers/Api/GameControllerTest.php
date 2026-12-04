@@ -220,7 +220,8 @@ class GameControllerTest extends TestCase
         $this->assertSame($url, $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/share-link")->json('data.url'));
         $token = basename($url);
 
-        $this->actingAs($friend)->postJson("/api/share/games/{$token}")->assertOk()->assertJsonPath('data.id', $game->id);
+        $this->actingAs($friend)->postJson("/api/share/games/{$token}")->assertOk()
+            ->assertExactJson(['data' => ['id' => $game->id, 'language' => 'en']]);
         $this->actingAs($friend)->getJson("/api/games/{$game->id}")
             ->assertOk()
             ->assertJsonPath('data.registration', null)
@@ -376,6 +377,18 @@ class GameControllerTest extends TestCase
         $this->actingAs($private->organizer)->getJson("/api/games/between?{$query}")
             ->assertJsonPath('data.*.id', [$first->id, $private->id, $last->id])
             ->assertJsonPath('data.1.is_registered', true);
+    }
+
+    public function test_lists_the_games_of_one_language_when_asked(): void
+    {
+        $from = now()->startOfDay();
+        $english = Game::factory()->startingAt($from->copy()->addDay())->create();
+        $french = Game::factory()->startingAt($from->copy()->addDays(2))->create(['language' => Locale::Fr]);
+        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(7)->toIso8601String()]);
+
+        $this->getJson('/api/games?language=fr')->assertOk()->assertJsonPath('data.*.id', [$french->id]);
+        $this->getJson("/api/games/between?{$query}&language=en")->assertOk()->assertJsonPath('data.*.id', [$english->id]);
+        $this->getJson('/api/games?language=zh')->assertUnprocessable()->assertJsonValidationErrors('language');
     }
 
     public function test_the_period_of_the_calendar_is_at_most_six_weeks(): void

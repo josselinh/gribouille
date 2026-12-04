@@ -28,6 +28,7 @@ class ShareInvitationResource extends JsonResource
             'kind' => $this->resource instanceof WordGroup ? 'word-groups' : 'group-collections',
             'id' => $this->when($this->is_visible, $this->id),
             'name' => $this->name,
+            'language' => $this->language->value,
             'creator' => ['name' => $this->creator->name],
             'purpose' => $this->restrictsContributionsToMembers() ? 'contribution' : 'access',
             'status' => $this->access_status,

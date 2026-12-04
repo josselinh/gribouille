@@ -55,7 +55,7 @@
         },
         "languages": {
             "question": "What languages are the lists in?",
-            "answer": "Word lists are in English, French or German, a single language per list. The interface is available in English, French and Chinese."
+            "answer": "Word lists are in English, French or German, a single language per list. The interface is available in English, French, German and Chinese."
         }
     },
     "calendar": {

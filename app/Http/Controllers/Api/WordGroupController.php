@@ -15,14 +15,11 @@ use Illuminate\Support\Facades\Gate;
 class WordGroupController extends Controller
 {
     /**
-     * Create a group owned by the current user, in their content language unless another one is given.
+     * Create a group owned by the current user, in the language given (that of the version of the site).
      */
     public function store(StoreWordGroupRequest $request): JsonResponse
     {
-        $wordGroup = $request->user()->wordGroups()->create([
-            'language' => $request->user()->content_locale,
-            ...$request->validated(),
-        ]);
+        $wordGroup = $request->user()->wordGroups()->create($request->validated());
         $wordGroup->setAttribute('is_favorite', false);
 
         return (new WordGroupResource($wordGroup))->response()->setStatusCode(201);

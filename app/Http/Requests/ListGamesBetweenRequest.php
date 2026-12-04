@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Locale;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -33,6 +35,7 @@ class ListGamesBetweenRequest extends FormRequest
         return [
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after:from'],
+            'language' => ['nullable', Rule::enum(Locale::class)],
         ];
     }
 
@@ -61,5 +64,13 @@ class ListGamesBetweenRequest extends FormRequest
     public function to(): Carbon
     {
         return Carbon::parse($this->input('to'))->utc();
+    }
+
+    /**
+     * Language of the games listed (that of the version of the site); every language when none is given.
+     */
+    public function language(): ?Locale
+    {
+        return Locale::tryFrom((string) $this->validated('language'));
     }
 }

@@ -1,0 +1,17 @@
+{
+    "names": {
+        "fr": "Französisch",
+        "en": "Englisch",
+        "de": "Deutsch"
+    },
+    "codes": {
+        "fr": "FR",
+        "en": "EN",
+        "de": "DE"
+    },
+    "badgeHint": {
+        "fr": "Wörter auf Französisch",
+        "en": "Wörter auf Englisch",
+        "de": "Wörter auf Deutsch"
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Pages\IndexedLocales;
 use App\Http\Requests\ListGamesBetweenRequest;
 use App\Http\Requests\ListGamesRequest;
 use App\Http\Requests\PlanGameRequest;
@@ -35,6 +36,7 @@ class GameController extends Controller
             ->visibleTo($user)
             ->withStatuses($request->statuses())
             ->withInvolvementOf($request->involvement(), $user)
+            ->inLanguage($request->language())
             ->withPlayersCount()
             ->withIsRegistered($user)
             ->orderBy('scheduled_at', $request->direction()->value)
@@ -55,6 +57,7 @@ class GameController extends Controller
             ->visibleTo($request->user())
             ->notCancelled()
             ->startingWithin($request->from(), $request->to())
+            ->inLanguage($request->language())
             ->withPlayersCount()
             ->withIsRegistered($request->user())
             ->orderBy('scheduled_at')
@@ -152,7 +155,7 @@ class GameController extends Controller
         $game = Game::query()->where('share_token', $token)->firstOrFail();
         $game->grantAccessByLink($request->user());
 
-        return response()->json(['data' => ['id' => $game->id]]);
+        return response()->json(['data' => ['id' => $game->id, 'language' => $game->language->value]]);
     }
 
     private function shareLinkResponse(Game $game, bool $regenerate): JsonResponse
@@ -161,7 +164,7 @@ class GameController extends Controller
 
         $token = $regenerate ? $game->regenerateShareToken() : $game->ensureShareToken();
 
-        return response()->json(['data' => ['url' => url("/share/games/{$token}")]]);
+        return response()->json(['data' => ['url' => IndexedLocales::urlIn("/share/games/{$token}", $game->language)]]);
     }
 
     /**

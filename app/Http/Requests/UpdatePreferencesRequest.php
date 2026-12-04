@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Enums\EmailNotification;
 use App\Enums\InterfaceLocale;
-use App\Enums\Locale;
 use App\Enums\Style;
 use App\Enums\Theme;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -36,7 +35,6 @@ class UpdatePreferencesRequest extends FormRequest
             'theme' => ['sometimes', Rule::enum(Theme::class)],
             'style' => ['sometimes', Rule::enum(Style::class)],
             'locale' => ['sometimes', Rule::enum(InterfaceLocale::class)],
-            'content_locale' => ['sometimes', Rule::enum(Locale::class)],
             'email_notifications' => ['sometimes', 'array:'.implode(',', EmailNotification::values())],
             'email_notifications.*' => ['boolean'],
         ];
@@ -53,7 +51,6 @@ class UpdatePreferencesRequest extends FormRequest
             'theme' => __('fields.theme'),
             'style' => __('fields.style'),
             'locale' => __('fields.locale'),
-            'content_locale' => __('fields.content_locale'),
             'email_notifications' => __('fields.email_notifications'),
             'email_notifications.*' => __('fields.email_notifications'),
         ];

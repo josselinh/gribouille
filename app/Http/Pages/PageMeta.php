@@ -14,7 +14,8 @@ final readonly class PageMeta
     /**
      * @param  ?string  $path  the page's path, without query, for its canonical address; none for a page that is not indexed
      * @param  ?string  $locale  language of the texts (a group's or collection's own); the current one when null
-     * @param  InterfaceLocale  $interfaceLocale  language of the interface asked with `?hl`, which the canonical address keeps
+     * @param  InterfaceLocale  $interfaceLocale  language of the version of the site given by the address's prefix, which the canonical address keeps
+     * @param  bool  $inEveryVersion  whether the page exists in every version of the site, which it names (`hreflang`), or only in that of its language (a group, a collection)
      */
     public function __construct(
         public ?string $title = null,
@@ -23,6 +24,7 @@ final readonly class PageMeta
         public bool $indexable = false,
         public ?string $locale = null,
         public InterfaceLocale $interfaceLocale = InterfaceLocale::En,
+        public bool $inEveryVersion = true,
     ) {}
 
     /**
@@ -51,12 +53,12 @@ final readonly class PageMeta
     }
 
     /**
-     * The address of each language version, by `hreflang`, for an indexed page.
+     * The address of each version of the site, by `hreflang`, for an indexed page that exists in every version.
      *
      * @return array<string, string>
      */
     public function alternateUrls(): array
     {
-        return $this->indexable && $this->path !== null ? IndexedLocales::alternates($this->path) : [];
+        return $this->indexable && $this->inEveryVersion && $this->path !== null ? IndexedLocales::alternates($this->path) : [];
     }
 }

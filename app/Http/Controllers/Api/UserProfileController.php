@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Locale;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\GroupCollectionResource;
 use App\Http\Resources\WordGroupResource;
@@ -11,11 +12,13 @@ use App\Models\WordGroup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 /**
  * Another user's page, as seen by the current user: their name, and the groups and collections they
  * created that the current user can see (public ones and private ones shared with the current user).
- * On their own page, users see it as the others do: only their public items. The email address is never exposed.
+ * On their own page, users see it as the others do: only their public items. The lists keep the items in a language
+ * (`language`, that of the version of the site), every language without it. The email address is never exposed.
  */
 class UserProfileController extends Controller
 {
@@ -33,6 +36,7 @@ class UserProfileController extends Controller
     {
         $wordGroups = WordGroup::visibleTo($this->viewer($request, $user))
             ->createdBy($user)
+            ->inLanguage($this->language($request))
             ->withCount('words')
             ->withIsFavorite($request->user())
             ->latestUpdatedFirst()
@@ -46,12 +50,23 @@ class UserProfileController extends Controller
         $viewer = $this->viewer($request, $user);
         $groupCollections = GroupCollection::visibleTo($viewer)
             ->createdBy($user)
+            ->inLanguage($this->language($request))
             ->withVisibleWordGroupsCount($viewer)
             ->withIsFavorite($request->user())
             ->latestUpdatedFirst()
             ->paginate(self::PER_PAGE);
 
         return GroupCollectionResource::collection($groupCollections);
+    }
+
+    /**
+     * The language of the items listed, if one is asked.
+     */
+    private function language(Request $request): ?Locale
+    {
+        $request->validate(['language' => ['nullable', Rule::enum(Locale::class)]]);
+
+        return $request->enum('language', Locale::class);
     }
 
     /**

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\EmailNotification;
 use App\Enums\InterfaceLocale;
-use App\Enums\Locale;
 use App\Enums\Role;
 use App\Enums\Style;
 use App\Enums\Theme;
@@ -21,7 +20,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'theme', 'style', 'locale', 'content_locale', 'email_notifications'])]
+#[Fillable(['name', 'email', 'password', 'theme', 'style', 'locale', 'email_notifications'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
@@ -35,7 +34,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     protected $attributes = [
         'locale' => 'en',
-        'content_locale' => 'en',
         'role' => 'user',
     ];
 
@@ -52,7 +50,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'theme' => Theme::class,
             'style' => Style::class,
             'locale' => InterfaceLocale::class,
-            'content_locale' => Locale::class,
             'role' => Role::class,
             'email_notifications' => 'array',
         ];

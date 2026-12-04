@@ -12,7 +12,8 @@ use XMLWriter;
 /**
  * The sitemap for search engines: the home page, the Explorer and the pages that can be indexed (see
  * `PageController`), public groups with words and public collections showing public groups, most recently
- * updated first. Each page is listed in every indexed interface language (`IndexedLocales`), naming the others.
+ * updated first. The home page and the Explorer are listed in every version of the site (`IndexedLocales`), naming the
+ * others; a group or a collection once, in the version of its language, the only one it exists in.
  */
 class SitemapController extends Controller
 {
@@ -32,20 +33,20 @@ class SitemapController extends Controller
 
         $this->writePage($xml, '/');
         $this->writePage($xml, '/explore');
-        $remaining = intdiv(self::MAX_URLS, count(IndexedLocales::all())) - 2;
+        $remaining = self::MAX_URLS - 2 * count(IndexedLocales::all());
 
         $wordGroups = WordGroup::query()->indexable()
-            ->latest('updated_at')->limit($remaining)->get(['id', 'updated_at']);
+            ->latest('updated_at')->limit($remaining)->get(['id', 'language', 'updated_at']);
         foreach ($wordGroups as $wordGroup) {
-            $this->writePage($xml, "/groups/{$wordGroup->getKey()}", $wordGroup->updated_at);
+            $this->writeItemPage($xml, IndexedLocales::urlIn("/groups/{$wordGroup->getKey()}", $wordGroup->language), $wordGroup->updated_at);
         }
         $remaining -= $wordGroups->count();
 
         if ($remaining > 0) {
             $groupCollections = GroupCollection::query()->indexable()
-                ->latest('updated_at')->limit($remaining)->get(['id', 'updated_at']);
+                ->latest('updated_at')->limit($remaining)->get(['id', 'language', 'updated_at']);
             foreach ($groupCollections as $groupCollection) {
-                $this->writePage($xml, "/collections/{$groupCollection->getKey()}", $groupCollection->updated_at);
+                $this->writeItemPage($xml, IndexedLocales::urlIn("/collections/{$groupCollection->getKey()}", $groupCollection->language), $groupCollection->updated_at);
             }
         }
 
@@ -56,17 +57,25 @@ class SitemapController extends Controller
     }
 
     /**
-     * Lists a page once per indexed language, each entry naming every language version.
+     * Lists the page of a group or a collection, which exists in a single version of the site.
      */
-    private function writePage(XMLWriter $xml, string $path, ?Carbon $lastModified = null): void
+    private function writeItemPage(XMLWriter $xml, string $url, Carbon $lastModified): void
+    {
+        $xml->startElement('url');
+        $xml->writeElement('loc', $url);
+        $xml->writeElement('lastmod', $lastModified->toAtomString());
+        $xml->endElement();
+    }
+
+    /**
+     * Lists a page once per version of the site, each entry naming every version.
+     */
+    private function writePage(XMLWriter $xml, string $path): void
     {
         $alternates = IndexedLocales::alternates($path);
         foreach (IndexedLocales::all() as $locale) {
             $xml->startElement('url');
             $xml->writeElement('loc', IndexedLocales::url($path, $locale));
-            if ($lastModified !== null) {
-                $xml->writeElement('lastmod', $lastModified->toAtomString());
-            }
             foreach ($alternates as $hreflang => $alternateUrl) {
                 $xml->startElement('xhtml:link');
                 $xml->writeAttribute('rel', 'alternate');

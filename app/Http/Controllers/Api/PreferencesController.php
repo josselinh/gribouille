@@ -9,7 +9,7 @@ use App\Http\Resources\UserResource;
 class PreferencesController extends Controller
 {
     /**
-     * Updates the current user's theme, style, interface language, content language and email preferences, keeping the kinds of emails not given.
+     * Updates the current user's theme, style, interface language and email preferences, keeping the kinds of emails not given.
      */
     public function update(UpdatePreferencesRequest $request): UserResource
     {
@@ -24,9 +24,6 @@ class PreferencesController extends Controller
         }
         if (array_key_exists('locale', $validated)) {
             $user->locale = $validated['locale'];
-        }
-        if (array_key_exists('content_locale', $validated)) {
-            $user->content_locale = $validated['content_locale'];
         }
         if (array_key_exists('email_notifications', $validated)) {
             $user->email_notifications = [

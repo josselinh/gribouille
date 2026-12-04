@@ -3,7 +3,8 @@
         "license": "基于 MIT 许可证的开源项目",
         "sourceCode": "GitHub 上的源代码",
         "reportIssue": "报告问题",
-        "notAffiliated": "独立项目，与 Skribbl.io 无关。"
+        "notAffiliated": "独立项目，与 Skribbl.io 无关。",
+        "siteVersions": "网站版本"
     },
     "notFound": {
         "title": "页面未找到",
@@ -24,7 +25,6 @@
     "userMenu": {
         "profile": "我的资料",
         "security": "安全",
-        "preferences": "偏好设置",
         "emails": "邮件",
         "logout": "退出登录"
     },
@@ -34,6 +34,7 @@
     "locales": {
         "fr": "Français",
         "en": "English",
+        "de": "Deutsch",
         "zh": "中文"
     },
     "breadcrumb": {

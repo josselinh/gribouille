@@ -5,12 +5,11 @@ import { createWordGroup } from '@/api/wordGroups';
 import AppLayout from '@/components/AppLayout.vue';
 import ContributionsField from '@/components/ContributionsField.vue';
 import FormField from '@/components/FormField.vue';
-import LanguageField from '@/components/LanguageField.vue';
 import PrimaryButton from '@/components/PrimaryButton.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
 import { usePageTitle } from '@/composables/usePageTitle';
-import { preferredContentLanguage } from '@/lib/contentLanguage';
+import { currentSiteVersion } from '@/lib/siteVersion';
 import type { Visibility } from '@/types/models';
 
 const { t } = useI18n();
@@ -20,7 +19,8 @@ const router = useRouter();
 
 const form = useForm({
     name: '',
-    language: preferredContentLanguage(),
+    /** The language of the version of the site, the only one its page will exist in. */
+    language: currentSiteVersion(),
     visibility: 'private' as Visibility,
     accepts_contributions: false,
     contributions_members_only: false,
@@ -46,7 +46,6 @@ async function submit(): Promise<void> {
                 @submit.prevent="submit"
             >
                 <FormField id="name" v-model="form.data.name" :label="$t('wordGroups.fields.name')" :error="form.errors.value.name" required />
-                <LanguageField v-model="form.data.language" kind="word-groups" :error="form.errors.value.language" />
                 <VisibilityField v-model="form.data.visibility" :error="form.errors.value.visibility" />
                 <ContributionsField
                     is-creation

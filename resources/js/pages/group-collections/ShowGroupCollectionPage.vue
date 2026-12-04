@@ -33,6 +33,7 @@ import {
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { currentSiteVersion, isInCurrentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
 import type { GroupCollectionDetail } from '@/types/models';
@@ -115,14 +116,14 @@ async function onLeft(): Promise<void> {
 async function loadGroupCollection(): Promise<void> {
     try {
         groupCollection.value = await fetchGroupCollection(groupCollectionId.value);
-        status.value = 'loaded';
+        status.value = isInCurrentSiteVersion(groupCollection.value.language) ? 'loaded' : 'not-found';
     } catch (error) {
         status.value = isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'failed';
     }
 }
 
 watch(
-    groupCollectionId,
+    [groupCollectionId, currentSiteVersion],
     () => {
         status.value = 'loading';
         void loadGroupCollection();

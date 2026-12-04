@@ -34,7 +34,7 @@
         <meta name="apple-mobile-web-app-title" content="Skribblio">
         <meta name="theme-color" content="#ffffff">
 
-        {{-- Applies the theme, the style and the language (the one asked with ?hl first) before the first paint, as resources/js/lib/theme.ts and i18n.ts do afterwards. --}}
+        {{-- Applies the theme, the style and the language (the one chosen, otherwise the site version's, otherwise the browser's) before the first paint, as resources/js/lib/theme.ts and i18n.ts do afterwards. --}}
         <script>
             (() => {
                 let theme = 'system';
@@ -51,10 +51,10 @@
                 if (theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                     document.documentElement.classList.add('dark');
                 }
-                const locales = ['fr', 'en', 'zh'];
-                const requestedLocale = new URLSearchParams(location.search).get('hl');
-                if (locales.includes(requestedLocale)) {
-                    locale = requestedLocale;
+                const locales = ['en', 'fr', 'de', 'zh'];
+                const siteVersion = location.pathname.split('/')[1];
+                if (!locales.includes(locale) && ['fr', 'de'].includes(siteVersion)) {
+                    locale = siteVersion;
                 }
                 if (!locales.includes(locale)) {
                     const browserLocales = navigator.languages.length > 0 ? navigator.languages : [navigator.language];

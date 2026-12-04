@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchWordGroupsExport, type PreparedWordGroup } from '@/api/exports';
@@ -8,14 +8,14 @@ import GameForm from '@/components/GameForm.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { isContentLocale } from '@/lib/contentLanguage';
 import { preparedWordGroupIds } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { formPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import type { Game } from '@/types/models';
+import { currentSiteVersion } from '@/lib/siteVersion';
 
 /**
- * Page planning a game prepared on `games.prepare`, whose address it takes (`?lang=fr&groups=id,id`): it recalls the
+ * Page planning a game prepared on `games.prepare`, in the language of the version of the site, whose address it takes (`?groups=id,id`): it recalls the
  * groups the words come from, with a link back to change them, then asks the date and the details of the game.
  */
 const route = useRoute();
@@ -25,7 +25,8 @@ const { t } = useI18n();
 
 usePageTitle(() => t('games.form.title.schedule'));
 
-const language = isContentLocale(route.query.lang) ? route.query.lang : null;
+/** The language of the game: that of the version of the site. */
+const language = computed(() => currentSiteVersion());
 /** The groups of the address the user can still see, in the language of the game, in their order. */
 const wordGroups = ref<PreparedWordGroup[]>([]);
 const status = ref<'loading' | 'loaded' | 'failed'>('loading');
@@ -40,8 +41,8 @@ async function load(): Promise<void> {
     const ids = preparedWordGroupIds(route.query.groups);
     status.value = 'loading';
     try {
-        const loaded = language && ids.length > 0 ? await fetchWordGroupsExport(ids) : [];
-        const byId = new Map(loaded.filter((wordGroup) => wordGroup.language === language).map((wordGroup) => [wordGroup.id, wordGroup]));
+        const loaded = ids.length > 0 ? await fetchWordGroupsExport(ids) : [];
+        const byId = new Map(loaded.filter((wordGroup) => wordGroup.language === language.value).map((wordGroup) => [wordGroup.id, wordGroup]));
         wordGroups.value = ids.flatMap((id) => byId.get(id) ?? []);
         status.value = 'loaded';
     } catch {
@@ -50,6 +51,8 @@ async function load(): Promise<void> {
 }
 
 onMounted(load);
+/** Another version of the site (footer) keeps the groups of its language only. */
+watch(language, load);
 
 async function onPlanned(game: Game): Promise<void> {
     await router.push({ name: 'games.show', params: { id: game.id } });
@@ -67,7 +70,7 @@ async function onPlanned(game: Game): Promise<void> {
             {{ $t('games.plan.loadFailed') }}
             <button type="button" class="underline" @click="load">{{ $t('common.retry') }}</button>
         </p>
-        <div v-else-if="!language || wordGroups.length === 0" class="mt-6">
+        <div v-else-if="wordGroups.length === 0" class="mt-6">
             <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.plan.empty') }}</p>
             <RouterLink :to="preparationLink" :class="[primaryButtonClass, 'mt-4']">{{ $t('games.plan.prepare') }}</RouterLink>
         </div>

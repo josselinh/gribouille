@@ -32,9 +32,17 @@ class MaintenanceModeTest extends TestCase
             ->assertSee('Skribblio Tools 正在维护');
     }
 
+    public function test_maintenance_page_speaks_the_language_of_the_version_of_the_site(): void
+    {
+        $this->withHeader('Accept-Language', 'en-GB,en;q=0.9')
+            ->get('/de/explore')
+            ->assertServiceUnavailable()
+            ->assertSee('Skribblio Tools wird gerade gewartet');
+    }
+
     public function test_maintenance_page_defaults_to_english(): void
     {
-        $this->withHeader('Accept-Language', 'de-DE')
+        $this->withHeader('Accept-Language', 'es-ES')
             ->get('/')
             ->assertServiceUnavailable()
             ->assertSee('Skribblio Tools is under maintenance');

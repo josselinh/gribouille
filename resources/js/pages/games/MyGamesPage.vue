@@ -9,10 +9,12 @@ import GameListRow from '@/components/GameListRow.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { explorerPillClass, secondaryButtonClass } from '@/lib/buttons';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { currentSiteVersion } from '@/lib/siteVersion';
 import type { Game, GameInvolvement, GameStatus } from '@/types/models';
 
 /**
- * The games of the user: those they registered for (organized by others), or those they organize (`?show=organized`).
+ * The games of the user in the language of the version of the site: those they registered for (organized by others),
+ * or those they organize (`?show=organized`).
  * Two lists of lines: the ongoing and the games to come, the soonest first; then the past and cancelled ones (moved ones
  * included), the most recent first. Each list loads more games on demand.
  */
@@ -41,7 +43,7 @@ function gameList(statuses: GameStatus[], perPage: number) {
             list.games = [];
         }
         try {
-            const result = await fetchGames({ status: statuses, involvement: involvement.value, page, perPage });
+            const result = await fetchGames({ status: statuses, involvement: involvement.value, language: currentSiteVersion(), page, perPage });
             if (current !== request) {
                 return;
             }
@@ -67,8 +69,9 @@ function gameList(statuses: GameStatus[], perPage: number) {
 const upcoming = gameList(['upcoming', 'ongoing'], 24);
 const past = gameList(['past', 'cancelled'], 12);
 
+/** Reloaded for another version of the site (footer), whose language the games are in. */
 watch(
-    involvement,
+    [involvement, () => currentSiteVersion()],
     () => {
         void upcoming.reload();
         void past.reload();

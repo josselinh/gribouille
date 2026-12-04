@@ -5,6 +5,7 @@ namespace App\Models\Builders;
 use App\Enums\GameInvolvement;
 use App\Enums\GamePeriod;
 use App\Enums\GameStatus;
+use App\Enums\Locale;
 use App\Enums\Visibility;
 use App\Models\Game;
 use App\Models\User;
@@ -28,6 +29,14 @@ class GameBuilder extends Builder
                 ->orWhere($this->qualifyColumn('organizer_id'), $user->getKey())
                 ->orWhereHas('players', fn (Builder $query) => $query->whereKey($user->getKey()))
                 ->orWhereHas('viewers', fn (Builder $query) => $query->whereKey($user->getKey()))));
+    }
+
+    /**
+     * Keeps the games in this language (that of the version of the site); every language when null.
+     */
+    public function inLanguage(?Locale $language): static
+    {
+        return $this->when($language, fn (self $query, Locale $language) => $query->where($this->qualifyColumn('language'), $language->value));
     }
 
     /**

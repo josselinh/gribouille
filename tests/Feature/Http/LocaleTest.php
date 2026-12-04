@@ -3,7 +3,6 @@
 namespace Tests\Feature\Http;
 
 use App\Enums\InterfaceLocale;
-use App\Enums\Locale;
 use App\Models\User;
 use App\Models\WordGroup;
 use App\Notifications\ItemFavorited;
@@ -33,7 +32,7 @@ class LocaleTest extends TestCase
 
     public function test_unknown_language_falls_back_to_english(): void
     {
-        $this->postJson('/register', [], ['X-Locale' => 'de'])
+        $this->postJson('/register', [], ['X-Locale' => 'es'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['name' => 'The username field is required.']);
     }
@@ -49,7 +48,7 @@ class LocaleTest extends TestCase
             ->assertJsonValidationErrors(['names' => 'Enter at least one word.']);
     }
 
-    public function test_registration_keeps_the_language_used_for_the_interface_and_the_content_and_sends_the_verification_email_in_it(): void
+    public function test_registration_keeps_the_language_used_for_the_interface_and_sends_the_verification_email_in_it(): void
     {
         Notification::fake();
 
@@ -62,11 +61,10 @@ class LocaleTest extends TestCase
 
         $user = User::firstWhere('email', 'alice@example.com');
         $this->assertSame(InterfaceLocale::Fr, $user->locale);
-        $this->assertSame(Locale::Fr, $user->content_locale);
         Notification::assertSentTo($user, VerifyEmail::class, fn ($notification, array $channels, object $notifiable, ?string $locale): bool => $locale === 'fr');
     }
 
-    public function test_registering_in_chinese_browses_french_lists_as_the_content_is_not_offered_in_chinese(): void
+    public function test_registering_in_chinese_keeps_the_chinese_interface(): void
     {
         Notification::fake();
 
@@ -79,7 +77,6 @@ class LocaleTest extends TestCase
 
         $user = User::firstWhere('email', 'alice@example.com');
         $this->assertSame(InterfaceLocale::Zh, $user->locale);
-        $this->assertSame(Locale::Fr, $user->content_locale);
         Notification::assertSentTo($user, VerifyEmail::class, fn ($notification, array $channels, object $notifiable, ?string $locale): bool => $locale === 'zh');
     }
 

@@ -41,7 +41,7 @@ class NotificationControllerTest extends TestCase
             ->assertJsonPath('meta.unread_count', 2)
             ->assertJsonPath('data.0.type', 'access_requested')
             ->assertJsonPath('data.0.purpose', 'contribution')
-            ->assertJsonPath('data.0.item', ['kind' => 'word-groups', 'id' => $accessRequest->word_group_id, 'name' => 'Jobs'])
+            ->assertJsonPath('data.0.item', ['kind' => 'word-groups', 'id' => $accessRequest->word_group_id, 'name' => 'Jobs', 'language' => 'en'])
             ->assertJsonPath('data.1.type', 'item_favorited')
             ->assertJsonPath('data.1.actor', ['id' => $fan->id, 'name' => 'Alice B.'])
             ->assertJsonPath('data.1.item.name', 'Farm animals')

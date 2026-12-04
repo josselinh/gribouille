@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\AppNotificationType;
 use App\Enums\EmailNotification;
+use App\Http\Pages\IndexedLocales;
 use App\Models\GroupCollectionAccessRequest;
 use App\Models\WordGroupAccessRequest;
 use App\Notifications\Concerns\ShownInApp;
@@ -83,7 +84,7 @@ class AccessRequested extends Notification implements ShouldQueue
             ->subject($request)
             ->greeting(__('access_requests.mail.greeting', ['name' => $notifiable->name]))
             ->line("{$request}.")
-            ->action(__('access_requests.mail.requested.action'), url($this->accessRequest->itemPath()))
+            ->action(__('access_requests.mail.requested.action'), IndexedLocales::urlIn($this->accessRequest->itemPath(), $this->accessRequest->item->language))
             ->line(__('access_requests.mail.requested.outro'));
     }
 }

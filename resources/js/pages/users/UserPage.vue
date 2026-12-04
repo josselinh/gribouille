@@ -11,6 +11,7 @@ import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { useBreadcrumb } from '@/lib/breadcrumb';
+import { currentSiteVersion } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { User } from '@/types/models';
 
@@ -40,11 +41,13 @@ async function loadUser(): Promise<void> {
     }
 }
 
-const wordGroups = usePaginatedList((page) => fetchUserWordGroups(userId.value, page), 'groups_page', [userId]);
+/** The items in the language of the version of the site. */
+const language = computed(() => currentSiteVersion());
+const wordGroups = usePaginatedList((page) => fetchUserWordGroups(userId.value, language.value, page), 'groups_page', [userId, language]);
 const groupCollections = usePaginatedList(
-    (page) => fetchUserGroupCollections(userId.value, page),
+    (page) => fetchUserGroupCollections(userId.value, language.value, page),
     'collections_page',
-    [userId],
+    [userId, language],
 );
 
 watch(userId, loadUser, { immediate: true });

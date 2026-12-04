@@ -7,6 +7,7 @@ import RelativeTime from '@/components/RelativeTime.vue';
 import { headerIconButtonClass } from '@/lib/buttons';
 import { formatGameStart } from '@/lib/games';
 import { itemKey } from '@/lib/i18n';
+import { inSiteVersion } from '@/lib/siteVersion';
 import { useNotificationsStore } from '@/stores/notifications';
 import type { AppNotification } from '@/types/models';
 
@@ -100,17 +101,20 @@ function icon(notification: AppNotification): IconName {
     }
 }
 
-/** Where a notification leads: the page of its item, of the game replacing a rescheduled one; nowhere for a deleted game. */
+/**
+ * Where a notification leads: the page of its item, of the game replacing a rescheduled one (in the same language),
+ * in the version of the site of its language; nowhere for a deleted game.
+ */
 function destination(notification: AppNotification): RouteLocationRaw | null {
     const item = notification.item;
-    if (item === null || item.id === null) {
+    if (item === null || item.id === null || item.language === null) {
         return null;
     }
     if (item.kind === 'games') {
-        return { name: 'games.show', params: { id: notification.game?.rescheduled_to_id ?? item.id } };
+        return inSiteVersion({ name: 'games.show', params: { id: notification.game?.rescheduled_to_id ?? item.id } }, item.language);
     }
 
-    return { name: item.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show', params: { id: item.id } };
+    return inSiteVersion({ name: item.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show', params: { id: item.id } }, item.language);
 }
 
 async function open(notification: AppNotification): Promise<void> {

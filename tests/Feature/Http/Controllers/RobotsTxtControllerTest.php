@@ -12,6 +12,8 @@ class RobotsTxtControllerTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Disallow: /user/')
+            ->assertSee('Disallow: /fr/user/')
+            ->assertSee('Disallow: /de/groups/*/edit')
             ->assertSee('Sitemap: '.url('/sitemap.xml'))
             ->assertDontSee('/api');
     }

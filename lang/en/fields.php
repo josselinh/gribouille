@@ -9,7 +9,6 @@ return [
     'pseudo' => 'username',
     'theme' => 'theme',
     'style' => 'style',
-    'content_locale' => 'language of the lists',
     'language' => 'language',
     'locale' => 'language',
     'email_notifications' => 'email notifications',

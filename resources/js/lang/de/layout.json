@@ -1,0 +1,61 @@
+{
+    "footer": {
+        "license": "Open-Source-Projekt unter der MIT-Lizenz",
+        "sourceCode": "Quellcode auf GitHub",
+        "reportIssue": "Ein Problem melden",
+        "notAffiliated": "Unabhängiges Projekt, nicht mit Skribbl.io verbunden.",
+        "siteVersions": "Versionen der Website"
+    },
+    "notFound": {
+        "title": "Seite nicht gefunden",
+        "backHome": "Zurück zur Startseite"
+    },
+    "pagination": {
+        "label": "Seitennummerierung",
+        "previous": "← Zurück",
+        "next": "Weiter →",
+        "status": "Seite {current} von {last}"
+    },
+    "header": {
+        "mainNavigation": "Hauptnavigation",
+        "explore": "Entdecken",
+        "searchLabel": "Nach einer Gruppe oder Sammlung suchen",
+        "prepareGame": "Ein Spiel vorbereiten"
+    },
+    "userMenu": {
+        "profile": "Mein Profil",
+        "security": "Sicherheit",
+        "emails": "E-Mails",
+        "logout": "Abmelden"
+    },
+    "toasts": {
+        "close": "Benachrichtigung schließen"
+    },
+    "locales": {
+        "fr": "Français",
+        "en": "English",
+        "de": "Deutsch",
+        "zh": "中文"
+    },
+    "breadcrumb": {
+        "label": "Brotkrumennavigation",
+        "home": "Startseite"
+    },
+    "navigationMenu": {
+        "label": "Menü",
+        "sections": {
+            "play": "Spielen",
+            "create": "Erstellen",
+            "myLists": "Meine Listen",
+            "appearance": "Darstellung",
+            "language": "Sprache"
+        },
+        "games": "Meine Spiele",
+        "wordGroup": "Neue Gruppe",
+        "groupCollection": "Neue Sammlung",
+        "myWordGroups": "Meine Gruppen",
+        "myGroupCollections": "Meine Sammlungen",
+        "favorites": "Meine Favoriten",
+        "shared": "Mit mir geteilt"
+    }
+}

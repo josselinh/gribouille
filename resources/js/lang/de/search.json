@@ -1,0 +1,64 @@
+{
+    "title": "Entdecken",
+    "resultsFor": "Ergebnisse für „{q}“",
+    "catalogueDescription": "Entdecke die von der Community geteilten Gruppen und Sammlungen oder suche sie nach Namen.",
+    "placeholder": "Nach Namen suchen…",
+    "submit": "Suchen",
+    "filters": {
+        "type": "Typ",
+        "typePrefix": "Typ:",
+        "sort": "Sortieren nach",
+        "owner": {
+            "legend": "Anzeigen",
+            "prefix": "Anzeigen:",
+            "others": "Von anderen",
+            "mine": "Meine",
+            "shared": "Mit mir geteilt",
+            "favorites": "Meine Favoriten"
+        }
+    },
+    "types": {
+        "all": "Alle",
+        "wordGroups": "Gruppen",
+        "groupCollections": "Sammlungen"
+    },
+    "sorts": {
+        "recent": "Aktualisiert",
+        "popular": "Beliebtheit",
+        "largest": "Größe",
+        "name": "Name",
+        "favorited": "Favorisiert",
+        "shared": "Geteilt"
+    },
+    "directions": {
+        "recent": {
+            "asc": "Älteste zuerst",
+            "desc": "Neueste zuerst"
+        },
+        "popular": {
+            "asc": "Am wenigsten beliebte zuerst",
+            "desc": "Beliebteste zuerst"
+        },
+        "largest": {
+            "asc": "Kleinste zuerst",
+            "desc": "Größte zuerst"
+        },
+        "name": {
+            "asc": "A bis Z",
+            "desc": "Z bis A"
+        },
+        "favorited": {
+            "asc": "Älteste Favoriten zuerst",
+            "desc": "Neueste Favoriten zuerst"
+        },
+        "shared": {
+            "asc": "Zuerst geteilte zuerst",
+            "desc": "Zuletzt geteilte zuerst"
+        }
+    },
+    "emptyGroupCollections": "Keine Sammlung gefunden.",
+    "seeAll": {
+        "wordGroups": "Die {count} Gruppen ansehen →",
+        "groupCollections": "Die {count} Sammlungen ansehen →"
+    }
+}

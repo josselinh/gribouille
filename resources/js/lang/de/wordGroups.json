@@ -1,0 +1,44 @@
+{
+    "search": {
+        "placeholder": "Nach einer Gruppe suchen…",
+        "empty": "Keine Gruppe gefunden."
+    },
+    "count": "{n} Gruppe | {n} Gruppen",
+    "create": {
+        "title": "Neue Gruppe",
+        "submit": "Gruppe erstellen"
+    },
+    "fields": {
+        "name": "Name der Gruppe"
+    },
+    "show": {
+        "content": "Wörter der Gruppe",
+        "notFound": {
+            "title": "Gruppe nicht gefunden",
+            "description": "Diese Gruppe existiert nicht oder du hast keinen Zugriff darauf."
+        },
+        "loadFailed": "Die Gruppe konnte nicht geladen werden.",
+        "membersOnly": "Nur die vom Ersteller dieser Gruppe zugelassenen Personen können Wörter hinzufügen. Bitte ihn um seinen Teilen-Link, um deine Mitarbeit anzubieten.",
+        "closed": "Diese Gruppe ist nicht für Beiträge offen: Nur ihr Ersteller kann ihre Wörter ändern.",
+        "empty": "Diese Gruppe enthält noch kein Wort.",
+        "manage": "Verwalten",
+        "contribute": "Beitragen"
+    },
+    "edit": {
+        "title": {
+            "manage": "Gruppe verwalten",
+            "contribute": "Zur Gruppe beitragen"
+        },
+        "pageTitle": "{title} · {name}",
+        "forbidden": "Du kannst diese Gruppe nicht bearbeiten.",
+        "unsavedHint": "Speichere oder verwirf deine Änderungen, um zu suchen, die Wörter zu sortieren oder die Seite zu wechseln.",
+        "sections": {
+            "settings": "Einstellungen",
+            "words": "Wörter",
+            "sharing": "Teilen",
+            "deletion": "Gruppe löschen",
+            "ownWords": "Deine Wörter"
+        },
+        "noOwnWords": "Du hast dieser Gruppe noch kein Wort hinzugefügt."
+    }
+}

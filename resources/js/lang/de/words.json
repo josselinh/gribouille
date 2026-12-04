@@ -1,0 +1,84 @@
+{
+    "info": {
+        "label": "Über „{name}“"
+    },
+    "count": "{n} Wort | {n} Wörter",
+    "search": {
+        "label": "Nach einem Wort suchen",
+        "placeholder": "Nach einem Wort suchen…",
+        "noResult": "Kein Wort enthält „{q}“."
+    },
+    "sort": {
+        "legend": "Wörter sortieren nach",
+        "prefix": "Sortieren:",
+        "reverse": "Reihenfolge umkehren",
+        "reverseHint": "(umgekehrt)",
+        "criteria": {
+            "created": "Hinzugefügt",
+            "name": "Name",
+            "score": "Stimmen",
+            "author": "Autor",
+            "updated": "Aktualisiert"
+        },
+        "directions": {
+            "name": {
+                "asc": "A bis Z",
+                "desc": "Z bis A"
+            },
+            "author": {
+                "asc": "A bis Z",
+                "desc": "Z bis A"
+            },
+            "created": {
+                "desc": "Neueste zuerst",
+                "asc": "Älteste zuerst"
+            },
+            "updated": {
+                "desc": "Neueste zuerst",
+                "asc": "Älteste zuerst"
+            },
+            "score": {
+                "desc": "Am besten bewertete zuerst",
+                "asc": "Am schlechtesten bewertete zuerst"
+            }
+        }
+    },
+    "votes": {
+        "up": "Gefällt mir",
+        "down": "Gefällt mir nicht",
+        "buttonLabel": "{vote} „{word}“ ({count})",
+        "countLabel": "{vote}:",
+        "failed": "Deine Stimme konnte nicht gespeichert werden, bitte versuche es erneut."
+    },
+    "add": {
+        "label": "Wörter hinzufügen",
+        "help": "Trenne die Wörter durch Kommas oder Zeilenumbrüche. Enter zum Hinzufügen, Umschalt+Enter für eine neue Zeile.",
+        "placeholder": "Katze, Hund, Giraffe…",
+        "submit": "Hinzufügen",
+        "added": "{n} Wort hinzugefügt | {n} Wörter hinzugefügt",
+        "skipped": "{n} bereits vorhanden, übersprungen | {n} bereits vorhanden, übersprungen",
+        "invalid": "{n} Wort konnte nicht hinzugefügt werden (zum Korrigieren im Feld belassen): | {n} Wörter konnten nicht hinzugefügt werden (zum Korrigieren im Feld belassen):",
+        "invalidItem": "{word}: {reason}"
+    },
+    "editor": {
+        "saved": "{n} Wort aktualisiert. | {n} Wörter aktualisiert.",
+        "deleted": "{n} Wort gelöscht. | {n} Wörter gelöscht.",
+        "invalid": "Einige Wörter konnten nicht gespeichert werden: Korrigiere sie und versuche es erneut.",
+        "saveFailed": "Die Änderungen konnten nicht gespeichert werden. Lade die Seite neu und versuche es erneut.",
+        "deleteFailed": "Diese Wörter konnten nicht gelöscht werden. Lade die Seite neu und versuche es erneut.",
+        "selected": "{n} Wort ausgewählt | {n} Wörter ausgewählt",
+        "unsaved": "{n} ungespeicherte Änderung | {n} ungespeicherte Änderungen",
+        "saveCount": "Speichern ({count})",
+        "selectWord": "„{name}“ auswählen",
+        "wordLabel": "Wort „{name}“",
+        "changed": "Geändert",
+        "before": "(vorher: {name})",
+        "restore": "Wiederherstellen",
+        "notEditable": "Du kannst dieses Wort nicht bearbeiten",
+        "deleteTitle": "Dieses Wort löschen? | {n} Wörter löschen?",
+        "deleteMessage": "Dieses Wort wird aus der Gruppe entfernt. Dies kann nicht rückgängig gemacht werden. | Diese Wörter werden aus der Gruppe entfernt. Dies kann nicht rückgängig gemacht werden.",
+        "discardTitle": "Änderung verwerfen? | {n} Änderungen verwerfen?",
+        "discardMessage": "Die geänderten Wörter erhalten wieder ihren aktuellen Namen.",
+        "discard": "Verwerfen"
+    }
+}

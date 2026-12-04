@@ -1,0 +1,29 @@
+{
+    "panel": {
+        "loadFailed": "Die Wörter konnten nicht geladen werden."
+    },
+    "list": {
+        "label": "Eigene Wörter",
+        "help": "Kopiere diese Liste in das Feld „Custom words“ eines privaten Skribbl.io-Raums.",
+        "copied": "Liste kopiert. Füge sie in das Feld „Custom words“ deines Skribbl.io-Raums ein.",
+        "copyFailed": "Kopieren fehlgeschlagen: Markiere die Liste und kopiere sie.",
+        "wordCount": "{count} Wort | {count} Wörter",
+        "characterCount": "{count} / {max} Zeichen",
+        "tooFewWords": "Skribbl.io verlangt mindestens {min} eigene Wörter.",
+        "tooManyCharacters": "Die Liste überschreitet die Grenze von Skribbl.io von {max} Zeichen.",
+        "draw": "Eine zufällige Auswahl innerhalb der Grenze ziehen",
+        "drawn": "Zufällige Auswahl von {count} aus {total} Wörtern.",
+        "drawAgain": "Erneut ziehen",
+        "undraw": "Zurück zur vollständigen Liste",
+        "options": "Listenoptionen",
+        "deduplicate": "Duplikate entfernen",
+        "shuffle": "Reihenfolge mischen",
+        "excludeLowScored": "Schlecht bewertete Wörter weglassen",
+        "threshold": "Bewertung von {threshold} oder weniger",
+        "thresholdLabel": "Ausschlussgrenze",
+        "lowerThreshold": "Grenze senken",
+        "raiseThreshold": "Grenze erhöhen",
+        "excludedCount": "{n} Wort weggelassen | {n} Wörter weggelassen",
+        "reshuffle": "Erneut mischen"
+    }
+}

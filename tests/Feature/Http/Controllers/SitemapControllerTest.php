@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Enums\Locale;
 use App\Models\GroupCollection;
 use App\Models\Word;
 use App\Models\WordGroup;
@@ -17,6 +18,8 @@ class SitemapControllerTest extends TestCase
         $this->travelTo('2026-11-20 10:00:00');
         $publicGroup = WordGroup::factory()->public()->create();
         Word::factory()->for($publicGroup)->create();
+        $frenchGroup = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create();
+        Word::factory()->for($frenchGroup)->create();
         $emptyGroup = WordGroup::factory()->public()->create();
         $privateGroup = WordGroup::factory()->private()->create();
         Word::factory()->for($privateGroup)->create();
@@ -31,11 +34,14 @@ class SitemapControllerTest extends TestCase
 
         $response->assertOk()->assertHeader('Content-Type', 'application/xml');
         $response->assertSee('<loc>'.url('/').'/</loc>', false)
-            ->assertSee('<loc>'.url('/').'/?hl=fr</loc>', false)
+            ->assertSee('<loc>'.url('/fr').'</loc>', false)
+            ->assertSee('<loc>'.url('/de').'</loc>', false)
             ->assertSee('<loc>'.url('/explore').'</loc>', false)
             ->assertSee('<loc>'.url("/groups/{$publicGroup->id}").'</loc><lastmod>2026-11-20T10:00:00+00:00</lastmod>', false)
-            ->assertSee('<loc>'.url("/groups/{$publicGroup->id}").'?hl=fr</loc>', false)
-            ->assertSee('<xhtml:link rel="alternate" hreflang="fr" href="'.url("/groups/{$publicGroup->id}").'?hl=fr"/>', false)
+            ->assertDontSee(url("/fr/groups/{$publicGroup->id}"))
+            ->assertDontSee(url("/de/groups/{$publicGroup->id}"))
+            ->assertSee('<loc>'.url("/fr/groups/{$frenchGroup->id}").'</loc>', false)
+            ->assertDontSee(url("/groups/{$frenchGroup->id}"))
             ->assertSee('<loc>'.url("/collections/{$publicCollection->id}").'</loc>', false)
             ->assertDontSee($emptyGroup->id)
             ->assertDontSee($privateGroup->id)

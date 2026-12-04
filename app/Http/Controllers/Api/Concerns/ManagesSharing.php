@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Concerns;
 
+use App\Http\Pages\IndexedLocales;
 use App\Http\Requests\UpdateMemberRequest;
 use App\Http\Resources\AccessRequestResource;
 use App\Models\GroupCollection;
@@ -27,7 +28,7 @@ trait ManagesSharing
 
         $token = $regenerate ? $item->regenerateShareToken() : $item->ensureShareToken();
 
-        return response()->json(['data' => ['url' => url("{$this->sharePathPrefix()}/{$token}")]]);
+        return response()->json(['data' => ['url' => IndexedLocales::urlIn("{$this->sharePathPrefix()}/{$token}", $item->language)]]);
     }
 
     /**

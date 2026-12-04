@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { openGameShareLink } from '@/api/games';
 import AppLayout from '@/components/AppLayout.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
+import { inSiteVersion } from '@/lib/siteVersion';
 
 /**
  * Page opened from the share link of a private game: the user can see the game from then on (without being registered
@@ -22,8 +23,8 @@ usePageTitle(() => (status.value === 'not-found' ? t('sharing.invitation.invalid
 async function open(): Promise<void> {
     status.value = 'loading';
     try {
-        const id = await openGameShareLink(token.value);
-        await router.replace({ name: 'games.show', params: { id } });
+        const game = await openGameShareLink(token.value);
+        await router.replace(inSiteVersion({ name: 'games.show', params: { id: game.id } }, game.language));
     } catch (error) {
         status.value = isAxiosError(error) && error.response?.status === 404 ? 'not-found' : 'failed';
     }

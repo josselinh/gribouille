@@ -1,0 +1,18 @@
+{
+    "button": "Löschen",
+    "confirm": "Endgültig löschen",
+    "processing": "Wird gelöscht…",
+    "failed": "Löschen fehlgeschlagen. Versuche es erneut.",
+    "title": {
+        "wordGroup": "Diese Gruppe löschen?",
+        "groupCollection": "Diese Sammlung löschen?"
+    },
+    "warning": {
+        "wordGroup": "Die Gruppe und alle ihre Wörter werden gelöscht und aus den Sammlungen entfernt, die sie enthalten. Dies kann nicht rückgängig gemacht werden.",
+        "groupCollection": "Die Sammlung wird gelöscht, aber nicht die Gruppen, die sie enthält. Dies kann nicht rückgängig gemacht werden."
+    },
+    "done": {
+        "wordGroup": "Gruppe gelöscht.",
+        "groupCollection": "Sammlung gelöscht."
+    }
+}

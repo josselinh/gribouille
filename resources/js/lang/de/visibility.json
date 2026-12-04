@@ -1,0 +1,11 @@
+{
+    "field": "Sichtbarkeit",
+    "public": {
+        "label": "Öffentlich",
+        "description": "Für alle Nutzer sichtbar."
+    },
+    "private": {
+        "label": "Privat",
+        "description": "Nur für dich sichtbar."
+    }
+}

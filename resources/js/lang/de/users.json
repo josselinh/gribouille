@@ -1,0 +1,12 @@
+{
+    "notFound": "Nutzer nicht gefunden",
+    "loadFailed": "Dieser Nutzer konnte nicht geladen werden.",
+    "description": "Die öffentlichen Gruppen und Sammlungen dieser Person und die, die sie mit dir teilt.",
+    "ownDescription": "Deine Seite, wie andere sie sehen: deine öffentlichen Gruppen und Sammlungen. Mitglieder deiner privaten Inhalte sehen auch die, die du mit ihnen teilst.",
+    "wordGroups": {
+        "empty": "Keine sichtbare Gruppe."
+    },
+    "groupCollections": {
+        "empty": "Keine sichtbare Sammlung."
+    }
+}

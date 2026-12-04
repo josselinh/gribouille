@@ -1,0 +1,73 @@
+{
+    "hero": {
+        "title": "Wortlisten für Skribbl.io, bereit zum Spielen oder gemeinsamen Erstellen",
+        "subtitle": "Finde eine fertige Liste und kopiere sie mit einem Klick, oder erstelle deine eigene mit deinen Freunden.",
+        "explore": "Listen entdecken"
+    },
+    "steps": {
+        "title": "So funktioniert es",
+        "find": {
+            "title": "Gruppen finden oder erstellen",
+            "description": "Durchstöbere die von der Community geteilten Wortgruppen oder erstelle deine eigenen zu einem beliebigen Thema."
+        },
+        "together": {
+            "title": "Gemeinsam erstellen",
+            "description": "Öffne eine Gruppe für Beiträge: Deine Freunde fügen Wörter hinzu und stimmen für die besten ab. Fasse Gruppen in Sammlungen zusammen, um sie wiederzufinden."
+        },
+        "prepare": {
+            "title": "Ein Spiel vorbereiten",
+            "description": "Wähle die Sprache des Spiels und füge dann einzelne Gruppen oder ganze Sammlungen hinzu: Ihre Wörter ergeben eine einzige Liste."
+        },
+        "play": {
+            "title": "Jetzt oder später spielen",
+            "description": "Kopiere die Liste in die eigenen Wörter eines Skribbl.io-Raums oder plane das Spiel: Die Spieler melden sich an, erhalten eine Erinnerung und vor Beginn den Link zum Raum."
+        }
+    },
+    "latest": {
+        "groupCollections": "Zuletzt geteilte Sammlungen",
+        "wordGroups": "Zuletzt geteilte Gruppen"
+    },
+    "faq": {
+        "title": "Häufige Fragen",
+        "customWords": {
+            "question": "Wie spiele ich mit meinen eigenen Wörtern auf Skribbl.io?",
+            "answer": "Erstelle einen privaten Raum auf Skribbl.io: Seine Einstellungen haben ein Feld für eigene Wörter, durch Kommas getrennt. Exportiere hier eine Liste, kopiere sie und füge sie in dieses Feld ein. Aktiviere die Option, nur deine Wörter zu verwenden, wenn du die von Skribbl.io nicht möchtest."
+        },
+        "limits": {
+            "question": "Wie viele Wörter brauche ich?",
+            "answer": "Skribbl.io verlangt mindestens {min} Wörter mit höchstens {length} Zeichen und eine Liste mit höchstens {max} Zeichen. Der Export warnt dich, wenn eine Liste diese Grenzen nicht einhält, und kann eine passende zufällige Auswahl treffen."
+        },
+        "account": {
+            "question": "Brauche ich ein Konto?",
+            "answer": "Nicht, um die öffentlichen Listen zu durchstöbern und zu exportieren. Mit einem kostenlosen Konto kannst du deine eigenen Listen erstellen, zu denen anderer beitragen, abstimmen, deine Favoriten speichern und eine Liste duplizieren, um sie nach Belieben zu ändern."
+        },
+        "together": {
+            "question": "Können mehrere Personen gemeinsam eine Liste erstellen?",
+            "answer": "Ja: Öffne sie für Beiträge. Eine öffentliche Liste kann die Wörter aller aufnehmen oder nur die der Personen, die du einlädst, und eine private Liste wird über einen Einladungslink geteilt. Abstimmungen helfen, die besten Wörter zu finden, und der Export kann die schlecht bewerteten weglassen."
+        },
+        "games": {
+            "question": "Kann ich ein Spiel mit anderen Spielern organisieren?",
+            "answer": "Ja: Bereite ein Spiel vor und plane es an einem Datum deiner Wahl, für bis zu {players} Spieler. Mach es öffentlich, oder privat und teile seinen Link. Die Spieler melden sich an, wählen ihre Erinnerungen und fügen es ihrem Kalender hinzu. Du veröffentlichst den Link des Skribbl.io-Raums ab {linkMinutes} Minuten vor Beginn, und nur die angemeldeten Spieler sehen ihn."
+        },
+        "free": {
+            "question": "Ist es kostenlos?",
+            "answer": "Ja, völlig kostenlos und Open Source. Skribblio Tools ist ein unabhängiges Projekt, nicht mit Skribbl.io verbunden."
+        },
+        "languages": {
+            "question": "In welchen Sprachen sind die Listen?",
+            "answer": "Die Wortlisten sind auf Englisch, Französisch oder Deutsch, eine Sprache pro Liste. Die Oberfläche ist auf Englisch, Französisch, Deutsch und Chinesisch verfügbar."
+        }
+    },
+    "calendar": {
+        "title": "Spiele",
+        "ongoing": "Läuft",
+        "until": "bis {time}",
+        "previousMonth": "Vorheriger Monat",
+        "nextMonth": "Nächster Monat",
+        "gamesCount": "kein Spiel | 1 Spiel | {n} Spiele",
+        "more": "+{n} weitere",
+        "dayEmpty": "Kein Spiel an diesem Tag.",
+        "monthEmpty": "Diesen Monat ist noch kein Spiel geplant. Bereite eines vor!",
+        "loadFailed": "Die Spiele konnten nicht geladen werden."
+    }
+}

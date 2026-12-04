@@ -12,17 +12,17 @@ import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { primaryButtonClass } from '@/lib/buttons';
-import { preferredContentLanguage } from '@/lib/contentLanguage';
 import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } from '@/lib/skribbl';
+import { currentSiteVersion } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 
 /**
  * Home page, for visitors and logged-in users alike: what the site does, how it works (from the groups to playing a
- * prepared game), the calendar of the games, the latest collections and groups (each only when there are some) in the language of the lists
- * (`preferredContentLanguage()`), then the questions people ask before using it, also read by search engines. The header
+ * prepared game), the calendar of the games, the latest collections and groups (each only when there are some), all of
+ * them in the language of the version of the site (`currentSiteVersion()`), then the questions people ask before using it, also read by search engines. The header
  * already has the links to log in and register.
  */
 const PREVIEW_SIZE = 3;
@@ -39,11 +39,11 @@ const { t } = useI18n();
 const auth = useAuthStore();
 usePageTitle(null);
 
-/** Reloaded when the visitor switches the interface language, which changes the language of the lists. */
-const language = computed(() => preferredContentLanguage());
+/** Reloaded for another version of the site (footer), whose language the lists are in. */
+const language = computed(() => currentSiteVersion());
 /** What others share, as in the Explorer's catalogue: a logged-in user's own groups, private ones included, are left out. */
 const show = computed(() => (auth.isVerified ? 'others' : 'all'));
-/** The latest items of one kind shared in the language of the lists, as the Explorer's catalogue would list them. */
+/** The latest items of one kind shared in the language of the version of the site, as the Explorer's catalogue would list them. */
 const latestParams = (): SearchParams => ({
     q: '',
     show: show.value,

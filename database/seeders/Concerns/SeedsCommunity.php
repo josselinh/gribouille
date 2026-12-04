@@ -52,14 +52,13 @@ trait SeedsCommunity
         User::query()->whereIn('email', array_map(self::email(...), $keys))->delete();
     }
 
-    protected function createUser(string $key, string $name, InterfaceLocale $locale, Locale $contentLocale): User
+    protected function createUser(string $key, string $name, InterfaceLocale $locale): User
     {
         $user = new User([
             'name' => $name,
             'email' => self::email($key),
             'password' => $this->hashedPassword ??= Hash::make('password'),
             'locale' => $locale,
-            'content_locale' => $contentLocale,
         ]);
         $user->forceFill(['email_verified_at' => now()])->save();
 

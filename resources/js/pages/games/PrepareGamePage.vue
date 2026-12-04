@@ -8,25 +8,24 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import ItemSearch from '@/components/ItemSearch.vue';
-import LanguageField from '@/components/LanguageField.vue';
 import SignInCallout from '@/components/SignInCallout.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import WordsExportButton from '@/components/WordsExportButton.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { accentButtonClass } from '@/lib/buttons';
-import { isContentLocale, preferredContentLanguage } from '@/lib/contentLanguage';
 import { GAME_MAX_WORD_GROUPS, preparedWordGroupIds } from '@/lib/games';
 import { cardGridItemClass } from '@/lib/cards';
 import { intlLocale } from '@/lib/i18n';
 import { formPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { currentSiteVersion } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { GroupCollection, Locale, WordGroup } from '@/types/models';
 
 /**
- * Page preparing a game: its language, then the groups its words come from, added one by one or from a collection (its
- * groups the user can see). The selection lives in the address (`?lang=fr&groups=id,id`), so that it survives a reload
- * and can be shared; nothing is saved. Its words are exported for Skribbl.io, and members can plan the game.
+ * Page preparing a game in the language of the version of the site: the groups its words come from, added one by one
+ * or from a collection (its groups the user can see). The selection lives in the address (`?groups=id,id`), so that it
+ * survives a reload and can be shared; nothing is saved. Its words are exported for Skribbl.io, and members can plan the game.
  */
 const route = useRoute();
 const router = useRouter();
@@ -36,7 +35,8 @@ const { t } = useI18n();
 
 usePageTitle(() => t('games.prepare.title'));
 
-const language = ref<Locale>(isContentLocale(route.query.lang) ? route.query.lang : preferredContentLanguage());
+/** The language of the game: that of the version of the site. */
+const language = computed(() => currentSiteVersion());
 /** The groups added, in the order they were added, with their words. */
 const wordGroups = ref<PreparedWordGroup[]>([]);
 const status = ref<'loading' | 'loaded' | 'failed'>('loading');
@@ -49,7 +49,7 @@ const words = computed(() =>
     wordGroups.value.flatMap((wordGroup) => wordGroup.words).sort((a, b) => a.name.localeCompare(b.name, intlLocale())),
 );
 
-/** Restores the selection of the address: the groups the user can still see, in the language chosen. */
+/** Restores the selection of the address: the groups the user can still see, in the language of the game. */
 async function restore(): Promise<void> {
     const ids = preparedWordGroupIds(route.query.groups);
     status.value = 'loading';
@@ -70,16 +70,11 @@ watch([language, wordGroupIds], () => {
     if (status.value !== 'loaded') {
         return;
     }
-    void router.replace({ query: { lang: language.value, groups: wordGroupIds.value.join(',') || undefined } });
+    void router.replace({ query: { groups: wordGroupIds.value.join(',') || undefined } });
 });
 
-/** Groups are in one language: changing it empties the selection. */
-watch(language, () => {
-    if (wordGroups.value.length > 0) {
-        wordGroups.value = [];
-        showToast(t('games.prepare.languageChanged'));
-    }
-});
+/** Another version of the site (footer) keeps the groups of its language only. */
+watch(language, restore);
 
 /** Adds the groups not there yet, as many as the game still takes; tells how many were added. */
 function add(added: PreparedWordGroup[]): number {
@@ -156,8 +151,6 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
             </div>
 
             <div class="mt-4 space-y-5">
-                <LanguageField v-model="language" :legend="$t('games.prepare.language')" :hint="$t('games.prepare.languageHint')" />
-
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="prepare-word-group" class="block text-sm font-medium">{{ $t('games.prepare.addWordGroup') }}</label>
@@ -229,7 +222,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
         <div v-if="wordGroups.length > 0" class="mt-6">
             <RouterLink
                 v-if="auth.isVerified"
-                :to="{ name: 'games.plan', query: { lang: language, groups: wordGroupIds.join(',') } }"
+                :to="{ name: 'games.plan', query: { groups: wordGroupIds.join(',') } }"
                 :class="[accentButtonClass, 'w-full']"
             >
                 <AppIcon name="calendar" />

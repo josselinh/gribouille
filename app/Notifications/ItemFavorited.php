@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\AppNotificationType;
 use App\Enums\EmailNotification;
+use App\Http\Pages\IndexedLocales;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -72,7 +73,7 @@ class ItemFavorited extends Notification implements ShouldQueue
             ->subject($message)
             ->greeting(__('favorites.mail.greeting', ['name' => $notifiable->name]))
             ->line("{$message}.")
-            ->action(__('favorites.mail.open'), url($path))
+            ->action(__('favorites.mail.open'), IndexedLocales::urlIn($path, $this->item->language))
             ->line(__('favorites.mail.outro'));
     }
 }

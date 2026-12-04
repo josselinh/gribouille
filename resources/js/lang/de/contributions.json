@@ -1,0 +1,47 @@
+{
+    "badge": {
+        "open": "Offen für Beiträge",
+        "membersOnly": "Beiträge mit Erlaubnis",
+        "openHint": "Personen mit Zugriff können beitragen.",
+        "membersOnlyHint": "Nur die vom Ersteller zugelassenen Personen können beitragen."
+    },
+    "field": {
+        "label": "Offen für Beiträge",
+        "who": "Wer kann beitragen?",
+        "description": {
+            "wordGroup": "Andere Personen Wörter zu dieser Gruppe hinzufügen lassen.",
+            "groupCollection": "Andere Personen Gruppen zu dieser Sammlung hinzufügen lassen."
+        },
+        "learnMore": "Mehr erfahren",
+        "help": {
+            "contributors": {
+                "wordGroup": "Zugelassene Personen können Wörter hinzufügen und ihre eigenen bearbeiten oder löschen. Mit vollem Teilen können sie alle Wörter bearbeiten und löschen.",
+                "groupCollection": "Zugelassene Personen können Gruppen hinzufügen und die von ihnen hinzugefügten wieder entfernen. Mit vollem Teilen können sie alle Gruppen entfernen."
+            },
+            "closed": {
+                "wordGroup": "Wenn geschlossen, kannst nur du die Liste ändern; bereits hinzugefügte Wörter bleiben erhalten.",
+                "groupCollection": "Wenn geschlossen, kannst nur du ihre Gruppen ändern; bereits hinzugefügte bleiben erhalten."
+            },
+            "privateClosed": {
+                "wordGroup": "Wenn privat und geschlossen, bleibt die Gruppe für ihre Mitglieder sichtbar, die aber nicht mehr beitragen können: Sie erhalten ihre Rechte zurück, wenn sie wieder geöffnet wird.",
+                "groupCollection": "Wenn privat und geschlossen, bleibt die Sammlung für ihre Mitglieder sichtbar, die aber nicht mehr beitragen können: Sie erhalten ihre Rechte zurück, wenn sie wieder geöffnet wird."
+            }
+        },
+        "everyone": {
+            "wordGroup": "Alle, die die Gruppe sehen können",
+            "groupCollection": "Alle, die die Sammlung sehen können",
+            "description": "Jeder angemeldete Nutzer kann beitragen."
+        },
+        "membersOnly": {
+            "label": "Nur die Personen, die ich zulasse",
+            "description": "Alle können sie ansehen, aber nur die Personen, die du über den Teilen-Link annimmst, können beitragen."
+        },
+        "inviteHint": {
+            "edition": "Lade diese Personen nach dem Speichern mit dem Link im Abschnitt „Teilen“ direkt darunter ein.",
+            "creation": {
+                "wordGroup": "Lade diese Personen nach dem Erstellen der Gruppe mit dem Link im Abschnitt „Teilen“ ein.",
+                "groupCollection": "Lade diese Personen nach dem Erstellen der Sammlung mit dem Link im Abschnitt „Teilen“ ein."
+            }
+        }
+    }
+}

@@ -2,14 +2,21 @@
 
 declare(strict_types=1);
 
-/*
- * Descriptions of German groups and collections for search engines: see lang/de/duplication.php.
- */
 return [
+    'site_name' => 'Skribblio Tools',
+    'description' => 'Erstelle deine eigenen Wortlisten für Skribbl.io, allein oder gemeinsam, und exportiere sie mit einem Klick für deine Spiele.',
+    'explore' => [
+        'title' => 'Entdecken',
+        'description' => 'Durchstöbere die von der Community geteilten Wortlisten und exportiere sie für deine Skribbl.io-Spiele.',
+    ],
     'word_group' => [
         'description' => 'Eine Liste mit einem Wort für Skribbl.io: :words|Eine Liste mit :count Wörtern für Skribbl.io: :words',
     ],
     'group_collection' => [
         'description' => 'Eine Sammlung mit einer Wortgruppe für Skribbl.io: :groups|Eine Sammlung mit :count Wortgruppen für Skribbl.io: :groups',
+    ],
+    'game' => [
+        'title' => 'Skribbl.io-Spiel: :name',
+        'description' => 'Das Skribbl.io-Spiel „:name“, :date. Melde dich an, um den Link zu erhalten, sobald es öffnet.',
     ],
 ];

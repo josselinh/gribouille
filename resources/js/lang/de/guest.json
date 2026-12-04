@@ -1,0 +1,13 @@
+{
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "verifyEmail": "Bestätige deine E-Mail-Adresse, um beizutragen.",
+    "contribute": {
+        "wordGroup": "Registriere dich oder melde dich an, um Wörter zu dieser Gruppe hinzuzufügen und abzustimmen.",
+        "groupCollection": "Registriere dich oder melde dich an, um Gruppen zu dieser Sammlung hinzuzufügen."
+    },
+    "contributeMembersOnly": {
+        "wordGroup": "Registriere dich oder melde dich an, um abzustimmen. Um Wörter hinzuzufügen, bitte außerdem den Ersteller dieser Gruppe um seinen Einladungslink.",
+        "groupCollection": "Registriere dich oder melde dich an und bitte den Ersteller dieser Sammlung um seinen Einladungslink, um Gruppen hinzuzufügen."
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "button": "Zu einer Sammlung hinzufügen",
+    "buttonTo": "Zu „{name}“ hinzufügen",
+    "chooseAnother": "Andere Sammlung wählen",
+    "picker": {
+        "title": "Diese Gruppe zu einer Sammlung hinzufügen",
+        "searchLabel": "Nach einer Sammlung suchen",
+        "searchPlaceholder": "Nach einer Sammlung suchen…",
+        "favoritesHint": "Hier werden nur deine Lieblingssammlungen vorgeschlagen. Suche nach einer Sammlung, um die anderen zu finden.",
+        "ownHint": "Keine deiner Lieblingssammlungen kann diese Gruppe aufnehmen: Hier sind deine eigenen Sammlungen. Suche nach einer Sammlung, um die anderen zu finden.",
+        "languageHint": {
+            "fr": "Nur französische Sammlungen, zu denen du beitragen kannst, können diese Gruppe aufnehmen.",
+            "en": "Nur englische Sammlungen, zu denen du beitragen kannst, können diese Gruppe aufnehmen.",
+            "de": "Nur deutsche Sammlungen, zu denen du beitragen kannst, können diese Gruppe aufnehmen."
+        },
+        "noSuggestion": "Du hast noch keine Sammlung, die diese Gruppe aufnehmen kann. Suche nach einer oder erstelle eine mit der Schaltfläche „Erstellen“ oben auf der Seite.",
+        "noResult": "Keine Sammlung gefunden.",
+        "loadFailed": "Die Sammlungen konnten nicht geladen werden.",
+        "alreadyAdded": "Bereits hinzugefügt",
+        "submit": "Hinzufügen"
+    },
+    "confirmation": {
+        "title": "Diese Gruppe zu „{name}“ hinzufügen?",
+        "message": "Die Gruppe „{group}“ wird zur Sammlung „{collection}“ hinzugefügt."
+    },
+    "privateHint": "Diese Gruppe ist privat: Sie bleibt für die Personen der Sammlung, die keinen Zugriff darauf haben, verborgen.",
+    "processing": "Wird hinzugefügt…",
+    "failed": "Die Gruppe konnte nicht zur Sammlung hinzugefügt werden.",
+    "done": "Gruppe zu „{name}“ hinzugefügt."
+}

@@ -51,7 +51,7 @@ abstract class CommunitySeeder extends Seeder
     {
         $this->deleteUsers(array_keys($this->users()));
         foreach ($this->users() as $key => $user) {
-            $this->createUser($key, $user['name'], $user['locale'], $this->language());
+            $this->createUser($key, $user['name'], $user['locale']);
         }
 
         foreach ($this->wordGroups() as $name => $spec) {

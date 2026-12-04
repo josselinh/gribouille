@@ -1,0 +1,72 @@
+{
+    "title": "Benachrichtigungen",
+    "unread": "{n} ungelesen | {n} ungelesen",
+    "unreadMarker": "Ungelesen:",
+    "markAsRead": "Als gelesen markieren",
+    "markAllAsRead": "Alle als gelesen markieren",
+    "empty": "Noch keine Benachrichtigungen.",
+    "loadFailed": "Die Benachrichtigungen konnten nicht geladen werden.",
+    "pending": "Du hast {n} ungelesene Benachrichtigung. | Du hast {n} ungelesene Benachrichtigungen.",
+    "accessRequested": {
+        "access": {
+            "wordGroup": "{user} bittet um Zugriff auf die Gruppe {item}",
+            "groupCollection": "{user} bittet um Zugriff auf die Sammlung {item}"
+        },
+        "contribution": {
+            "wordGroup": "{user} möchte zur Gruppe {item} beitragen",
+            "groupCollection": "{user} möchte zur Sammlung {item} beitragen"
+        }
+    },
+    "decided": {
+        "accepted": {
+            "access": {
+                "wordGroup": "{user} hat deine Zugriffsanfrage für die Gruppe {item} angenommen",
+                "groupCollection": "{user} hat deine Zugriffsanfrage für die Sammlung {item} angenommen"
+            },
+            "contribution": {
+                "wordGroup": "{user} hat deine Anfrage, zur Gruppe {item} beizutragen, angenommen",
+                "groupCollection": "{user} hat deine Anfrage, zur Sammlung {item} beizutragen, angenommen"
+            }
+        },
+        "refused": {
+            "access": {
+                "wordGroup": "{user} hat deine Zugriffsanfrage für die Gruppe {item} abgelehnt",
+                "groupCollection": "{user} hat deine Zugriffsanfrage für die Sammlung {item} abgelehnt"
+            },
+            "contribution": {
+                "wordGroup": "{user} hat deine Anfrage, zur Gruppe {item} beizutragen, abgelehnt",
+                "groupCollection": "{user} hat deine Anfrage, zur Sammlung {item} beizutragen, abgelehnt"
+            }
+        },
+        "refusedHidden": "{user} hat deine Zugriffsanfrage für eine private Gruppe abgelehnt"
+    },
+    "shareTypeChanged": {
+        "view": {
+            "wordGroup": "{user} hat die Gruppe {item} mit dir zum Ansehen geteilt",
+            "groupCollection": "{user} hat die Sammlung {item} mit dir zum Ansehen geteilt"
+        },
+        "full": {
+            "wordGroup": "{user} hat die Gruppe {item} vollständig mit dir geteilt",
+            "groupCollection": "{user} hat die Sammlung {item} vollständig mit dir geteilt"
+        },
+        "partial": {
+            "wordGroup": "{user} hat die Gruppe {item} teilweise mit dir geteilt",
+            "groupCollection": "{user} hat die Sammlung {item} teilweise mit dir geteilt"
+        }
+    },
+    "itemFavorited": {
+        "wordGroup": "{user} hat deine Gruppe {item} zu den Favoriten hinzugefügt",
+        "groupCollection": "{user} hat deine Sammlung {item} zu den Favoriten hinzugefügt"
+    },
+    "games": {
+        "registered": "{user} hat sich für dein Spiel {item} am {date} angemeldet",
+        "linkPublished": "{user} hat den Link des Spiels {item} am {date} veröffentlicht",
+        "cancelled": "{user} hat das Spiel {item} am {date} abgesagt",
+        "rescheduled": "{user} hat das Spiel {item} am {date} auf ein anderes Datum verschoben",
+        "deleted": "Das Spiel {item} am {date} wurde gelöscht",
+        "reminder": {
+            "day": "Erinnerung: Das Spiel {item} beginnt {date}",
+            "hour": "Erinnerung: Das Spiel {item} beginnt innerhalb der nächsten Stunde, {date}"
+        }
+    }
+}

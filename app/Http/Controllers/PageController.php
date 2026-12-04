@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\InterfaceLocale;
+use App\Enums\Locale;
 use App\Http\Pages\IndexedLocales;
 use App\Http\Pages\PageMeta;
 use App\Models\Game;
@@ -17,9 +18,10 @@ use Illuminate\Support\Str;
 /**
  * Serves the HTML shell of the SPA, with the meta tags of each page: the public pages (home, Explorer, public
  * groups and collections) can be indexed, every other page is `noindex`. A path the SPA does not know, or a
- * group or collection the user cannot see, answers 404 with the same shell (the SPA shows its "not found" page).
- * An interface language asked with `?hl` (see `IndexedLocales`) sets the language of the texts and is kept by the
- * canonical address.
+ * group or collection the user cannot see, or one in another language than the version of the site, answers 404 with
+ * the same shell (the SPA shows its "not found" page).
+ * The version of the site given by the address's prefix (`/fr/explore`, see `IndexedLocales`) sets the language of the
+ * texts and is kept by the canonical address.
  */
 class PageController extends Controller
 {
@@ -67,7 +69,7 @@ class PageController extends Controller
     {
         $interfaceLocale = $this->interfaceLocale($request);
         $wordGroup = Str::isUuid($wordGroupId) ? WordGroup::query()->withCount('words')->find($wordGroupId) : null;
-        if ($wordGroup === null || ! $wordGroup->isVisibleTo($this->viewer($request))) {
+        if ($wordGroup === null || ! $wordGroup->isVisibleTo($this->viewer($request)) || ! $this->isInVersion($wordGroup->language, $interfaceLocale)) {
             return $this->notFound();
         }
 
@@ -88,6 +90,7 @@ class PageController extends Controller
             indexable: ! $wordGroup->isPrivate() && $wordGroup->words_count > 0,
             locale: $locale,
             interfaceLocale: $interfaceLocale,
+            inEveryVersion: false,
         ));
     }
 
@@ -100,7 +103,7 @@ class PageController extends Controller
         $interfaceLocale = $this->interfaceLocale($request);
         $viewer = $this->viewer($request);
         $groupCollection = Str::isUuid($groupCollectionId) ? GroupCollection::query()->find($groupCollectionId) : null;
-        if ($groupCollection === null || ! $groupCollection->isVisibleTo($viewer)) {
+        if ($groupCollection === null || ! $groupCollection->isVisibleTo($viewer) || ! $this->isInVersion($groupCollection->language, $interfaceLocale)) {
             return $this->notFound();
         }
 
@@ -122,6 +125,7 @@ class PageController extends Controller
             indexable: ! $groupCollection->isPrivate() && $groupsCount > 0,
             locale: $locale,
             interfaceLocale: $interfaceLocale,
+            inEveryVersion: false,
         ));
     }
 
@@ -131,9 +135,9 @@ class PageController extends Controller
      */
     public function game(Request $request, string $gameId): Response
     {
-        $this->interfaceLocale($request);
+        $interfaceLocale = $this->interfaceLocale($request);
         $game = Str::isUuid($gameId) ? Game::query()->find($gameId) : null;
-        if ($game === null || ! $game->isVisibleTo($this->viewer($request))) {
+        if ($game === null || ! $game->isVisibleTo($this->viewer($request)) || ! $this->isInVersion($game->language, $interfaceLocale)) {
             return $this->notFound();
         }
 
@@ -164,18 +168,26 @@ class PageController extends Controller
     }
 
     /**
-     * The interface language asked with `?hl`, which then sets the language of the texts; otherwise the default
-     * one, the texts keeping the current language (the logged-in user's, see `SetLocale`).
+     * The language of the version of the site given by the address's prefix, which then sets the language of the texts;
+     * otherwise the default one, the texts keeping the current language (the logged-in user's, see `SetLocale`).
      */
     private function interfaceLocale(Request $request): InterfaceLocale
     {
-        $requested = InterfaceLocale::tryFrom((string) $request->query(IndexedLocales::QUERY_PARAMETER));
-        if ($requested === null) {
-            return IndexedLocales::default();
+        $locale = IndexedLocales::fromPath($request->path());
+        if ($locale !== IndexedLocales::default()) {
+            App::setLocale($locale->value);
         }
-        App::setLocale($requested->value);
 
-        return $requested;
+        return $locale;
+    }
+
+    /**
+     * Whether a group, a collection or a game is in the language of the version of the site asked: it only exists in
+     * that of its language, any other answering 404.
+     */
+    private function isInVersion(Locale $language, InterfaceLocale $version): bool
+    {
+        return $language->value === $version->value;
     }
 
     private function notFound(): Response

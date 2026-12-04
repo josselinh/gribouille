@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\AppNotificationType;
 use App\Enums\EmailNotification;
 use App\Enums\ShareType;
+use App\Http\Pages\IndexedLocales;
 use App\Models\GroupCollectionAccessRequest;
 use App\Models\WordGroup;
 use App\Models\WordGroupAccessRequest;
@@ -99,7 +100,7 @@ class AccessRequestDecided extends Notification implements ShouldQueue
             $mail->line(__("access_requests.mail.share_type.{$shareType->value}.{$kind}"));
         }
 
-        return $mail->action(__('access_requests.mail.open'), url($this->accessRequest->itemPath()));
+        return $mail->action(__('access_requests.mail.open'), IndexedLocales::urlIn($this->accessRequest->itemPath(), $this->accessRequest->item->language));
     }
 
     private function isSentFromCollection(): bool

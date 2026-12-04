@@ -1,0 +1,95 @@
+{
+    "create": {
+        "title": "Neue Sammlung",
+        "submit": "Sammlung erstellen"
+    },
+    "fields": {
+        "name": "Name der Sammlung"
+    },
+    "show": {
+        "content": "Wörter der Sammlung",
+        "notFound": {
+            "title": "Sammlung nicht gefunden",
+            "description": "Diese Sammlung existiert nicht oder du hast keinen Zugriff darauf."
+        },
+        "loadFailed": "Die Sammlung konnte nicht geladen werden.",
+        "addWordGroup": "Eine Gruppe hinzufügen",
+        "selectedCount": "{n} Gruppe ausgewählt | {n} Gruppen ausgewählt",
+        "membersOnly": "Nur die vom Ersteller dieser Sammlung zugelassenen Personen können Gruppen hinzufügen. Bitte ihn um seinen Teilen-Link, um deine Mitarbeit anzubieten.",
+        "closed": "Diese Sammlung ist nicht für Beiträge offen: Nur ihr Ersteller kann ihre Gruppen ändern.",
+        "empty": "Diese Sammlung enthält keine Gruppe.",
+        "addition": {
+            "title": "Diese Gruppe zur Sammlung hinzufügen?",
+            "processing": "Wird hinzugefügt…",
+            "message": {
+                "public": "Die Gruppe „{name}“ wird zu dieser Sammlung hinzugefügt.",
+                "private": "Die Gruppe „{name}“ wird zu dieser Sammlung hinzugefügt. Sie ist privat: Sie bleibt für Personen ohne Zugriff verborgen."
+            },
+            "done": "Gruppe „{name}“ zur Sammlung hinzugefügt."
+        },
+        "removal": {
+            "title": "Diese Gruppe aus der Sammlung entfernen? | {n} Gruppen aus der Sammlung entfernen?",
+            "message": "Die Gruppe selbst und ihre Wörter bleiben erhalten: Sie wird nur aus dieser Sammlung entfernt. | Die Gruppen selbst und ihre Wörter bleiben erhalten: Sie werden nur aus dieser Sammlung entfernt.",
+            "done": "1 Gruppe aus der Sammlung entfernt. | {n} Gruppen aus der Sammlung entfernt."
+        },
+        "manage": "Verwalten",
+        "contribute": "Beitragen",
+        "groups": {
+            "search": {
+                "label": "Nach einer Gruppe suchen",
+                "placeholder": "Nach einer Gruppe suchen…"
+            },
+            "noResult": "Keine Gruppe entspricht diesen Kriterien.",
+            "sort": {
+                "legend": "Gruppen sortieren nach",
+                "criteria": {
+                    "name": "Name",
+                    "added": "Hinzugefügt",
+                    "words": "Größe",
+                    "updated": "Aktualisiert"
+                },
+                "directions": {
+                    "name": {
+                        "asc": "A bis Z",
+                        "desc": "Z bis A"
+                    },
+                    "added": {
+                        "desc": "Zuletzt hinzugefügte zuerst",
+                        "asc": "Zuerst hinzugefügte zuerst"
+                    },
+                    "words": {
+                        "desc": "Größte zuerst",
+                        "asc": "Kleinste zuerst"
+                    },
+                    "updated": {
+                        "desc": "Neueste zuerst",
+                        "asc": "Älteste zuerst"
+                    }
+                }
+            },
+            "filter": {
+                "legend": "Anzuzeigende Gruppen",
+                "prefix": "Anzeigen:",
+                "all": "Alle",
+                "favorites": "Meine Favoriten",
+                "mine": "Meine Gruppen"
+            }
+        }
+    },
+    "edit": {
+        "title": {
+            "manage": "Sammlung verwalten",
+            "contribute": "Zur Sammlung beitragen"
+        },
+        "pageTitle": "{title} · {name}",
+        "forbidden": "Du kannst diese Sammlung nicht bearbeiten.",
+        "noOwnGroups": "Du hast dieser Sammlung noch keine Gruppe hinzugefügt.",
+        "sections": {
+            "settings": "Einstellungen",
+            "groups": "Gruppen",
+            "ownGroups": "Deine Gruppen",
+            "sharing": "Teilen",
+            "deletion": "Sammlung löschen"
+        }
+    }
+}

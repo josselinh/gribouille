@@ -16,9 +16,8 @@ class CreateNewUser implements CreatesNewUsers
     use PasswordValidationRules;
 
     /**
-     * Validate and create a newly registered user, in the language they were using (so that the verification
-     * email is sent in it), which is also, until they change it, the language of the lists they browse when the
-     * content is offered in it (English otherwise).
+     * Validate and create a newly registered user, in the interface language they were using (so that the
+     * verification email is sent in it).
      *
      * @param  array<string, string>  $input
      *
@@ -42,8 +41,7 @@ class CreateNewUser implements CreatesNewUsers
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => Hash::make($input['password']),
-            'locale' => $locale = InterfaceLocale::tryFrom(App::currentLocale()) ?? InterfaceLocale::En,
-            'content_locale' => $locale->contentLocale(),
+            'locale' => InterfaceLocale::tryFrom(App::currentLocale()) ?? InterfaceLocale::En,
         ]);
     }
 }

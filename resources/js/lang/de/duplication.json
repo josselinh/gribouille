@@ -1,0 +1,25 @@
+{
+    "button": "Duplizieren",
+    "processing": "Wird dupliziert…",
+    "failed": "Duplizieren fehlgeschlagen. Versuche es erneut.",
+    "title": {
+        "wordGroup": "Diese Gruppe duplizieren?",
+        "groupCollection": "Diese Sammlung duplizieren?"
+    },
+    "description": {
+        "wordGroup": "Erstellt eine private Kopie dieser Gruppe und ihrer Wörter, mit dir als Autor.",
+        "groupCollection": "Erstellt eine private Kopie dieser Sammlung, geschlossen für Beiträge, mit dir als Autor."
+    },
+    "done": {
+        "wordGroup": "Gruppe dupliziert. Sie ist privat und für Beiträge geschlossen.",
+        "groupCollection": "Sammlung dupliziert. Sie und ihre kopierten Gruppen sind privat und für Beiträge geschlossen.",
+        "groupCollectionLinked": "Sammlung dupliziert. Sie ist privat und für Beiträge geschlossen; ihre Gruppen wurden nicht kopiert."
+    },
+    "copyWordGroups": {
+        "label": "Auch die Gruppen kopieren",
+        "description": {
+            "copied": "Die Gruppen, die du sehen kannst, werden mit ihren Wörtern kopiert, mit dir als Autor. Deine eigenen Gruppen bleiben, wie sie sind.",
+            "linked": "Die Kopie enthält die ursprünglichen Gruppen, ohne sie zu kopieren: Ihre Änderungen erscheinen darin."
+        }
+    }
+}

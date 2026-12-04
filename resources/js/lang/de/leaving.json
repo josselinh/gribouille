@@ -1,0 +1,23 @@
+{
+    "button": "Verlassen",
+    "processing": "Wird verlassen…",
+    "failed": "Verlassen fehlgeschlagen. Versuche es erneut.",
+    "title": {
+        "wordGroup": "Diese Gruppe verlassen?",
+        "groupCollection": "Diese Sammlung verlassen?"
+    },
+    "message": {
+        "private": {
+            "wordGroup": "Du siehst diese Gruppe nicht mehr, und sie wird aus deinen Favoriten entfernt. Deine Beiträge bleiben erhalten. Um zurückzukehren, musst du den Ersteller erneut um Zugriff bitten.",
+            "groupCollection": "Du siehst diese Sammlung nicht mehr, und sie wird aus deinen Favoriten entfernt. Deine Beiträge bleiben erhalten. Um zurückzukehren, musst du den Ersteller erneut um Zugriff bitten."
+        },
+        "public": {
+            "wordGroup": "Du siehst diese Gruppe weiterhin, kannst aber nicht mehr dazu beitragen. Deine Beiträge bleiben erhalten. Um zurückzukehren, musst du den Ersteller erneut um Zugriff bitten.",
+            "groupCollection": "Du siehst diese Sammlung weiterhin, kannst aber nicht mehr dazu beitragen. Deine Beiträge bleiben erhalten. Um zurückzukehren, musst du den Ersteller erneut um Zugriff bitten."
+        }
+    },
+    "done": {
+        "wordGroup": "Du hast die Gruppe verlassen.",
+        "groupCollection": "Du hast die Sammlung verlassen."
+    }
+}

@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Languages of the content: the language of the words of a group or of the groups of a collection (`language`),
- * and the one a user prefers to browse (`users.content_locale`). The interface is available in more languages:
+ * which is also that of a version of the site (`/fr`, `/de`, see `IndexedLocales`). The interface is available in more languages:
  * see `InterfaceLocale`.
  */
 enum Locale: string
