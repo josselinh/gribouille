@@ -45,6 +45,17 @@
                     style = localStorage.getItem('style') ?? 'christmas';
                     locale = localStorage.getItem('locale');
                 } catch {}
+                // Opened from the installed application or a shortcut of the home screen (the manifest's start_url): on the version of the site of the last page shown, as resources/js/lib/siteVersion.ts remembers it.
+                const query = new URLSearchParams(location.search);
+                if (location.pathname === '/' && query.get('source') === 'app') {
+                    let lastSiteVersion = null;
+                    try {
+                        lastSiteVersion = localStorage.getItem('siteVersion');
+                    } catch {}
+                    query.delete('source');
+                    const search = query.size > 0 ? `?${query}` : '';
+                    history.replaceState(history.state, '', `${['fr', 'de'].includes(lastSiteVersion) ? `/${lastSiteVersion}` : '/'}${search}${location.hash}`);
+                }
                 if (style === 'colorful' || style === 'christmas') {
                     document.documentElement.classList.add(`style-${style}`);
                 }
