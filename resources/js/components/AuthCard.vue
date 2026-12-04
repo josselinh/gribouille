@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router';
-import AppFooter from '@/components/AppFooter.vue';
+import AppLayout from '@/components/AppLayout.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 
 const props = defineProps<{
@@ -13,27 +12,19 @@ usePageTitle(() => props.title);
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col">
-        <main class="flex flex-1 items-center justify-center px-4 py-12">
-            <div class="w-full max-w-sm">
-                <!-- Leads to the home page, like the app name in the header. -->
-                <p class="mb-8 text-center text-lg font-semibold tracking-tight">
-                    <RouterLink :to="{ name: 'home' }" class="rounded-sm hover:text-brand-700 dark:hover:text-brand-300 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400">
-                        {{ $t('common.appName') }}
-                    </RouterLink>
-                </p>
-                <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
-                    <h1 class="text-xl font-semibold">{{ title }}</h1>
-                    <p v-if="description" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ description }}</p>
-                    <div class="mt-6">
-                        <slot />
-                    </div>
-                </div>
-                <div class="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                    <slot name="footer" />
+    <!-- Inside the site's layout, like every other page: the header already leads to the home page. -->
+    <AppLayout>
+        <div class="mx-auto w-full max-w-sm sm:py-8">
+            <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
+                <h1 class="text-xl font-semibold">{{ title }}</h1>
+                <p v-if="description" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ description }}</p>
+                <div class="mt-6">
+                    <slot />
                 </div>
             </div>
-        </main>
-        <AppFooter />
-    </div>
+            <div class="mt-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                <slot name="footer" />
+            </div>
+        </div>
+    </AppLayout>
 </template>

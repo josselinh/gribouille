@@ -235,15 +235,15 @@
     --tw-shadow: 6px 6px 0 0 var(--sticker-ink);
 }
 
-/* Primary buttons: a thick outline and a small shadow that the press flattens. */
-.style-colorful :is(button, a).bg-brand-600 {
+/* Primary buttons (and the accent ones, `sticker-button`): a thick outline and a small shadow that the press flattens. */
+.style-colorful :is(button, a):is(.bg-brand-600, .sticker-button) {
     border: 2px solid var(--sticker-ink);
     box-shadow: 2px 2px 0 0 var(--sticker-ink);
     font-weight: 600;
     transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.style-colorful :is(button, a).bg-brand-600:active:not(:disabled) {
+.style-colorful :is(button, a):is(.bg-brand-600, .sticker-button):active:not(:disabled) {
     transform: translate(2px, 2px);
     box-shadow: none;
 }

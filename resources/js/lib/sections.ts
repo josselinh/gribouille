@@ -7,6 +7,12 @@ export const listPanelClass =
     '-mx-4 border-y border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-5 shadow-xs sm:mx-0 sm:rounded-xl sm:border sm:p-6';
 
 /**
+ * Panel holding a creation form (a group, a collection, a game): a card set apart from the edges of the screen at every
+ * width, unlike a list panel.
+ */
+export const formPanelClass = 'rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm';
+
+/**
  * Header of a list panel, underlined across it: the title with its total on the left, an optional button at the end
  * (the search and the sorting of a list go under it). The same height with or without actions, so that the line falls at the same place.
  */

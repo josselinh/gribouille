@@ -14,12 +14,12 @@ import WordGroupCard from '@/components/WordGroupCard.vue';
 import WordsExportButton from '@/components/WordsExportButton.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
-import { secondaryButtonClass } from '@/lib/buttons';
+import { accentButtonClass } from '@/lib/buttons';
 import { isContentLocale, preferredContentLanguage } from '@/lib/contentLanguage';
 import { GAME_MAX_WORD_GROUPS, preparedWordGroupIds } from '@/lib/games';
 import { cardGridItemClass } from '@/lib/cards';
 import { intlLocale } from '@/lib/i18n';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { formPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
 import type { GroupCollection, Locale, WordGroup } from '@/types/models';
 
@@ -150,7 +150,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
         <h1 class="mt-2 text-2xl font-semibold">{{ $t('games.prepare.title') }}</h1>
         <p class="mt-1 text-zinc-600 dark:text-zinc-400">{{ $t('games.prepare.description') }}</p>
 
-        <section class="mt-6" :class="listPanelClass" aria-labelledby="prepare-content-title">
+        <section class="mt-6" :class="formPanelClass" aria-labelledby="prepare-content-title">
             <div :class="listPanelHeaderClass">
                 <h2 id="prepare-content-title" class="text-lg font-semibold">{{ $t('games.prepare.content') }}</h2>
             </div>
@@ -219,7 +219,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                             </WordGroupCard>
                         </li>
                     </ul>
-                    <div class="mt-4 flex justify-end">
+                    <div class="mt-4 flex flex-col sm:flex-row sm:justify-end">
                         <WordsExportButton :words="words" :may-contain-duplicates="wordGroups.length > 1" />
                     </div>
                 </div>
@@ -230,7 +230,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
             <RouterLink
                 v-if="auth.isVerified"
                 :to="{ name: 'games.plan', query: { lang: language, groups: wordGroupIds.join(',') } }"
-                :class="secondaryButtonClass"
+                :class="[accentButtonClass, 'w-full']"
             >
                 <AppIcon name="calendar" />
                 {{ $t('games.prepare.plan') }}

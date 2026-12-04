@@ -11,7 +11,7 @@ import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { isContentLocale } from '@/lib/contentLanguage';
 import { preparedWordGroupIds } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { formPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import type { Game } from '@/types/models';
 
 /**
@@ -72,7 +72,7 @@ async function onPlanned(game: Game): Promise<void> {
             <RouterLink :to="preparationLink" :class="[primaryButtonClass, 'mt-4']">{{ $t('games.plan.prepare') }}</RouterLink>
         </div>
         <template v-else>
-            <section class="mt-6" :class="listPanelClass" aria-labelledby="plan-content-title">
+            <section class="mt-6" :class="formPanelClass" aria-labelledby="plan-content-title">
                 <div :class="[listPanelHeaderClass, 'flex flex-wrap items-baseline justify-between gap-2']">
                     <h2 id="plan-content-title" class="text-lg font-semibold">{{ $t('games.plan.content') }}</h2>
                     <RouterLink :to="preparationLink" class="text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline">
@@ -89,7 +89,7 @@ async function onPlanned(game: Game): Promise<void> {
                 <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ wordGroups.map((wordGroup) => wordGroup.name).join(', ') }}</p>
             </section>
 
-            <section class="mt-6" :class="listPanelClass" aria-labelledby="plan-form-title">
+            <section class="mt-6" :class="formPanelClass" aria-labelledby="plan-form-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="plan-form-title" class="text-lg font-semibold">{{ $t('games.plan.details') }}</h2>
                 </div>

@@ -20,15 +20,9 @@
         "mainNavigation": "主导航",
         "explore": "探索",
         "searchLabel": "搜索词组或合集",
-        "searchPlaceholder": "搜索词组或合集…",
         "prepareGame": "准备游戏"
     },
     "userMenu": {
-        "myWordGroups": "我的词组",
-        "myGroupCollections": "我的合集",
-        "favorites": "我的收藏",
-        "shared": "与我共享",
-        "games": "我的游戏",
         "profile": "我的资料",
         "security": "安全",
         "preferences": "偏好设置",
@@ -47,9 +41,19 @@
         "label": "导航路径",
         "home": "首页"
     },
-    "createMenu": {
-        "label": "创建",
+    "navigationMenu": {
+        "label": "菜单",
+        "sections": {
+            "play": "游戏",
+            "create": "创建",
+            "myLists": "我的列表"
+        },
+        "games": "我的游戏",
         "wordGroup": "新建词组",
-        "groupCollection": "新建合集"
+        "groupCollection": "新建合集",
+        "myWordGroups": "我的词组",
+        "myGroupCollections": "我的合集",
+        "favorites": "我的收藏",
+        "shared": "与我共享"
     }
 }

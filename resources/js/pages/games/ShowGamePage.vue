@@ -500,7 +500,7 @@ const inputClass =
                         <WordGroupCard :word-group="wordGroup" />
                     </li>
                 </ul>
-                <div v-if="isOrganizer" class="mt-4 flex justify-end">
+                <div v-if="isOrganizer" class="mt-4 flex flex-col sm:flex-row sm:justify-end">
                     <WordsExportButton
                         :words="exportedWords"
                         :may-contain-duplicates="game.word_groups.length > 1"

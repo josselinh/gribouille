@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import RelativeTime from '@/components/RelativeTime.vue';
+import { headerIconButtonClass } from '@/lib/buttons';
 import { formatGameStart } from '@/lib/games';
 import { itemKey } from '@/lib/i18n';
 import { useNotificationsStore } from '@/stores/notifications';
@@ -126,7 +127,7 @@ async function open(notification: AppNotification): Promise<void> {
     <div class="relative" @focusout="onFocusOut" @keydown.esc="close">
         <button
             type="button"
-            class="relative flex size-9 items-center justify-center rounded-full text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+            :class="headerIconButtonClass"
             :aria-label="buttonLabel"
             :aria-expanded="isOpen"
             aria-controls="notification-list"
