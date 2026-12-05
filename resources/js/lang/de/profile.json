@@ -51,6 +51,9 @@
             },
             "christmas": {
                 "label": "Weihnachten"
+            },
+            "spring": {
+                "label": "Frühling"
             }
         },
         "emails": {

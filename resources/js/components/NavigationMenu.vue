@@ -27,7 +27,7 @@ const { theme, changeTheme, style, changeStyle } = useAppearanceChoice();
 const { locale, changeLocale } = useLocaleChoice();
 
 const themeIcons: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' };
-const styleIcons: Record<Style, IconName> = { colorful: 'palette', sober: 'square', christmas: 'tree' };
+const styleIcons: Record<Style, IconName> = { colorful: 'palette', sober: 'square', christmas: 'tree', spring: 'flower' };
 
 /** Classes of a choice of the appearance and language sections, a segment of a pill whose checked choice is raised. */
 const appearanceChoiceClass =
@@ -163,7 +163,7 @@ const sections = computed<MenuSection[]>(() => {
                                 {{ $t(`profile.preferences.theme.${choice}`) }}
                             </button>
                         </div>
-                        <div role="group" :aria-label="$t('profile.preferences.style.title')" class="mt-1.5 grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
+                        <div role="group" :aria-label="$t('profile.preferences.style.title')" class="mt-1.5 grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1">
                             <button
                                 v-for="choice in STYLES"
                                 :key="choice"
