@@ -9,11 +9,6 @@
         "en": "EN",
         "de": "DE"
     },
-    "badgeHint": {
-        "fr": "Mots en français",
-        "en": "Mots en anglais",
-        "de": "Mots en allemand"
-    },
     "inLanguage": {
         "fr": "en français",
         "en": "en anglais",

@@ -152,7 +152,6 @@ watch(
             <ItemHeader
                 class="mt-2"
                 :name="groupCollection.name"
-                :language="groupCollection.language"
                 :visibility="groupCollection.visibility"
                 :accepts-contributions="groupCollection.accepts_contributions"
                 :contributions-members-only="groupCollection.contributions_members_only"
