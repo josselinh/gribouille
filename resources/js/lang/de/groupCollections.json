@@ -64,7 +64,6 @@
             "filter": {
                 "legend": "Anzuzeigende Gruppen",
                 "prefix": "Anzeigen:",
-                "all": "Alle",
                 "favorites": "Meine Favoriten",
                 "mine": "Meine Gruppen"
             }
