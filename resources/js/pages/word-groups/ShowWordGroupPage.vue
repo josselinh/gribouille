@@ -12,7 +12,6 @@ import FavoriteButton from '@/components/FavoriteButton.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
-import PaginationNav from '@/components/PaginationNav.vue';
 import WordListItem from '@/components/WordListItem.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import WordSortControl from '@/components/WordSortControl.vue';
@@ -27,6 +26,7 @@ import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
+import { listWords } from '@/lib/wordList';
 import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup } from '@/types/models';
 
@@ -46,11 +46,6 @@ const { order, sortWords } = useWordOrder(() => (isMember.value ? [] : ['author'
 const { search, searchList } = useListSearch();
 
 const wordGroupId = computed(() => String(route.params.id));
-const currentPage = computed(() => {
-    const page = Number(route.query.page);
-
-    return Number.isInteger(page) && page > 0 ? page : 1;
-});
 
 const wordGroup = ref<WordGroup | null>(null);
 const groupStatus = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
@@ -63,6 +58,11 @@ const canEdit = computed(() => wordGroup.value !== null && (wordGroup.value.can.
 const words = ref<WordsResponse | null>(null);
 const areWordsLoading = ref(false);
 const haveWordsFailed = ref(false);
+
+/** The words of the search, in the chosen order: the page searches and sorts the words it loaded. */
+const shownWords = computed(() =>
+    listWords(words.value?.data ?? [], { search: search.value, order: order.value, locale: intlLocale() }),
+);
 
 async function loadWordGroup(): Promise<void> {
     groupStatus.value = 'loading';
@@ -80,7 +80,7 @@ async function onLeft(): Promise<void> {
     await Promise.all([loadWordGroup(), loadWords()]);
 }
 
-/** Numbers the loads: only the latest one is shown, as an earlier one (typing a search) may answer after it. */
+/** Numbers the loads: only the latest one is shown, as an earlier one may answer after it. */
 let latestWordsLoad = 0;
 
 async function loadWords(): Promise<void> {
@@ -88,7 +88,7 @@ async function loadWords(): Promise<void> {
     areWordsLoading.value = true;
     haveWordsFailed.value = false;
     try {
-        const response = await fetchWords(wordGroupId.value, currentPage.value, { order: order.value, search: search.value });
+        const response = await fetchWords(wordGroupId.value);
         if (load === latestWordsLoad) {
             words.value = response;
         }
@@ -110,7 +110,7 @@ function onWordUpdated(updatedWord: Word): void {
 }
 
 watch([wordGroupId, currentSiteVersion], loadWordGroup, { immediate: true });
-watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true });
+watch(wordGroupId, loadWords, { immediate: true });
 </script>
 
 <template>
@@ -175,13 +175,13 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
                     <h2 id="group-words-title" class="text-lg font-semibold">
                         {{ $t('wordGroups.show.content') }}
                         <span v-if="words" class="font-normal text-zinc-500 dark:text-zinc-400">
-                            ({{ $t('words.count', { n: new Intl.NumberFormat(intlLocale()).format(words.meta.total) }, words.meta.total) }})
+                            ({{ $t('words.count', { n: new Intl.NumberFormat(intlLocale()).format(shownWords.length) }, shownWords.length) }})
                         </span>
                     </h2>
                 </div>
 
                 <!-- Like the Explorer: the search, then the sorting under it. -->
-                <div v-if="words && (words.meta.total > 0 || search)" class="mt-4 flex flex-col gap-3">
+                <div v-if="words && words.data.length > 0" class="mt-4 flex flex-col gap-3">
                     <ListSearchField
                             :search="search"
                             :label="$t('words.search.label')"
@@ -190,8 +190,7 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
                             @search="searchList"
                         />
                     <WordSortControl
-                        v-if="words.meta.total > 0"
-                        :sort="order.sort"
+                                                :sort="order.sort"
                         :direction="order.direction"
                         :default-directions="WORD_SORT_DEFAULT_DIRECTIONS"
                         :show-author="isMember"
@@ -219,7 +218,7 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
                     <button type="button" class="underline" @click="loadWords">{{ $t('common.retry') }}</button>
                 </p>
 
-                <p v-else-if="words && words.meta.total === 0" class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
+                <p v-else-if="words && shownWords.length === 0" class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
                     {{ search ? $t('words.search.noResult', { q: search }) : $t('wordGroups.show.empty') }}
                 </p>
 
@@ -229,13 +228,12 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
                         :class="{ 'opacity-60': areWordsLoading }"
                     >
                         <WordListItem
-                            v-for="word in words.data"
+                            v-for="word in shownWords"
                             :key="word.id"
                             :word="word"
                             @updated="onWordUpdated"
                         />
                     </ul>
-                    <PaginationNav class="mt-4" :current-page="words.meta.current_page" :last-page="words.meta.last_page" />
                 </template>
             </section>
         </template>

@@ -20,7 +20,6 @@
     "close": "Schließen",
     "save": "Speichern",
     "saving": "Wird gespeichert…",
-    "searching": "Suche läuft…",
     "selectAll": "Alle auswählen",
     "deleteSelection": "Auswahl löschen",
     "words": "Wörter",
@@ -30,5 +29,6 @@
     "time": {
         "justNow": "gerade eben",
         "onDate": "am {date}"
-    }
+    },
+    "showMore": "Mehr anzeigen"
 }

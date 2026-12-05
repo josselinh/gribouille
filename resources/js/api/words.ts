@@ -5,21 +5,13 @@ import type { Word, WordSort, WordVote } from '@/types/models';
 
 export type WordOrder = ListOrder<WordSort>;
 
-export interface WordListOptions {
-    order?: WordOrder;
-    /** Only the current user's words (logged-in users only). */
-    onlyMine?: boolean;
-    /** Part of the name of the words to keep. */
-    search?: string;
-}
-
 /**
- * Words of a group with their votes, in the given order (most recently added first by default); with `onlyMine`, only
- * those of the current user; with `search`, only those whose name contains it.
+ * Every word of a group with their votes, most recently added first (the page searches and sorts them itself); with
+ * `onlyMine`, only those of the current user.
  */
-export async function fetchWords(wordGroupId: string, page = 1, { order, onlyMine = false, search = '' }: WordListOptions = {}): Promise<WordsResponse> {
+export async function fetchWords(wordGroupId: string, { onlyMine = false }: { onlyMine?: boolean } = {}): Promise<WordsResponse> {
     const { data } = await http.get<WordsResponse>(`/api/word-groups/${wordGroupId}/words`, {
-        params: { page, ...order, author: onlyMine ? 'me' : undefined, q: search || undefined },
+        params: { author: onlyMine ? 'me' : undefined },
     });
 
     return data;

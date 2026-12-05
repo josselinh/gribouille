@@ -2,8 +2,6 @@
 
 namespace App\Models\Builders;
 
-use App\Enums\SortDirection;
-use App\Enums\WordSort;
 use App\Models\Builders\Concerns\SearchesByName;
 use App\Models\User;
 use App\Models\Word;
@@ -61,28 +59,6 @@ class WordBuilder extends Builder
     public function orderByBestScore(): static
     {
         return $this->orderBy(self::votesQuery()->selectRaw('coalesce(sum(value), 0)'), 'desc')->orderBy('words.name');
-    }
-
-    /**
-     * Orders the words by the given column, then by most recently added.
-     */
-    public function orderBySort(WordSort $sort, SortDirection $direction): static
-    {
-        $direction = $direction->value;
-
-        match ($sort) {
-            WordSort::Name => $this->orderBy('words.name', $direction),
-            WordSort::Author => $this
-                ->orderByRaw('words.created_by is null')
-                ->orderBy(User::query()->select('name')->whereColumn('users.id', 'words.created_by'), $direction),
-            WordSort::Created => $this->orderBy('words.created_at', $direction),
-            WordSort::Updated => $this->orderBy('words.updated_at', $direction),
-            WordSort::Score => $this
-                ->orderBy(self::votesQuery()->selectRaw('coalesce(sum(value), 0)'), $direction)
-                ->orderBy(self::votesQuery()->selectRaw('count(*)')->where('value', 1), $direction),
-        };
-
-        return $this->latest('words.created_at')->latest('words.id');
     }
 
     /**

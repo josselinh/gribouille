@@ -44,15 +44,6 @@ class WordControllerTest extends TestCase
         $this->getJson("/api/word-groups/{$wordGroup->id}/words")->assertNotFound();
     }
 
-    public function test_index_rejects_the_author_sort_from_guest_with_422(): void
-    {
-        $wordGroup = WordGroup::factory()->public()->create();
-
-        $this->getJson("/api/word-groups/{$wordGroup->id}/words?sort=author")
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['sort' => 'Log in to use this sort.']);
-    }
-
     public function test_index_rejects_the_author_filter_from_guest_with_422(): void
     {
         $wordGroup = WordGroup::factory()->public()->create();
@@ -72,32 +63,7 @@ class WordControllerTest extends TestCase
         $this->actingAs($contributor)
             ->getJson("/api/word-groups/{$wordGroup->id}/words?author=me")
             ->assertOk()
-            ->assertJsonPath('data.*.id', [$ownWord->id])
-            ->assertJsonPath('meta.total', 1);
-    }
-
-    public function test_index_keeps_the_words_whose_name_contains_the_search_for_guests_too(): void
-    {
-        $wordGroup = WordGroup::factory()->public()->create();
-        $matchingWords = collect(['Bobcat', 'Cat', 'catfish'])->map(fn (string $name) => Word::factory()->for($wordGroup)->create(['name' => $name]));
-        Word::factory()->for($wordGroup)->create(['name' => 'dog']);
-        Word::factory()->create(['name' => 'cat']);
-
-        $this->getJson("/api/word-groups/{$wordGroup->id}/words?q=cat&sort=name")
-            ->assertOk()
-            ->assertJsonPath('data.*.id', $matchingWords->pluck('id')->all())
-            ->assertJsonPath('meta.total', 3);
-    }
-
-    public function test_index_treats_like_wildcards_of_the_search_literally(): void
-    {
-        $wordGroup = WordGroup::factory()->public()->create();
-        $word = Word::factory()->for($wordGroup)->create(['name' => '100%']);
-        Word::factory()->for($wordGroup)->create(['name' => '1000']);
-
-        $this->getJson("/api/word-groups/{$wordGroup->id}/words?q=0%25")
-            ->assertOk()
-            ->assertJsonPath('data.*.id', [$word->id]);
+            ->assertJsonPath('data.*.id', [$ownWord->id]);
     }
 
     public function test_index_lists_words_of_the_group_most_recent_first_with_their_author(): void
@@ -116,7 +82,7 @@ class WordControllerTest extends TestCase
             ->assertJsonPath('data.0.can', ['update' => false, 'delete' => false, 'vote' => true]);
     }
 
-    public function test_index_paginates_by_twenty(): void
+    public function test_index_lists_every_word_without_pagination(): void
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
@@ -125,8 +91,8 @@ class WordControllerTest extends TestCase
         $this->actingAs($user)
             ->getJson("/api/word-groups/{$wordGroup->id}/words?page=2")
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('meta.total', 21);
+            ->assertJsonCount(21, 'data')
+            ->assertJsonMissingPath('meta');
     }
 
     public function test_index_returns_the_votes_of_each_word_and_the_vote_of_the_current_user(): void
@@ -145,91 +111,6 @@ class WordControllerTest extends TestCase
             ->assertJsonPath('data.0.downvotes_count', 1)
             ->assertJsonPath('data.0.my_vote', 'down')
             ->assertJsonPath('data.0.can.vote', true);
-    }
-
-    public function test_index_sorts_by_score_then_by_most_upvotes_for_guests_too(): void
-    {
-        $user = User::factory()->create();
-        $wordGroup = WordGroup::factory()->createdBy($user)->public()->openToContributions()->create();
-        $disliked = Word::factory()->for($wordGroup)->create(['name' => 'disliked']);
-        $unvoted = Word::factory()->for($wordGroup)->create(['name' => 'unvoted']);
-        $liked = Word::factory()->for($wordGroup)->create(['name' => 'liked']);
-        $controversial = Word::factory()->for($wordGroup)->create(['name' => 'controversial']);
-        [$first, $second, $third] = User::factory()->count(3)->create();
-        $disliked->voteFor($first, WordVote::Down);
-        $liked->voteFor($first, WordVote::Up);
-        $controversial->voteFor($first, WordVote::Up);
-        $controversial->voteFor($second, WordVote::Up);
-        $controversial->voteFor($third, WordVote::Down);
-
-        $this->getJson("/api/word-groups/{$wordGroup->id}/words?sort=score")
-            ->assertOk()
-            ->assertJsonPath('data.*.name', ['controversial', 'liked', 'unvoted', 'disliked']);
-        $this->getJson("/api/word-groups/{$wordGroup->id}/words?sort=score&direction=asc")
-            ->assertOk()
-            ->assertJsonPath('data.*.name', ['disliked', 'unvoted', 'liked', 'controversial']);
-    }
-
-    public function test_index_sorts_by_author_name_with_deleted_authors_last_in_both_directions(): void
-    {
-        $user = User::factory()->create(['name' => 'Mia']);
-        $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'deleted', 'created_by' => null]);
-        Word::factory()->for($wordGroup)->createdBy($user)->create(['name' => 'by mia']);
-        Word::factory()->for($wordGroup)->createdBy(User::factory()->create(['name' => 'Zoé']))->create(['name' => 'by zoé']);
-        Word::factory()->for($wordGroup)->createdBy(User::factory()->create(['name' => 'Alice']))->create(['name' => 'by alice']);
-
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=author")
-            ->assertOk()
-            ->assertJsonPath('data.*.name', ['by alice', 'by mia', 'by zoé', 'deleted']);
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=author&direction=desc")
-            ->assertOk()
-            ->assertJsonPath('data.*.name', ['by zoé', 'by mia', 'by alice', 'deleted']);
-    }
-
-    public function test_index_sorts_by_name_alphabetically_by_default_and_in_reverse_on_demand(): void
-    {
-        $user = User::factory()->create();
-        $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        foreach (['banana', 'apricot', 'cherry'] as $name) {
-            Word::factory()->for($wordGroup)->create(['name' => $name]);
-        }
-
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=name")
-            ->assertJsonPath('data.*.name', ['apricot', 'banana', 'cherry']);
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=name&direction=desc")
-            ->assertJsonPath('data.*.name', ['cherry', 'banana', 'apricot']);
-    }
-
-    public function test_index_sorts_by_last_update(): void
-    {
-        $user = User::factory()->create();
-        $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        Word::factory()->for($wordGroup)->create(['name' => 'old', 'updated_at' => now()->subDays(2)]);
-        Word::factory()->for($wordGroup)->create(['name' => 'recent', 'created_at' => now()->subWeek(), 'updated_at' => now()]);
-        Word::factory()->for($wordGroup)->create(['name' => 'middle', 'updated_at' => now()->subDay()]);
-
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=updated")
-            ->assertJsonPath('data.*.name', ['recent', 'middle', 'old']);
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=updated&direction=asc")
-            ->assertJsonPath('data.*.name', ['old', 'middle', 'recent']);
-    }
-
-    public function test_index_rejects_an_unknown_sort_with_422(): void
-    {
-        $user = User::factory()->create();
-        $wordGroup = WordGroup::factory()->createdBy($user)->create();
-
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/words?sort=random&direction=up")
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['sort', 'direction']);
     }
 
     public function test_index_returns_404_for_private_group_of_another_user(): void

@@ -16,7 +16,6 @@ use App\Http\Controllers\Api\GroupCollectionWordGroupController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PreferencesController;
 use App\Http\Controllers\Api\SearchController;
-use App\Http\Controllers\Api\SearchWordGroupController;
 use App\Http\Controllers\Api\ShareInvitationController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WordController;
@@ -94,7 +93,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('word-groups/{word_group}/duplicate', DuplicateWordGroupController::class)->name('word-groups.duplicate');
         Route::post('group-collections/{group_collection}/duplicate', DuplicateGroupCollectionController::class)->name('group-collections.duplicate');
 
-        Route::get('word-groups/search', SearchWordGroupController::class)->name('word-groups.search');
         Route::get('word-groups/{word_group}/collection-targets', WordGroupCollectionTargetController::class)->name('word-groups.collection-targets');
         Route::apiResource('word-groups', WordGroupController::class)->only(['store', 'update', 'destroy']);
         Route::patch('word-groups/{word_group}/words', [WordController::class, 'updateMany'])->name('word-groups.words.update-many');
@@ -131,7 +129,7 @@ Route::middleware('auth:sanctum')->group(function () {
 /*
  * Public reading, open to guests: searching, showing and exporting public groups and collections, and their games. A verified
  * user is authenticated and sees what they can see; guests and unverified users only see public items.
- * Declared after the authenticated routes so that `word-groups/search` is not taken for a group id.
+ * Declared after the authenticated routes, so that a fixed path of theirs under `word-groups/` is not taken for a group id.
  */
 Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group(function () {
     Route::get('search/word-groups', [SearchController::class, 'wordGroups'])->name('search.word-groups');

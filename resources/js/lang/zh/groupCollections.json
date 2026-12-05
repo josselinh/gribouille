@@ -13,19 +13,13 @@
             "description": "该合集不存在，或你没有访问权限。"
         },
         "loadFailed": "无法加载合集。",
-        "addWordGroup": "添加词组",
         "selectedCount": "已选择 {n} 个词组",
         "membersOnly": "只有此合集创建者允许的人才能向其中添加词组。请向其索取共享链接以申请贡献。",
         "closed": "此合集未开放贡献：只有其创建者可以修改其中的词组。",
         "empty": "此合集不包含任何词组。",
         "addition": {
-            "title": "将此词组添加到合集？",
-            "processing": "正在添加…",
-            "message": {
-                "public": "词组“{name}”将被添加到此合集。",
-                "private": "词组“{name}”将被添加到此合集。它是私有的：无权访问它的人将看不到它。"
-            },
-            "done": "词组“{name}”已添加到合集。"
+            "done": "词组“{name}”已添加到合集。",
+            "donePrivate": "词组“{name}”已添加到合集。它是私密的：没有访问权限的人看不到它。"
         },
         "removal": {
             "title": "从合集中移除此词组？ | 从合集中移除这 {n} 个词组？",
@@ -90,6 +84,9 @@
             "ownGroups": "你的词组",
             "sharing": "共享",
             "deletion": "删除合集"
-        }
+        },
+        "addGroups": "添加词组",
+        "pickerTitle": "向合集添加词组",
+        "groupsAdded": "没有添加词组 | 已添加 1 个词组 | 已添加 {n} 个词组"
     }
 }

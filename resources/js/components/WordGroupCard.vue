@@ -7,13 +7,23 @@ import UserLink from '@/components/UserLink.vue';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import type { WordGroup } from '@/types/models';
 
-const props = defineProps<{
-    wordGroup: WordGroup;
-}>();
+/**
+ * Card of a group, opening its page; `pickable` (a dialog choosing groups) makes it a toggle instead, picked or not
+ * (`isPicked`), emitting `pick`.
+ */
+const props = withDefaults(
+    defineProps<{
+        wordGroup: WordGroup;
+        pickable?: boolean;
+        isPicked?: boolean;
+    }>(),
+    { pickable: false, isPicked: false },
+);
 
 const emit = defineEmits<{
     /** The favorite star was toggled and the server confirmed it. */
     favoriteSaved: [isFavorite: boolean];
+    pick: [];
 }>();
 
 /**
@@ -31,7 +41,8 @@ function updateFavorite(isFavorite: boolean): void {
 <template>
     <ItemCard
         kind="word-groups"
-        :to="{ name: 'word-groups.show', params: { id: wordGroup.id } }"
+        :to="pickable ? undefined : { name: 'word-groups.show', params: { id: wordGroup.id } }"
+        :is-picked="pickable ? isPicked : undefined"
         :name="wordGroup.name"
         :visibility="wordGroup.visibility"
         :accepts-contributions="wordGroup.accepts_contributions"
@@ -39,6 +50,7 @@ function updateFavorite(isFavorite: boolean): void {
         :creator="wordGroup.creator"
         :count-label="wordGroup.words_count === undefined ? undefined : $t('words.count', wordGroup.words_count)"
         :updated-at="wordGroup.updated_at"
+        @pick="emit('pick')"
     >
         <!-- The page's own footer (e.g. an action on the group) replaces the one about the collection. -->
         <template v-if="$slots.footer" #footer>

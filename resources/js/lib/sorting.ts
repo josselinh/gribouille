@@ -12,3 +12,8 @@ export interface SortCriterion<T extends string> {
     label: string;
     directionLabels: Record<SortDirection, string>;
 }
+
+/** Lower case without accents, so that a search made in the page compares names the way the database does. */
+export function foldedForSearch(value: string, locale: string): string {
+    return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(locale);
+}

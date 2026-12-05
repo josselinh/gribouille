@@ -13,19 +13,13 @@
             "description": "Cette collection n'existe pas ou vous n'y avez pas accès."
         },
         "loadFailed": "Impossible de charger la collection.",
-        "addWordGroup": "Ajouter un groupe",
         "selectedCount": "{n} groupe sélectionné | {n} groupes sélectionnés",
         "membersOnly": "Seules les personnes autorisées par le créateur de cette collection peuvent y ajouter des groupes. Demandez-lui son lien de partage pour lui proposer de contribuer.",
         "closed": "Cette collection n’est pas ouverte aux contributions : seul son créateur peut modifier ses groupes.",
         "empty": "Cette collection ne contient aucun groupe.",
         "addition": {
-            "title": "Ajouter ce groupe à la collection ?",
-            "processing": "Ajout…",
-            "message": {
-                "public": "Le groupe « {name} » sera ajouté à cette collection.",
-                "private": "Le groupe « {name} » sera ajouté à cette collection. Il est privé : il restera masqué aux personnes qui n’y ont pas accès."
-            },
-            "done": "Groupe « {name} » ajouté à la collection."
+            "done": "Groupe « {name} » ajouté à la collection.",
+            "donePrivate": "Groupe « {name} » ajouté à la collection. Il est privé : il reste caché aux personnes qui n’y ont pas accès."
         },
         "removal": {
             "title": "Supprimer ce groupe de la collection ? | Supprimer {n} groupes de la collection ?",
@@ -90,6 +84,9 @@
             "ownGroups": "Vos groupes",
             "sharing": "Partage",
             "deletion": "Supprimer la collection"
-        }
+        },
+        "addGroups": "Ajouter des groupes",
+        "pickerTitle": "Ajouter des groupes à la collection",
+        "groupsAdded": "Aucun groupe ajouté | 1 groupe ajouté | {n} groupes ajoutés"
     }
 }

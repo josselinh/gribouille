@@ -12,12 +12,14 @@ import DeleteButton from '@/components/DeleteButton.vue';
 import NameVisibilityForm, { type NameVisibilityPayload } from '@/components/NameVisibilityForm.vue';
 import ShareButton from '@/components/ShareButton.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
-import WordGroupSearch from '@/components/WordGroupSearch.vue';
+import WordGroupPickerDialog from '@/components/WordGroupPickerDialog.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
+import { secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
 import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } from '@/lib/contributions';
+import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
@@ -27,8 +29,9 @@ import type { AccessPurpose, GroupCollectionDetail, WordGroup } from '@/types/mo
 /**
  * Edit page of a collection. The creator ("Manage") finds its settings, its groups, its sharing and its deletion; a
  * contributor ("Contribute") only adding groups and the groups they added (the others are on the collection page,
- * they cannot remove them), unless the creator gave them a full sharing: they then find every group. The listed
- * groups are selectable at once, to remove several together.
+ * they cannot remove them), unless the creator gave them a full sharing: they then find every group. Groups are added
+ * from a dialog like the Explorer (`WordGroupPickerDialog`), one by one or from another collection; the listed groups
+ * are selectable at once, to remove several together.
  */
 const route = useRoute();
 const router = useRouter();
@@ -64,7 +67,7 @@ const listedWordGroups = computed(() => {
     return managesEveryGroup.value ? wordGroups : wordGroups.filter((wordGroup) => wordGroup.added_by?.id === auth.user?.id);
 });
 
-/** Groups already in the collection are left out of the search. */
+/** Groups already in the collection, shown as added in the dialog. */
 const wordGroupIds = computed(() => groupCollection.value?.word_groups.map((wordGroup) => wordGroup.id) ?? []);
 
 const accessPurpose = computed<AccessPurpose>(() =>
@@ -122,50 +125,51 @@ function groupChangeErrorMessage(error: unknown): string {
         : t('common.unexpectedError');
 }
 
-/** Group picked in the search, being confirmed in `ConfirmDialog` before it is added. */
-const wordGroupToAdd = ref<WordGroup | null>(null);
-const additionError = ref<string | null>(null);
+const isPickerOpen = ref(false);
+/** The groups being added from the dialog. */
+const pendingWordGroupIds = ref<string[]>([]);
+const pickerSummary = computed(() => {
+    const count = groupCollection.value?.word_groups.length ?? 0;
 
-const isConfirmingAddition = computed({
-    get: () => wordGroupToAdd.value !== null,
-    set: (isOpen: boolean) => {
-        if (!isOpen) {
-            wordGroupToAdd.value = null;
-        }
-    },
+    return t('wordGroups.count', { n: new Intl.NumberFormat(intlLocale()).format(count) }, count);
 });
 
-const additionMessage = computed(() => {
-    const wordGroup = wordGroupToAdd.value;
-    if (!wordGroup) {
-        return '';
-    }
-
-    return t(`groupCollections.show.addition.message.${wordGroup.visibility}`, { name: wordGroup.name });
-});
-
-function confirmAddition(wordGroup: WordGroup): void {
-    additionError.value = null;
-    wordGroupToAdd.value = wordGroup;
-}
-
-/** Adds the confirmed group, then reloads the collection; errors stay in the dialog. */
-async function addWordGroup(): Promise<void> {
-    const wordGroup = wordGroupToAdd.value;
-    if (!wordGroup) {
+/**
+ * Adds the groups picked in the dialog one after another, then reloads the collection once; tells how many were added,
+ * or what kept one from being added (the others stay added).
+ */
+async function addWordGroups(wordGroups: WordGroup[]): Promise<void> {
+    const added = wordGroups.filter((wordGroup) => !wordGroupIds.value.includes(wordGroup.id) && !pendingWordGroupIds.value.includes(wordGroup.id));
+    if (added.length === 0) {
         return;
     }
+    pendingWordGroupIds.value = [...pendingWordGroupIds.value, ...added.map((wordGroup) => wordGroup.id)];
     isUpdatingGroups.value = true;
-    additionError.value = null;
+    let addedCount = 0;
     try {
-        await attachWordGroup(groupCollectionId.value, wordGroup.id);
-        wordGroupToAdd.value = null;
-        await loadGroupCollection();
-        showToast(t('groupCollections.show.addition.done', { name: wordGroup.name }));
+        for (const wordGroup of added) {
+            await attachWordGroup(groupCollectionId.value, wordGroup.id);
+            addedCount++;
+        }
     } catch (error) {
-        additionError.value = groupChangeErrorMessage(error);
+        showToast(groupChangeErrorMessage(error), 'error', 6000);
     } finally {
+        await loadGroupCollection();
+        pendingWordGroupIds.value = pendingWordGroupIds.value.filter((id) => !added.some((wordGroup) => wordGroup.id === id));
         isUpdatingGroups.value = false;
+    }
+    if (addedCount === 0) {
+        return;
+    }
+    if (added.length === 1) {
+        const [wordGroup] = added as [WordGroup];
+        showToast(
+            t(wordGroup.visibility === 'private' ? 'groupCollections.show.addition.donePrivate' : 'groupCollections.show.addition.done', {
+                name: wordGroup.name,
+            }),
+        );
+    } else {
+        showToast(t('groupCollections.edit.groupsAdded', { n: addedCount }, addedCount));
     }
 }
 
@@ -288,26 +292,37 @@ const headingClass = 'text-lg font-semibold';
                 </section>
 
                 <section :class="sectionClass" aria-labelledby="groups-heading">
-                    <div :class="listPanelHeaderClass">
+                    <div :class="[listPanelHeaderClass, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2']">
                         <h2 id="groups-heading" :class="headingClass">
                             {{ managesEveryGroup ? $t('groupCollections.edit.sections.groups') : $t('groupCollections.edit.sections.ownGroups') }}
                             <span class="font-normal text-zinc-500 dark:text-zinc-400">({{ listedWordGroups.length }})</span>
                         </h2>
+                        <button
+                            v-if="groupCollection.can.add_word_group"
+                            type="button"
+                            :class="secondaryButtonClass"
+                            aria-haspopup="dialog"
+                            @click="isPickerOpen = true"
+                        >
+                            <AppIcon name="plus" />
+                            {{ $t('groupCollections.edit.addGroups') }}
+                        </button>
                     </div>
 
-                    <div v-if="groupCollection.can.add_word_group" class="mt-4">
-                        <label for="add-word-group" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                            {{ $t('groupCollections.show.addWordGroup') }}
-                        </label>
-                        <WordGroupSearch
-                            class="mt-2"
-                            input-id="add-word-group"
+                    <template v-if="groupCollection.can.add_word_group">
+                        <WordGroupPickerDialog
+                            v-model:open="isPickerOpen"
+                            :title="$t('groupCollections.edit.pickerTitle')"
                             :language="groupCollection.language"
-                            :excluded-ids="wordGroupIds"
-                            :disabled="isUpdatingGroups"
-                            @select="confirmAddition"
+                            :selected-ids="wordGroupIds"
+                            :pending-ids="pendingWordGroupIds"
+                            :summary="pickerSummary"
+                            :removable="false"
+                            :excluded-collection-id="groupCollection.id"
+                            @toggle="addWordGroups([$event])"
+                            @add-all="addWordGroups"
                         />
-                    </div>
+                    </template>
 
                     <p
                         v-if="listedWordGroups.length === 0"
@@ -369,17 +384,6 @@ const headingClass = 'text-lg font-semibold';
                         </ul>
                     </template>
 
-                    <ConfirmDialog
-                        v-model:open="isConfirmingAddition"
-                        :title="$t('groupCollections.show.addition.title')"
-                        :message="additionMessage"
-                        :confirm-label="$t('words.add.submit')"
-                        :processing-label="$t('groupCollections.show.addition.processing')"
-                        tone="primary"
-                        :is-processing="isUpdatingGroups"
-                        :error="additionError"
-                        @confirm="addWordGroup"
-                    />
                     <ConfirmDialog
                         v-model:open="isConfirmingRemoval"
                         :title="$t('groupCollections.show.removal.title', selectedWordGroupIds.length)"

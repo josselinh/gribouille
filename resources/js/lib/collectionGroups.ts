@@ -1,4 +1,4 @@
-import type { ListOrder } from '@/lib/sorting';
+import { foldedForSearch, type ListOrder } from '@/lib/sorting';
 import type { SortDirection, WordGroup } from '@/types/models';
 
 /**
@@ -27,11 +27,6 @@ export type CollectionGroupFilter = 'all' | 'favorites' | 'mine';
 
 export const COLLECTION_GROUP_FILTERS: CollectionGroupFilter[] = ['all', 'favorites', 'mine'];
 
-/** Lower case without accents, so that the search compares names the way the database does. */
-function folded(value: string, locale: string): string {
-    return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(locale);
-}
-
 function timestamp(date: string | null | undefined): number | null {
     const time = date ? Date.parse(date) : Number.NaN;
 
@@ -53,7 +48,7 @@ export function listCollectionGroups(
     },
 ): WordGroup[] {
     const collator = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
-    const foldedSearch = folded(search, locale);
+    const foldedSearch = foldedForSearch(search, locale);
     const sign = order.direction === 'asc' ? 1 : -1;
 
     const value = (wordGroup: WordGroup): number | null => {
@@ -89,7 +84,7 @@ export function listCollectionGroups(
     };
 
     return wordGroups
-        .filter((wordGroup) => foldedSearch === '' || folded(wordGroup.name, locale).includes(foldedSearch))
+        .filter((wordGroup) => foldedSearch === '' || foldedForSearch(wordGroup.name, locale).includes(foldedSearch))
         .filter((wordGroup) => {
             switch (filter) {
                 case 'favorites':

@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends { id: string }">
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import PaginationNav from '@/components/PaginationNav.vue';
+import { secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import type { PaginatedResponse } from '@/types/api';
@@ -8,7 +9,9 @@ import type { PaginatedResponse } from '@/types/api';
 /**
  * Section listing groups or collections as cards, in a list panel (`@/lib/sections`): a header with the title and
  * the total on the left and optional actions at the end,
- * the filters under it (`filters` slot), the cards rendered through the `item` slot, then a "see all" link (preview) and/or the pagination.
+ * the filters under it (`filters` slot), the cards rendered through the `item` slot, then a "see all" link (preview), the
+ * pagination (`paginated`) or a "Show more" button adding the next page under the cards (`loadMore`, from
+ * `useLoadMoreList()`).
  * Used by the Explorer, the home page and the user pages.
  */
 withDefaults(
@@ -25,12 +28,16 @@ withDefaults(
         paginated: boolean;
         /** Query string parameter holding the page (several paginated lists on one page). */
         pageParam?: string;
+        /** Instead of the pagination: whether a next page can be added, is being loaded, or failed to load. */
+        loadMore?: { hasMore: boolean; isLoading: boolean; hasFailed: boolean };
     }>(),
-    { emptyMessage: '', seeAll: undefined, pageParam: 'page' },
+    { emptyMessage: '', seeAll: undefined, pageParam: 'page', loadMore: undefined },
 );
 
 defineEmits<{
     retry: [];
+    /** "Show more" was clicked, or the loading of the next page is tried again. */
+    more: [];
 }>();
 
 defineSlots<{
@@ -74,8 +81,14 @@ defineSlots<{
             <RouterLink v-if="seeAll" :to="seeAll.to" class="mt-3 inline-block py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline hover:text-brand-800 dark:hover:text-brand-200">
                 {{ seeAll.label }}
             </RouterLink>
+            <div v-if="loadMore && (loadMore.hasMore || loadMore.hasFailed)" class="mt-6 flex flex-col items-center gap-2">
+                <p v-if="loadMore.hasFailed" role="alert" class="text-red-600 dark:text-red-400">{{ $t('common.listLoadFailed') }}</p>
+                <button type="button" :class="secondaryButtonClass" :disabled="loadMore.isLoading" @click="$emit('more')">
+                    {{ loadMore.isLoading ? $t('common.loading') : loadMore.hasFailed ? $t('common.retry') : $t('common.showMore') }}
+                </button>
+            </div>
             <PaginationNav
-                v-if="paginated"
+                v-else-if="paginated"
                 class="mt-6"
                 :page-param="pageParam"
                 :current-page="result.meta.current_page"

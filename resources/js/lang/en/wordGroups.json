@@ -1,6 +1,5 @@
 {
     "search": {
-        "placeholder": "Search for a group…",
         "empty": "No group found."
     },
     "count": "{n} group | {n} groups",
@@ -31,7 +30,6 @@
         },
         "pageTitle": "{title} · {name}",
         "forbidden": "You cannot edit this group.",
-        "unsavedHint": "Save or cancel your changes to search, sort the words or change page.",
         "sections": {
             "settings": "Settings",
             "words": "Words",
@@ -40,5 +38,17 @@
             "ownWords": "Your words"
         },
         "noOwnWords": "You have not added any word to this group yet."
+    },
+    "picker": {
+        "add": "Add",
+        "added": "Added",
+        "adding": "Adding…",
+        "openCollection": "See its groups",
+        "back": "Back to the search",
+        "addAll": "Add its group | Add its {n} groups",
+        "allAdded": "All its groups are added",
+        "wordGroupsFound": "No group found | 1 group | {n} groups",
+        "groupCollectionsFound": "No collection found | 1 collection | {n} collections",
+        "done": "Done"
     }
 }
