@@ -3,19 +3,23 @@
 namespace App\Http\Requests;
 
 use App\Models\WordGroup;
-use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
-class ListCollectionTargetsRequest extends FormRequest
+/**
+ * Searching the collections a group can be added to, like the Explorer's search (`q`, `owner`, `favorites`, `sort`,
+ * `direction`, `per_page`), in the group's language; or asking for one of them (`group_collection_id`).
+ */
+class ListCollectionTargetsRequest extends SearchRequest
 {
     /**
      * Anyone who can see the group can add it to a collection. A private group the user cannot see answers 404.
      */
-    public function authorize(): Response
+    public function authorize(): bool
     {
-        return Gate::inspect('view', $this->wordGroup());
+        Gate::authorize('view', $this->wordGroup());
+
+        return true;
     }
 
     /**
@@ -26,7 +30,7 @@ class ListCollectionTargetsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'q' => ['nullable', 'string', 'max:255'],
+            ...collect(parent::rules())->except(['language', 'language.*', 'show'])->all(),
             'group_collection_id' => ['nullable', 'uuid'],
         ];
     }
@@ -34,13 +38,5 @@ class ListCollectionTargetsRequest extends FormRequest
     public function wordGroup(): WordGroup
     {
         return $this->route('word_group');
-    }
-
-    /**
-     * The search, trimmed; empty when the user has not typed anything.
-     */
-    public function search(): string
-    {
-        return trim((string) $this->validated('q'));
     }
 }

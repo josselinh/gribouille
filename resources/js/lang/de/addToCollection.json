@@ -6,17 +6,16 @@
         "title": "Diese Gruppe zu einer Sammlung hinzufügen",
         "searchLabel": "Nach einer Sammlung suchen",
         "searchPlaceholder": "Nach einer Sammlung suchen…",
-        "favoritesHint": "Hier werden nur deine Lieblingssammlungen vorgeschlagen. Suche nach einer Sammlung, um die anderen zu finden.",
-        "ownHint": "Keine deiner Lieblingssammlungen kann diese Gruppe aufnehmen: Hier sind deine eigenen Sammlungen. Suche nach einer Sammlung, um die anderen zu finden.",
         "languageHint": {
             "fr": "Nur französische Sammlungen, zu denen du beitragen kannst, können diese Gruppe aufnehmen.",
             "en": "Nur englische Sammlungen, zu denen du beitragen kannst, können diese Gruppe aufnehmen.",
             "de": "Nur deutsche Sammlungen, zu denen du beitragen kannst, können diese Gruppe aufnehmen."
         },
         "noSuggestion": "Du hast noch keine Sammlung, die diese Gruppe aufnehmen kann. Suche nach einer oder erstelle eine mit der Schaltfläche „Erstellen“ oben auf der Seite.",
-        "noResult": "Keine Sammlung gefunden.",
         "loadFailed": "Die Sammlungen konnten nicht geladen werden.",
         "alreadyAdded": "Bereits hinzugefügt",
+        "select": "Auswählen",
+        "selected": "Ausgewählt",
         "submit": "Hinzufügen"
     },
     "confirmation": {

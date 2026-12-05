@@ -15,6 +15,12 @@
             "mine": "我的",
             "shared": "与我共享",
             "favorites": "我的收藏"
+        },
+        "collectionOwner": {
+            "others": "他人的",
+            "mine": "我的",
+            "shared": "与我共享",
+            "favorites": "我的收藏"
         }
     },
     "types": {

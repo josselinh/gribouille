@@ -1,6 +1,7 @@
 import { http } from '@/lib/http';
-import type { CollectionTargetsResponse, ResourceResponse } from '@/types/api';
-import type { Locale, Visibility, WordGroup } from '@/types/models';
+import type { SearchParams } from '@/api/search';
+import type { PaginatedResponse, ResourceResponse } from '@/types/api';
+import type { GroupCollection, Locale, Visibility, WordGroup } from '@/types/models';
 
 export interface WordGroupPayload {
     name: string;
@@ -14,19 +15,31 @@ export interface CreateWordGroupPayload extends WordGroupPayload {
     language: Locale;
 }
 
+/** The search of the collections a group can be added to: the Explorer's, in the group's language. */
+export type CollectionTargetsParams = Pick<SearchParams, 'q' | 'owner' | 'favorites' | 'sort' | 'direction' | 'page' | 'perPage'>;
+
 /**
- * Collections the current user can add the group to, in its language, each flagged when it already contains it: those
- * whose name contains `query`, only `groupCollectionId` when given, or suggestions (favorites, otherwise own ones).
+ * Collections the current user can add the group to, in its language, each flagged when it already contains it,
+ * searched, filtered and sorted like the Explorer's collections.
  */
 export async function fetchCollectionTargets(
     wordGroupId: string,
-    options: { query?: string; groupCollectionId?: string } = {},
-): Promise<CollectionTargetsResponse> {
-    const { data } = await http.get<CollectionTargetsResponse>(`/api/word-groups/${wordGroupId}/collection-targets`, {
-        params: { q: options.query || undefined, group_collection_id: options.groupCollectionId },
+    { q, owner, favorites, sort, direction, page, perPage }: CollectionTargetsParams,
+): Promise<PaginatedResponse<GroupCollection>> {
+    const { data } = await http.get<PaginatedResponse<GroupCollection>>(`/api/word-groups/${wordGroupId}/collection-targets`, {
+        params: { q: q || undefined, owner, favorites: favorites ? 1 : undefined, sort, direction, page, per_page: perPage },
     });
 
     return data;
+}
+
+/** The given collection, when the current user can still add the group to it; null otherwise. */
+export async function fetchCollectionTarget(wordGroupId: string, groupCollectionId: string): Promise<GroupCollection | null> {
+    const { data } = await http.get<ResourceResponse<GroupCollection[]>>(`/api/word-groups/${wordGroupId}/collection-targets`, {
+        params: { group_collection_id: groupCollectionId },
+    });
+
+    return data.data[0] ?? null;
 }
 
 export async function fetchWordGroup(id: string): Promise<WordGroup> {

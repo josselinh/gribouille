@@ -26,7 +26,7 @@ import {
     type CollectionGroupSort,
 } from '@/lib/collectionGroups';
 import { intlLocale } from '@/lib/i18n';
-import { SEARCH_DEFAULT_DIRECTIONS, SEARCH_OWNER_FILTERS, searchSortsFor } from '@/lib/search';
+import { ownerFilterLabelKey, SEARCH_DEFAULT_DIRECTIONS, SEARCH_OWNER_FILTERS, searchSortsFor } from '@/lib/search';
 import type { ListOrder, SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
 import type { GroupCollection, GroupCollectionDetail, Locale, SearchScope, SearchSort, SortDirection, WordGroup } from '@/types/models';
@@ -110,7 +110,9 @@ watch(owner, () => {
     }
 });
 
-const ownerOptions = computed(() => SEARCH_OWNER_FILTERS.map((value) => ({ value, label: t(`search.filters.owner.${value}`) })));
+const ownerOptions = computed(() =>
+    SEARCH_OWNER_FILTERS.map((value) => ({ value, label: t(ownerFilterLabelKey(value, type.value === 'group-collections')) })),
+);
 const sortCriteria = computed<SortCriterion<SearchSort>[]>(() =>
     sorts.value.map((value) => ({
         value,

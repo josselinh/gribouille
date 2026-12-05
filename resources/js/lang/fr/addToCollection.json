@@ -6,17 +6,16 @@
         "title": "Ajouter ce groupe à une collection",
         "searchLabel": "Rechercher une collection",
         "searchPlaceholder": "Rechercher une collection…",
-        "favoritesHint": "Seules vos collections favorites sont proposées ici. Recherchez une collection pour trouver les autres.",
-        "ownHint": "Aucune de vos collections favorites ne peut recevoir ce groupe : voici vos propres collections. Recherchez une collection pour trouver les autres.",
         "languageHint": {
             "fr": "Seules les collections en français auxquelles vous pouvez contribuer peuvent recevoir ce groupe.",
             "en": "Seules les collections en anglais auxquelles vous pouvez contribuer peuvent recevoir ce groupe.",
             "de": "Seules les collections en allemand auxquelles vous pouvez contribuer peuvent recevoir ce groupe."
         },
         "noSuggestion": "Vous n’avez encore aucune collection qui puisse recevoir ce groupe. Recherchez-en une, ou créez-en une avec le bouton « Créer » en haut de la page.",
-        "noResult": "Aucune collection trouvée.",
         "loadFailed": "Impossible de charger les collections.",
         "alreadyAdded": "Déjà ajouté",
+        "select": "Choisir",
+        "selected": "Choisie",
         "submit": "Ajouter"
     },
     "confirmation": {
