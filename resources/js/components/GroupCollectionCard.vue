@@ -4,11 +4,18 @@ import ItemCard from '@/components/ItemCard.vue';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import type { GroupCollection } from '@/types/models';
 
-/** Card of a collection, opening its page; `pickable` (a dialog choosing groups) emits `pick` instead. */
-const props = defineProps<{
-    groupCollection: GroupCollection;
-    pickable?: boolean;
-}>();
+/**
+ * Card of a collection, opening its page; `pickable` (a dialog choosing groups or a collection) emits `pick` instead,
+ * as a toggle picked or not when `isPicked` is given.
+ */
+const props = withDefaults(
+    defineProps<{
+        groupCollection: GroupCollection;
+        pickable?: boolean;
+        isPicked?: boolean;
+    }>(),
+    { pickable: false, isPicked: undefined },
+);
 
 const emit = defineEmits<{
     /** The favorite star was toggled and the server confirmed it. */
@@ -26,6 +33,7 @@ function updateFavorite(isFavorite: boolean): void {
     <ItemCard
         kind="group-collections"
         :to="pickable ? undefined : { name: 'group-collections.show', params: { id: groupCollection.id } }"
+        :is-picked="pickable ? isPicked : undefined"
         :name="groupCollection.name"
         :visibility="groupCollection.visibility"
         :accepts-contributions="groupCollection.accepts_contributions"

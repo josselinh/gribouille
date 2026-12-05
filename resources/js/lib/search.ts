@@ -8,6 +8,14 @@ import type { SearchScope, SearchSort, SortDirection } from '@/types/models';
 /** Whose groups and collections are shown, a single pill checked at most; `all`, none checked, has no pill. */
 export const SEARCH_OWNER_FILTERS = ['others', 'mine', 'shared', 'favorites'] as const satisfies readonly SearchScope[];
 
+/**
+ * Translation key of an owner filter's label: its own wording for a list of collections only, whose word is feminine
+ * in French ("Celles des autres"), the generic one otherwise.
+ */
+export function ownerFilterLabelKey(value: (typeof SEARCH_OWNER_FILTERS)[number], onlyCollections: boolean): string {
+    return onlyCollections ? `search.filters.collectionOwner.${value}` : `search.filters.owner.${value}`;
+}
+
 /** Direction of each sort when none is chosen, matching `SearchSort::defaultDirection()`. */
 export const SEARCH_DEFAULT_DIRECTIONS: Record<SearchSort, SortDirection> = {
     recent: 'desc',

@@ -14,7 +14,7 @@ import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useLoadMoreList } from '@/composables/useLoadMoreList';
 import { explorerPillClass } from '@/lib/buttons';
-import { SEARCH_DEFAULT_DIRECTIONS, SEARCH_OWNER_FILTERS, searchSortsFor } from '@/lib/search';
+import { ownerFilterLabelKey, SEARCH_DEFAULT_DIRECTIONS, SEARCH_OWNER_FILTERS, searchSortsFor } from '@/lib/search';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
@@ -129,7 +129,9 @@ function chooseSort(option: SearchSort, newDirection: SortDirection): Promise<un
     });
 }
 
-const ownerOptions = computed(() => SEARCH_OWNER_FILTERS.map((value) => ({ value, label: t(`search.filters.owner.${value}`) })));
+const ownerOptions = computed(() =>
+    SEARCH_OWNER_FILTERS.map((value) => ({ value, label: t(ownerFilterLabelKey(value, typeChoice.value === 'group-collections')) })),
+);
 
 usePageTitle(() => (q.value ? t('search.resultsFor', { q: q.value }) : t('search.title')));
 

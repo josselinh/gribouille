@@ -6,17 +6,16 @@
         "title": "将此词组添加到合集",
         "searchLabel": "搜索合集",
         "searchPlaceholder": "搜索合集…",
-        "favoritesHint": "这里只推荐你收藏的合集。搜索合集即可找到其他合集。",
-        "ownHint": "你收藏的合集都无法接收此词组：以下是你自己的合集。搜索合集即可找到其他合集。",
         "languageHint": {
             "fr": "只有你可以贡献的法语合集才能接收此词组。",
             "en": "只有你可以贡献的英语合集才能接收此词组。",
             "de": "只有你可以贡献的德语合集才能接收此词组。"
         },
         "noSuggestion": "你还没有可以接收此词组的合集。请搜索一个，或使用页面顶部的“创建”按钮创建一个。",
-        "noResult": "未找到合集。",
         "loadFailed": "无法加载合集。",
         "alreadyAdded": "已添加",
+        "select": "选择",
+        "selected": "已选择",
         "submit": "添加"
     },
     "confirmation": {

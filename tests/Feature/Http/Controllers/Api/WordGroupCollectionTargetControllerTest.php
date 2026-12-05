@@ -30,56 +30,24 @@ class WordGroupCollectionTargetControllerTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_suggests_the_favorite_collections_the_user_can_add_the_group_to_most_recently_favorited_first(): void
+    public function test_lists_the_collections_open_to_the_user_in_the_group_language_most_recently_updated_first(): void
     {
         $user = User::factory()->create();
         $wordGroup = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create();
-        $olderFavorite = GroupCollection::factory()->public()->openToContributions()->inLanguage(Locale::Fr)->create();
-        $newerFavorite = GroupCollection::factory()->createdBy($user)->inLanguage(Locale::Fr)->create();
-        $closedFavorite = GroupCollection::factory()->public()->closedToContributions()->inLanguage(Locale::Fr)->create();
-        $englishFavorite = GroupCollection::factory()->createdBy($user)->inLanguage(Locale::En)->create();
-        $this->travelTo(now()->subDay(), fn () => $user->favoriteGroupCollections()->attach($olderFavorite));
-        $user->favoriteGroupCollections()->attach([$newerFavorite->id, $closedFavorite->id, $englishFavorite->id]);
-
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets")
-            ->assertOk()
-            ->assertJsonPath('data.*.id', [$newerFavorite->id, $olderFavorite->id])
-            ->assertJsonPath('meta.suggestions', 'favorites');
-    }
-
-    public function test_suggests_the_own_collections_when_no_favorite_can_receive_the_group(): void
-    {
-        $user = User::factory()->create();
-        $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        $ownCollection = GroupCollection::factory()->createdBy($user)->create();
-        $user->favoriteGroupCollections()->attach(GroupCollection::factory()->public()->closedToContributions()->create());
-        GroupCollection::factory()->public()->openToContributions()->create();
-
-        $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets")
-            ->assertOk()
-            ->assertJsonPath('data.*.id', [$ownCollection->id])
-            ->assertJsonPath('meta.suggestions', 'own');
-    }
-
-    public function test_searches_the_collections_open_to_the_user_with_own_collections_first(): void
-    {
-        $user = User::factory()->create();
-        $wordGroup = WordGroup::factory()->createdBy($user)->create();
-        $openCollection = GroupCollection::factory()->public()->openToContributions()->create(['name' => 'Animals A']);
-        $ownCollection = GroupCollection::factory()->createdBy($user)->create(['name' => 'Animals B']);
-        $membersOnlyCollection = GroupCollection::factory()->openToMembersOnly()->create(['name' => 'Animals C']);
+        $olderCollection = $this->travelTo(now()->subDay(), fn () => GroupCollection::factory()->public()->openToContributions()->inLanguage(Locale::Fr)->create());
+        $ownCollection = GroupCollection::factory()->createdBy($user)->inLanguage(Locale::Fr)->create();
+        $membersOnlyCollection = $this->travelTo(now()->subDays(2), fn () => GroupCollection::factory()->openToMembersOnly()->inLanguage(Locale::Fr)->create());
         $membersOnlyCollection->members()->attach($user);
-        GroupCollection::factory()->openToMembersOnly()->create(['name' => 'Forbidden animals']);
-        GroupCollection::factory()->public()->closedToContributions()->create(['name' => 'Closed animals']);
-        GroupCollection::factory()->private()->openToContributions()->create(['name' => 'Hidden animals']);
-        GroupCollection::factory()->createdBy($user)->create(['name' => 'Fruits']);
+        GroupCollection::factory()->openToMembersOnly()->inLanguage(Locale::Fr)->create();
+        GroupCollection::factory()->public()->closedToContributions()->inLanguage(Locale::Fr)->create();
+        GroupCollection::factory()->private()->openToContributions()->inLanguage(Locale::Fr)->create();
+        GroupCollection::factory()->createdBy($user)->inLanguage(Locale::En)->create();
 
         $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?q=anim")
+            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets")
             ->assertOk()
-            ->assertJsonPath('data.*.id', [$ownCollection->id, $openCollection->id, $membersOnlyCollection->id]);
+            ->assertJsonPath('data.*.id', [$ownCollection->id, $olderCollection->id, $membersOnlyCollection->id])
+            ->assertJsonPath('meta.total', 3);
     }
 
     public function test_finds_a_private_collection_shared_with_the_user_while_it_is_open_to_their_contributions(): void
@@ -94,9 +62,54 @@ class WordGroupCollectionTargetControllerTest extends TestCase
         $viewSharedCollection->members()->attach($user, ['share_type' => ShareType::View->value]);
 
         $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?q=shar")
+            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets")
             ->assertOk()
             ->assertJsonPath('data.*.id', [$sharedCollection->id]);
+    }
+
+    public function test_searches_by_name_with_the_names_starting_with_the_search_first(): void
+    {
+        $user = User::factory()->create();
+        $wordGroup = WordGroup::factory()->createdBy($user)->create();
+        $containing = GroupCollection::factory()->createdBy($user)->create(['name' => 'Farm animals']);
+        $starting = $this->travelTo(now()->subDay(), fn () => GroupCollection::factory()->createdBy($user)->create(['name' => 'Animals']));
+        GroupCollection::factory()->createdBy($user)->create(['name' => 'Fruits']);
+
+        $this->actingAs($user)
+            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?q=anim")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$starting->id, $containing->id]);
+    }
+
+    public function test_filters_the_collections_by_owner_and_favorites_like_the_explorer(): void
+    {
+        $user = User::factory()->create();
+        $wordGroup = WordGroup::factory()->createdBy($user)->create();
+        $ownCollection = GroupCollection::factory()->createdBy($user)->create();
+        $othersCollection = GroupCollection::factory()->public()->openToContributions()->create();
+        $user->favoriteGroupCollections()->attach($othersCollection);
+
+        $this->actingAs($user)
+            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?owner=mine")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$ownCollection->id]);
+        $this->actingAs($user)
+            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?favorites=1")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$othersCollection->id]);
+    }
+
+    public function test_paginates_the_collections(): void
+    {
+        $user = User::factory()->create();
+        $wordGroup = WordGroup::factory()->createdBy($user)->create();
+        GroupCollection::factory()->count(3)->createdBy($user)->create();
+
+        $this->actingAs($user)
+            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?per_page=2&page=2")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.last_page', 2);
     }
 
     public function test_flags_the_collections_that_already_contain_the_group(): void
@@ -105,11 +118,11 @@ class WordGroupCollectionTargetControllerTest extends TestCase
         $wordGroup = WordGroup::factory()->createdBy($user)->create();
         $containingCollection = GroupCollection::factory()->createdBy($user)
             ->hasAttached($wordGroup, ['added_by' => $user->id])
-            ->create(['name' => 'Already there']);
-        GroupCollection::factory()->createdBy($user)->create(['name' => 'Available']);
+            ->create();
+        $this->travelTo(now()->subDay(), fn () => GroupCollection::factory()->createdBy($user)->create());
 
         $this->actingAs($user)
-            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets?q=a")
+            ->getJson("/api/word-groups/{$wordGroup->id}/collection-targets")
             ->assertOk()
             ->assertJsonPath('data.0.id', $containingCollection->id)
             ->assertJsonPath('data.*.contains_word_group', [true, false]);

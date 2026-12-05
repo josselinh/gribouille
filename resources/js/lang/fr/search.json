@@ -15,6 +15,12 @@
             "mine": "Les miens",
             "shared": "Partagés avec moi",
             "favorites": "Mes favoris"
+        },
+        "collectionOwner": {
+            "others": "Celles des autres",
+            "mine": "Les miennes",
+            "shared": "Partagées avec moi",
+            "favorites": "Mes favorites"
         }
     },
     "types": {
