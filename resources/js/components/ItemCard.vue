@@ -3,14 +3,12 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import CardMeta from '@/components/CardMeta.vue';
 import CountBadge from '@/components/CountBadge.vue';
 import ContributionsBadge from '@/components/ContributionsBadge.vue';
-import LanguageBadge from '@/components/LanguageBadge.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
-import type { FavoriteKind, Locale, User, Visibility } from '@/types/models';
+import type { FavoriteKind, User, Visibility } from '@/types/models';
 
 /**
- * Card of a group or a collection, in the order of an item's page title: the language badge and the title in a tinted
- * header (next to the favorite star), so that lists mixing languages read at a glance, the badges with the count
- * (`CountBadge`) first, then "Created by X" and "Updated
+ * Card of a group or a collection, in the order of an item's page title: the title in a tinted header (next to the
+ * favorite star), the badges with the count (`CountBadge`) first, then "Created by X" and "Updated
  * 3 days ago" (`CardMeta`), and an optional `footer` slot describing the item's place in its context (who
  * added a group to a collection), separated from what describes the item itself. In a card grid, these four parts
  * are the rows of a subgrid (`cardGridItemClass` from `@/lib/cards` on the `<li>`), so that they line up across the
@@ -23,7 +21,6 @@ defineProps<{
     kind: FavoriteKind;
     to: RouteLocationRaw;
     name: string;
-    language: Locale;
     visibility: Visibility;
     acceptsContributions: boolean;
     /** Public and open to its members only. */
@@ -42,7 +39,6 @@ defineProps<{
         >
             <!-- `card-strip`: tinted in turn by the "Colourful" style (app.css). -->
             <header class="card-strip flex min-w-0 items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 py-3 pr-12 pl-4">
-                <LanguageBadge :language="language" />
                 <h3 class="min-w-0 truncate font-medium" :title="name">
                     <RouterLink :to="to" class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
                         {{ name }}

@@ -33,7 +33,6 @@ function updateFavorite(isFavorite: boolean): void {
         kind="word-groups"
         :to="{ name: 'word-groups.show', params: { id: wordGroup.id } }"
         :name="wordGroup.name"
-        :language="wordGroup.language"
         :visibility="wordGroup.visibility"
         :accepts-contributions="wordGroup.accepts_contributions"
         :contributions-members-only="restrictsContributionsToMembers(wordGroup)"

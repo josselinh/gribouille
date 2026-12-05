@@ -132,7 +132,6 @@ watch([wordGroupId, currentPage, order, search], loadWords, { immediate: true })
             <ItemHeader
                 class="mt-2"
                 :name="wordGroup.name"
-                :language="wordGroup.language"
                 :visibility="wordGroup.visibility"
                 :accepts-contributions="wordGroup.accepts_contributions"
                 :contributions-members-only="wordGroup.contributions_members_only"

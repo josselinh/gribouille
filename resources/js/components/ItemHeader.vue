@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ContributionsBadge from '@/components/ContributionsBadge.vue';
-import LanguageBadge from '@/components/LanguageBadge.vue';
 import RelativeTime from '@/components/RelativeTime.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import { itemKey } from '@/lib/i18n';
-import type { FavoriteKind, Locale, User, Visibility } from '@/types/models';
+import type { FavoriteKind, User, Visibility } from '@/types/models';
 
 /**
- * Read-only page title of a group or collection, built like the cards: a tinted header with the language badge, the
+ * Read-only page title of a group or collection, built like the cards: a tinted header with the
  * name (on two lines at most) and, in its corner, the `after-title` slot (the favorite star, the actions menu); under
  * it, the visibility badge and whether contributions are open, then the creator and the last update date, and last, separated by a
  * line, the `actions` slot (buttons acting on the item: manage, duplicate, leave…, on one line scrolling horizontally when they do not fit).
@@ -18,7 +17,6 @@ import type { FavoriteKind, Locale, User, Visibility } from '@/types/models';
  */
 const props = defineProps<{
     name: string;
-    language: Locale;
     visibility: Visibility;
     acceptsContributions: boolean;
     contributionsMembersOnly: boolean;
@@ -36,7 +34,6 @@ const isMembersOnly = computed(() => props.contributionsMembersOnly && props.vis
 <template>
     <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
         <header class="flex items-start gap-2 rounded-t-xl border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 px-4 py-3">
-            <LanguageBadge class="mt-1.5" :language="language" />
             <h1 class="line-clamp-2 min-w-0 flex-1 text-2xl font-semibold break-words" :title="name">{{ name }}</h1>
             <div v-if="$slots['after-title']" class="flex shrink-0 items-center gap-1 pt-0.5">
                 <slot name="after-title" />

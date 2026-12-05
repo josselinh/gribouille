@@ -22,7 +22,6 @@ import CountBadge from '@/components/CountBadge.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
 import RescheduleGameDialog from '@/components/RescheduleGameDialog.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
-import LanguageBadge from '@/components/LanguageBadge.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import ShareButton from '@/components/ShareButton.vue';
@@ -324,7 +323,6 @@ const inputClass =
             <!-- Title card, built like ItemHeader. -->
             <div class="mt-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
                 <header class="flex items-start gap-2 rounded-t-xl border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 px-4 py-3">
-                    <LanguageBadge class="mt-1.5" :language="game.language" />
                     <h1 class="min-w-0 flex-1 text-2xl font-semibold break-words">{{ game.title }}</h1>
                 </header>
                 <div class="space-y-2 px-4 py-3">

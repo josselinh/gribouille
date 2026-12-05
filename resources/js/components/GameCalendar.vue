@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { fetchGames, fetchGamesBetween } from '@/api/games';
 import GameListRow from '@/components/GameListRow.vue';
-import LanguageBadge from '@/components/LanguageBadge.vue';
 import { useNow } from '@/composables/useNow';
 import { GAME_MAX_MONTHS_AHEAD } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
@@ -168,7 +167,6 @@ const navButtonClass =
                         {{ $t('home.calendar.ongoing') }}
                     </span>
                     <span class="min-w-0 flex-1 truncate font-medium">{{ game.title }}</span>
-                    <LanguageBadge :language="game.language" />
                     <span class="text-zinc-600 dark:text-zinc-400">{{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}</span>
                     <span class="text-zinc-600 dark:text-zinc-400">{{ $t('home.calendar.until', { time: formatTime(game.ends_at) }) }}</span>
                 </RouterLink>

@@ -24,7 +24,6 @@ function updateFavorite(isFavorite: boolean): void {
         kind="group-collections"
         :to="{ name: 'group-collections.show', params: { id: groupCollection.id } }"
         :name="groupCollection.name"
-        :language="groupCollection.language"
         :visibility="groupCollection.visibility"
         :accepts-contributions="groupCollection.accepts_contributions"
         :contributions-members-only="restrictsContributionsToMembers(groupCollection)"

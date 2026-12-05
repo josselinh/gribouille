@@ -3,13 +3,12 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
-import LanguageBadge from '@/components/LanguageBadge.vue';
 import { intlLocale } from '@/lib/i18n';
 import type { Game } from '@/types/models';
 
 /**
  * A game on one line, leading to its page: when it starts on the device (its time, or its date too with `withDate`),
- * its title, language, seats (from `sm`) and state, a moved game being told apart from a cancelled one, and whether the
+ * its title, seats (from `sm`) and state, a moved game being told apart from a cancelled one, and whether the
  * user is registered unless `hideRegistered`. Past and cancelled games are faded.
  */
 const props = defineProps<{
@@ -37,7 +36,6 @@ const isFaded = computed(() => props.game.status === 'past' || props.game.status
         <span class="w-12 shrink-0 font-medium tabular-nums">{{ start.time }}</span>
         <span class="min-w-0 flex-1 truncate">{{ game.title }}</span>
         <span class="flex shrink-0 items-center gap-1.5">
-            <LanguageBadge :language="game.language" />
             <span class="hidden text-zinc-500 dark:text-zinc-400 sm:inline">{{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}</span>
             <span
                 v-if="game.rescheduled_to_id"
