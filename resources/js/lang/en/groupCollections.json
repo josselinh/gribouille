@@ -13,7 +13,6 @@
             "description": "This collection does not exist or you do not have access to it."
         },
         "loadFailed": "The collection could not be loaded.",
-        "selectedCount": "{n} group selected | {n} groups selected",
         "membersOnly": "Only the people allowed by the creator of this collection can add groups to it. Ask them for their share link to offer to contribute.",
         "closed": "This collection is not open to contributions: only its creator can change its groups.",
         "empty": "This collection does not contain any group.",
@@ -22,8 +21,6 @@
             "donePrivate": "Group “{name}” added to the collection. It is private: it stays hidden from the people who do not have access to it."
         },
         "removal": {
-            "title": "Remove this group from the collection? | Remove {n} groups from the collection?",
-            "message": "The group itself and its words are kept: it is only removed from this collection. | The groups themselves and their words are kept: they are only removed from this collection.",
             "done": "1 group removed from the collection. | {n} groups removed from the collection."
         },
         "manage": "Manage",
@@ -85,7 +82,8 @@
             "deletion": "Delete the collection"
         },
         "addGroups": "Add groups",
-        "pickerTitle": "Add groups to the collection",
+        "manageGroups": "Manage groups",
+        "pickerTitle": "Groups of the collection",
         "groupsAdded": "No group added | 1 group added | {n} groups added"
     }
 }

@@ -146,7 +146,8 @@
         "description": "汇集你想用来玩的词组，然后将词语复制到 Skribbl.io，或安排这场游戏。",
         "content": "游戏的词语",
         "addGroups": "添加词组",
-        "pickerTitle": "向游戏添加词组",
+        "manageGroups": "管理词组",
+        "pickerTitle": "游戏中的词组",
         "groupsAdded": "没有添加新的词组 | 已添加 1 个词组 | 已添加 {n} 个词组",
         "tooManyGroups": "一场游戏最多 {max} 个词组：部分词组未被添加。",
         "addFailed": "无法添加词组，请重试。",
@@ -154,12 +155,6 @@
         "empty": "还没有词组。去找些词组来玩吧，可以单独添加，也可以从合集中添加。",
         "selected": "没有词组 | 1 个词组 | {n} 个词组",
         "wordsCount": "没有词语 | 1 个词语 | {n} 个词语",
-        "remove": "移除 {name}",
-        "removeButton": "移除",
-        "removeConfirm": {
-            "title": "移除 {name}？",
-            "message": "它的词语将不再属于这场游戏。你可以重新添加这个词组。"
-        },
         "export": "导出到 Skribbl.io",
         "plan": "安排这场游戏",
         "planDescription": "选择何时玩你汇集的词语：这场游戏会有自己的页面，玩家在那里报名。",

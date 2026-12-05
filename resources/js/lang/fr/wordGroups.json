@@ -42,7 +42,9 @@
     "picker": {
         "add": "Ajouter",
         "added": "Ajouté",
+        "remove": "Supprimer",
         "adding": "Ajout…",
+        "removing": "Suppression…",
         "openCollection": "Voir ses groupes",
         "back": "Retour à la recherche",
         "addAll": "Ajouter son groupe | Ajouter ses {n} groupes",
