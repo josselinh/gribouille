@@ -22,8 +22,8 @@ import type { SearchScope, SearchSort, SortDirection } from '@/types/models';
 
 /**
  * The Explorer: the groups and collections the user can see in the language of the version of the site
- * (`currentSiteVersion()`), searched by name (`q`). At the top, the type shown: the groups (`type=word-groups`) or the
- * collections, a single pill checked at most, none meaning both, and, for
+ * (`currentSiteVersion()`), searched by name (`q`). At the top, the type shown: the collections (`type=group-collections`) or the
+ * groups, a single pill checked at most, none meaning both, and, for
  * members, whose items (`owner`: other users', their own, those shared with them or their favorites, a single pill
  * checked at most, none meaning every item), then the sort (`sort`, `direction`), all of them common to the groups and the collections. One type
  * shows its full list, a page at a time, "Show more" adding the next one under the cards; several show a preview of each.
@@ -35,7 +35,7 @@ type TypeName = 'word-groups' | 'group-collections';
 /** Whose groups and collections are shown; `favorites`, the user's favorites. */
 type OwnerFilter = SearchScope;
 
-const TYPE_NAMES = ['word-groups', 'group-collections'] as const satisfies readonly TypeName[];
+const TYPE_NAMES = ['group-collections', 'word-groups'] as const satisfies readonly TypeName[];
 /** With several types, each section shows a preview; one type shows its full list. */
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
@@ -278,29 +278,6 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
 
         <div class="mt-8 space-y-10">
             <CardListSection
-                v-if="types.includes('word-groups')"
-                section-id="word-groups"
-                :title="$t('search.types.wordGroups')"
-                :result="wordGroups.result.value"
-                :is-loading="wordGroups.isLoading.value"
-                :has-failed="wordGroups.hasFailed.value"
-                :empty-message="$t('wordGroups.search.empty')"
-                :see-all="seeAll('word-groups', wordGroups.result.value?.meta.total, $t('search.seeAll.wordGroups', { count: wordGroups.result.value?.meta.total ?? 0 }))"
-                :paginated="false"
-                :load-more="
-                    singleType !== null
-                        ? { hasMore: wordGroups.hasMore.value, isLoading: wordGroups.isLoadingMore.value, hasFailed: wordGroups.hasMoreFailed.value }
-                        : undefined
-                "
-                @retry="wordGroups.reload"
-                @more="wordGroups.loadMore"
-            >
-                <template #item="{ item }">
-                    <WordGroupCard :word-group="item" />
-                </template>
-            </CardListSection>
-
-            <CardListSection
                 v-if="types.includes('group-collections')"
                 section-id="group-collections"
                 :title="$t('search.types.groupCollections')"
@@ -326,6 +303,29 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
             >
                 <template #item="{ item }">
                     <GroupCollectionCard :group-collection="item" />
+                </template>
+            </CardListSection>
+
+            <CardListSection
+                v-if="types.includes('word-groups')"
+                section-id="word-groups"
+                :title="$t('search.types.wordGroups')"
+                :result="wordGroups.result.value"
+                :is-loading="wordGroups.isLoading.value"
+                :has-failed="wordGroups.hasFailed.value"
+                :empty-message="$t('wordGroups.search.empty')"
+                :see-all="seeAll('word-groups', wordGroups.result.value?.meta.total, $t('search.seeAll.wordGroups', { count: wordGroups.result.value?.meta.total ?? 0 }))"
+                :paginated="false"
+                :load-more="
+                    singleType !== null
+                        ? { hasMore: wordGroups.hasMore.value, isLoading: wordGroups.isLoadingMore.value, hasFailed: wordGroups.hasMoreFailed.value }
+                        : undefined
+                "
+                @retry="wordGroups.reload"
+                @more="wordGroups.loadMore"
+            >
+                <template #item="{ item }">
+                    <WordGroupCard :word-group="item" />
                 </template>
             </CardListSection>
         </div>
