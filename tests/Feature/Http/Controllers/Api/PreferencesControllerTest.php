@@ -8,6 +8,7 @@ use App\Enums\Style;
 use App\Enums\Theme;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PreferencesControllerTest extends TestCase
@@ -95,16 +96,28 @@ class PreferencesControllerTest extends TestCase
         $this->assertFalse($user->fresh()->wantsEmail(EmailNotification::WordGroupFavorited));
     }
 
-    public function test_accepts_the_christmas_style(): void
+    /**
+     * @return array<string, array{Style}>
+     */
+    public static function seasonalStyles(): array
     {
-        $user = User::factory()->create();
+        return [
+            'christmas' => [Style::Christmas],
+            'spring' => [Style::Spring],
+        ];
+    }
+
+    #[DataProvider('seasonalStyles')]
+    public function test_accepts_a_seasonal_style(Style $style): void
+    {
+        $user = User::factory()->create(['style' => Style::Sober]);
 
         $this->actingAs($user)
-            ->patchJson('/api/user/preferences', ['style' => 'christmas'])
+            ->patchJson('/api/user/preferences', ['style' => $style->value])
             ->assertOk()
-            ->assertJsonPath('data.style', 'christmas');
+            ->assertJsonPath('data.style', $style->value);
 
-        $this->assertSame(Style::Christmas, $user->fresh()->style);
+        $this->assertSame($style, $user->fresh()->style);
     }
 
     public function test_rejects_unknown_theme_style_and_email_with_422(): void

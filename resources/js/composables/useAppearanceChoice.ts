@@ -9,7 +9,7 @@ import type { Style, Theme } from '@/types/models';
 export const THEMES: Theme[] = ['system', 'light', 'dark'];
 
 /** The style choices, in the order they are offered. */
-export const STYLES: Style[] = ['christmas', 'colorful', 'sober'];
+export const STYLES: Style[] = ['christmas', 'spring', 'colorful', 'sober'];
 
 /**
  * Changing the colour theme and the style, from the navigation menu: applied at once and remembered on this device;

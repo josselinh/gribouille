@@ -22,6 +22,11 @@ export default defineConfig({
                     weights: [400, 500, 600, 700],
                     preload: false,
                 }),
+                /* Lively grotesque of the titles of the "Spring" style. Not preloaded, like Fredoka. */
+                bunny('Bricolage Grotesque', {
+                    weights: [600, 700],
+                    preload: false,
+                }),
                 /* Storybook serif of the titles of the "Christmas" style, the default one: preloaded. */
                 bunny('Fraunces', {
                     weights: [500, 600],

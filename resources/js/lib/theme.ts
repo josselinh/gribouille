@@ -72,8 +72,8 @@ darkSchemeQuery.addEventListener('change', render);
 render();
 
 /**
- * Applies the visual style: the `style-colorful` or `style-christmas` class on the root element switches to the
- * "Colourful" or "Christmas" look of `app.css` (the sober look has none). Like the theme, it is saved on the account and remembered on this device for `app.blade.php`.
+ * Applies the visual style: the `style-colorful`, `style-christmas` or `style-spring` class on the root element
+ * switches to the "Colourful", "Christmas" or "Spring" look of `app.css` (the sober look has none). Like the theme, it is saved on the account and remembered on this device for `app.blade.php`.
  */
 export const STYLE_STORAGE_KEY = 'style';
 
@@ -84,18 +84,22 @@ function readStoredStyle(): Style {
     try {
         const stored = localStorage.getItem(STYLE_STORAGE_KEY);
 
-        return stored === 'sober' || stored === 'colorful' ? stored : 'christmas';
+        return stored === 'sober' || stored === 'colorful' || stored === 'spring' ? stored : 'christmas';
     } catch {
         return 'christmas';
     }
 }
 
 /**
- * The logo of a style: the easel holds a Christmas tree on cranberry in the Christmas style, a landscape on violet
- * otherwise. It is the home page's logo and the tab's icon; `app.blade.php` picks the same icon before the first paint.
+ * The logo of a style: the easel holds a Christmas tree on cranberry in the Christmas style, a blossoming branch on
+ * leaf green in the spring style, a landscape on violet otherwise. It is the home page's logo and the tab's icon; `app.blade.php` picks the same icon before the first paint.
  */
 export function styleLogoUrl(style: Style): string {
-    return style === 'christmas' ? '/icons/icon-christmas.svg' : '/icons/icon.svg';
+    if (style === 'christmas' || style === 'spring') {
+        return `/icons/icon-${style}.svg`;
+    }
+
+    return '/icons/icon.svg';
 }
 
 /** The style in use on this device: the account's once logged in, otherwise the one last chosen here. */
@@ -112,6 +116,7 @@ export function applyStyle(style: Style): void {
     }
     document.documentElement.classList.toggle('style-colorful', style === 'colorful');
     document.documentElement.classList.toggle('style-christmas', style === 'christmas');
+    document.documentElement.classList.toggle('style-spring', style === 'spring');
     document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]')?.setAttribute('href', styleLogoUrl(style));
     syncThemeColor();
 }

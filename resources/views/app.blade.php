@@ -56,11 +56,14 @@
                     const search = query.size > 0 ? `?${query}` : '';
                     history.replaceState(history.state, '', `${['fr', 'de'].includes(lastSiteVersion) ? `/${lastSiteVersion}` : '/'}${search}${location.hash}`);
                 }
-                if (style === 'colorful' || style === 'christmas') {
+                if (!['sober', 'colorful', 'spring'].includes(style)) {
+                    style = 'christmas';
+                }
+                if (style !== 'sober') {
                     document.documentElement.classList.add(`style-${style}`);
                 }
-                if (style !== 'sober' && style !== 'colorful') {
-                    document.querySelector('link[rel="icon"][type="image/svg+xml"]').href = '/icons/icon-christmas.svg';
+                if (style === 'christmas' || style === 'spring') {
+                    document.querySelector('link[rel="icon"][type="image/svg+xml"]').href = `/icons/icon-${style}.svg`;
                 }
                 if (theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                     document.documentElement.classList.add('dark');

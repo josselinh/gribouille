@@ -456,3 +456,198 @@
         will-change: transform;
     }
 }
+
+/*
+ * "Spring" style, a seasonal look for after Christmas, chosen in the navigation menu (class `style-spring` on the root
+ * element, set like `style-colorful`): an orchard in bloom, with a fresh leaf-green accent, neutrals tinted with sage
+ * on warm paper (a mild spring night in the dark theme), titles in a lively grotesque, a garland of little flowers
+ * across the top of the header, soft cards whose title strips take turns between blossom pink, buttercup and lilac,
+ * and cherry petals drifting down behind the page. Like the other styles, it redefines the theme variables and
+ * combines with the light and dark themes.
+ */
+.style-spring {
+    --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand-50: oklch(0.975 0.02 145);
+    --color-brand-100: oklch(0.945 0.045 145);
+    --color-brand-200: oklch(0.89 0.08 145);
+    --color-brand-300: oklch(0.81 0.12 146);
+    --color-brand-400: oklch(0.71 0.15 147);
+    --color-brand-500: oklch(0.61 0.155 148);
+    --color-brand-600: oklch(0.52 0.14 149);
+    --color-brand-700: oklch(0.45 0.12 150);
+    --color-brand-800: oklch(0.38 0.1 150);
+    --color-brand-900: oklch(0.32 0.08 150);
+    --color-brand-950: oklch(0.24 0.06 150);
+
+    --color-zinc-50: oklch(0.985 0.012 95);
+    --color-zinc-100: oklch(0.96 0.014 120);
+    --color-zinc-200: oklch(0.91 0.018 125);
+    --color-zinc-300: oklch(0.84 0.022 128);
+    --color-zinc-400: oklch(0.71 0.026 130);
+    --color-zinc-500: oklch(0.57 0.03 132);
+    --color-zinc-600: oklch(0.47 0.032 135);
+    --color-zinc-700: oklch(0.38 0.032 138);
+    --color-zinc-800: oklch(0.29 0.03 140);
+    --color-zinc-900: oklch(0.22 0.026 145);
+    --color-zinc-950: oklch(0.165 0.022 150);
+
+    --radius-md: 0.5rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1.25rem;
+
+    /* Petals drifting down (a pink and a paler one), and the colours of the header's garland. */
+    --petal: oklch(0.85 0.08 355 / 0.75);
+    --petal-pale: oklch(0.92 0.045 350 / 0.8);
+    --garland-stem: var(--color-brand-500);
+    --garland-blossom: oklch(0.78 0.12 355);
+    --garland-buttercup: oklch(0.88 0.15 95);
+    --garland-lilac: oklch(0.76 0.1 305);
+
+    /* Shadow of the cards: a short contact shadow under a soft, offset one, both tinted with sage. */
+    --card-shadow: 0 1px 2px oklch(0.22 0.026 145 / 0.06), 0 8px 20px -10px oklch(0.22 0.026 145 / 0.2);
+}
+
+.dark.style-spring {
+    --petal: oklch(0.8 0.08 355 / 0.35);
+    --petal-pale: oklch(0.9 0.04 350 / 0.3);
+    --garland-stem: var(--color-brand-600);
+    --card-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 24px -10px oklch(0 0 0 / 0.6);
+}
+
+.style-spring ::selection {
+    background-color: oklch(0.88 0.07 355 / 0.6);
+}
+
+.dark.style-spring ::selection {
+    background-color: oklch(0.5 0.12 355 / 0.6);
+}
+
+.style-spring :is(h1, h2, h3) {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+/*
+ * The top border of the header becomes a garland: a green stem dotted with blossoms, buttercups and lilacs, painted
+ * behind the transparent border.
+ */
+.style-spring .app-header {
+    border-top-color: transparent;
+    background-image:
+        radial-gradient(circle at 6px 50%, var(--garland-blossom) 2px, transparent 2.6px),
+        radial-gradient(circle at 18px 50%, var(--garland-buttercup) 2px, transparent 2.6px),
+        radial-gradient(circle at 30px 50%, var(--garland-lilac) 2px, transparent 2.6px),
+        linear-gradient(var(--garland-stem), var(--garland-stem));
+    background-size:
+        36px 5px,
+        36px 5px,
+        36px 5px,
+        100% 1.5px;
+    background-position:
+        0 0,
+        0 0,
+        0 0,
+        0 1.75px;
+    background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+    background-origin: border-box;
+}
+
+.style-spring :is(.shadow-xs, .shadow-sm) {
+    --tw-shadow: var(--card-shadow);
+}
+
+.style-spring :is(button, a).bg-brand-600 {
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.2),
+        0 4px 10px -4px color-mix(in oklch, var(--color-brand-700) 65%, transparent);
+}
+
+/* The title strips of the cards of a grid take turns between blossom pink, buttercup and lilac. */
+.style-spring li:nth-child(3n + 1) .card-strip {
+    background-color: oklch(0.95 0.035 355);
+}
+
+.style-spring li:nth-child(3n + 2) .card-strip {
+    background-color: oklch(0.96 0.055 98);
+}
+
+.style-spring li:nth-child(3n + 3) .card-strip {
+    background-color: oklch(0.95 0.035 305);
+}
+
+.dark.style-spring li:nth-child(3n + 1) .card-strip {
+    background-color: oklch(0.33 0.06 355);
+}
+
+.dark.style-spring li:nth-child(3n + 2) .card-strip {
+    background-color: oklch(0.34 0.055 95);
+}
+
+.dark.style-spring li:nth-child(3n + 3) .card-strip {
+    background-color: oklch(0.33 0.06 305);
+}
+
+/*
+ * Drifting petals: two fixed layers behind the page, small far petals and larger near ones, each a tile of a few
+ * irregularly placed oval petals. Each layer is one tile wider and taller than the screen and slides by one tile down
+ * and to the right, so that the loop is seamless and the petals drift on the breeze; only `transform` moves, which
+ * stays on the compositor. Still when motion is reduced.
+ */
+.style-spring body::before,
+.style-spring body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.style-spring body::before {
+    top: -200px;
+    left: -200px;
+    background-image:
+        radial-gradient(ellipse 3.5px 2.2px at 14% 20%, var(--petal) 70%, transparent 100%),
+        radial-gradient(ellipse 2.4px 3.4px at 61% 11%, var(--petal-pale) 70%, transparent 100%),
+        radial-gradient(ellipse 3px 2px at 39% 55%, var(--petal) 70%, transparent 100%),
+        radial-gradient(ellipse 2.2px 3.2px at 86% 46%, var(--petal) 70%, transparent 100%),
+        radial-gradient(ellipse 3.4px 2.3px at 23% 86%, var(--petal-pale) 70%, transparent 100%),
+        radial-gradient(ellipse 2.6px 3.6px at 72% 79%, var(--petal) 70%, transparent 100%);
+    background-size: 200px 200px;
+}
+
+.style-spring body::after {
+    top: -360px;
+    left: -360px;
+    background-image:
+        radial-gradient(ellipse 6px 3.6px at 27% 24%, var(--petal) 70%, transparent 100%),
+        radial-gradient(ellipse 4px 6.4px at 76% 61%, var(--petal-pale) 70%, transparent 100%),
+        radial-gradient(ellipse 5.4px 3.4px at 49% 90%, var(--petal) 70%, transparent 100%);
+    background-size: 360px 360px;
+}
+
+@keyframes petals-drift-far {
+    to {
+        transform: translate(200px, 200px);
+    }
+}
+
+@keyframes petals-drift-near {
+    to {
+        transform: translate(360px, 360px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .style-spring body::before {
+        animation: petals-drift-far 40s linear infinite;
+        will-change: transform;
+    }
+
+    .style-spring body::after {
+        animation: petals-drift-near 28s linear infinite;
+        will-change: transform;
+    }
+}
