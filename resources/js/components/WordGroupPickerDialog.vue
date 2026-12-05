@@ -302,7 +302,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 </script>
 
 <template>
-    <ModalDialog v-model:open="isOpen" :title="title" is-large>
+    <ModalDialog v-model:open="isOpen" :title="title" is-large is-dialog-focused>
         <template v-if="isCollectionOpen" #title-end>
             <button
                 type="button"
