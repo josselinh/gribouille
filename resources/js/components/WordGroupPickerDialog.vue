@@ -3,7 +3,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { fetchGroupCollection } from '@/api/groupCollections';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults } from '@/api/search';
-import AppIcon from '@/components/AppIcon.vue';
+import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import FilterPills from '@/components/FilterPills.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
@@ -34,10 +34,10 @@ import type { GroupCollection, GroupCollectionDetail, Locale, SearchScope, Searc
 /**
  * Dialog choosing groups to add to something (a game, a collection), like the Explorer: the groups or the collections
  * the user can see in a language, searched, filtered by owner (members) and sorted, a page at a time ("Show more"). A
- * group's card adds it, or takes it out again when `removable`; a collection's card opens it in the dialog, where its
- * groups are picked the same way, or all at once. The dialog only tells what is picked (`toggle`, `addAll`): the page
- * owns the selection (`selectedIds`) and says which groups are still being added (`pendingIds`). Its state (search,
- * filters, opened collection) is kept between openings.
+ * group's card adds it, or takes it out again when `removable` (unless it is in `lockedIds`); a collection's card opens
+ * it in the dialog, where its groups are picked the same way, or all at once. The dialog only tells what is picked
+ * (`toggle`, `addAll`): the page owns the selection (`selectedIds`) and says which groups are still being added or taken
+ * out (`pendingIds`). Its state (search, filters, opened collection) is kept between openings.
  */
 const isOpen = defineModel<boolean>('open', { required: true });
 
@@ -51,10 +51,12 @@ const props = withDefaults(
         summary: string;
         /** Whether a group picked can be taken out again by clicking its card. */
         removable?: boolean;
+        /** Groups picked that cannot be taken out, even when `removable`: e.g. added to a collection by someone else. */
+        lockedIds?: string[];
         /** A collection left out of the results: the one the groups are added to. */
         excludedCollectionId?: string;
     }>(),
-    { removable: true, excludedCollectionId: undefined },
+    { removable: true, lockedIds: () => [], excludedCollectionId: undefined },
 );
 
 const emit = defineEmits<{
@@ -283,17 +285,36 @@ function isPending(wordGroup: WordGroup): boolean {
     return props.pendingIds.includes(wordGroup.id);
 }
 
-/** Footer of a group's card: what clicking it does, or that it is being added. */
+/** Whether clicking a picked group's card takes it out again. */
+function isRemovable(wordGroup: WordGroup): boolean {
+    return props.removable && !props.lockedIds.includes(wordGroup.id);
+}
+
+/**
+ * Footer of a group's card: what clicking it does (add it, or take it out), that it is being added or taken out, or that
+ * it is added for good. A toast confirms each change, so the footer tells the next action.
+ */
 function pickLabel(wordGroup: WordGroup): string {
     if (isPending(wordGroup)) {
-        return t('wordGroups.picker.adding');
+        return isPicked(wordGroup) ? t('wordGroups.picker.removing') : t('wordGroups.picker.adding');
+    }
+    if (!isPicked(wordGroup)) {
+        return t('wordGroups.picker.add');
     }
 
-    return isPicked(wordGroup) ? t('wordGroups.picker.added') : t('wordGroups.picker.add');
+    return isRemovable(wordGroup) ? t('wordGroups.picker.remove') : t('wordGroups.picker.added');
+}
+
+function pickIcon(wordGroup: WordGroup): IconName {
+    if (!isPicked(wordGroup)) {
+        return 'plus';
+    }
+
+    return isRemovable(wordGroup) ? 'minus' : 'check';
 }
 
 function pick(wordGroup: WordGroup): void {
-    if (!isPending(wordGroup) && (props.removable || !isPicked(wordGroup))) {
+    if (!isPending(wordGroup) && (!isPicked(wordGroup) || isRemovable(wordGroup))) {
         emit('toggle', wordGroup);
     }
 }
@@ -397,8 +418,8 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                             <li v-for="wordGroup in collectionWordGroups" :key="wordGroup.id" :class="cardGridItemClass">
                                 <WordGroupCard :word-group="wordGroup" pickable :is-picked="isPicked(wordGroup)" @pick="pick(wordGroup)">
                                     <template #footer>
-                                        <span class="inline-flex items-center gap-1.5 font-medium" :class="isPicked(wordGroup) && 'text-brand-700 dark:text-brand-300'">
-                                            <AppIcon :name="isPicked(wordGroup) ? 'check' : 'plus'" />
+                                        <span class="inline-flex items-center gap-1.5 font-medium">
+                                            <AppIcon :name="pickIcon(wordGroup)" />
                                             {{ pickLabel(wordGroup) }}
                                         </span>
                                     </template>
@@ -459,8 +480,8 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                     <li v-for="wordGroup in wordGroupResults" :key="wordGroup.id" :class="cardGridItemClass">
                         <WordGroupCard :word-group="wordGroup" pickable :is-picked="isPicked(wordGroup)" @pick="pick(wordGroup)">
                             <template #footer>
-                                <span class="inline-flex items-center gap-1.5 font-medium" :class="isPicked(wordGroup) && 'text-brand-700 dark:text-brand-300'">
-                                    <AppIcon :name="isPicked(wordGroup) ? 'check' : 'plus'" />
+                                <span class="inline-flex items-center gap-1.5 font-medium">
+                                    <AppIcon :name="pickIcon(wordGroup)" />
                                     {{ pickLabel(wordGroup) }}
                                 </span>
                             </template>

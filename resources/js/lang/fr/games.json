@@ -146,7 +146,8 @@
         "description": "Réunissez les groupes dont vous voulez jouer les mots, puis copiez-les dans Skribbl.io ou planifiez la partie.",
         "content": "Mots de la partie",
         "addGroups": "Ajouter des groupes",
-        "pickerTitle": "Ajouter des groupes à la partie",
+        "manageGroups": "Gérer les groupes",
+        "pickerTitle": "Groupes de la partie",
         "groupsAdded": "Aucun nouveau groupe ajouté | 1 groupe ajouté | {n} groupes ajoutés",
         "tooManyGroups": "Une partie compte {max} groupes au maximum : certains n’ont pas été ajoutés.",
         "addFailed": "Le groupe n’a pas pu être ajouté. Réessayez.",
@@ -154,12 +155,6 @@
         "empty": "Aucun groupe pour l’instant. Trouvez des groupes à jouer, seuls ou dans des collections.",
         "selected": "Aucun groupe | 1 groupe | {n} groupes",
         "wordsCount": "aucun mot | 1 mot | {n} mots",
-        "remove": "Retirer {name}",
-        "removeButton": "Retirer",
-        "removeConfirm": {
-            "title": "Retirer {name} ?",
-            "message": "Ses mots ne seront plus dans la partie. Vous pourrez rajouter le groupe."
-        },
         "export": "Exporter pour Skribbl.io",
         "plan": "Planifier cette partie",
         "planDescription": "Choisissez quand jouer les mots que vous avez réunis : la partie aura sa propre page, où les joueurs s’inscrivent.",

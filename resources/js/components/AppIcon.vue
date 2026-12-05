@@ -11,6 +11,7 @@ export type IconName =
     | 'brush'
     | 'calendar'
     | 'check'
+    | 'chevron-down'
     | 'clock'
     | 'close'
     | 'contribute'
@@ -30,6 +31,7 @@ export type IconName =
     | 'menu'
     | 'monitor'
     | 'palette'
+    | 'minus'
     | 'moon'
     | 'plus'
     | 'profile'
@@ -61,6 +63,12 @@ defineProps<{
     >
         <template v-if="name === 'plus'">
             <path d="M12 5v14M5 12h14" />
+        </template>
+        <template v-else-if="name === 'chevron-down'">
+            <path d="m6 9 6 6 6-6" />
+        </template>
+        <template v-else-if="name === 'minus'">
+            <path d="M5 12h14" />
         </template>
         <template v-else-if="name === 'search'">
             <circle cx="11" cy="11" r="7" />

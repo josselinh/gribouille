@@ -42,7 +42,9 @@
     "picker": {
         "add": "Hinzufügen",
         "added": "Hinzugefügt",
+        "remove": "Entfernen",
         "adding": "Wird hinzugefügt…",
+        "removing": "Wird entfernt…",
         "openCollection": "Ihre Gruppen ansehen",
         "back": "Zurück zur Suche",
         "addAll": "Ihre Gruppe hinzufügen | Ihre {n} Gruppen hinzufügen",

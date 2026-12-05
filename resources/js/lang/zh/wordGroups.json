@@ -42,7 +42,9 @@
     "picker": {
         "add": "添加",
         "added": "已添加",
+        "remove": "移除",
         "adding": "正在添加…",
+        "removing": "正在移除…",
         "openCollection": "查看其中的词组",
         "back": "返回搜索",
         "addAll": "添加其中的 {n} 个词组",
