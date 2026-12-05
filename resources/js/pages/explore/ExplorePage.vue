@@ -21,8 +21,8 @@ import type { Locale, SearchScope, SearchSort, SortDirection } from '@/types/mod
 
 /**
  * The Explorer: the groups and collections the user can see in the language of the version of the site
- * (`currentSiteVersion()`), searched by name (`q`). At the top, the type shown: all of them (the default), the groups
- * (`type=word-groups`) or the collections, and, for
+ * (`currentSiteVersion()`), searched by name (`q`). At the top, the type shown: the groups (`type=word-groups`) or the
+ * collections, a single pill checked at most, none meaning both, and, for
  * members, whose items (`owner`: other users', their own, those shared with them or their favorites, a single pill
  * checked at most, none meaning every item), then the sort (`sort`, `direction`), all of them common to the groups and the collections. One type
  * shows its full list, paginated; several show a preview of each.
@@ -73,15 +73,13 @@ const router = useRouter();
  */
 const isMember = computed(() => auth.isVerified);
 
-/** The choice of the type filter: every type, or one of them. */
+/** The choice of the type filter: one type, or `all` (no pill checked), every type. */
 type TypeChoice = 'all' | TypeName;
-const TYPE_CHOICES: TypeChoice[] = ['all', ...TYPE_NAMES];
-const TYPE_LABELS: Record<TypeChoice, string> = {
-    all: 'search.types.all',
+const TYPE_LABELS: Record<TypeName, string> = {
     'word-groups': 'search.types.wordGroups',
     'group-collections': 'search.types.groupCollections',
 };
-const typeOptions = computed(() => TYPE_CHOICES.map((value) => ({ value, label: t(TYPE_LABELS[value]) })));
+const typeOptions = computed(() => TYPE_NAMES.map((value) => ({ value, label: t(TYPE_LABELS[value]) })));
 
 function queryValue<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
     const value = route.query[key];
@@ -104,8 +102,9 @@ const singleType = computed(() => (types.value.length === 1 ? types.value[0]! : 
 /** The language of the groups and collections: the one of the version of the site. */
 const language = computed(() => currentSiteVersion());
 
-function chooseType(choice: TypeChoice): void {
-    void pushQuery({ type: choice === 'all' ? undefined : choice });
+/** Checks a pill of the type filter, or unchecks it, which shows every type. */
+function toggleType(value: TypeName, isChecked: boolean): void {
+    void pushQuery({ type: isChecked ? value : undefined });
 }
 
 /** Removes from the query the sort that the filters it holds no longer offer. */
@@ -262,12 +261,11 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
                     <label v-for="option in typeOptions" :key="option.value" :class="explorerPillClass(typeChoice === option.value)">
                         <input
-                            type="radio"
+                            type="checkbox"
                             name="type"
                             class="sr-only"
-                            :value="option.value"
                             :checked="typeChoice === option.value"
-                            @change="chooseType(option.value)"
+                            @change="toggleType(option.value, ($event.target as HTMLInputElement).checked)"
                         />
                         {{ option.label }}
                     </label>

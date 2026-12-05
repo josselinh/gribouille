@@ -18,7 +18,6 @@
         }
     },
     "types": {
-        "all": "全部",
         "wordGroups": "词组",
         "groupCollections": "合集"
     },
