@@ -9,7 +9,8 @@ import { lockPageScroll } from '@/lib/scroll';
  * Teleported to <body>, so that it shows above the page whatever the position of the button opening it. On phones, it
  * slides up from the bottom and back down when closed (`.modal-sheet` in `app.css`). `isWide` widens the card for
  * content that needs room, such as a list of words to copy; `isLarge` widens it further, for a grid of cards, and keeps
- * its buttons in view at the bottom while the content scrolls.
+ * its buttons in view at the bottom while the content scrolls. Opening it focuses its first control, unless
+ * `isDialogFocused` gives the focus to the dialog itself, so that a search field does not bring up the keyboard on phones.
  */
 const isOpen = defineModel<boolean>('open', { required: true });
 
@@ -20,8 +21,9 @@ const props = withDefaults(
         isDismissible?: boolean;
         isWide?: boolean;
         isLarge?: boolean;
+        isDialogFocused?: boolean;
     }>(),
-    { role: 'dialog', isDismissible: true, isWide: false, isLarge: false },
+    { role: 'dialog', isDismissible: true, isWide: false, isLarge: false, isDialogFocused: false },
 );
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
@@ -35,6 +37,9 @@ watch(
         }
         if (open && !element.open) {
             element.showModal();
+            if (props.isDialogFocused) {
+                element.focus();
+            }
         } else if (!open && element.open) {
             element.close();
         }
@@ -72,7 +77,8 @@ function onClick(event: MouseEvent): void {
         ref="dialog"
         :role="role"
         :aria-labelledby="titleId"
-        class="modal-sheet mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white dark:bg-zinc-900 p-0 text-left font-normal whitespace-normal text-zinc-900 dark:text-zinc-100 shadow-xl backdrop:bg-zinc-950/40 dark:backdrop:bg-black/60 sm:m-auto sm:rounded-2xl"
+        :tabindex="isDialogFocused ? -1 : undefined"
+        class="modal-sheet outline-none mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white dark:bg-zinc-900 p-0 text-left font-normal whitespace-normal text-zinc-900 dark:text-zinc-100 shadow-xl backdrop:bg-zinc-950/40 dark:backdrop:bg-black/60 sm:m-auto sm:rounded-2xl"
         :class="isLarge ? 'sm:max-w-5xl' : isWide ? 'sm:max-w-2xl' : 'sm:max-w-md'"
         @cancel="onCancel"
         @click="onClick"
