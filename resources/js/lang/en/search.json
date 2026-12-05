@@ -18,7 +18,6 @@
         }
     },
     "types": {
-        "all": "All",
         "wordGroups": "Groups",
         "groupCollections": "Collections"
     },
