@@ -10,7 +10,6 @@ import AddWordForm from '@/components/AddWordForm.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import DeleteButton from '@/components/DeleteButton.vue';
 import NameVisibilityForm, { type NameVisibilityPayload } from '@/components/NameVisibilityForm.vue';
-import PaginationNav from '@/components/PaginationNav.vue';
 import ShareButton from '@/components/ShareButton.vue';
 import WordListEditor from '@/components/WordListEditor.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
@@ -23,6 +22,8 @@ import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } f
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
+import { intlLocale } from '@/lib/i18n';
+import { listWords } from '@/lib/wordList';
 import type { WordsResponse } from '@/types/api';
 import type { AccessPurpose, WordGroup } from '@/types/models';
 
@@ -36,11 +37,6 @@ const router = useRouter();
 const { t } = useI18n();
 
 const wordGroupId = computed(() => String(route.params.id));
-const currentPage = computed(() => {
-    const page = Number(route.query.page);
-
-    return Number.isInteger(page) && page > 0 ? page : 1;
-});
 
 const wordGroup = ref<WordGroup | null>(null);
 const groupStatus = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
@@ -62,7 +58,12 @@ const { search, searchList } = useListSearch();
 const words = ref<WordsResponse | null>(null);
 const areWordsLoading = ref(false);
 const haveWordsFailed = ref(false);
-/** Unsaved renamings: sorting and pagination are hidden meanwhile, as they would lose them. */
+
+/** The words of the search, in the chosen order: the page searches and sorts the words it loaded. */
+const shownWords = computed(() =>
+    listWords(words.value?.data ?? [], { search: search.value, order: order.value, locale: intlLocale() }),
+);
+/** Unsaved renamings: searching and sorting are hidden meanwhile, as they would lose them. */
 const unsavedCount = ref(0);
 
 async function loadWordGroup(): Promise<void> {
@@ -76,7 +77,7 @@ async function loadWordGroup(): Promise<void> {
     }
 }
 
-/** Numbers the loads: only the latest one is shown, as an earlier one (typing a search) may answer after it. */
+/** Numbers the loads: only the latest one is shown, as an earlier one may answer after it. */
 let latestWordsLoad = 0;
 
 async function loadWords(): Promise<void> {
@@ -84,11 +85,7 @@ async function loadWords(): Promise<void> {
     areWordsLoading.value = true;
     haveWordsFailed.value = false;
     try {
-        const response = await fetchWords(wordGroupId.value, currentPage.value, {
-            order: order.value,
-            onlyMine: !managesEveryWord.value,
-            search: search.value,
-        });
+        const response = await fetchWords(wordGroupId.value, { onlyMine: !managesEveryWord.value });
         if (load === latestWordsLoad) {
             words.value = response;
         }
@@ -147,14 +144,13 @@ function markWordGroupUpdated(): void {
     }
 }
 
-/** A new word is listed first by default: shows page 1, without the search, so that it is visible. */
+/** Lists the new words: reloads the words, and clears the search, which could leave them out. */
 async function onWordAdded(): Promise<void> {
     markWordGroupUpdated();
-    if (currentPage.value === 1 && !search.value) {
-        await loadWords();
-    } else {
-        await router.push({ query: { ...route.query, page: undefined, q: undefined } });
+    if (search.value) {
+        await router.push({ query: { ...route.query, q: undefined } });
     }
+    await loadWords();
 }
 
 async function onWordsSaved(savedCount: number): Promise<void> {
@@ -164,15 +160,9 @@ async function onWordsSaved(savedCount: number): Promise<void> {
     await loadWords();
 }
 
-/** Goes back one page when the deletion emptied the current one. */
-async function onWordsDeleted(deletedCount: number): Promise<void> {
+async function onWordsDeleted(): Promise<void> {
     markWordGroupUpdated();
-    const isPageEmptied = deletedCount === words.value?.data.length;
-    if (isPageEmptied && currentPage.value > 1) {
-        await router.push({ query: { ...route.query, page: String(currentPage.value - 1) } });
-    } else {
-        await loadWords();
-    }
+    await loadWords();
 }
 
 /** The words wait for the group: whose words to list depends on the user's rights. */
@@ -185,7 +175,7 @@ async function load(): Promise<void> {
 }
 
 watch([wordGroupId, currentSiteVersion], load, { immediate: true });
-watch([currentPage, order, search, managesEveryWord], () => {
+watch(managesEveryWord, () => {
     if (groupStatus.value === 'loaded') {
         void loadWords();
     }
@@ -266,16 +256,16 @@ const headingClass = 'text-lg font-semibold';
                     <div :class="listPanelHeaderClass">
                         <h2 id="words-heading" :class="headingClass">
                             {{ managesEveryWord ? $t('wordGroups.edit.sections.words') : $t('wordGroups.edit.sections.ownWords') }}
-                            <span v-if="words" class="font-normal text-zinc-500 dark:text-zinc-400">({{ words.meta.total }})</span>
+                            <span v-if="words" class="font-normal text-zinc-500 dark:text-zinc-400">({{ shownWords.length }})</span>
                         </h2>
                     </div>
                     <AddWordForm v-if="wordGroup.can.add_word" class="mt-4" :word-group-id="wordGroup.id" @added="onWordAdded" />
 
                     <!--
                         Like the Explorer: the search, then the sorting under it. Hidden while renamings are unsaved:
-                        searching, sorting or changing page would lose them.
+                        searching or sorting would lose them.
                     -->
-                    <div v-if="words && unsavedCount === 0 && (words.meta.total > 0 || search)" class="mt-6 flex flex-col gap-3">
+                    <div v-if="words && unsavedCount === 0 && words.data.length > 0" class="mt-6 flex flex-col gap-3">
                         <ListSearchField
                             :search="search"
                             :label="$t('words.search.label')"
@@ -284,8 +274,7 @@ const headingClass = 'text-lg font-semibold';
                             @search="searchList"
                         />
                         <WordSortControl
-                            v-if="words.meta.total > 0"
-                            :sort="order.sort"
+                                                        :sort="order.sort"
                             :direction="order.direction"
                             :default-directions="WORD_SORT_DEFAULT_DIRECTIONS"
                             :show-author="managesEveryWord"
@@ -298,7 +287,7 @@ const headingClass = 'text-lg font-semibold';
                         <button type="button" class="underline" @click="loadWords">{{ $t('common.retry') }}</button>
                     </p>
 
-                    <p v-else-if="words && words.meta.total === 0" :class="search ? 'mt-2' : 'mt-6'" class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
+                    <p v-else-if="words && shownWords.length === 0" :class="search ? 'mt-2' : 'mt-6'" class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
                         {{ search
                                 ? $t('words.search.noResult', { q: search })
                                 : managesEveryWord ? $t('wordGroups.show.empty') : $t('wordGroups.edit.noOwnWords') }}
@@ -308,15 +297,11 @@ const headingClass = 'text-lg font-semibold';
                         <WordListEditor
                             :class="[unsavedCount === 0 ? 'mt-2' : 'mt-6', { 'opacity-60': areWordsLoading }]"
                             :word-group-id="wordGroup.id"
-                            :words="words.data"
+                            :words="shownWords"
                             @saved="onWordsSaved"
                             @deleted="onWordsDeleted"
                             @changed="unsavedCount = $event"
                         />
-                        <PaginationNav v-if="unsavedCount === 0" class="mt-4" :current-page="words.meta.current_page" :last-page="words.meta.last_page" />
-                        <p v-else-if="words.meta.last_page > 1" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-                            {{ $t('wordGroups.edit.unsavedHint') }}
-                        </p>
                     </template>
                 </section>
 

@@ -15,11 +15,14 @@ import type { FavoriteKind, User, Visibility } from '@/types/models';
  * cards of a grid row even when badges or footers take two lines. The footer keeps the right column free, under the
  * favorite star, for a selection checkbox laid over the card. The title's link is stretched over the whole card, so
  * that the card is clickable while other links (the creator's name, the footer's) and the favorite star stay
- * usable on top of it.
+ * usable on top of it. Without `to`, the card is picked instead of opened (in a dialog choosing items): the title is a
+ * button stretched the same way, emitting `pick`; with `isPicked`, it is a toggle, and the picked card is outlined.
  */
-defineProps<{
+withDefaults(defineProps<{
     kind: FavoriteKind;
-    to: RouteLocationRaw;
+    to?: RouteLocationRaw;
+    /** Picked or not, for a card picked as a toggle (without `to`); left out for a card whose picking opens it. */
+    isPicked?: boolean;
     name: string;
     visibility: Visibility;
     acceptsContributions: boolean;
@@ -29,20 +32,41 @@ defineProps<{
     /** Counted items, e.g. "42 words". */
     countLabel?: string;
     updatedAt: string | null;
+}>(), {
+    to: undefined,
+    /* Absent rather than false, so that a card whose picking opens it is not announced as an unpressed toggle. */
+    isPicked: undefined,
+    creator: undefined,
+    countLabel: undefined,
+});
+
+defineEmits<{
+    /** The card without `to` was clicked. */
+    pick: [];
 }>();
 </script>
 
 <template>
     <div class="relative row-span-4 grid grid-rows-subgrid">
         <article
-            class="relative row-span-4 grid grid-rows-subgrid overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs transition hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-brand-600 dark:has-[h3_a:focus-visible]:outline-brand-400"
+            class="relative row-span-4 grid grid-rows-subgrid overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs transition hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-brand-600 dark:has-[h3_a:focus-visible]:outline-brand-400 has-[h3_button:focus-visible]:outline-2 has-[h3_button:focus-visible]:outline-brand-600 dark:has-[h3_button:focus-visible]:outline-brand-400"
+            :class="isPicked && 'border-brand-500! dark:border-brand-400! ring-2 ring-brand-500 dark:ring-brand-400'"
         >
             <!-- `card-strip`: tinted in turn by the "Colourful" style (app.css). -->
             <header class="card-strip flex min-w-0 items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 py-3 pr-12 pl-4">
                 <h3 class="min-w-0 truncate font-medium" :title="name">
-                    <RouterLink :to="to" class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
+                    <RouterLink v-if="to" :to="to" class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
                         {{ name }}
                     </RouterLink>
+                    <button
+                        v-else
+                        type="button"
+                        class="cursor-pointer text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+                        :aria-pressed="isPicked"
+                        @click="$emit('pick')"
+                    >
+                        {{ name }}
+                    </button>
                 </h3>
             </header>
             <div class="flex flex-wrap content-start items-center gap-1.5 px-4 pt-3">

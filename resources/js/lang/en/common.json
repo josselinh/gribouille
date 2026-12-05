@@ -20,7 +20,6 @@
     "close": "Close",
     "save": "Save",
     "saving": "Saving…",
-    "searching": "Searching…",
     "selectAll": "Select all",
     "deleteSelection": "Delete selection",
     "words": "Words",
@@ -30,5 +29,6 @@
     "time": {
         "justNow": "just now",
         "onDate": "on {date}"
-    }
+    },
+    "showMore": "Show more"
 }

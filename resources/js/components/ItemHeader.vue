@@ -13,9 +13,10 @@ import type { FavoriteKind, User, Visibility } from '@/types/models';
  * name (on two lines at most) and, in its corner, the `after-title` slot (the favorite star, the actions menu); under
  * it, the visibility badge and whether contributions are open, then the creator and the last update date, and last, separated by a
  * line, the `actions` slot (buttons acting on the item: manage, duplicate, leave…, on one line scrolling horizontally when they do not fit).
- * Pass the slot only when it has buttons, as it draws its own row.
+ * Pass the slot only when it has buttons, as it draws its own row. The name is the page's title (`h1`) unless
+ * `headingLevel` says otherwise, e.g. in a dialog, where it is smaller.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     name: string;
     visibility: Visibility;
     acceptsContributions: boolean;
@@ -25,7 +26,8 @@ const props = defineProps<{
     creator?: Pick<User, 'id' | 'name'>;
     /** Shown as "Updated …" on the next line. */
     updatedAt: string | null;
-}>();
+    headingLevel?: 'h1' | 'h3';
+}>(), { creator: undefined, headingLevel: 'h1' });
 
 const item = computed(() => itemKey(props.kind));
 const isMembersOnly = computed(() => props.contributionsMembersOnly && props.visibility === 'public');
@@ -34,7 +36,14 @@ const isMembersOnly = computed(() => props.contributionsMembersOnly && props.vis
 <template>
     <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
         <header class="flex items-start gap-2 rounded-t-xl border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 px-4 py-3">
-            <h1 class="line-clamp-2 min-w-0 flex-1 text-2xl font-semibold break-words" :title="name">{{ name }}</h1>
+            <component
+                :is="headingLevel"
+                class="line-clamp-2 min-w-0 flex-1 font-semibold break-words"
+                :class="headingLevel === 'h1' ? 'text-2xl' : 'text-lg'"
+                :title="name"
+            >
+                {{ name }}
+            </component>
             <div v-if="$slots['after-title']" class="flex shrink-0 items-center gap-1 pt-0.5">
                 <slot name="after-title" />
             </div>

@@ -12,12 +12,13 @@ import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
-import { usePaginatedList } from '@/composables/usePaginatedList';
+import { useLoadMoreList } from '@/composables/useLoadMoreList';
 import { explorerPillClass } from '@/lib/buttons';
+import { SEARCH_DEFAULT_DIRECTIONS, SEARCH_OWNER_FILTERS, searchSortsFor } from '@/lib/search';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
-import type { Locale, SearchScope, SearchSort, SortDirection } from '@/types/models';
+import type { SearchScope, SearchSort, SortDirection } from '@/types/models';
 
 /**
  * The Explorer: the groups and collections the user can see in the language of the version of the site
@@ -25,7 +26,7 @@ import type { Locale, SearchScope, SearchSort, SortDirection } from '@/types/mod
  * collections, a single pill checked at most, none meaning both, and, for
  * members, whose items (`owner`: other users', their own, those shared with them or their favorites, a single pill
  * checked at most, none meaning every item), then the sort (`sort`, `direction`), all of them common to the groups and the collections. One type
- * shows its full list, paginated; several show a preview of each.
+ * shows its full list, a page at a time, "Show more" adding the next one under the cards; several show a preview of each.
  * Default values stay out of the URL.
  */
 
@@ -38,29 +39,6 @@ const TYPE_NAMES = ['word-groups', 'group-collections'] as const satisfies reado
 /** With several types, each section shows a preview; one type shows its full list. */
 const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
-/** The pills of the filters; `all`, the value when none is checked, has no pill. */
-const OWNER_FILTERS = ['others', 'mine', 'shared', 'favorites'] as const satisfies readonly OwnerFilter[];
-/** Direction of each sort when none is chosen, matching `SearchSort::defaultDirection()`; left out of the URL. */
-const DEFAULT_DIRECTIONS: Record<SearchSort, SortDirection> = {
-    recent: 'desc',
-    popular: 'desc',
-    largest: 'desc',
-    name: 'asc',
-    favorited: 'desc',
-    shared: 'desc',
-};
-
-/**
- * Sorts of the groups and collections, matching `SearchScope::sorts()`: the favorites and the items shared with the
- * user have their own; the first one is the default.
- */
-function itemSortsFor(owner: OwnerFilter): SearchSort[] {
-    if (owner === 'favorites') {
-        return ['favorited', 'recent', 'name'];
-    }
-
-    return owner === 'shared' ? ['shared', 'recent', 'name'] : ['recent', 'popular', 'largest', 'name'];
-}
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -110,7 +88,7 @@ function toggleType(value: TypeName, isChecked: boolean): void {
 /** Removes from the query the sort that the filters it holds no longer offer. */
 function withoutStaleSort(query: LocationQueryRaw): LocationQueryRaw {
     const owner = (query.owner as OwnerFilter | undefined) ?? 'all';
-    if (typeof query.sort === 'string' && !itemSortsFor(owner).includes(query.sort as SearchSort)) {
+    if (typeof query.sort === 'string' && !searchSortsFor(owner).includes(query.sort as SearchSort)) {
         query.sort = undefined;
         query.direction = undefined;
     }
@@ -120,7 +98,7 @@ function withoutStaleSort(query: LocationQueryRaw): LocationQueryRaw {
 
 
 /** Whose items are shown, members only; `all` (no pill checked) stays out of the URL. */
-const owner = computed<OwnerFilter>(() => (isMember.value ? queryValue<OwnerFilter>('owner', OWNER_FILTERS, 'all') : 'all'));
+const owner = computed<OwnerFilter>(() => (isMember.value ? queryValue<OwnerFilter>('owner', SEARCH_OWNER_FILTERS, 'all') : 'all'));
 
 /** Checks a pill of the owner filter, or unchecks it, which shows every item; leaves out the sort it no longer offers. */
 function toggleOwner(value: OwnerFilter, isChecked: boolean): void {
@@ -128,11 +106,11 @@ function toggleOwner(value: OwnerFilter, isChecked: boolean): void {
 }
 
 /** The sorts offered, the first being the default, and the one chosen, in the URL except the default one. */
-const sorts = computed(() => itemSortsFor(owner.value));
+const sorts = computed(() => searchSortsFor(owner.value));
 const sort = computed(() => queryValue<SearchSort>('sort', sorts.value, sorts.value[0]!));
-const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 'desc'], DEFAULT_DIRECTIONS[sort.value]));
+const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 'desc'], SEARCH_DEFAULT_DIRECTIONS[sort.value]));
 const defaultDirections = computed(
-    () => Object.fromEntries(sorts.value.map((value) => [value, DEFAULT_DIRECTIONS[value]])) as Record<SearchSort, SortDirection>,
+    () => Object.fromEntries(sorts.value.map((value) => [value, SEARCH_DEFAULT_DIRECTIONS[value]])) as Record<SearchSort, SortDirection>,
 );
 const sortCriteria = computed<SortCriterion<SearchSort>[]>(() =>
     sorts.value.map((value) => ({
@@ -143,7 +121,7 @@ const sortCriteria = computed<SortCriterion<SearchSort>[]>(() =>
 );
 
 function chooseSort(option: SearchSort, newDirection: SortDirection): Promise<unknown> {
-    const isDefaultDirection = newDirection === DEFAULT_DIRECTIONS[option];
+    const isDefaultDirection = newDirection === SEARCH_DEFAULT_DIRECTIONS[option];
 
     return pushQuery({
         sort: option === sorts.value[0] && isDefaultDirection ? undefined : option,
@@ -151,7 +129,7 @@ function chooseSort(option: SearchSort, newDirection: SortDirection): Promise<un
     });
 }
 
-const ownerOptions = computed(() => OWNER_FILTERS.map((value) => ({ value, label: t(`search.filters.owner.${value}`) })));
+const ownerOptions = computed(() => SEARCH_OWNER_FILTERS.map((value) => ({ value, label: t(`search.filters.owner.${value}`) })));
 
 usePageTitle(() => (q.value ? t('search.resultsFor', { q: q.value }) : t('search.title')));
 
@@ -175,7 +153,7 @@ function pageOf(page: number): { page: number; perPage: number } {
     return singleType.value ? { page, perPage: PAGE_SIZE } : { page: 1, perPage: PREVIEW_SIZE };
 }
 
-const wordGroups = usePaginatedList(
+const wordGroups = useLoadMoreList(
     (page) =>
         types.value.includes('word-groups')
             ? fetchWordGroupSearchResults({
@@ -189,11 +167,10 @@ const wordGroups = usePaginatedList(
                   ...pageOf(page),
               })
             : Promise.resolve(null),
-    'page',
     [q, types, language, owner, sort, direction],
 );
 
-const groupCollections = usePaginatedList(
+const groupCollections = useLoadMoreList(
     (page) =>
         types.value.includes('group-collections')
             ? fetchGroupCollectionSearchResults({
@@ -207,7 +184,6 @@ const groupCollections = usePaginatedList(
                   ...pageOf(page),
               })
             : Promise.resolve(null),
-    'page',
     [q, types, language, owner, sort, direction],
 );
 
@@ -308,8 +284,14 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                 :has-failed="wordGroups.hasFailed.value"
                 :empty-message="$t('wordGroups.search.empty')"
                 :see-all="seeAll('word-groups', wordGroups.result.value?.meta.total, $t('search.seeAll.wordGroups', { count: wordGroups.result.value?.meta.total ?? 0 }))"
-                :paginated="singleType !== null"
+                :paginated="false"
+                :load-more="
+                    singleType !== null
+                        ? { hasMore: wordGroups.hasMore.value, isLoading: wordGroups.isLoadingMore.value, hasFailed: wordGroups.hasMoreFailed.value }
+                        : undefined
+                "
                 @retry="wordGroups.reload"
+                @more="wordGroups.loadMore"
             >
                 <template #item="{ item }">
                     <WordGroupCard :word-group="item" />
@@ -331,8 +313,14 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                         $t('search.seeAll.groupCollections', { count: groupCollections.result.value?.meta.total ?? 0 }),
                     )
                 "
-                :paginated="singleType !== null"
+                :paginated="false"
+                :load-more="
+                    singleType !== null
+                        ? { hasMore: groupCollections.hasMore.value, isLoading: groupCollections.isLoadingMore.value, hasFailed: groupCollections.hasMoreFailed.value }
+                        : undefined
+                "
                 @retry="groupCollections.reload"
+                @more="groupCollections.loadMore"
             >
                 <template #item="{ item }">
                     <GroupCollectionCard :group-collection="item" />

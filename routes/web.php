@@ -51,7 +51,7 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/user/security', 'application');
     Route::get('/user/emails', 'application');
 
-    // After `/groups/new`, `/collections/new`, `/games/prepare` and `/games/plan`, which they would match.
+    // After `/groups/new`, `/collections/new`, `/games/prepare` and `/games/plan` (the former planning page, sent to `/games/prepare`), which they would match.
     Route::get('/groups/{wordGroupId}', 'wordGroup');
     Route::get('/collections/{groupCollectionId}', 'groupCollection');
     Route::get('/games/{gameId}', 'game');

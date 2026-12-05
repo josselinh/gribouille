@@ -20,7 +20,6 @@
     "close": "关闭",
     "save": "保存",
     "saving": "正在保存…",
-    "searching": "正在搜索…",
     "selectAll": "全选",
     "deleteSelection": "删除所选",
     "words": "词语",
@@ -30,5 +29,6 @@
     "time": {
         "justNow": "刚刚",
         "onDate": "{date}"
-    }
+    },
+    "showMore": "显示更多"
 }

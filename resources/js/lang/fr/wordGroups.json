@@ -1,6 +1,5 @@
 {
     "search": {
-        "placeholder": "Rechercher un groupe…",
         "empty": "Aucun groupe trouvé."
     },
     "count": "{n} groupe | {n} groupes",
@@ -31,7 +30,6 @@
         },
         "pageTitle": "{title} · {name}",
         "forbidden": "Vous ne pouvez pas modifier ce groupe.",
-        "unsavedHint": "Enregistrez ou annulez vos modifications pour rechercher, trier les mots ou changer de page.",
         "sections": {
             "settings": "Paramètres",
             "words": "Mots",
@@ -40,5 +38,17 @@
             "ownWords": "Vos mots"
         },
         "noOwnWords": "Vous n’avez encore ajouté aucun mot à ce groupe."
+    },
+    "picker": {
+        "add": "Ajouter",
+        "added": "Ajouté",
+        "adding": "Ajout…",
+        "openCollection": "Voir ses groupes",
+        "back": "Retour à la recherche",
+        "addAll": "Ajouter son groupe | Ajouter ses {n} groupes",
+        "allAdded": "Tous ses groupes sont ajoutés",
+        "wordGroupsFound": "Aucun groupe trouvé | 1 groupe | {n} groupes",
+        "groupCollectionsFound": "Aucune collection trouvée | 1 collection | {n} collections",
+        "done": "Terminé"
     }
 }

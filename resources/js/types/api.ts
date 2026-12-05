@@ -25,8 +25,8 @@ export interface PaginatedResponse<T> {
 }
 
 /** Response of `POST /api/word-groups/{id}/words`. */
-/** Words of a group. */
-export type WordsResponse = PaginatedResponse<Word>;
+/** Every word of a group (`GET /api/word-groups/{id}/words`, not paginated). */
+export type WordsResponse = ResourceResponse<Word[]>;
 
 export interface CreateWordsResponse {
     /** Added words, in the order they were submitted. */

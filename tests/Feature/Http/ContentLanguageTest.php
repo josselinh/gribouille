@@ -83,7 +83,6 @@ class ContentLanguageTest extends TestCase
 
     public function test_searches_can_be_limited_to_one_language(): void
     {
-        $user = User::factory()->create();
         $frenchGroup = WordGroup::factory()->public()->inLanguage(Locale::Fr)->create(['name' => 'Animaux']);
         $englishGroup = WordGroup::factory()->public()->inLanguage(Locale::En)->create(['name' => 'Animals']);
         $englishCollection = GroupCollection::factory()->public()->inLanguage(Locale::En)->create(['name' => 'Animals']);
@@ -92,7 +91,7 @@ class ContentLanguageTest extends TestCase
         $this->getJson('/api/search/word-groups?q=anim&language=en')->assertOk()->assertJsonPath('data.*.id', [$englishGroup->id]);
         $this->getJson('/api/search/group-collections?q=anim&language=en')->assertOk()->assertJsonPath('data.*.id', [$englishCollection->id]);
         $this->getJson('/api/search/word-groups?q=anim')->assertOk()->assertJsonCount(2, 'data');
-        $this->actingAs($user)->getJson('/api/word-groups/search?q=anim&language=fr')->assertOk()->assertJsonPath('data.*.id', [$frenchGroup->id]);
+        $this->getJson('/api/search/word-groups?q=anim&language=fr')->assertOk()->assertJsonPath('data.*.id', [$frenchGroup->id]);
         $this->getJson('/api/search/word-groups?language=es')->assertUnprocessable()->assertJsonValidationErrors('language');
     }
 

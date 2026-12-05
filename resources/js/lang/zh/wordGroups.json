@@ -1,6 +1,5 @@
 {
     "search": {
-        "placeholder": "搜索词组…",
         "empty": "未找到词组。"
     },
     "count": "{n} 个词组",
@@ -31,7 +30,6 @@
         },
         "pageTitle": "{title} · {name}",
         "forbidden": "你无法编辑此词组。",
-        "unsavedHint": "请先保存或取消你的修改，再搜索、对词语排序或翻页。",
         "sections": {
             "settings": "设置",
             "words": "词语",
@@ -40,5 +38,17 @@
             "ownWords": "你的词语"
         },
         "noOwnWords": "你还没有向此词组添加任何词语。"
+    },
+    "picker": {
+        "add": "添加",
+        "added": "已添加",
+        "adding": "正在添加…",
+        "openCollection": "查看其中的词组",
+        "back": "返回搜索",
+        "addAll": "添加其中的 {n} 个词组",
+        "allAdded": "其中的词组都已添加",
+        "wordGroupsFound": "没有找到词组 | 1 个词组 | {n} 个词组",
+        "groupCollectionsFound": "没有找到合集 | 1 个合集 | {n} 个合集",
+        "done": "完成"
     }
 }

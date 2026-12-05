@@ -13,19 +13,13 @@
             "description": "Diese Sammlung existiert nicht oder du hast keinen Zugriff darauf."
         },
         "loadFailed": "Die Sammlung konnte nicht geladen werden.",
-        "addWordGroup": "Eine Gruppe hinzufügen",
         "selectedCount": "{n} Gruppe ausgewählt | {n} Gruppen ausgewählt",
         "membersOnly": "Nur die vom Ersteller dieser Sammlung zugelassenen Personen können Gruppen hinzufügen. Bitte ihn um seinen Teilen-Link, um deine Mitarbeit anzubieten.",
         "closed": "Diese Sammlung ist nicht für Beiträge offen: Nur ihr Ersteller kann ihre Gruppen ändern.",
         "empty": "Diese Sammlung enthält keine Gruppe.",
         "addition": {
-            "title": "Diese Gruppe zur Sammlung hinzufügen?",
-            "processing": "Wird hinzugefügt…",
-            "message": {
-                "public": "Die Gruppe „{name}“ wird zu dieser Sammlung hinzugefügt.",
-                "private": "Die Gruppe „{name}“ wird zu dieser Sammlung hinzugefügt. Sie ist privat: Sie bleibt für Personen ohne Zugriff verborgen."
-            },
-            "done": "Gruppe „{name}“ zur Sammlung hinzugefügt."
+            "done": "Gruppe „{name}“ zur Sammlung hinzugefügt.",
+            "donePrivate": "Gruppe „{name}“ zur Sammlung hinzugefügt. Sie ist privat: Wer keinen Zugriff darauf hat, sieht sie nicht."
         },
         "removal": {
             "title": "Diese Gruppe aus der Sammlung entfernen? | {n} Gruppen aus der Sammlung entfernen?",
@@ -90,6 +84,9 @@
             "ownGroups": "Deine Gruppen",
             "sharing": "Teilen",
             "deletion": "Sammlung löschen"
-        }
+        },
+        "addGroups": "Gruppen hinzufügen",
+        "pickerTitle": "Gruppen zur Sammlung hinzufügen",
+        "groupsAdded": "Keine Gruppe hinzugefügt | 1 Gruppe hinzugefügt | {n} Gruppen hinzugefügt"
     }
 }

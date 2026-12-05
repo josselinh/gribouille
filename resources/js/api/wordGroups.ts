@@ -15,16 +15,6 @@ export interface CreateWordGroupPayload extends WordGroupPayload {
 }
 
 /**
- * Groups the current user can see (their own first, then public ones) whose name contains the query, in
- * `language` only when given.
- */
-export async function searchWordGroups(query: string, language?: Locale): Promise<WordGroup[]> {
-    const { data } = await http.get<{ data: WordGroup[] }>('/api/word-groups/search', { params: { q: query, language } });
-
-    return data.data;
-}
-
-/**
  * Collections the current user can add the group to, in its language, each flagged when it already contains it: those
  * whose name contains `query`, only `groupCollectionId` when given, or suggestions (favorites, otherwise own ones).
  */

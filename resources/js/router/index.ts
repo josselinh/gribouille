@@ -93,10 +93,9 @@ export const router = createRouter({
                     meta: { isPublic: true },
                 },
                 {
+                    /* Former page planning a game, now planned on the page preparing it: its links keep their groups. */
                     path: 'games/plan',
-                    name: 'games.plan',
-                    component: () => import('@/pages/games/PlanGamePage.vue'),
-                    meta: { requiresVerified: true },
+                    redirect: (to) => ({ name: 'games.prepare', params: to.params, query: to.query }),
                 },
                 {
                     path: 'games/:id',

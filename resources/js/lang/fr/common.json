@@ -20,7 +20,6 @@
     "close": "Fermer",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
-    "searching": "Recherche…",
     "selectAll": "Tout sélectionner",
     "deleteSelection": "Supprimer la sélection",
     "words": "Mots",
@@ -30,5 +29,6 @@
     "time": {
         "justNow": "à l'instant",
         "onDate": "le {date}"
-    }
+    },
+    "showMore": "Voir plus"
 }

@@ -113,7 +113,7 @@ export interface Word {
 
 export type WordVote = 'up' | 'down';
 
-/** Column by which the words of a group are listed (`App\Enums\WordSort`). */
+/** Criterion by which a group page lists its words, sorted by the page itself (`listWords()` in `@/lib/wordList`). */
 export type WordSort = 'name' | 'author' | 'created' | 'updated' | 'score';
 
 export type SortDirection = 'asc' | 'desc';

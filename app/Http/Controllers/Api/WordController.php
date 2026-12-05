@@ -25,24 +25,19 @@ use Illuminate\Validation\ValidationException;
 class WordController extends Controller
 {
     /**
-     * Number of words per page in listings.
-     */
-    private const int PER_PAGE = 20;
-
-    /**
-     * List the words of a group with their votes, most recently added first unless another order is asked,
-     * optionally only the current user's (`author=me`).
+     * List every word of a group with their votes, without pagination, most recently added first (the SPA searches
+     * and sorts them itself), optionally only the current user's (`author=me`).
      */
     public function index(ListWordsRequest $request, WordGroup $wordGroup): AnonymousResourceCollection
     {
         $words = $wordGroup->words()
             ->when($request->author() === AuthorFilter::Me, fn (WordBuilder $query) => $query->writtenBy($request->user()))
-            ->nameContains($request->search())
             ->with('creator', 'updater')
             ->withVotes($request->user())
-            ->orderBySort($request->sort(), $request->direction())
-            ->paginate(self::PER_PAGE);
-        $words->getCollection()->each->setRelation('wordGroup', $wordGroup);
+            ->latest('words.created_at')
+            ->latest('words.id')
+            ->get();
+        $words->each->setRelation('wordGroup', $wordGroup);
 
         return WordResource::collection($words);
     }
