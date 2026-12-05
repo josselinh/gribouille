@@ -8,18 +8,18 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import DuplicateButton from '@/components/DuplicateButton.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
+import FilterPills from '@/components/FilterPills.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
-import ScrollingRow from '@/components/ScrollingRow.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { useListOrder } from '@/composables/useListOrder';
 import { useListSearch } from '@/composables/useListSearch';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useBreadcrumb } from '@/lib/breadcrumb';
-import { listPillClass, secondaryButtonClass } from '@/lib/buttons';
+import { secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
 import {
     COLLECTION_GROUP_FILTERS,
@@ -88,6 +88,14 @@ const filter = computed<CollectionGroupFilter>(() => {
 
     return isMember.value && COLLECTION_GROUP_FILTERS.includes(value as CollectionGroupFilter) ? (value as CollectionGroupFilter) : 'all';
 });
+
+/** The pills of the filter: "All" has none, it is the choice when no pill is checked. */
+const filterOptions = computed(() =>
+    COLLECTION_GROUP_FILTERS.filter((value) => value !== 'all').map((value) => ({
+        value,
+        label: t(`groupCollections.show.groups.filter.${value}`),
+    })),
+);
 
 async function filterList(value: CollectionGroupFilter): Promise<void> {
     await router.push({ query: { ...route.query, show: value === 'all' ? undefined : value } });
@@ -209,24 +217,16 @@ watch(
                         :maxlength="255"
                         @search="searchList"
                     />
-                    <fieldset v-if="isMember" class="flex min-w-0 max-w-full items-center gap-1.5">
-                        <legend class="sr-only">{{ $t('groupCollections.show.groups.filter.legend') }}</legend>
-                        <span class="shrink-0 text-xs text-zinc-500 dark:text-zinc-400" aria-hidden="true">
-                            {{ $t('groupCollections.show.groups.filter.prefix') }}
-                        </span>
-                        <ScrollingRow class="gap-1.5 pointer-coarse:-my-3 pointer-coarse:py-3">
-                            <label v-for="option in COLLECTION_GROUP_FILTERS" :key="option" :class="listPillClass(filter === option)">
-                                <input
-                                    type="radio"
-                                    name="collection-group-filter"
-                                    class="sr-only"
-                                    :checked="filter === option"
-                                    @change="filterList(option)"
-                                />
-                                {{ $t(`groupCollections.show.groups.filter.${option}`) }}
-                            </label>
-                        </ScrollingRow>
-                    </fieldset>
+                    <FilterPills
+                        v-if="isMember"
+                        :model-value="filter"
+                        :options="filterOptions"
+                        :legend="$t('groupCollections.show.groups.filter.legend')"
+                        :prefix="$t('groupCollections.show.groups.filter.prefix')"
+                        name="collection-group-filter"
+                        none-value="all"
+                        @update:model-value="filterList"
+                    />
                     <SortControl
                         :criteria="sortCriteria"
                         :sort="order.sort"
