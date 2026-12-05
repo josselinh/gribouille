@@ -48,8 +48,8 @@ interface MenuSection {
 const sections = computed<MenuSection[]>(() => {
     const play: MenuLink[] = [{ to: { name: 'games.prepare' }, label: 'layout.header.prepareGame', icon: 'games' }];
     const create: MenuLink[] = [
-        { to: { name: 'word-groups.create' }, label: 'layout.navigationMenu.wordGroup', icon: 'word-groups' },
         { to: { name: 'group-collections.create' }, label: 'layout.navigationMenu.groupCollection', icon: 'group-collections' },
+        { to: { name: 'word-groups.create' }, label: 'layout.navigationMenu.wordGroup', icon: 'word-groups' },
     ];
     const explore: MenuLink[] = [{ to: { name: 'explore' }, label: 'layout.header.explore', icon: 'search' }];
 
@@ -62,8 +62,8 @@ const sections = computed<MenuSection[]>(() => {
     }
 
     const myLists: MenuLink[] = [
-        { to: { name: 'explore', query: { type: 'word-groups', owner: 'mine' } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
         { to: { name: 'explore', query: { type: 'group-collections', owner: 'mine' } }, label: 'layout.navigationMenu.myGroupCollections', icon: 'group-collections' },
+        { to: { name: 'explore', query: { type: 'word-groups', owner: 'mine' } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
         { to: { name: 'explore', query: { owner: 'favorites' } }, label: 'layout.navigationMenu.favorites', icon: 'favorites' },
         { to: { name: 'explore', query: { type: 'word-groups,group-collections', owner: 'shared' } }, label: 'layout.navigationMenu.shared', icon: 'shared' },
     ];
