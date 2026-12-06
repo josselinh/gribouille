@@ -144,12 +144,16 @@ const isProcessing = ref(false);
 const formKey = ref(0);
 const planSection = useTemplateRef<HTMLElement>('planSection');
 
+/**
+ * Unfolds the planning under the groups and scrolls to it. The focus goes to the section, which replaces the button,
+ * rather than to the title field: that would bring up the keyboard on phones and select the offered title.
+ */
 async function startPlanning(): Promise<void> {
     formKey.value++;
     isPlanning.value = true;
     await nextTick();
     planSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    planSection.value?.querySelector<HTMLInputElement>('#game-title')?.focus({ preventScroll: true });
+    planSection.value?.focus({ preventScroll: true });
 }
 
 async function onPlanned(game: Game): Promise<void> {
@@ -208,7 +212,7 @@ async function onPlanned(game: Game): Promise<void> {
         </section>
 
         <template v-if="status === 'loaded' && (wordGroups.length > 0 || isPlanning)">
-            <section v-if="isPlanning" ref="planSection" class="mt-6 scroll-mt-20" :class="formPanelClass" aria-labelledby="plan-form-title">
+            <section v-if="isPlanning" ref="planSection" tabindex="-1" class="mt-6 scroll-mt-20 outline-none" :class="formPanelClass" aria-labelledby="plan-form-title">
                 <div :class="listPanelHeaderClass">
                     <div>
                         <h2 id="plan-form-title" class="text-lg font-semibold">{{ $t('games.form.title.schedule') }}</h2>
