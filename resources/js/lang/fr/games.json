@@ -20,9 +20,9 @@
     "form": {
         "title": {
             "schedule": "Planifier une partie",
-            "reschedule": "Changer la date de la partie"
+            "edit": "Modifier la partie"
         },
-        "rescheduleNotice": "Cette partie sera annulée et ses joueurs prévenus, avec un lien vers la nouvelle. Ils devront s’y inscrire à nouveau.",
+        "rescheduleNotice": "La date change : cette partie sera annulée et ses joueurs prévenus, avec un lien vers la nouvelle. Ils devront s’y inscrire à nouveau.",
         "date": "Date",
         "time": "Heure",
         "timezone": "Dans votre fuseau horaire ({zone}), indiqué avec la partie.",
@@ -34,7 +34,8 @@
         "processing": "Enregistrement…",
         "submit": {
             "schedule": "Planifier la partie",
-            "reschedule": "Déplacer la partie"
+            "reschedule": "Déplacer la partie",
+            "edit": "Enregistrer"
         },
         "failed": "La partie n’a pas pu être enregistrée. Réessayez.",
         "scheduled": "Votre partie est planifiée.",
@@ -45,6 +46,12 @@
         "visibility": {
             "public": "Visible par tous les utilisateurs, qui peuvent s’inscrire.",
             "private": "Vue seulement par vous, ses joueurs et ceux à qui vous envoyez son lien."
+        },
+        "edited": "La partie a été modifiée.",
+        "groupsTitle": {
+            "two": "{first} et {second}",
+            "twoAndOthers": "{first}, {second} et {n} autre | {first}, {second} et {n} autres",
+            "oneAndOthers": "{first} et {n} autre | {first} et {n} autres"
         }
     },
     "show": {
@@ -109,9 +116,6 @@
         "eventTitle": "Partie de Skribbl.io : {name}",
         "eventDetails": "Le lien vers la partie sera disponible sur sa page peu avant son début : {url}"
     },
-    "reschedule": {
-        "button": "Changer la date"
-    },
     "cancel": {
         "button": "Annuler la partie",
         "confirmTitle": "Annuler cette partie ?",
@@ -124,7 +128,6 @@
         "button": "Supprimer",
         "confirmTitle": "Supprimer cette partie ?",
         "confirmMessage": "Elle ne sera plus visible. C’est définitif.",
-        "confirmMessageActive": "Ses joueurs seront prévenus et elle ne sera plus visible. C’est définitif.",
         "processing": "Suppression…",
         "done": "La partie a été supprimée.",
         "failed": "La partie n’a pas pu être supprimée. Réessayez."
@@ -178,5 +181,11 @@
         "pastEmpty": "Aucune partie passée ou annulée.",
         "more": "Voir plus",
         "loadFailed": "Les parties n’ont pas pu être chargées."
+    },
+    "edit": {
+        "button": "Modifier"
+    },
+    "replan": {
+        "button": "Replanifier"
     }
 }

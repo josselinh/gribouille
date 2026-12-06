@@ -9,6 +9,7 @@ use App\Models\Word;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class GameControllerTest extends TestCase
@@ -16,13 +17,15 @@ class GameControllerTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * The date of a game, the only fields when rescheduling it.
+     * The details and date of a game, the only fields when rescheduling it.
      *
      * @return array<string, mixed>
      */
     private function payload(array $overrides = []): array
     {
         return [
+            'title' => '  Animal night  ',
+            'visibility' => 'public',
             'scheduled_at' => now()->addDays(3)->setTime(18, 0)->toIso8601String(),
             'duration_minutes' => 90,
             'capacity' => 10,
@@ -41,8 +44,6 @@ class GameControllerTest extends TestCase
     private function planPayload(array $wordGroups, array $overrides = []): array
     {
         return $this->payload([
-            'title' => '  Animal night  ',
-            'visibility' => 'public',
             'language' => $wordGroups[0]->language->value,
             'word_group_ids' => array_map(fn (WordGroup $wordGroup): string => $wordGroup->id, $wordGroups),
             ...$overrides,
@@ -295,6 +296,53 @@ class GameControllerTest extends TestCase
         $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/cancel")->assertForbidden();
     }
 
+    public function test_the_organizer_edits_a_game_without_changing_its_dates_nor_telling_its_players(): void
+    {
+        Notification::fake();
+        $game = Game::factory()->private()->withCapacity(6)->create(['title' => 'Animal night', 'description' => 'Bring snacks']);
+        $game->players()->attach(User::factory()->create());
+        $scheduledAt = $game->scheduled_at;
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            'title' => '  Food night  ',
+            'visibility' => 'public',
+            'capacity' => 2,
+            'description' => '   ',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.id', $game->id)
+            ->assertJsonPath('data.title', 'Food night')
+            ->assertJsonPath('data.visibility', 'public')
+            ->assertJsonPath('data.capacity', 2)
+            ->assertJsonPath('data.description', null);
+        $this->assertTrue($game->fresh()->scheduled_at->equalTo($scheduledAt));
+        $this->assertNull($game->fresh()->cancelled_at);
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_game_keeps_a_seat_for_each_player_registered(): void
+    {
+        $game = Game::factory()->withCapacity(6)->create();
+        $game->players()->attach(User::factory()->count(2)->create());
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            'title' => $game->title,
+            'visibility' => 'public',
+            'capacity' => 2,
+        ])->assertJsonValidationErrors(['capacity' => __('games.validation.fewer_seats_than_players', ['min' => 3])]);
+    }
+
+    public function test_only_the_organizer_edits_a_game(): void
+    {
+        $game = Game::factory()->create(['title' => 'Animal night']);
+        $player = User::factory()->create();
+        $game->players()->attach($player);
+
+        $this->actingAs($player)->putJson("/api/games/{$game->id}", ['title' => 'Food night', 'visibility' => 'public', 'capacity' => 8])
+            ->assertForbidden();
+        $this->assertSame('Animal night', $game->fresh()->title);
+    }
+
     public function test_rescheduling_cancels_the_game_and_plans_another_one_without_its_players_who_still_see_it(): void
     {
         $game = Game::factory()->private()->withCapacity(6)->create(['title' => 'Animal night']);
@@ -302,11 +350,12 @@ class GameControllerTest extends TestCase
         $game->players()->attach($player);
 
         $response = $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload([
-            'title' => 'Ignored',
+            'title' => 'Food night',
+            'visibility' => 'private',
         ]));
 
         $response->assertCreated()
-            ->assertJsonPath('data.title', 'Animal night')
+            ->assertJsonPath('data.title', 'Food night')
             ->assertJsonPath('data.visibility', 'private')
             ->assertJsonPath('data.word_groups.*.id', $game->wordGroups()->pluck('word_groups.id')->all())
             ->assertJsonPath('data.players_count', 1);
@@ -334,6 +383,16 @@ class GameControllerTest extends TestCase
         $games = Game::factory()->count(Game::MAX_UPCOMING_PER_ORGANIZER)->on($wordGroup)->organizedBy($organizer)->create();
 
         $this->actingAs($organizer)->postJson("/api/games/{$games->first()->id}/reschedule", $this->payload())->assertCreated();
+    }
+
+    public function test_a_game_to_come_cannot_be_deleted(): void
+    {
+        $game = Game::factory()->create();
+
+        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}")
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.delete_when_over'));
+        $this->assertModelExists($game);
     }
 
     public function test_only_the_organizer_deletes_a_game(): void
@@ -460,7 +519,7 @@ class GameControllerTest extends TestCase
         foreach ([$older, $moved, $recent] as $game) {
             $game->players()->attach($user);
         }
-        $moved->reschedule(['scheduled_at' => now()->addDays(9), 'ends_at' => now()->addDays(9)->addHour(), 'timezone' => 'UTC', 'capacity' => 8, 'description' => null]);
+        $moved->reschedule(['title' => $moved->title, 'visibility' => $moved->visibility, 'scheduled_at' => now()->addDays(9), 'ends_at' => now()->addDays(9)->addHour(), 'timezone' => 'UTC', 'capacity' => 8, 'description' => null]);
         Game::factory()->past()->create();
 
         $this->actingAs($user)->getJson('/api/games?involvement=registered&status[]=past&status[]=cancelled')

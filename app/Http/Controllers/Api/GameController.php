@@ -9,6 +9,7 @@ use App\Http\Requests\ListGamesRequest;
 use App\Http\Requests\PlanGameRequest;
 use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
+use App\Http\Requests\UpdateGameRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Game;
 use App\Models\User;
@@ -20,8 +21,8 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Games: listing, planning, showing, publishing the link of the room, sharing a private game, cancelling, rescheduling
- * and deleting. Registrations have their own controller.
+ * Games: listing, planning, showing, editing, publishing the link of the room, sharing a private game, cancelling,
+ * rescheduling and deleting. Registrations have their own controller.
  */
 class GameController extends Controller
 {
@@ -86,6 +87,17 @@ class GameController extends Controller
     }
 
     /**
+     * Edits the title, visibility, seats and text of a game still to be played, without telling its players; its dates
+     * only change by rescheduling it.
+     */
+    public function update(UpdateGameRequest $request, Game $game): GameResource
+    {
+        $game->update($request->gameAttributes());
+
+        return new GameResource($this->loadDetail($game, $request->user()));
+    }
+
+    /**
      * Publishes (or replaces) the link of the Skribbl.io room, shown to the players while the game is on; they are told
      * when it changes.
      */
@@ -109,8 +121,8 @@ class GameController extends Controller
     }
 
     /**
-     * Cancels the game and plans the one replacing it, with the same title, visibility and groups and the new date; the
-     * players of the first one are not registered for the second, but told where it is.
+     * Cancels the game and plans the one replacing it, with the same groups, the new date and the details given again;
+     * the players of the first one are not registered for the second, but told where it is.
      */
     public function reschedule(ScheduleGameRequest $request, Game $game): JsonResponse
     {
@@ -120,13 +132,12 @@ class GameController extends Controller
     }
 
     /**
-     * Deletes a game in any state; the players of a game still to be played are told.
+     * Deletes a game once it is over, without telling its players.
      */
-    public function destroy(Request $request, Game $game): Response
+    public function destroy(Game $game): Response
     {
         Gate::authorize('delete', $game);
 
-        $game->notifyDeletion($request->user());
         $game->delete();
 
         return response()->noContent();

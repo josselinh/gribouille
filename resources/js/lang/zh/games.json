@@ -20,9 +20,9 @@
     "form": {
         "title": {
             "schedule": "安排游戏",
-            "reschedule": "更改游戏日期"
+            "edit": "编辑游戏"
         },
-        "rescheduleNotice": "这场游戏将被取消，并通知其玩家，附上新游戏的链接。他们需要重新报名。",
+        "rescheduleNotice": "日期已更改：这场游戏将被取消，并通知其玩家，附上新游戏的链接。他们需要重新报名。",
         "date": "日期",
         "time": "时间",
         "timezone": "使用你的时区（{zone}），并随游戏一起显示。",
@@ -34,7 +34,8 @@
         "processing": "正在保存……",
         "submit": {
             "schedule": "安排游戏",
-            "reschedule": "改期"
+            "reschedule": "改期",
+            "edit": "保存"
         },
         "failed": "无法保存游戏，请重试。",
         "scheduled": "你的游戏已安排。",
@@ -45,6 +46,12 @@
         "visibility": {
             "public": "所有用户都能看到并报名。",
             "private": "只有你、游戏的玩家和你发送链接的人能看到。"
+        },
+        "edited": "游戏已更新。",
+        "groupsTitle": {
+            "two": "{first}和{second}",
+            "twoAndOthers": "{first}、{second}等 {n} 个 | {first}、{second}等 {n} 个",
+            "oneAndOthers": "{first}等 {n} 个 | {first}等 {n} 个"
         }
     },
     "show": {
@@ -109,9 +116,6 @@
         "eventTitle": "Skribbl.io 游戏：{name}",
         "eventDetails": "游戏链接将在游戏开始前不久显示在其页面上：{url}"
     },
-    "reschedule": {
-        "button": "更改日期"
-    },
     "cancel": {
         "button": "取消游戏",
         "confirmTitle": "取消这场游戏？",
@@ -124,7 +128,6 @@
         "button": "删除",
         "confirmTitle": "删除这场游戏？",
         "confirmMessage": "它将不再显示。此操作无法撤销。",
-        "confirmMessageActive": "其玩家会收到通知，游戏将不再显示。此操作无法撤销。",
         "processing": "正在删除……",
         "done": "游戏已删除。",
         "failed": "无法删除游戏，请重试。"
@@ -178,5 +181,11 @@
         "pastEmpty": "没有已结束或已取消的游戏。",
         "more": "显示更多",
         "loadFailed": "无法加载游戏。"
+    },
+    "edit": {
+        "button": "编辑"
+    },
+    "replan": {
+        "button": "再次安排"
     }
 }

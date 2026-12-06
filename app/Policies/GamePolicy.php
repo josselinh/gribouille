@@ -7,7 +7,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Games: their organizer manages them (link of the room, share link, cancellation, rescheduling, deletion); the users
+ * Games: their organizer manages them (link of the room, share link, edition, cancellation, rescheduling, deletion once over); the users
  * who can see them register. A game the user cannot see answers 404.
  */
 class GamePolicy
@@ -101,7 +101,8 @@ class GamePolicy
     }
 
     /**
-     * The organizer cancels a game still to be played, or reschedules it (which cancels it and creates another one).
+     * The organizer cancels a game still to be played, edits it, or reschedules it (which cancels it and creates
+     * another one).
      */
     public function cancel(User $user, Game $game): Response
     {
@@ -113,19 +114,26 @@ class GamePolicy
         };
     }
 
+    public function update(User $user, Game $game): Response
+    {
+        return $this->cancel($user, $game);
+    }
+
     public function reschedule(User $user, Game $game): Response
     {
         return $this->cancel($user, $game);
     }
 
     /**
-     * The organizer deletes a game in any state.
+     * The organizer deletes a game once it is over, cancelled or not: until then, they cancel it, which tells its
+     * players.
      */
     public function delete(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
+            ! $game->isOver() => Response::deny(__('games.delete_when_over')),
             default => Response::allow(),
         };
     }

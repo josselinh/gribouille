@@ -318,6 +318,8 @@ export interface Game {
         unregister: boolean;
         publish_link: boolean;
         cancel: boolean;
+        /** The organizer edits a game still to be played, or reschedules it. */
+        update: boolean;
         reschedule: boolean;
         delete: boolean;
         /** The organizer of a private game gets its share link. */

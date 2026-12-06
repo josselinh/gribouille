@@ -10,6 +10,7 @@ return [
     'not_active' => 'This game is over or cancelled.',
     'organizer_stays' => 'The organizer of a game cannot leave it. Cancel it instead.',
     'organizer_only' => 'Only the organizer of the game can do this.',
+    'delete_when_over' => 'A game can only be deleted once it is over. Cancel it instead.',
     'share_public' => 'A public game needs no share link: everyone can see it.',
     'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
     'validation' => [
@@ -17,6 +18,7 @@ return [
         'in_the_past' => 'The game must start in the future.',
         'too_far' => 'A game can be planned at most :months months ahead.',
         'too_many' => 'You already organize :max games to come. Wait for one of them to end, or cancel one.',
+        'fewer_seats_than_players' => ':min players are already registered: the game needs at least as many seats.',
         'skribbl_url' => 'Paste the link of your Skribbl.io room, such as https://skribbl.io/?AbCd1234.',
         'word_group_not_found' => 'One of the groups does not exist or you cannot see it.',
         'word_group_wrong_language' => 'The group “:name” is in :group_language, whereas the game is in :language.',

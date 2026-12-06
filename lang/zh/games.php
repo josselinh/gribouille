@@ -10,6 +10,7 @@ return [
     'not_active' => '这场游戏已结束或已取消。',
     'organizer_stays' => '游戏的组织者不能退出游戏，请改为取消游戏。',
     'organizer_only' => '只有游戏的组织者可以这样做。',
+    'delete_when_over' => '游戏结束后才能删除。请改为取消它。',
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
     'validation' => [
@@ -17,6 +18,7 @@ return [
         'in_the_past' => '游戏的开始时间必须在未来。',
         'too_far' => '游戏最多只能提前 :months 个月安排。',
         'too_many' => '你已经在组织 :max 场即将进行的游戏。请等待其中一场结束，或取消一场。',
+        'fewer_seats_than_players' => '已有 :min 名玩家报名：游戏的名额不能少于这个数。',
         'skribbl_url' => '请粘贴你的 Skribbl.io 房间链接，例如 https://skribbl.io/?AbCd1234。',
         'word_group_not_found' => '其中一个词组不存在，或你无法查看它。',
         'word_group_wrong_language' => '词组“:name”的语言是:group_language，而游戏的语言是:language。',

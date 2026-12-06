@@ -240,7 +240,11 @@ class CommunityActivitySeeder extends Seeder
 
         $farm = $this->plan('On the farm', [$this->wordGroup('Farm animals', Locale::En)], 'emma', now()->addDays(2)->setTime(18, 0), 'Europe/London');
         $farm->register($test, remindDayBefore: true);
-        $farm->reschedule($this->gameAttributes(now()->addDays(9)->setTime(18, 0), 'Europe/London'));
+        $farm->reschedule([
+            ...$this->gameAttributes(now()->addDays(9)->setTime(18, 0), 'Europe/London'),
+            'title' => $farm->title,
+            'visibility' => $farm->visibility,
+        ]);
 
         $this->share($this->wordGroup('Toys', Locale::En), 'jack');
         $toys = $this->plan('Toys and games', [$this->wordGroup('Toys', Locale::En), $this->wordGroup('Board games', Locale::En)], 'jack', now()->addDays(5)->setTime(20, 0), 'America/New_York', Visibility::Private);

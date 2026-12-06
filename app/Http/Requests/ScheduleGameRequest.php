@@ -2,18 +2,21 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Visibility;
 use App\Models\Game;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Rescheduling a game (planning the one that replaces it), and the base of planning one (see PlanGameRequest): when it
- * starts (in the next months), how long it lasts, how many players it takes, the organizer's time zone, in which it
- * is presented, and a short text. A user organizes a limited number of games to come at once.
+ * Rescheduling a game (planning the one that replaces it, its details changed at the same time), and the base of
+ * planning one (see PlanGameRequest): its title and visibility, when it starts (in the next months), how long it lasts,
+ * how many players it takes, the organizer's time zone, in which it is presented, and a short text. A user organizes a
+ * limited number of games to come at once.
  */
 class ScheduleGameRequest extends FormRequest
 {
@@ -35,6 +38,8 @@ class ScheduleGameRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'title' => ['required', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
+            'visibility' => ['required', Rule::enum(Visibility::class)],
             'scheduled_at' => ['required', 'date', 'after:now', 'before_or_equal:'.now()->addMonths(Game::MAX_MONTHS_AHEAD)->toIso8601String()],
             'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
             'capacity' => ['required', 'integer', 'min:'.Game::MIN_CAPACITY, 'max:'.Game::MAX_CAPACITY],
@@ -60,6 +65,8 @@ class ScheduleGameRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'title' => __('fields.title'),
+            'visibility' => __('fields.visibility'),
             'scheduled_at' => __('fields.scheduled_at'),
             'duration_minutes' => __('fields.duration_minutes'),
             'capacity' => __('fields.capacity'),
@@ -92,7 +99,7 @@ class ScheduleGameRequest extends FormRequest
     /**
      * The attributes of the game, its dates in UTC.
      *
-     * @return array{scheduled_at: Carbon, ends_at: Carbon, timezone: string, capacity: int, description: ?string}
+     * @return array{title: string, visibility: Visibility, scheduled_at: Carbon, ends_at: Carbon, timezone: string, capacity: int, description: ?string}
      */
     public function gameAttributes(): array
     {
@@ -100,6 +107,8 @@ class ScheduleGameRequest extends FormRequest
         $description = trim((string) $this->validated('description'));
 
         return [
+            'title' => trim((string) $this->validated('title')),
+            'visibility' => Visibility::from($this->validated('visibility')),
             'scheduled_at' => $scheduledAt,
             'ends_at' => $scheduledAt->copy()->addMinutes((int) $this->validated('duration_minutes')),
             'timezone' => $this->validated('timezone'),

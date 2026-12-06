@@ -10,6 +10,7 @@ return [
     'not_active' => 'Dieses Spiel ist vorbei oder abgesagt.',
     'organizer_stays' => 'Der Organisator eines Spiels kann es nicht verlassen. Sage es stattdessen ab.',
     'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
+    'delete_when_over' => 'Ein Spiel kann erst gelöscht werden, wenn es vorbei ist. Sage es stattdessen ab.',
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
     'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
     'validation' => [
@@ -17,6 +18,7 @@ return [
         'in_the_past' => 'Das Spiel muss in der Zukunft beginnen.',
         'too_far' => 'Ein Spiel kann höchstens :months Monate im Voraus geplant werden.',
         'too_many' => 'Du organisierst bereits :max bevorstehende Spiele. Warte, bis eines endet, oder sage eines ab.',
+        'fewer_seats_than_players' => 'Es sind bereits :min Spieler angemeldet: Das Spiel braucht mindestens so viele Plätze.',
         'skribbl_url' => 'Füge den Link deines Skribbl.io-Raums ein, z. B. https://skribbl.io/?AbCd1234.',
         'word_group_not_found' => 'Eine der Gruppen existiert nicht oder du kannst sie nicht sehen.',
         'word_group_wrong_language' => 'Die Gruppe „:name“ ist auf :group_language, das Spiel aber auf :language.',

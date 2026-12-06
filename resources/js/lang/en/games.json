@@ -20,9 +20,9 @@
     "form": {
         "title": {
             "schedule": "Plan a game",
-            "reschedule": "Change the date of the game"
+            "edit": "Edit the game"
         },
-        "rescheduleNotice": "This game will be cancelled and its players told, with a link to the new one. They will have to register again.",
+        "rescheduleNotice": "The date changes: this game will be cancelled and its players told, with a link to the new one. They will have to register again.",
         "date": "Date",
         "time": "Time",
         "timezone": "In your time zone ({zone}), shown with the game.",
@@ -34,7 +34,8 @@
         "processing": "Saving…",
         "submit": {
             "schedule": "Plan the game",
-            "reschedule": "Move the game"
+            "reschedule": "Move the game",
+            "edit": "Save"
         },
         "failed": "The game could not be saved. Try again.",
         "scheduled": "Your game is planned.",
@@ -45,6 +46,12 @@
         "visibility": {
             "public": "Listed for every user, who can register.",
             "private": "Seen only by you, its players and those you send its link to."
+        },
+        "edited": "The game was updated.",
+        "groupsTitle": {
+            "two": "{first} and {second}",
+            "twoAndOthers": "{first}, {second} and {n} other | {first}, {second} and {n} others",
+            "oneAndOthers": "{first} and {n} other | {first} and {n} others"
         }
     },
     "show": {
@@ -109,9 +116,6 @@
         "eventTitle": "Skribbl.io game: {name}",
         "eventDetails": "The link to the game will be available on its page shortly before it starts: {url}"
     },
-    "reschedule": {
-        "button": "Change the date"
-    },
     "cancel": {
         "button": "Cancel the game",
         "confirmTitle": "Cancel this game?",
@@ -124,7 +128,6 @@
         "button": "Delete",
         "confirmTitle": "Delete this game?",
         "confirmMessage": "It will no longer be listed. This cannot be undone.",
-        "confirmMessageActive": "Its players will be told and it will no longer be listed. This cannot be undone.",
         "processing": "Deleting…",
         "done": "The game was deleted.",
         "failed": "The game could not be deleted. Try again."
@@ -178,5 +181,11 @@
         "pastEmpty": "No past or cancelled game.",
         "more": "Show more",
         "loadFailed": "The games could not be loaded."
+    },
+    "edit": {
+        "button": "Edit"
+    },
+    "replan": {
+        "button": "Plan again"
     }
 }

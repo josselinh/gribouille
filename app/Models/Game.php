@@ -36,7 +36,8 @@ use Illuminate\Support\Str;
  * Skribbl.io room only exists once created, so the organizer publishes its link shortly before the game (see
  * LINK_OPENS_MINUTES_BEFORE), and only the players see it.
  *
- * Its date never changes: to change it, the organizer reschedules the game, which cancels it and creates another one
+ * Its organizer edits its title, visibility, number of seats (never below the players registered) and text, but its
+ * dates never change: to change them, the organizer reschedules the game, which cancels it and creates another one
  * (`rescheduled_to_id`).
  *
  * @property string $title
@@ -194,20 +195,17 @@ class Game extends Model
     }
 
     /**
-     * Plans the game replacing this one, with the same title, visibility, language and groups and by the same organizer,
-     * and cancels this one: its players are not registered for the new game, but told where it is, and they and its
-     * viewers see it even when it is private. The organizer keeps the reminders they chose for this one.
+     * Plans the game replacing this one, with the same language and groups and by the same organizer, its title and
+     * visibility given again as they may change at the same time, and cancels this one: its players are not registered
+     * for the new game, but told where it is, and they and its viewers see it even when it is private. The organizer
+     * keeps the reminders they chose for this one.
      *
-     * @param  array{scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
+     * @param  array{title: string, visibility: Visibility, scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
      */
     public function reschedule(array $attributes): self
     {
         $newGame = DB::transaction(function () use ($attributes): self {
-            $newGame = self::plan($this->organizer, $this->language, $this->wordGroups()->pluck('word_groups.id'), [
-                ...$attributes,
-                'title' => $this->title,
-                'visibility' => $this->visibility,
-            ]);
+            $newGame = self::plan($this->organizer, $this->language, $this->wordGroups()->pluck('word_groups.id'), $attributes);
             $viewerIds = $this->players()->pluck('users.id')
                 ->merge($this->viewers()->pluck('users.id'))
                 ->reject(fn (string $userId): bool => $userId === $this->organizer_id)

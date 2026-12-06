@@ -20,7 +20,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CountBadge from '@/components/CountBadge.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
-import RescheduleGameDialog from '@/components/RescheduleGameDialog.vue';
+import EditGameDialog from '@/components/EditGameDialog.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
@@ -250,16 +250,23 @@ async function loadWords(): Promise<void> {
 const pageUrl = computed(() => (game.value ? new URL(router.resolve({ name: 'games.show', params: { id: game.value.id } }).href, window.location.origin).href : ''));
 
 /* The organizer's actions. */
-const isRescheduling = ref(false);
+const isEditing = ref(false);
 const isConfirmingCancel = ref(false);
 const isCancelling = ref(false);
 const isConfirmingDelete = ref(false);
 const isDeleting = ref(false);
 const actionError = ref<string | null>(null);
 
-async function onRescheduled(newGame: Game): Promise<void> {
-    await router.push({ name: 'games.show', params: { id: newGame.id } });
-    showToast(t('games.form.rescheduled'));
+/** A rescheduled game leads to the one replacing it; an edited one is shown again. */
+async function onEdited(savedGame: Game, wasRescheduled: boolean): Promise<void> {
+    if (wasRescheduled) {
+        await router.push({ name: 'games.show', params: { id: savedGame.id } });
+        showToast(t('games.form.rescheduled'));
+
+        return;
+    }
+    game.value = savedGame;
+    showToast(t('games.form.edited'));
 }
 
 async function cancel(): Promise<void> {
@@ -298,8 +305,24 @@ async function remove(): Promise<void> {
     }
 }
 
+/**
+ * The organizer plans a game over or cancelled (not rescheduled) again on the page preparing a game, with its groups they
+ * can still see and its details.
+ */
+const replanLink = computed(() => {
+    const current = game.value;
+    const isFinished = current !== null && (current.status === 'past' || (current.status === 'cancelled' && current.rescheduled_to_id === null));
+    if (!isFinished || !isOrganizer.value || !current.word_groups?.length) {
+        return null;
+    }
+
+    return { name: 'games.prepare', query: { groups: current.word_groups.map((wordGroup) => wordGroup.id).join(','), from: current.id } };
+});
+
 const hasActions = computed(
-    () => game.value !== null && (hasRemindersButton.value || game.value.can.share || game.value.can.reschedule || game.value.can.cancel || game.value.can.delete),
+    () =>
+        game.value !== null &&
+        (hasRemindersButton.value || game.value.can.share || game.value.can.update || game.value.can.cancel || game.value.can.delete || replanLink.value !== null),
 );
 const inputClass =
     'block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none aria-invalid:border-red-500';
@@ -367,10 +390,14 @@ const inputClass =
                             <AppIcon name="bell" />
                             {{ $t('games.reminders.button') }}
                         </button>
-                        <button v-if="game.can.reschedule" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isRescheduling = true">
-                            <AppIcon name="calendar" />
-                            {{ $t('games.reschedule.button') }}
+                        <button v-if="game.can.update" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isEditing = true">
+                            <AppIcon name="manage" />
+                            {{ $t('games.edit.button') }}
                         </button>
+                        <RouterLink v-if="replanLink" :to="replanLink" :class="secondaryButtonClass">
+                            <AppIcon name="calendar" />
+                            {{ $t('games.replan.button') }}
+                        </RouterLink>
                         <button v-if="game.can.cancel" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingCancel = true">
                             <AppIcon name="leave" />
                             <span :class="labelHiddenOnPhonesClass">{{ $t('games.cancel.button') }}</span>
@@ -528,7 +555,7 @@ const inputClass =
                 </template>
             </ModalDialog>
 
-            <RescheduleGameDialog v-if="game.can.reschedule" v-model:open="isRescheduling" :game="game" @saved="onRescheduled" />
+            <EditGameDialog v-if="game.can.update" v-model:open="isEditing" :game="game" @saved="onEdited" />
             <ModalDialog
                 v-model:open="isRemindersDialogOpen"
                 :title="remindersDialog === 'register' ? $t('games.registration.dialogTitle') : $t('games.reminders.button')"
@@ -606,7 +633,7 @@ const inputClass =
             <ConfirmDialog
                 v-model:open="isConfirmingDelete"
                 :title="$t('games.delete.confirmTitle')"
-                :message="isStillToBePlayed ? $t('games.delete.confirmMessageActive') : $t('games.delete.confirmMessage')"
+                :message="$t('games.delete.confirmMessage')"
                 :confirm-label="$t('games.delete.button')"
                 :processing-label="$t('games.delete.processing')"
                 :is-processing="isDeleting"

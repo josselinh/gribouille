@@ -20,9 +20,9 @@
     "form": {
         "title": {
             "schedule": "Ein Spiel planen",
-            "reschedule": "Datum des Spiels ändern"
+            "edit": "Spiel bearbeiten"
         },
-        "rescheduleNotice": "Dieses Spiel wird abgesagt und seine Spieler werden benachrichtigt, mit einem Link zum neuen Spiel. Sie müssen sich erneut anmelden.",
+        "rescheduleNotice": "Das Datum ändert sich: Dieses Spiel wird abgesagt und seine Spieler werden benachrichtigt, mit einem Link zum neuen Spiel. Sie müssen sich erneut anmelden.",
         "date": "Datum",
         "time": "Uhrzeit",
         "timezone": "In deiner Zeitzone ({zone}), wird beim Spiel angezeigt.",
@@ -34,7 +34,8 @@
         "processing": "Wird gespeichert…",
         "submit": {
             "schedule": "Spiel planen",
-            "reschedule": "Spiel verschieben"
+            "reschedule": "Spiel verschieben",
+            "edit": "Speichern"
         },
         "failed": "Das Spiel konnte nicht gespeichert werden. Versuche es erneut.",
         "scheduled": "Dein Spiel ist geplant.",
@@ -45,6 +46,12 @@
         "visibility": {
             "public": "Für alle Nutzer aufgelistet, die sich anmelden können.",
             "private": "Nur für dich, seine Spieler und alle sichtbar, denen du den Link schickst."
+        },
+        "edited": "Das Spiel wurde aktualisiert.",
+        "groupsTitle": {
+            "two": "{first} und {second}",
+            "twoAndOthers": "{first}, {second} und {n} weiteres | {first}, {second} und {n} weitere",
+            "oneAndOthers": "{first} und {n} weiteres | {first} und {n} weitere"
         }
     },
     "show": {
@@ -109,9 +116,6 @@
         "eventTitle": "Skribbl.io-Spiel: {name}",
         "eventDetails": "Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: {url}"
     },
-    "reschedule": {
-        "button": "Datum ändern"
-    },
     "cancel": {
         "button": "Spiel absagen",
         "confirmTitle": "Dieses Spiel absagen?",
@@ -124,7 +128,6 @@
         "button": "Löschen",
         "confirmTitle": "Dieses Spiel löschen?",
         "confirmMessage": "Es wird nicht mehr aufgelistet. Dies kann nicht rückgängig gemacht werden.",
-        "confirmMessageActive": "Seine Spieler werden benachrichtigt und es wird nicht mehr aufgelistet. Dies kann nicht rückgängig gemacht werden.",
         "processing": "Wird gelöscht…",
         "done": "Das Spiel wurde gelöscht.",
         "failed": "Das Spiel konnte nicht gelöscht werden. Versuche es erneut."
@@ -178,5 +181,11 @@
         "pastEmpty": "Kein vergangenes oder abgesagtes Spiel.",
         "more": "Mehr anzeigen",
         "loadFailed": "Die Spiele konnten nicht geladen werden."
+    },
+    "edit": {
+        "button": "Bearbeiten"
+    },
+    "replan": {
+        "button": "Erneut planen"
     }
 }

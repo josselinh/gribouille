@@ -10,6 +10,7 @@ return [
     'not_active' => 'Cette partie est terminée ou annulée.',
     'organizer_stays' => 'L’organisateur d’une partie ne peut pas s’en désinscrire. Annulez-la plutôt.',
     'organizer_only' => 'Seul l’organisateur de la partie peut faire cela.',
+    'delete_when_over' => 'Une partie ne peut être supprimée qu’une fois terminée. Annulez-la plutôt.',
     'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'link_not_yet' => 'Le lien peut être publié de :minutes minutes avant le début de la partie jusqu’à sa fin.',
     'validation' => [
@@ -17,6 +18,7 @@ return [
         'in_the_past' => 'La partie doit commencer dans le futur.',
         'too_far' => 'Une partie se planifie au plus :months mois à l’avance.',
         'too_many' => 'Vous organisez déjà :max parties à venir. Attendez que l’une d’elles se termine, ou annulez-en une.',
+        'fewer_seats_than_players' => ':min joueurs sont déjà inscrits : la partie doit avoir au moins autant de places.',
         'skribbl_url' => 'Collez le lien de votre salon Skribbl.io, par exemple https://skribbl.io/?AbCd1234.',
         'word_group_not_found' => 'L’un des groupes n’existe pas ou vous ne pouvez pas le voir.',
         'word_group_wrong_language' => 'Le groupe « :name » est en :group_language, alors que la partie est en :language.',
