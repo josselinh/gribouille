@@ -106,6 +106,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('games', [GameController::class, 'store'])->name('games.store');
         Route::post('share/games/{token}', [GameController::class, 'openShareLink'])->name('share.games.open');
         Route::controller(GameController::class)->prefix('games/{game}')->name('games.')->group(function () {
+            Route::put('/', 'update')->name('update');
             Route::put('link', 'publishLink')->name('link.update');
             Route::get('share-link', 'shareLink')->name('share-link');
             Route::post('share-link/regenerate', 'regenerateShareLink')->name('share-link.regenerate');

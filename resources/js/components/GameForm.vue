@@ -2,7 +2,7 @@
 import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { planGame, rescheduleGame, type GamePayload } from '@/api/games';
+import { planGame, rescheduleGame, updateGame, type GameDetailsPayload } from '@/api/games';
 import FormField from '@/components/FormField.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
@@ -17,26 +17,31 @@ import {
     GAME_MAX_CAPACITY,
     GAME_MAX_MONTHS_AHEAD,
     GAME_MIN_CAPACITY,
+    gameTitleFromWordGroups,
     timeZoneCity,
 } from '@/lib/games';
 import type { Game, Locale, Visibility } from '@/types/models';
 
 /**
- * Form planning a prepared game (`preparation`: its language and groups; the form asks its title and visibility), or
- * rescheduling a game (`game`: the new one replaces it with the same title, visibility and groups, its players being
- * told). The date and time are those of the device, whose time zone the game keeps. Emits the game planned. Its buttons
- * belong to the parent, which places them where it wants and ties them to the form with `formId`; `processing` tells
- * it while the game is saved. The fields start from their defaults when the form is mounted.
+ * Form planning a prepared game (`preparation`: its language and groups, whose names make the title offered; `template`:
+ * a former game planned again, whose details and time fill the form, a week from now), or
+ * editing a game (`game`): its details are saved on it, unless its start or duration changes, which reschedules it (the
+ * new game replaces it with the same groups, its players being told; `rescheduling` tells the parent meanwhile). The
+ * date and time are those of the device, whose time zone the game keeps. Emits the game saved, and whether it was
+ * rescheduled. Its buttons belong to the parent, which places them where it wants and ties them to the form with
+ * `formId`; `processing` tells it while the game is saved. The fields start from their values when the form is mounted.
  */
 const isProcessing = defineModel<boolean>('processing', { default: false });
+const isRescheduling = defineModel<boolean>('rescheduling', { default: false });
 
 const props = defineProps<{
     formId: string;
-    preparation?: { language: Locale; wordGroupIds: string[] };
+    preparation?: { language: Locale; wordGroups: { id: string; name: string; wordsCount: number }[] };
+    template?: Game;
     game?: Game;
 }>();
 
-const emit = defineEmits<{ saved: [game: Game] }>();
+const emit = defineEmits<{ saved: [game: Game, wasRescheduled: boolean] }>();
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -49,11 +54,16 @@ function dateValue(date: Date): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Tomorrow at 20:00 by default; a rescheduled game keeps its time, a week later. */
+/** Tomorrow at 20:00 by default; a game edited starts from its own start; a game planned again a week from now, at its time. */
 function initialStart(): Date {
     if (props.game) {
-        const start = new Date(props.game.scheduled_at);
+        return new Date(props.game.scheduled_at);
+    }
+    if (props.template) {
+        const templateStart = new Date(props.template.scheduled_at);
+        const start = new Date();
         start.setDate(start.getDate() + 7);
+        start.setHours(templateStart.getHours(), templateStart.getMinutes(), 0, 0);
 
         return start;
     }
@@ -64,33 +74,59 @@ function initialStart(): Date {
     return start;
 }
 
-/** Title offered to a planned game, "{user}'s game", which the organizer keeps or replaces. */
-const defaultTitle = computed(() => t('games.form.defaultTitle', { user: auth.user?.name ?? '' }));
+/**
+ * Title offered to a planned game, which the organizer keeps or replaces: made of its groups' names, or "{user}'s
+ * game" without groups.
+ */
+const offeredTitle = computed(
+    () => gameTitleFromWordGroups(props.preparation?.wordGroups ?? []) ?? t('games.form.defaultTitle', { user: auth.user?.name ?? '' }),
+);
 
 /** Selects the offered title when the field gets the focus, so that typing replaces it. */
-function selectDefaultTitle(event: FocusEvent): void {
+function selectOfferedTitle(event: FocusEvent): void {
     const input = event.target as HTMLInputElement;
-    if (input.value === defaultTitle.value) {
+    if (!props.game && !props.template && input.value === offeredTitle.value) {
         input.select();
     }
 }
 
 function initialData() {
     const start = initialStart();
+    const source = props.game ?? props.template;
 
     return {
         date: dateValue(start),
         time: `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`,
-        duration_minutes: props.game?.duration_minutes ?? GAME_DEFAULT_DURATION_MINUTES,
-        capacity: props.game?.capacity ?? GAME_DEFAULT_CAPACITY,
-        description: props.game?.description ?? '',
-        title: defaultTitle.value,
-        visibility: 'public' as Visibility,
+        duration_minutes: source?.duration_minutes ?? GAME_DEFAULT_DURATION_MINUTES,
+        capacity: source?.capacity ?? GAME_DEFAULT_CAPACITY,
+        description: source?.description ?? '',
+        title: source?.title ?? offeredTitle.value,
+        visibility: source?.visibility ?? ('public' as Visibility),
     };
 }
 
 const form = useForm(initialData());
 const failure = ref<string | null>(null);
+
+/** The offered title follows the groups added or taken out, until the organizer changes it (or a former game gives it). */
+watch(offeredTitle, (title, previousTitle) => {
+    if (!props.game && !props.template && form.data.title === previousTitle) {
+        form.data.title = title;
+    }
+});
+
+const scheduledAt = computed(() => new Date(`${form.data.date}T${form.data.time}`));
+
+/** A game edited is rescheduled when its start or duration changes. */
+const changesDates = computed(
+    () =>
+        props.game !== undefined &&
+        (scheduledAt.value.getTime() !== new Date(props.game.scheduled_at).getTime() || Number(form.data.duration_minutes) !== props.game.duration_minutes),
+);
+watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: true });
+
+/** A game edited keeps a seat for each player registered; a rescheduled one starts without them. */
+const minCapacity = computed(() => (props.game && !changesDates.value ? Math.max(GAME_MIN_CAPACITY, props.game.players_count) : GAME_MIN_CAPACITY));
 
 watch(form.isProcessing, (processing) => {
     isProcessing.value = processing;
@@ -103,32 +139,41 @@ const maxDate = computed(() => {
 
     return dateValue(max);
 });
-/** Durations offered, with the rescheduled game's own when it is not among them. */
+/** Durations offered, with the edited or former game's own when it is not among them. */
 const durations = computed(() =>
     [...new Set([...GAME_DURATIONS_MINUTES, form.data.duration_minutes])].sort((a, b) => a - b),
 );
 
 async function submit(): Promise<void> {
     failure.value = null;
-    const payload: GamePayload = {
-        scheduled_at: new Date(`${form.data.date}T${form.data.time}`).toISOString(),
-        duration_minutes: Number(form.data.duration_minutes),
+    const details: GameDetailsPayload = {
+        title: form.data.title,
+        visibility: form.data.visibility,
         capacity: Number(form.data.capacity),
-        timezone,
         description: form.data.description,
     };
+    const wasRescheduled = changesDates.value;
     try {
         await form.submit(async () => {
+            if (props.game && !wasRescheduled) {
+                emit('saved', await updateGame(props.game.id, details), false);
+
+                return;
+            }
+            const payload = {
+                ...details,
+                scheduled_at: scheduledAt.value.toISOString(),
+                duration_minutes: Number(form.data.duration_minutes),
+                timezone,
+            };
             const game = props.game
                 ? await rescheduleGame(props.game.id, payload)
                 : await planGame({
                       ...payload,
-                      title: form.data.title,
-                      visibility: form.data.visibility,
                       language: props.preparation!.language,
-                      word_group_ids: props.preparation!.wordGroupIds,
+                      word_group_ids: props.preparation!.wordGroups.map((wordGroup) => wordGroup.id),
                   });
-            emit('saved', game);
+            emit('saved', game, wasRescheduled);
         });
     } catch (error) {
         failure.value = isAxiosError(error) && error.response?.status === 403 && error.response.data?.message
@@ -143,23 +188,20 @@ const inputClass =
 
 <template>
     <form :id="formId" class="space-y-4 text-zinc-900 dark:text-zinc-100" novalidate @submit.prevent="submit">
-        <p v-if="game" class="text-zinc-600 dark:text-zinc-400">{{ $t('games.form.rescheduleNotice') }}</p>
-        <template v-else>
-            <FormField
-                id="game-title"
-                v-model="form.data.title"
-                :label="$t('games.form.gameTitle')"
-                :hint="$t('games.form.gameTitleHint')"
-                :error="form.errors.value.title"
-                required
-                @focusin="selectDefaultTitle"
-            />
-            <VisibilityField
-                v-model="form.data.visibility"
-                :error="form.errors.value.visibility"
-                :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
-            />
-        </template>
+        <FormField
+            id="game-title"
+            v-model="form.data.title"
+            :label="$t('games.form.gameTitle')"
+            :hint="$t('games.form.gameTitleHint')"
+            :error="form.errors.value.title"
+            required
+            @focusin="selectOfferedTitle"
+        />
+        <VisibilityField
+            v-model="form.data.visibility"
+            :error="form.errors.value.visibility"
+            :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
+        />
 
         <div class="grid grid-cols-2 gap-3">
             <div>
@@ -211,7 +253,7 @@ const inputClass =
                     type="number"
                     inputmode="numeric"
                     required
-                    :min="GAME_MIN_CAPACITY"
+                    :min="minCapacity"
                     :max="GAME_MAX_CAPACITY"
                     :class="inputClass"
                     :aria-invalid="form.errors.value.capacity ? true : undefined"

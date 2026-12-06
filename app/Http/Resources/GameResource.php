@@ -69,6 +69,7 @@ class GameResource extends JsonResource
                 'unregister' => Gate::allows('unregister', $this->resource),
                 'publish_link' => Gate::allows('publishLink', $this->resource),
                 'cancel' => Gate::allows('cancel', $this->resource),
+                'update' => Gate::allows('update', $this->resource),
                 'reschedule' => Gate::allows('reschedule', $this->resource),
                 'delete' => Gate::allows('delete', $this->resource),
                 'share' => Gate::allows('share', $this->resource),

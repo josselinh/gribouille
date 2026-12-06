@@ -32,20 +32,26 @@ export async function fetchGame(id: string): Promise<Game> {
     return data.data;
 }
 
-export interface GamePayload {
-    /** ISO 8601, with the offset of the organizer's time zone. */
-    scheduled_at: string;
-    duration_minutes: number;
+/** What the organizer edits on a game still to be played, without changing its dates. */
+export interface GameDetailsPayload {
+    title: string;
+    visibility: Visibility;
+    /** Never below the players already registered. */
     capacity: number;
-    /** IANA time zone of the organizer's device. */
-    timezone: string;
     description: string;
 }
 
-/** What planning a prepared game adds to its date. */
+/** A game's details and dates: those of a game rescheduled, and the base of a game planned. */
+export interface GamePayload extends GameDetailsPayload {
+    /** ISO 8601, with the offset of the organizer's time zone. */
+    scheduled_at: string;
+    duration_minutes: number;
+    /** IANA time zone of the organizer's device. */
+    timezone: string;
+}
+
+/** What planning a prepared game adds to its details and dates. */
 export interface PlanGamePayload extends GamePayload {
-    title: string;
-    visibility: Visibility;
     language: Locale;
     /** The groups its words come from, in its language. */
     word_group_ids: string[];
@@ -81,7 +87,14 @@ export async function openGameShareLink(token: string): Promise<Pick<Game, 'id' 
     return data.data;
 }
 
-/** Cancels the game and plans the one replacing it, which it returns. */
+/** Edits a game still to be played without changing its dates nor telling its players. */
+export async function updateGame(id: string, payload: GameDetailsPayload): Promise<Game> {
+    const { data } = await http.put<ResourceResponse<Game>>(`/api/games/${id}`, payload);
+
+    return data.data;
+}
+
+/** Cancels the game and plans the one replacing it, with the details given, which it returns. */
 export async function rescheduleGame(id: string, payload: GamePayload): Promise<Game> {
     const { data } = await http.post<ResourceResponse<Game>>(`/api/games/${id}/reschedule`, payload);
 

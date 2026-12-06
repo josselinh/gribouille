@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { fetchWordGroupsExport, type PreparedWordGroup } from '@/api/exports';
+import { fetchGame } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GameForm from '@/components/GameForm.vue';
@@ -27,7 +28,8 @@ import type { Game, WordGroup } from '@/types/models';
  * dialog like the Explorer (`WordGroupPickerDialog`), one by one or from a collection, and taken out there too. The selection lives in the
  * address (`?groups=id,id`), so that it survives a reload and can be shared; nothing is saved. Its words are exported
  * for Skribbl.io, and members plan the game further down the page, the date and details unfolding under the groups,
- * which can still change meanwhile.
+ * which can still change meanwhile. A former game planned again (`?from=id`, with its groups) fills the details and
+ * unfolds them from the start.
  */
 const route = useRoute();
 const router = useRouter();
@@ -47,6 +49,10 @@ const pendingIds = ref<string[]>([]);
 const isPickerOpen = ref(false);
 
 const wordGroupIds = computed(() => wordGroups.value.map((wordGroup) => wordGroup.id));
+/** The groups of the game planned, whose names make its title. */
+const plannedWordGroups = computed(() =>
+    wordGroups.value.map((wordGroup) => ({ id: wordGroup.id, name: wordGroup.name, wordsCount: wordGroup.words.length })),
+);
 /** Words of every group, sorted by name, duplicates kept (the export options deal with them). */
 const words = computed(() =>
     wordGroups.value.flatMap((wordGroup) => wordGroup.words).sort((a, b) => a.name.localeCompare(b.name, intlLocale())),
@@ -62,15 +68,37 @@ const summary = computed(
         )}`,
 );
 
-/** Restores the selection of the address: the groups the user can still see, in the language of the game. */
+/** The former game planned again, whose details fill the form; left out when it cannot be loaded. */
+const templateGame = ref<Game | null>(null);
+
+async function loadTemplateGame(): Promise<void> {
+    const id = typeof route.query.from === 'string' ? route.query.from : null;
+    if (id === null || !auth.isVerified) {
+        return;
+    }
+    try {
+        templateGame.value = await fetchGame(id);
+    } catch {
+        templateGame.value = null;
+    }
+}
+
+/**
+ * Restores the selection of the address: the groups the user can still see, in the language of the game. With a former
+ * game to plan again, the planning unfolds at once.
+ */
 async function restore(): Promise<void> {
     const ids = preparedWordGroupIds(route.query.groups);
     status.value = 'loading';
     try {
-        const loaded = ids.length > 0 ? await fetchWordGroupsExport(ids) : [];
+        const [loaded] = await Promise.all([ids.length > 0 ? fetchWordGroupsExport(ids) : Promise.resolve([]), loadTemplateGame()]);
         const byId = new Map(loaded.filter((wordGroup) => wordGroup.language === language.value).map((wordGroup) => [wordGroup.id, wordGroup]));
         wordGroups.value = ids.flatMap((id) => byId.get(id) ?? []);
         status.value = 'loaded';
+        if (templateGame.value !== null && wordGroups.value.length > 0) {
+            formKey.value++;
+            isPlanning.value = true;
+        }
     } catch {
         status.value = 'failed';
     }
@@ -83,7 +111,7 @@ watch([language, wordGroupIds], () => {
     if (status.value !== 'loaded') {
         return;
     }
-    void router.replace({ query: { groups: wordGroupIds.value.join(',') || undefined } });
+    void router.replace({ query: { ...route.query, groups: wordGroupIds.value.join(',') || undefined } });
 });
 
 /** Another version of the site (footer) keeps the groups of its language only. */
@@ -224,7 +252,8 @@ async function onPlanned(game: Game): Promise<void> {
                     v-model:processing="isProcessing"
                     class="mt-4 text-sm"
                     form-id="plan-game-form"
-                    :preparation="{ language, wordGroupIds }"
+                    :preparation="{ language, wordGroups: plannedWordGroups }"
+                    :template="templateGame ?? undefined"
                     @saved="onPlanned"
                 />
                 <p v-if="wordGroups.length === 0" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">{{ $t('games.prepare.planEmpty') }}</p>

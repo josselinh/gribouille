@@ -3,18 +3,16 @@
 namespace App\Http\Requests;
 
 use App\Enums\Locale;
-use App\Enums\Visibility;
 use App\Models\Game;
 use App\Models\WordGroup;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Planning a prepared game: on top of its date (see ScheduleGameRequest), its title, its visibility, its language and
- * the groups its words come from, which the organizer must see and which must be in that language. A private group of
+ * Planning a prepared game: on top of its title, visibility and date (see ScheduleGameRequest), its language and the
+ * groups its words come from, which the organizer must see and which must be in that language. A private group of
  * another user is reported as not found, without revealing that it exists.
  */
 class PlanGameRequest extends ScheduleGameRequest
@@ -28,8 +26,6 @@ class PlanGameRequest extends ScheduleGameRequest
     {
         return [
             ...parent::rules(),
-            'title' => ['required', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
-            'visibility' => ['required', Rule::enum(Visibility::class)],
             'language' => ['required', Rule::enum(Locale::class)],
             'word_group_ids' => ['required', 'array', 'min:1', 'max:'.Game::MAX_WORD_GROUPS],
             'word_group_ids.*' => ['required', 'uuid', 'distinct'],
@@ -43,8 +39,6 @@ class PlanGameRequest extends ScheduleGameRequest
     {
         return [
             ...parent::attributes(),
-            'title' => __('fields.title'),
-            'visibility' => __('fields.visibility'),
             'language' => __('fields.language'),
             'word_group_ids' => __('fields.word_group_ids'),
         ];
@@ -80,20 +74,6 @@ class PlanGameRequest extends ScheduleGameRequest
                     ]));
                 }
             },
-        ];
-    }
-
-    /**
-     * The attributes of the game, its dates in UTC.
-     *
-     * @return array{title: string, visibility: Visibility, scheduled_at: Carbon, ends_at: Carbon, timezone: string, capacity: int, description: ?string}
-     */
-    public function gameAttributes(): array
-    {
-        return [
-            ...parent::gameAttributes(),
-            'title' => trim((string) $this->validated('title')),
-            'visibility' => Visibility::from($this->validated('visibility')),
         ];
     }
 

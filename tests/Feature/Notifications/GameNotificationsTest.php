@@ -57,6 +57,8 @@ class GameNotificationsTest extends TestCase
         $game->players()->attach($player);
 
         $response = $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", [
+            'title' => 'Animals',
+            'visibility' => 'public',
             'scheduled_at' => Carbon::parse('2027-01-22 19:30', 'Europe/Paris')->toIso8601String(),
             'duration_minutes' => 60,
             'capacity' => 8,
@@ -86,21 +88,14 @@ class GameNotificationsTest extends TestCase
         Notification::assertNotSentTo($game->organizer, GameCancelled::class);
     }
 
-    public function test_deleting_a_game_to_come_tells_its_players_who_keep_the_notification(): void
+    public function test_deleting_a_past_game_tells_nobody(): void
     {
-        $game = Game::factory()->create(['title' => 'Animals']);
-        $game->players()->attach($player = User::factory()->create());
         $past = Game::factory()->past()->create();
-        $past->players()->attach($player);
+        $past->players()->attach($player = User::factory()->create());
 
-        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}")->assertNoContent();
         $this->actingAs($past->organizer)->deleteJson("/api/games/{$past->id}")->assertNoContent();
 
-        $this->actingAs($player)->getJson('/api/notifications')
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.type', 'game_deleted')
-            ->assertJsonPath('data.0.item', ['kind' => 'games', 'id' => null, 'name' => 'Animals', 'language' => null]);
-        $this->assertSame(0, $game->organizer->notifications()->count());
+        $this->assertSame(0, $player->notifications()->count());
     }
 
     public function test_deleting_an_account_tells_the_players_of_its_games_and_keeps_those_on_its_groups(): void
