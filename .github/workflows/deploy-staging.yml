@@ -1,0 +1,51 @@
+name: Deploy staging
+
+# Pushing the staging branch deploys it to staging once its tests pass, force pushes included: push any branch there to
+# try it before it is merged and released. A newer push cancels the tests of the previous one, which then never deploys.
+# To deploy again by hand, re-run this workflow's last run, or the Tests run of the commit to deploy.
+#
+# Like every workflow_run, this one runs from main's copy of this file, with github.ref set to main: the staging
+# environment therefore accepts main only, so that a pushed branch can never change what reaches its secrets. On the
+# server, its key can only run the staging copy's deploy.sh.
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [staging]
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'staging'
+      && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: ${{ vars.APP_URL }}
+
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      - name: Deploy on the server
+        env:
+          SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: ssh -4 -o BatchMode=yes "$SSH_TARGET" "deploy $COMMIT"
