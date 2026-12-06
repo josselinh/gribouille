@@ -8,8 +8,9 @@ import { lockPageScroll } from '@/lib/scroll';
  * phones, the first one at the bottom), the `title-end` slot a control at the right of the title (going back in the dialog). Esc and a click on the backdrop close it unless `isDismissible` is false.
  * Teleported to <body>, so that it shows above the page whatever the position of the button opening it. On phones, it
  * slides up from the bottom and back down when closed (`.modal-sheet` in `app.css`). `isWide` widens the card for
- * content that needs room, such as a list of words to copy; `isLarge` widens it further, for a grid of cards, and keeps
- * its buttons in view at the bottom while the content scrolls. Opening it focuses its first control, unless
+ * content that needs room, such as a list of words to copy; `isLarge` widens it further, for a grid of cards, gives it a
+ * fixed height, so that it does not shrink and move its title when a filter leaves few results, and keeps its buttons
+ * at the bottom while the content scrolls. Opening it focuses its first control, unless
  * `isDialogFocused` gives the focus to the dialog itself, so that a search field does not bring up the keyboard on phones.
  */
 const isOpen = defineModel<boolean>('open', { required: true });
@@ -79,11 +80,11 @@ function onClick(event: MouseEvent): void {
         :aria-labelledby="titleId"
         :tabindex="isDialogFocused ? -1 : undefined"
         class="modal-sheet outline-none mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white dark:bg-zinc-900 p-0 text-left font-normal whitespace-normal text-zinc-900 dark:text-zinc-100 shadow-xl backdrop:bg-zinc-950/40 dark:backdrop:bg-black/60 sm:m-auto sm:rounded-2xl"
-        :class="isLarge ? 'sm:max-w-5xl' : isWide ? 'sm:max-w-2xl' : 'sm:max-w-md'"
+        :class="isLarge ? 'h-[90dvh] sm:max-w-5xl' : isWide ? 'sm:max-w-2xl' : 'sm:max-w-md'"
         @cancel="onCancel"
         @click="onClick"
     >
-        <div class="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+        <div class="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6" :class="isLarge && 'flex min-h-full flex-col'">
             <div v-if="$slots['title-end']" class="flex items-center justify-between gap-4">
                 <h2 :id="titleId" class="min-w-0 text-lg font-semibold">{{ title }}</h2>
                 <div class="shrink-0">
@@ -91,7 +92,7 @@ function onClick(event: MouseEvent): void {
                 </div>
             </div>
             <h2 v-else :id="titleId" class="text-lg font-semibold">{{ title }}</h2>
-            <div class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <div class="mt-2 text-sm text-zinc-600 dark:text-zinc-400" :class="isLarge && 'flex-1'">
                 <slot />
             </div>
             <div
