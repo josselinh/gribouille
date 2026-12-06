@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\PreventIndexingOutsideProduction;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(PreventIndexingOutsideProduction::class);
         $middleware->statefulApi();
         $middleware->web(append: SetLocale::class);
         $middleware->api(append: SetLocale::class);
