@@ -262,6 +262,21 @@ class GameControllerTest extends TestCase
         }
     }
 
+    public function test_the_share_link_of_a_full_game_is_refused_until_a_seat_frees_up(): void
+    {
+        $game = Game::factory()->private()->withCapacity(2)->create();
+        $game->players()->attach($player = User::factory()->create());
+
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/share-link")
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.full'));
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.share', false);
+
+        $game->players()->detach($player);
+
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.share', true);
+    }
+
     public function test_the_organizer_publishes_the_link_of_the_room(): void
     {
         $game = Game::factory()->startingAt(now()->addMinutes(10))->create();
