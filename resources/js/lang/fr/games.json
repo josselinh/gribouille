@@ -172,15 +172,30 @@
             "registered": "Où je suis inscrit",
             "organized": "Que j’organise"
         },
-        "upcoming": "En cours et à venir",
+        "filters": {
+            "involvementPrefix": "Afficher :",
+            "status": "État",
+            "statusPrefix": "État :"
+        },
+        "statuses": {
+            "upcoming": "À venir",
+            "past": "Passées",
+            "cancelled": "Annulées"
+        },
+        "sections": {
+            "upcoming": "En cours et à venir",
+            "past": "Passées",
+            "cancelled": "Annulées"
+        },
         "upcomingEmpty": {
             "registered": "Vous n’êtes inscrit à aucune partie à venir. Trouvez-en une dans le calendrier de l’accueil.",
             "organized": "Vous n’organisez aucune partie à venir."
         },
-        "past": "Passées et annulées",
-        "pastEmpty": "Aucune partie passée ou annulée.",
-        "more": "Voir plus",
-        "loadFailed": "Les parties n’ont pas pu être chargées."
+        "empty": {
+            "past": "Aucune partie passée.",
+            "cancelled": "Aucune partie annulée."
+        },
+        "seeAll": "Voir les {count} parties →"
     },
     "edit": {
         "button": "Modifier"

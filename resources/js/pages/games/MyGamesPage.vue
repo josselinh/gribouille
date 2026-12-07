@@ -1,155 +1,193 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink, useRoute } from 'vue-router';
+import { RouterLink, useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { fetchGames } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
-import GameListRow from '@/components/GameListRow.vue';
+import CardListSection from '@/components/CardListSection.vue';
+import GameCard from '@/components/GameCard.vue';
+import ScrollingRow from '@/components/ScrollingRow.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
+import { useLoadMoreList } from '@/composables/useLoadMoreList';
 import { usePageTitle } from '@/composables/usePageTitle';
-import { explorerPillClass, secondaryButtonClass } from '@/lib/buttons';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { explorerPillClass } from '@/lib/buttons';
 import { currentSiteVersion } from '@/lib/siteVersion';
-import type { Game, GameInvolvement, GameStatus } from '@/types/models';
+import type { GameInvolvement, GameStatus } from '@/types/models';
 
 /**
- * The games of the user in the language of the version of the site: those they registered for (organized by others),
- * or those they organize (`?show=organized`).
- * Two lists of lines: the ongoing and the games to come, the soonest first; then the past and cancelled ones (moved ones
- * included), the most recent first. Each list loads more games on demand.
+ * The games of the user in the language of the version of the site, laid out like the Explorer: filters as pills, then
+ * the games as cards. At the top, the user's part in them: those they registered for (organized by others), or those
+ * they organize (`show=organized`), one pill always checked; then their state (`status`: to come and ongoing, past
+ * or cancelled, moved ones included), a single pill checked at most, none meaning every state. One state shows its full
+ * list, a page at a time, "Show more" adding the next one under the cards; several show a preview of each, linking to
+ * its full list. The games to come are listed the soonest first, the others the most recent first. Default values
+ * stay out of the URL.
  */
+
+/** A state filter, in the order of the pills, of the sections and in the URL. */
+type StatusFilter = 'upcoming' | 'past' | 'cancelled';
+type Involvement = Exclude<GameInvolvement, 'all'>;
+
+const STATUS_FILTERS = ['upcoming', 'past', 'cancelled'] as const satisfies readonly StatusFilter[];
+/** The states of the games each filter keeps. */
+const STATUSES: Record<StatusFilter, GameStatus[]> = {
+    upcoming: ['upcoming', 'ongoing'],
+    past: ['past'],
+    cancelled: ['cancelled'],
+};
+const INVOLVEMENTS = ['registered', 'organized'] as const satisfies readonly Involvement[];
+/** With several states, each section shows a preview; one state shows its full list. */
+const PREVIEW_SIZE = 6;
+const PAGE_SIZE = 12;
+
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 usePageTitle(() => t('games.mine.title'));
 
-type Involvement = Exclude<GameInvolvement, 'all'>;
-const involvements: Involvement[] = ['registered', 'organized'];
-const involvement = computed<Involvement>(() => (route.query.show === 'organized' ? 'organized' : 'registered'));
+function queryValue<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+    const value = route.query[key];
 
-/** A list of games of some states, growing a page at a time. */
-function gameList(statuses: GameStatus[], perPage: number) {
-    const list = reactive({
-        games: [] as Game[],
-        page: 0,
-        lastPage: 1,
-        status: 'loading' as 'loading' | 'loaded' | 'failed',
-    });
-    let request = 0;
-
-    async function loadPage(page: number): Promise<void> {
-        const current = ++request;
-        list.status = 'loading';
-        if (page === 1) {
-            list.games = [];
-        }
-        try {
-            const result = await fetchGames({ status: statuses, involvement: involvement.value, language: currentSiteVersion(), page, perPage });
-            if (current !== request) {
-                return;
-            }
-            list.games = [...list.games, ...result.data];
-            list.page = result.meta.current_page;
-            list.lastPage = result.meta.last_page;
-            list.status = 'loaded';
-        } catch {
-            if (current === request) {
-                list.status = 'failed';
-            }
-        }
-    }
-
-    return {
-        list,
-        reload: () => loadPage(1),
-        loadMore: () => loadPage(list.page + 1),
-        retry: () => loadPage(list.page + 1),
-    };
+    return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
-const upcoming = gameList(['upcoming', 'ongoing'], 24);
-const past = gameList(['past', 'cancelled'], 12);
+/** Changes the URL, which reloads the lists. */
+function pushQuery(changes: LocationQueryRaw): Promise<unknown> {
+    return router.push({ query: { ...route.query, ...changes } });
+}
 
-/** Reloaded for another version of the site (footer), whose language the games are in. */
-watch(
-    [involvement, () => currentSiteVersion()],
-    () => {
-        void upcoming.reload();
-        void past.reload();
-    },
-    { immediate: true },
+const involvement = computed(() => queryValue<Involvement>('show', INVOLVEMENTS, 'registered'));
+/** The state chosen, every state (`all`, no pill checked) by default. */
+const statusChoice = computed(() => queryValue<StatusFilter | 'all'>('status', STATUS_FILTERS, 'all'));
+/** The only state chosen, which shows its full list; null when every state is shown, each as a preview. */
+const singleStatus = computed(() => (statusChoice.value === 'all' ? null : statusChoice.value));
+const language = computed(() => currentSiteVersion());
+
+function chooseInvolvement(value: Involvement): void {
+    void pushQuery({ show: value === 'registered' ? undefined : value });
+}
+
+/** Checks a pill of the state filter, or unchecks it, which shows every state. */
+function toggleStatus(value: StatusFilter, isChecked: boolean): void {
+    void pushQuery({ status: isChecked ? value : undefined });
+}
+
+/** A section of the games in some states: its full list when it is the only state chosen, a preview otherwise. */
+function gameList(filter: StatusFilter) {
+    return useLoadMoreList(
+        (page) =>
+            singleStatus.value === null || singleStatus.value === filter
+                ? fetchGames({
+                      status: STATUSES[filter],
+                      involvement: involvement.value,
+                      language: language.value,
+                      ...(singleStatus.value ? { page, perPage: PAGE_SIZE } : { page: 1, perPage: PREVIEW_SIZE }),
+                  })
+                : Promise.resolve(null),
+        [involvement, singleStatus, language],
+    );
+}
+
+const lists: Record<StatusFilter, ReturnType<typeof gameList>> = {
+    upcoming: gameList('upcoming'),
+    past: gameList('past'),
+    cancelled: gameList('cancelled'),
+};
+
+const sections = computed(() =>
+    STATUS_FILTERS.filter((filter) => singleStatus.value === null || singleStatus.value === filter).map((filter) => {
+        const list = lists[filter];
+        const total = list.result.value?.meta.total;
+
+        return {
+            filter,
+            list,
+            title: t(`games.mine.sections.${filter}`),
+            empty: filter === 'upcoming' ? t(`games.mine.upcomingEmpty.${involvement.value}`) : t(`games.mine.empty.${filter}`),
+            seeAll:
+                singleStatus.value === null && total !== undefined && total > PREVIEW_SIZE
+                    ? { label: t('games.mine.seeAll', { count: total }), to: { query: { ...route.query, status: filter } } }
+                    : undefined,
+            loadMore:
+                singleStatus.value !== null
+                    ? { hasMore: list.hasMore.value, isLoading: list.isLoadingMore.value, hasFailed: list.hasMoreFailed.value }
+                    : undefined,
+        };
+    }),
 );
-
-const sections = computed(() => [
-    {
-        id: 'upcoming',
-        title: t('games.mine.upcoming'),
-        empty: involvement.value === 'organized' ? t('games.mine.upcomingEmpty.organized') : t('games.mine.upcomingEmpty.registered'),
-        ...upcoming,
-    },
-    { id: 'past', title: t('games.mine.past'), empty: t('games.mine.pastEmpty'), ...past },
-]);
 </script>
 
 <template>
     <AppLayout>
-        <h1 class="mt-2 text-2xl font-semibold">{{ $t('games.mine.title') }}</h1>
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h1 class="text-2xl font-semibold">{{ $t('games.mine.title') }}</h1>
+            <RouterLink
+                :to="{ name: 'games.prepare' }"
+                class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline"
+            >
+                <AppIcon name="games" />
+                {{ $t('layout.header.prepareGame') }}
+            </RouterLink>
+        </div>
         <SiteVersionNote class="mt-1" message="contentIn.games" />
 
-        <nav class="mt-4 flex flex-wrap gap-2" :aria-label="$t('games.mine.involvementLabel')">
-            <RouterLink
-                v-for="choice in involvements"
-                :key="choice"
-                :to="{ query: { ...route.query, show: choice === 'registered' ? undefined : choice } }"
-                :class="explorerPillClass(involvement === choice)"
-                :aria-current="involvement === choice ? 'page' : undefined"
-                replace
+        <div class="mt-4 flex flex-col gap-3">
+            <!-- The user's part in the games, then their state, each on its own line. -->
+            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
+                <legend class="sr-only">{{ $t('games.mine.involvementLabel') }}</legend>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.mine.filters.involvementPrefix') }}</span>
+                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
+                    <label v-for="choice in INVOLVEMENTS" :key="choice" :class="explorerPillClass(involvement === choice)">
+                        <input
+                            type="radio"
+                            name="involvement"
+                            class="sr-only"
+                            :checked="involvement === choice"
+                            @change="chooseInvolvement(choice)"
+                        />
+                        {{ $t(`games.mine.involvement.${choice}`) }}
+                    </label>
+                </ScrollingRow>
+            </fieldset>
+            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
+                <legend class="sr-only">{{ $t('games.mine.filters.status') }}</legend>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.mine.filters.statusPrefix') }}</span>
+                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
+                    <label v-for="filter in STATUS_FILTERS" :key="filter" :class="explorerPillClass(statusChoice === filter)">
+                        <input
+                            type="checkbox"
+                            name="status"
+                            class="sr-only"
+                            :checked="statusChoice === filter"
+                            @change="toggleStatus(filter, ($event.target as HTMLInputElement).checked)"
+                        />
+                        {{ $t(`games.mine.statuses.${filter}`) }}
+                    </label>
+                </ScrollingRow>
+            </fieldset>
+        </div>
+
+        <div class="mt-8 space-y-10">
+            <CardListSection
+                v-for="section in sections"
+                :key="section.filter"
+                :section-id="`my-games-${section.filter}`"
+                :title="section.title"
+                :result="section.list.result.value"
+                :is-loading="section.list.isLoading.value"
+                :has-failed="section.list.hasFailed.value"
+                :empty-message="section.empty"
+                :see-all="section.seeAll"
+                :paginated="false"
+                :load-more="section.loadMore"
+                @retry="section.list.reload"
+                @more="section.list.loadMore"
             >
-                {{ $t(`games.mine.involvement.${choice}`) }}
-            </RouterLink>
-        </nav>
-
-        <section
-            v-for="section in sections"
-            :key="section.id"
-            class="mt-6"
-            :class="listPanelClass"
-            :aria-labelledby="`my-games-${section.id}-title`"
-            :aria-busy="section.list.status === 'loading'"
-        >
-            <div :class="listPanelHeaderClass">
-                <h2 :id="`my-games-${section.id}-title`" class="text-lg font-semibold">{{ section.title }}</h2>
-                <RouterLink
-                    v-if="section.id === 'upcoming' && involvement === 'organized'"
-                    :to="{ name: 'games.prepare' }"
-                    class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline"
-                >
-                    <AppIcon name="games" />
-                    {{ $t('layout.header.prepareGame') }}
-                </RouterLink>
-            </div>
-
-            <ul v-if="section.list.games.length" class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
-                <li v-for="game in section.list.games" :key="game.id">
-                    <GameListRow :game="game" with-date hide-registered />
-                </li>
-            </ul>
-            <p v-else-if="section.list.status === 'loaded'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ section.empty }}</p>
-
-            <p v-if="section.list.status === 'loading'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
-            <p v-else-if="section.list.status === 'failed'" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">
-                {{ $t('games.mine.loadFailed') }}
-                <button type="button" class="underline" @click="section.retry">{{ $t('common.retry') }}</button>
-            </p>
-            <button
-                v-else-if="section.list.page < section.list.lastPage"
-                type="button"
-                class="mt-4"
-                :class="secondaryButtonClass"
-                @click="section.loadMore"
-            >
-                {{ $t('games.mine.more') }}
-            </button>
-        </section>
+                <template #item="{ item }">
+                    <GameCard :game="item" :hide-organizer="involvement === 'organized'" />
+                </template>
+            </CardListSection>
+        </div>
     </AppLayout>
 </template>

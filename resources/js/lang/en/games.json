@@ -172,15 +172,30 @@
             "registered": "Registered for",
             "organized": "Organized by me"
         },
-        "upcoming": "Ongoing and to come",
+        "filters": {
+            "involvementPrefix": "Show:",
+            "status": "State",
+            "statusPrefix": "State:"
+        },
+        "statuses": {
+            "upcoming": "To come",
+            "past": "Past",
+            "cancelled": "Cancelled"
+        },
+        "sections": {
+            "upcoming": "Ongoing and to come",
+            "past": "Past",
+            "cancelled": "Cancelled"
+        },
         "upcomingEmpty": {
             "registered": "You are not registered for any game to come. Find one in the calendar of the home page.",
             "organized": "You organize no game to come."
         },
-        "past": "Past and cancelled",
-        "pastEmpty": "No past or cancelled game.",
-        "more": "Show more",
-        "loadFailed": "The games could not be loaded."
+        "empty": {
+            "past": "No past game.",
+            "cancelled": "No cancelled game."
+        },
+        "seeAll": "See the {count} games →"
     },
     "edit": {
         "button": "Edit"
