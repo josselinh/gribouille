@@ -3,10 +3,18 @@
 namespace App\Models\Builders\Concerns;
 
 /**
- * Name search for the builders of models with a `name` column.
+ * Name search for the builders of models with a `name` column, or another one named by `searchedNameColumn()`.
  */
 trait SearchesByName
 {
+    /**
+     * The column holding the name searched.
+     */
+    protected function searchedNameColumn(): string
+    {
+        return 'name';
+    }
+
     /**
      * Keeps the records whose name contains the search (case-insensitive, LIKE wildcards are literal).
      * An empty search keeps everything.
@@ -16,7 +24,7 @@ trait SearchesByName
         $search = trim((string) $search);
 
         return $this->when($search !== '', fn (self $query) => $query->where(
-            $this->qualifyColumn('name'), 'like', '%'.self::escapeLike($search).'%',
+            $this->qualifyColumn($this->searchedNameColumn()), 'like', '%'.self::escapeLike($search).'%',
         ));
     }
 
@@ -28,7 +36,7 @@ trait SearchesByName
         $search = trim((string) $search);
 
         return $this->when($search !== '', fn (self $query) => $query->orderByRaw(
-            $this->qualifyColumn('name').' like ? desc', [self::escapeLike($search).'%'],
+            $this->qualifyColumn($this->searchedNameColumn()).' like ? desc', [self::escapeLike($search).'%'],
         ));
     }
 

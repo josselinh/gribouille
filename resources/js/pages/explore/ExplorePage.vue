@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { RouterLink, useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { fetchGames } from '@/api/games';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults } from '@/api/search';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
@@ -189,6 +190,30 @@ const groupCollections = useLoadMoreList(
     [q, types, language, owner, sort, direction],
 );
 
+/**
+ * How many games, of every state, have the search in their title: a search here also points to them, on the Games
+ * page. Nothing is shown without a search, without such a game, or when counting them failed.
+ */
+const matchingGamesCount = ref(0);
+watch(
+    [q, language],
+    async ([search]) => {
+        matchingGamesCount.value = 0;
+        if (!search) {
+            return;
+        }
+        try {
+            const result = await fetchGames({ status: ['ongoing', 'upcoming', 'past', 'cancelled'], q: search, language: language.value, page: 1, perPage: 1 });
+            if (q.value === search) {
+                matchingGamesCount.value = result.meta.total;
+            }
+        } catch {
+            /* Nothing to point to. */
+        }
+    },
+    { immediate: true },
+);
+
 /** In preview mode (several types), link to the full list of one type when there are more results. */
 function seeAll(listType: TypeName, total: number | undefined, label: string) {
     return singleType.value === null && total !== undefined && total > PREVIEW_SIZE
@@ -275,6 +300,16 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                 @sort="chooseSort"
             />
         </div>
+
+        <RouterLink
+            v-if="matchingGamesCount > 0"
+            :to="{ name: 'games.index', query: { q } }"
+            class="mt-6 flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3 text-sm shadow-xs hover:border-brand-300 dark:hover:border-brand-700"
+        >
+            <AppIcon name="calendar" class="text-zinc-500 dark:text-zinc-400" />
+            <span class="min-w-0 flex-1">{{ $t('search.matchingGames', { count: matchingGamesCount, q }, matchingGamesCount) }}</span>
+            <span class="shrink-0 font-medium text-brand-700 dark:text-brand-300">{{ $t('search.seeGames') }}</span>
+        </RouterLink>
 
         <div class="mt-8 space-y-10">
             <CardListSection

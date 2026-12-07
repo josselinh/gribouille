@@ -172,6 +172,10 @@
             "registered": "Registered for",
             "organized": "Organized by me"
         },
+        "search": {
+            "label": "Search the games",
+            "placeholder": "Search a game by its title…"
+        },
         "filters": {
             "involvementPrefix": "Show:",
             "status": "State",
@@ -222,6 +226,15 @@
             "registered": "You are not registered for any game. Find one in the calendar of the home page.",
             "organized": "You organize no game.",
             "filtered": "No game matches these filters."
+        },
+        "itemFilter": {
+            "word_group": "Using the group:",
+            "group_collection": "Using the collection:",
+            "unnamed": {
+                "word_group": "This group",
+                "group_collection": "This collection"
+            },
+            "remove": "Remove this filter"
         }
     },
     "edit": {
@@ -229,5 +242,12 @@
     },
     "replan": {
         "button": "Plan again"
+    },
+    "related": {
+        "title": {
+            "word-groups": "Games to come with this group",
+            "group-collections": "Games to come with this collection"
+        },
+        "all": "See all its games →"
     }
 }

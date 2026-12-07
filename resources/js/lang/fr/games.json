@@ -172,6 +172,10 @@
             "registered": "Où je suis inscrit",
             "organized": "Que j’organise"
         },
+        "search": {
+            "label": "Rechercher des parties",
+            "placeholder": "Rechercher une partie par son titre…"
+        },
         "filters": {
             "involvementPrefix": "Afficher :",
             "status": "État",
@@ -222,6 +226,15 @@
             "registered": "Vous n’êtes inscrit à aucune partie. Trouvez-en une dans le calendrier de l’accueil.",
             "organized": "Vous n’organisez aucune partie.",
             "filtered": "Aucune partie ne correspond à ces filtres."
+        },
+        "itemFilter": {
+            "word_group": "Avec le groupe :",
+            "group_collection": "Avec la collection :",
+            "unnamed": {
+                "word_group": "Ce groupe",
+                "group_collection": "Cette collection"
+            },
+            "remove": "Retirer ce filtre"
         }
     },
     "edit": {
@@ -229,5 +242,12 @@
     },
     "replan": {
         "button": "Replanifier"
+    },
+    "related": {
+        "title": {
+            "word-groups": "Parties à venir avec ce groupe",
+            "group-collections": "Parties à venir avec cette collection"
+        },
+        "all": "Voir toutes ses parties →"
     }
 }

@@ -28,8 +28,8 @@ use Illuminate\Support\Facades\Gate;
 class GameController extends Controller
 {
     /**
-     * The games the user can see in some states, filtered by the user's part in them and the period they start in, and
-     * sorted (see `ListGamesRequest`). Also the calendar of the home page, which asks for a period.
+     * The games the user can see in some states, filtered by the user's part in them, their title, their groups and the
+     * period they start in, and sorted, the titles starting with the search first (see `ListGamesRequest`). Also the calendar of the home page, which asks for a period.
      */
     public function index(ListGamesRequest $request): AnonymousResourceCollection
     {
@@ -42,8 +42,12 @@ class GameController extends Controller
             ->withInvolvementOf($request->involvement(), $user)
             ->inLanguage($request->language())
             ->startingWithin($request->from(), $request->to())
+            ->nameContains($request->search())
+            ->usingWordGroup($request->wordGroupId(), $user)
+            ->usingGroupCollection($request->groupCollectionId(), $user)
             ->withPlayersCount()
             ->withIsRegistered($user)
+            ->orderByNameRelevance($request->search())
             ->when($request->sort() === GameSort::Players, fn (GameBuilder $query) => $query->orderBy('players_count', $direction))
             ->when($request->sort() === GameSort::Title, fn (GameBuilder $query) => $query->orderBy('title', $direction))
             ->orderBy('scheduled_at', $request->sort() === GameSort::Date ? $direction : 'asc')

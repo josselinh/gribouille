@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\Locale;
 use App\Models\Game;
+use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
@@ -490,6 +491,36 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?sort=title')->assertJsonPath('data.*.id', [$half->id, $full->id, $empty->id]);
         $this->getJson('/api/games?sort=date&direction=desc')->assertJsonPath('data.*.id', [$full->id, $half->id, $empty->id]);
         $this->getJson('/api/games?sort=soon')->assertJsonValidationErrors('sort');
+    }
+
+    public function test_searches_the_games_by_title_those_starting_with_it_first(): void
+    {
+        $containing = Game::factory()->startingAt(now()->addDays(1))->create(['title' => 'Friday animals']);
+        $starting = Game::factory()->startingAt(now()->addDays(2))->create(['title' => 'Animals night']);
+        Game::factory()->create(['title' => 'Movies']);
+
+        $this->getJson('/api/games?q=animal')->assertOk()->assertJsonPath('data.*.id', [$starting->id, $containing->id]);
+        $this->getJson('/api/games?q=50%25')->assertOk()->assertJsonPath('data', []);
+    }
+
+    public function test_filters_the_games_using_a_group_or_a_group_of_a_collection_the_user_can_see(): void
+    {
+        $animals = WordGroup::factory()->public()->create();
+        $secret = WordGroup::factory()->private()->create();
+        $collection = GroupCollection::factory()->public()->create();
+        $collection->wordGroups()->attach($animals);
+        $hiddenCollection = GroupCollection::factory()->private()->create();
+        $hiddenCollection->wordGroups()->attach($animals);
+        $onAnimals = Game::factory()->on($animals)->create();
+        $onSecret = Game::factory()->on($secret)->create();
+        Game::factory()->create();
+
+        $this->getJson("/api/games?word_group={$animals->id}")->assertOk()->assertJsonPath('data.*.id', [$onAnimals->id]);
+        $this->getJson("/api/games?group_collection={$collection->id}")->assertJsonPath('data.*.id', [$onAnimals->id]);
+        $this->getJson("/api/games?word_group={$secret->id}")->assertJsonPath('data', []);
+        $this->getJson("/api/games?group_collection={$hiddenCollection->id}")->assertJsonPath('data', []);
+        $this->actingAs($secret->creator)->getJson("/api/games?word_group={$secret->id}")->assertJsonPath('data.*.id', [$onSecret->id]);
+        $this->getJson('/api/games?word_group=animals')->assertJsonValidationErrors('word_group');
     }
 
     public function test_lists_the_private_games_the_user_organizes_plays_or_opened_the_link_of(): void

@@ -14,7 +14,9 @@ use Illuminate\Validation\Rule;
 
 /**
  * Listing the games the current user can see in one or several states (`status=ongoing` or
- * `status[]=upcoming&status[]=ongoing`, `GameStatus` values; those to come and ongoing by default), starting within a
+ * `status[]=upcoming&status[]=ongoing`, `GameStatus` values; those to come and ongoing by default), whose title
+ * contains a search (`q`, the titles starting with it first), using a group (`word_group`) or a group of a collection
+ * (`group_collection`) the user can see, starting within a
  * period (`from` included, `to` excluded, each optional: the calendar of the home page asks for its weeks), sorted
  * (`sort`, `direction`): by date by default, the soonest first when the games to come are listed, the most recent
  * first otherwise. Logged-in users keep the games they play without organizing them or those they organize
@@ -47,6 +49,9 @@ class ListGamesRequest extends FormRequest
             'status.*' => [Rule::enum(GameStatus::class)],
             'involvement' => ['nullable', $this->user() ? Rule::enum(GameInvolvement::class) : Rule::enum(GameInvolvement::class)->only(GameInvolvement::All)],
             'language' => ['nullable', Rule::enum(Locale::class)],
+            'q' => ['nullable', 'string', 'max:255'],
+            'word_group' => ['nullable', 'uuid'],
+            'group_collection' => ['nullable', 'uuid'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', ...($this->filled('from') ? ['after:from'] : [])],
             'sort' => ['nullable', Rule::enum(GameSort::class)],
@@ -82,6 +87,21 @@ class ListGamesRequest extends FormRequest
         ), SORT_REGULAR));
 
         return $statuses === [] ? [GameStatus::Upcoming, GameStatus::Ongoing] : $statuses;
+    }
+
+    public function search(): ?string
+    {
+        return $this->validated('q');
+    }
+
+    public function wordGroupId(): ?string
+    {
+        return $this->validated('word_group');
+    }
+
+    public function groupCollectionId(): ?string
+    {
+        return $this->validated('group_collection');
     }
 
     public function sort(): GameSort

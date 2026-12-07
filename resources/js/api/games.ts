@@ -7,8 +7,14 @@ export interface GameListParams {
     status?: GameStatus[];
     /** The games the user plays without organizing them, or organizes (logged-in users); every game by default. */
     involvement?: GameInvolvement;
-    /** The games in this language: that of the version of the site. */
-    language: Locale;
+    /** The games in this language: that of the version of the site; every language when left out. */
+    language?: Locale;
+    /** The games whose title contains this search, those starting with it first. */
+    q?: string;
+    /** The games using this group, if the user can see it. */
+    wordGroup?: string;
+    /** The games using a group of this collection, if the user can see it. */
+    groupCollection?: string;
     /** The games starting from this moment (included). */
     from?: Date;
     /** The games starting before this moment (excluded). */
@@ -22,13 +28,16 @@ export interface GameListParams {
     perPage?: number;
 }
 
-/** Games the current user can see in some states, starting within a period, sorted. */
+/** Games the current user can see in some states, searched by title, using a group or a collection, starting within a period, sorted. */
 export async function fetchGames(params: GameListParams): Promise<PaginatedResponse<Game>> {
     const { data } = await http.get<PaginatedResponse<Game>>('/api/games', {
         params: {
             status: params.status,
             involvement: params.involvement,
             language: params.language,
+            q: params.q || undefined,
+            word_group: params.wordGroup,
+            group_collection: params.groupCollection,
             from: params.from?.toISOString(),
             to: params.to?.toISOString(),
             sort: params.sort,

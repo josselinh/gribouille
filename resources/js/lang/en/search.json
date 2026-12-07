@@ -65,5 +65,7 @@
     "seeAll": {
         "wordGroups": "See the {count} groups →",
         "groupCollections": "See the {count} collections →"
-    }
+    },
+    "matchingGames": "{count} game matches “{q}” | {count} games match “{q}”",
+    "seeGames": "See the games →"
 }

@@ -172,6 +172,10 @@
             "registered": "我报名的",
             "organized": "我组织的"
         },
+        "search": {
+            "label": "搜索游戏",
+            "placeholder": "按标题搜索游戏…"
+        },
         "filters": {
             "involvementPrefix": "显示：",
             "status": "状态",
@@ -222,6 +226,15 @@
             "registered": "你没有报名任何游戏。可以在首页的日历中找一场。",
             "organized": "你没有组织任何游戏。",
             "filtered": "没有符合这些筛选条件的游戏。"
+        },
+        "itemFilter": {
+            "word_group": "使用词组：",
+            "group_collection": "使用合集：",
+            "unnamed": {
+                "word_group": "此词组",
+                "group_collection": "此合集"
+            },
+            "remove": "移除此筛选"
         }
     },
     "edit": {
@@ -229,5 +242,12 @@
     },
     "replan": {
         "button": "再次安排"
+    },
+    "related": {
+        "title": {
+            "word-groups": "使用此词组的即将进行的游戏",
+            "group-collections": "使用此合集的即将进行的游戏"
+        },
+        "all": "查看其全部游戏 →"
     }
 }
