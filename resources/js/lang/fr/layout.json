@@ -78,7 +78,7 @@
         "contentIn": {
             "all": "Groupes, collections et parties {inLanguage}",
             "games": "Parties {inLanguage}",
-            "items": "Groupes et collections {inLanguage}"
+            "items": "Collections et groupes {inLanguage}"
         },
         "createdIn": {
             "wordGroup": "Ce groupe sera {inLanguage}, la langue de cette version du site. Elle ne pourra plus être changée.",
