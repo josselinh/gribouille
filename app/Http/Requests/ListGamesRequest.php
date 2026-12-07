@@ -3,24 +3,29 @@
 namespace App\Http\Requests;
 
 use App\Enums\GameInvolvement;
+use App\Enums\GameSort;
 use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\SortDirection;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
  * Listing the games the current user can see in one or several states (`status=ongoing` or
- * `status[]=upcoming&status[]=ongoing`, `GameStatus` values; those to come and ongoing by default), by date: the soonest
- * first when the games to come are listed, the most recent first otherwise. Logged-in users keep the games they play
- * without organizing them or those they organize (`involvement`).
+ * `status[]=upcoming&status[]=ongoing`, `GameStatus` values; those to come and ongoing by default), starting within a
+ * period (`from` included, `to` excluded, each optional: the calendar of the home page asks for its weeks), sorted
+ * (`sort`, `direction`): by date by default, the soonest first when the games to come are listed, the most recent
+ * first otherwise. Logged-in users keep the games they play without organizing them or those they organize
+ * (`involvement`), every game they can see by default.
  */
 class ListGamesRequest extends FormRequest
 {
     public const int DEFAULT_PER_PAGE = 12;
 
-    public const int MAX_PER_PAGE = 24;
+    /** As many games as the calendar of the home page shows on a page. */
+    public const int MAX_PER_PAGE = 100;
 
     /**
      * Anyone can list games, guests included.
@@ -42,6 +47,10 @@ class ListGamesRequest extends FormRequest
             'status.*' => [Rule::enum(GameStatus::class)],
             'involvement' => ['nullable', $this->user() ? Rule::enum(GameInvolvement::class) : Rule::enum(GameInvolvement::class)->only(GameInvolvement::All)],
             'language' => ['nullable', Rule::enum(Locale::class)],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', ...($this->filled('from') ? ['after:from'] : [])],
+            'sort' => ['nullable', Rule::enum(GameSort::class)],
+            'direction' => ['nullable', Rule::enum(SortDirection::class)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ];
     }
@@ -75,15 +84,46 @@ class ListGamesRequest extends FormRequest
         return $statuses === [] ? [GameStatus::Upcoming, GameStatus::Ongoing] : $statuses;
     }
 
+    public function sort(): GameSort
+    {
+        return GameSort::tryFrom((string) $this->validated('sort')) ?? GameSort::Date;
+    }
+
     /**
-     * The soonest first when the games to come or ongoing are listed, the most recent first among the past and
-     * cancelled ones alone.
+     * The direction asked for, otherwise that of the sort: by date, the soonest first when the games to come or ongoing
+     * are listed, the most recent first among the past and cancelled ones alone; the most seats taken first; the
+     * alphabetical order.
      */
     public function direction(): SortDirection
     {
-        $listsGamesToCome = array_any($this->statuses(), fn (GameStatus $status): bool => in_array($status, [GameStatus::Upcoming, GameStatus::Ongoing], true));
+        $direction = SortDirection::tryFrom((string) $this->validated('direction'));
+        if ($direction !== null) {
+            return $direction;
+        }
 
-        return $listsGamesToCome ? SortDirection::Asc : SortDirection::Desc;
+        return match ($this->sort()) {
+            GameSort::Date => array_any($this->statuses(), fn (GameStatus $status): bool => in_array($status, [GameStatus::Upcoming, GameStatus::Ongoing], true))
+                ? SortDirection::Asc
+                : SortDirection::Desc,
+            GameSort::Players => SortDirection::Desc,
+            GameSort::Title => SortDirection::Asc,
+        };
+    }
+
+    /**
+     * Start of the period the games start in (included), if any.
+     */
+    public function from(): ?Carbon
+    {
+        return $this->filled('from') ? Carbon::parse($this->validated('from'))->utc() : null;
+    }
+
+    /**
+     * End of the period the games start in (excluded), if any.
+     */
+    public function to(): ?Carbon
+    {
+        return $this->filled('to') ? Carbon::parse($this->validated('to'))->utc() : null;
     }
 
     public function involvement(): GameInvolvement

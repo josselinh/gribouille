@@ -1,26 +1,41 @@
 import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
-import type { Game, GameInvolvement, GameStatus, Locale, Visibility } from '@/types/models';
+import type { Game, GameInvolvement, GameSort, GameStatus, Locale, SortDirection, Visibility } from '@/types/models';
 
 export interface GameListParams {
     /** The games in one of these states (sent as `status[]`); those to come and ongoing by default. */
     status?: GameStatus[];
-    /** The games the user plays without organizing them, or organizes (logged-in users). */
+    /** The games the user plays without organizing them, or organizes (logged-in users); every game by default. */
     involvement?: GameInvolvement;
     /** The games in this language: that of the version of the site. */
     language: Locale;
+    /** The games starting from this moment (included). */
+    from?: Date;
+    /** The games starting before this moment (excluded). */
+    to?: Date;
+    /** By date by default. */
+    sort?: GameSort;
+    /** That of the sort by default: by date, the soonest first when the games to come are listed, the most recent first otherwise. */
+    direction?: SortDirection;
     page: number;
-    /** 12 by default, 24 at most. */
+    /** 12 by default, 100 at most. */
     perPage?: number;
 }
 
-/**
- * Games the current user can see in some states, by date: the soonest first when the games to come are listed, the most
- * recent first otherwise.
- */
+/** Games the current user can see in some states, starting within a period, sorted. */
 export async function fetchGames(params: GameListParams): Promise<PaginatedResponse<Game>> {
     const { data } = await http.get<PaginatedResponse<Game>>('/api/games', {
-        params: { status: params.status, involvement: params.involvement, language: params.language, page: params.page, per_page: params.perPage },
+        params: {
+            status: params.status,
+            involvement: params.involvement,
+            language: params.language,
+            from: params.from?.toISOString(),
+            to: params.to?.toISOString(),
+            sort: params.sort,
+            direction: params.direction,
+            page: params.page,
+            per_page: params.perPage,
+        },
     });
 
     return data;
@@ -55,13 +70,6 @@ export interface PlanGamePayload extends GamePayload {
     language: Locale;
     /** The groups its words come from, in its language. */
     word_group_ids: string[];
-}
-
-/** Games the current user can see starting from `from` until `to` (six weeks at most), not cancelled, the soonest first. */
-export async function fetchGamesBetween(from: Date, to: Date, language: Locale): Promise<Game[]> {
-    const { data } = await http.get<{ data: Game[] }>('/api/games/between', { params: { from: from.toISOString(), to: to.toISOString(), language } });
-
-    return data.data;
 }
 
 /** Plans a prepared game; the current user organizes it and is registered for it. */

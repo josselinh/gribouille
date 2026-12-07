@@ -130,12 +130,13 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games starting from `$from` (included) until `$to` (excluded), cancelled ones included.
+     * Keeps the games starting from `$from` (included) until `$to` (excluded), cancelled ones included; a bound left
+     * out (null) does not limit the period.
      */
-    public function startingWithin(DateTimeInterface $from, DateTimeInterface $to): static
+    public function startingWithin(?DateTimeInterface $from, ?DateTimeInterface $to): static
     {
-        return $this->where($this->qualifyColumn('scheduled_at'), '>=', $from)
-            ->where($this->qualifyColumn('scheduled_at'), '<', $to);
+        return $this->when($from, fn (self $query, DateTimeInterface $from) => $query->where($this->qualifyColumn('scheduled_at'), '>=', $from))
+            ->when($to, fn (self $query, DateTimeInterface $to) => $query->where($this->qualifyColumn('scheduled_at'), '<', $to));
     }
 
     /**

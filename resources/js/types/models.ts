@@ -276,6 +276,9 @@ export type GameStatus = 'upcoming' | 'ongoing' | 'past' | 'cancelled';
 /** The user's part in the games listed (`App\Enums\GameInvolvement`): every game, played without organizing it, or organized. */
 export type GameInvolvement = 'all' | 'registered' | 'organized';
 
+/** Order of a list of games (`App\Enums\GameSort`). */
+export type GameSort = 'date' | 'players' | 'title';
+
 /** A game of Skribbl.io prepared on groups. */
 export interface Game {
     id: string;

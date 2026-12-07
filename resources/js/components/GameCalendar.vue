@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { fetchGames, fetchGamesBetween } from '@/api/games';
+import { fetchGames } from '@/api/games';
 import GameListRow from '@/components/GameListRow.vue';
 import { useNow } from '@/composables/useNow';
 import { GAME_MAX_MONTHS_AHEAD } from '@/lib/games';
@@ -114,11 +114,37 @@ function defaultDay(): Date {
     return inMonth.find((day) => gamesByDay.value.has(dayKey(day))) ?? inMonth[0]!;
 }
 
+/** The pages of the games of the weeks shown loaded at most, of 100 games each. */
+const MAX_PAGES = 2;
+
+/** The games starting within the weeks shown, not cancelled, the soonest first. */
+async function fetchGamesOfPeriod(from: Date, to: Date): Promise<Game[]> {
+    const loaded: Game[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+        const result = await fetchGames({
+            status: ['upcoming', 'ongoing', 'past'],
+            language: currentSiteVersion(),
+            from,
+            to,
+            sort: 'date',
+            direction: 'asc',
+            page,
+            perPage: 100,
+        });
+        loaded.push(...result.data);
+        if (result.meta.current_page >= result.meta.last_page) {
+            break;
+        }
+    }
+
+    return loaded;
+}
+
 async function load(): Promise<void> {
     status.value = 'loading';
     try {
         const grid = days.value;
-        games.value = await fetchGamesBetween(grid[0]!, addDays(grid[grid.length - 1]!, 1), currentSiteVersion());
+        games.value = await fetchGamesOfPeriod(grid[0]!, addDays(grid[grid.length - 1]!, 1));
         status.value = 'loaded';
         selectedDay.value = defaultDay();
     } catch {

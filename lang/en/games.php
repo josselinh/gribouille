@@ -14,7 +14,6 @@ return [
     'share_public' => 'A public game needs no share link: everyone can see it.',
     'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
     'validation' => [
-        'period_too_long' => 'The period cannot last more than :days days.',
         'in_the_past' => 'The game must start in the future.',
         'too_far' => 'A game can be planned at most :months months ahead.',
         'too_many' => 'You already organize :max games to come. Wait for one of them to end, or cancel one.',

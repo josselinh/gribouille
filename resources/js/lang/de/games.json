@@ -166,7 +166,7 @@
         "planVerify": "Bestätige deine E-Mail-Adresse, um dieses Spiel zu planen."
     },
     "mine": {
-        "title": "Meine Spiele",
+        "title": "Spiele",
         "involvementLabel": "Welche Spiele",
         "involvement": {
             "registered": "Angemeldet",
@@ -175,7 +175,10 @@
         "filters": {
             "involvementPrefix": "Anzeigen:",
             "status": "Status",
-            "statusPrefix": "Status:"
+            "statusPrefix": "Status:",
+            "date": "Datum",
+            "datePrefix": "Datum:",
+            "sort": "Spiele sortieren nach"
         },
         "statuses": {
             "ongoing": "Laufend",
@@ -183,8 +186,39 @@
             "past": "Vergangen",
             "cancelled": "Abgesagt"
         },
-        "listTitle": "Spiele",
+        "dateModes": {
+            "day": "Ein Tag",
+            "period": "Ein Zeitraum"
+        },
+        "dateFields": {
+            "day": "Tag",
+            "from": "Vom",
+            "to": "bis"
+        },
+        "sorts": {
+            "date": "Datum",
+            "players": "Spieler",
+            "title": "Titel"
+        },
+        "directions": {
+            "date": {
+                "asc": "Früheste zuerst",
+                "desc": "Späteste zuerst"
+            },
+            "players": {
+                "asc": "Wenigste Spieler zuerst",
+                "desc": "Meiste Spieler zuerst"
+            },
+            "title": {
+                "asc": "A bis Z",
+                "desc": "Z bis A"
+            }
+        },
+        "roles": {
+            "organizer": "Organisator"
+        },
         "empty": {
+            "all": "Noch kein Spiel. Bereite eines vor oder schau später wieder vorbei.",
             "registered": "Du bist für kein Spiel angemeldet. Finde eines im Kalender der Startseite.",
             "organized": "Du organisierst kein Spiel.",
             "filtered": "Kein Spiel entspricht diesen Filtern."

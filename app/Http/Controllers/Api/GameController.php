@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\GameSort;
 use App\Http\Controllers\Controller;
 use App\Http\Pages\IndexedLocales;
-use App\Http\Requests\ListGamesBetweenRequest;
 use App\Http\Requests\ListGamesRequest;
 use App\Http\Requests\PlanGameRequest;
 use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
 use App\Http\Requests\UpdateGameRequest;
 use App\Http\Resources\GameResource;
+use App\Models\Builders\GameBuilder;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -27,44 +28,28 @@ use Illuminate\Support\Facades\Gate;
 class GameController extends Controller
 {
     /**
-     * The games the user can see in some states, by date, filtered by the user's part in them (see `ListGamesRequest`).
+     * The games the user can see in some states, filtered by the user's part in them and the period they start in, and
+     * sorted (see `ListGamesRequest`). Also the calendar of the home page, which asks for a period.
      */
     public function index(ListGamesRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
+        $direction = $request->direction()->value;
 
         $games = Game::query()
             ->visibleTo($user)
             ->withStatuses($request->statuses())
             ->withInvolvementOf($request->involvement(), $user)
             ->inLanguage($request->language())
+            ->startingWithin($request->from(), $request->to())
             ->withPlayersCount()
             ->withIsRegistered($user)
-            ->orderBy('scheduled_at', $request->direction()->value)
+            ->when($request->sort() === GameSort::Players, fn (GameBuilder $query) => $query->orderBy('players_count', $direction))
+            ->when($request->sort() === GameSort::Title, fn (GameBuilder $query) => $query->orderBy('title', $direction))
+            ->orderBy('scheduled_at', $request->sort() === GameSort::Date ? $direction : 'asc')
             ->orderBy('id')
             ->paginate($request->perPage())
             ->withQueryString();
-
-        return GameResource::collection($games);
-    }
-
-    /**
-     * The games the current user can see starting within a period, not cancelled, the soonest first: the calendar of the
-     * home page, without the groups.
-     */
-    public function between(ListGamesBetweenRequest $request): AnonymousResourceCollection
-    {
-        $games = Game::query()
-            ->visibleTo($request->user())
-            ->notCancelled()
-            ->startingWithin($request->from(), $request->to())
-            ->inLanguage($request->language())
-            ->withPlayersCount()
-            ->withIsRegistered($request->user())
-            ->orderBy('scheduled_at')
-            ->orderBy('id')
-            ->limit(ListGamesBetweenRequest::MAX_GAMES)
-            ->get();
 
         return GameResource::collection($games);
     }

@@ -445,10 +445,10 @@ class GameControllerTest extends TestCase
         Game::factory()->cancelled()->startingAt($from->copy()->addDay())->create();
         $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(31)->toIso8601String()]);
 
-        $this->getJson("/api/games/between?{$query}")
+        $this->getJson("/api/games?{$query}")
             ->assertOk()
             ->assertJsonPath('data.*.id', [$first->id, $last->id]);
-        $this->actingAs($private->organizer)->getJson("/api/games/between?{$query}")
+        $this->actingAs($private->organizer)->getJson("/api/games?{$query}")
             ->assertJsonPath('data.*.id', [$first->id, $private->id, $last->id])
             ->assertJsonPath('data.1.is_registered', true);
     }
@@ -461,16 +461,35 @@ class GameControllerTest extends TestCase
         $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(7)->toIso8601String()]);
 
         $this->getJson('/api/games?language=fr')->assertOk()->assertJsonPath('data.*.id', [$french->id]);
-        $this->getJson("/api/games/between?{$query}&language=en")->assertOk()->assertJsonPath('data.*.id', [$english->id]);
+        $this->getJson("/api/games?{$query}&language=en")->assertOk()->assertJsonPath('data.*.id', [$english->id]);
         $this->getJson('/api/games?language=zh')->assertUnprocessable()->assertJsonValidationErrors('language');
     }
 
-    public function test_the_period_of_the_calendar_is_at_most_six_weeks(): void
+    public function test_a_period_may_have_a_single_bound_and_ends_after_it_starts(): void
     {
-        $query = http_build_query(['from' => '2027-01-01T00:00:00Z', 'to' => '2027-02-13T00:00:00Z']);
+        $from = Carbon::parse('2027-01-10 00:00', 'Europe/Paris');
+        $this->travelTo($from->copy()->subDays(3));
+        $before = Game::factory()->startingAt($from->copy()->subHour())->create();
+        $after = Game::factory()->startingAt($from->copy()->addHour())->create();
 
-        $this->getJson("/api/games/between?{$query}")->assertUnprocessable()->assertJsonValidationErrors('to');
-        $this->getJson('/api/games/between?from=2027-01-02&to=2027-01-01')->assertUnprocessable()->assertJsonValidationErrors('to');
+        $this->getJson('/api/games?'.http_build_query(['from' => $from->toIso8601String()]))->assertJsonPath('data.*.id', [$after->id]);
+        $this->getJson('/api/games?'.http_build_query(['to' => $from->toIso8601String()]))->assertJsonPath('data.*.id', [$before->id]);
+        $this->getJson('/api/games?from=2027-01-02&to=2027-01-01')->assertUnprocessable()->assertJsonValidationErrors('to');
+    }
+
+    public function test_sorts_by_seats_taken_or_title_in_either_direction(): void
+    {
+        $full = Game::factory()->startingAt(now()->addDays(3))->create(['title' => 'Bravo']);
+        $full->players()->attach(User::factory()->count(2)->create());
+        $empty = Game::factory()->startingAt(now()->addDays(1))->create(['title' => 'Charlie']);
+        $half = Game::factory()->startingAt(now()->addDays(2))->create(['title' => 'Alpha']);
+        $half->players()->attach(User::factory()->create());
+
+        $this->getJson('/api/games?sort=players')->assertOk()->assertJsonPath('data.*.id', [$full->id, $half->id, $empty->id]);
+        $this->getJson('/api/games?sort=players&direction=asc')->assertJsonPath('data.*.id', [$empty->id, $half->id, $full->id]);
+        $this->getJson('/api/games?sort=title')->assertJsonPath('data.*.id', [$half->id, $full->id, $empty->id]);
+        $this->getJson('/api/games?sort=date&direction=desc')->assertJsonPath('data.*.id', [$full->id, $half->id, $empty->id]);
+        $this->getJson('/api/games?sort=soon')->assertJsonValidationErrors('sort');
     }
 
     public function test_lists_the_private_games_the_user_organizes_plays_or_opened_the_link_of(): void

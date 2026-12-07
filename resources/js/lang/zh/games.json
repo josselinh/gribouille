@@ -166,7 +166,7 @@
         "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
     },
     "mine": {
-        "title": "我的游戏",
+        "title": "游戏",
         "involvementLabel": "哪些游戏",
         "involvement": {
             "registered": "我报名的",
@@ -175,7 +175,10 @@
         "filters": {
             "involvementPrefix": "显示：",
             "status": "状态",
-            "statusPrefix": "状态："
+            "statusPrefix": "状态：",
+            "date": "日期",
+            "datePrefix": "日期：",
+            "sort": "游戏排序方式"
         },
         "statuses": {
             "ongoing": "进行中",
@@ -183,8 +186,39 @@
             "past": "已结束",
             "cancelled": "已取消"
         },
-        "listTitle": "游戏",
+        "dateModes": {
+            "day": "某一天",
+            "period": "某个时段"
+        },
+        "dateFields": {
+            "day": "日期",
+            "from": "从",
+            "to": "到"
+        },
+        "sorts": {
+            "date": "日期",
+            "players": "玩家",
+            "title": "标题"
+        },
+        "directions": {
+            "date": {
+                "asc": "最近的在前",
+                "desc": "最晚的在前"
+            },
+            "players": {
+                "asc": "玩家最少的在前",
+                "desc": "玩家最多的在前"
+            },
+            "title": {
+                "asc": "A 到 Z",
+                "desc": "Z 到 A"
+            }
+        },
+        "roles": {
+            "organizer": "组织者"
+        },
         "empty": {
+            "all": "还没有游戏。准备一场，或稍后再来。",
             "registered": "你没有报名任何游戏。可以在首页的日历中找一场。",
             "organized": "你没有组织任何游戏。",
             "filtered": "没有符合这些筛选条件的游戏。"

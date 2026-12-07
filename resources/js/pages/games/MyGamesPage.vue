@@ -1,35 +1,47 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { fetchGames } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
-import CardListSection from '@/components/CardListSection.vue';
 import GameCard from '@/components/GameCard.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
+import SortControl from '@/components/SortControl.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
-import { explorerPillClass } from '@/lib/buttons';
+import { explorerPillClass, secondaryButtonClass } from '@/lib/buttons';
+import { cardGridItemClass } from '@/lib/cards';
 import { currentSiteVersion } from '@/lib/siteVersion';
+import type { SortCriterion } from '@/lib/sorting';
 import type { PaginatedResponse } from '@/types/api';
-import type { Game, GameInvolvement, GameStatus } from '@/types/models';
+import type { Game, GameInvolvement, GameSort, GameStatus, SortDirection } from '@/types/models';
 
 /**
- * The games of the user in the language of the version of the site, laid out like the Explorer: filters as pills, then
- * a single list of cards, each telling the game's state. At the top, the user's part in the games: those they registered
- * for (organized by others), or those they organize (`show=organized`), one pill always checked; then their state
- * (`status`), a single pill checked at most, none meaning every state. The list grows a page at a time, "Show more"
- * adding the next one under the cards. Every state shows the ongoing games and those to come first, the soonest first,
- * then the past and cancelled ones, the most recent first: two lists of the API, the second following the first once
- * it is fully loaded. Default values stay out of the URL.
+ * The games the user can see in the language of the version of the site, laid out like the Explorer: filters as pills,
+ * then the cards right under them, each telling the game's state. Each filter has a single pill checked at most, none
+ * meaning no filter: the user's part in the games (`show`: those they registered for, organized by others, or those
+ * they organize; every game they can see, public ones included, by default), their state (`status`), the day they
+ * start on (`date`) or the period (`from`, `to`, each optional, days included), in the device's time zone. Then the
+ * sort (`sort`, `direction`): by date by default, the soonest first. The list grows a page at a time, "Show more" adding
+ * the next one under the cards. By date, the soonest first, every state shows the ongoing games and those to come first,
+ * then the past and cancelled ones, the most recent first: two lists of the API, the second following the first once it
+ * is fully loaded. Default values stay out of the URL.
  */
 
 type Involvement = Exclude<GameInvolvement, 'all'>;
+/** How the date filter is given: one day, or a period. */
+type DateMode = 'day' | 'period';
 
 const STATUS_FILTERS = ['ongoing', 'upcoming', 'past', 'cancelled'] as const satisfies readonly GameStatus[];
 const INVOLVEMENTS = ['registered', 'organized'] as const satisfies readonly Involvement[];
+const DATE_MODES = ['day', 'period'] as const satisfies readonly DateMode[];
+const SORTS = ['date', 'players', 'title'] as const satisfies readonly GameSort[];
+/** Direction of each sort when none is chosen, matching `ListGamesRequest::direction()` for the games to come. */
+const DEFAULT_DIRECTIONS: Record<GameSort, SortDirection> = { date: 'asc', players: 'desc', title: 'asc' };
 const PAGE_SIZE = 12;
+/** A day of a date field (`YYYY-MM-DD`). */
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const { t } = useI18n();
 const route = useRoute();
@@ -42,17 +54,24 @@ function queryValue<T extends string>(key: string, allowed: readonly T[], fallba
     return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
+function queryDay(key: string): string | null {
+    const value = route.query[key];
+
+    return typeof value === 'string' && DAY_PATTERN.test(value) ? value : null;
+}
+
 /** Changes the URL, which reloads the list. */
 function pushQuery(changes: LocationQueryRaw): Promise<unknown> {
     return router.push({ query: { ...route.query, ...changes } });
 }
 
-const involvement = computed(() => queryValue<Involvement>('show', INVOLVEMENTS, 'registered'));
+/** The user's part in the games, every game (`all`, no pill checked) by default. */
+const involvement = computed(() => queryValue<GameInvolvement>('show', INVOLVEMENTS, 'all'));
 /** The state chosen, every state (`all`, no pill checked) by default. */
 const statusChoice = computed(() => queryValue<GameStatus | 'all'>('status', STATUS_FILTERS, 'all'));
 
-function chooseInvolvement(value: Involvement): void {
-    void pushQuery({ show: value === 'registered' ? undefined : value });
+function toggleInvolvement(value: Involvement, isChecked: boolean): void {
+    void pushQuery({ show: isChecked ? value : undefined });
 }
 
 /** Checks a pill of the state filter, or unchecks it, which shows every state. */
@@ -60,20 +79,100 @@ function toggleStatus(value: GameStatus, isChecked: boolean): void {
     void pushQuery({ status: isChecked ? value : undefined });
 }
 
-/**
- * The lists of the API shown one after the other: one per state chosen, the games to come before the finished ones,
- * each listed in its own order by the API.
- */
-const segments = computed<GameStatus[][]>(() =>
-    statusChoice.value === 'all' ? [['ongoing', 'upcoming'], ['past', 'cancelled']] : [[statusChoice.value]],
+/** The day, or the first and last days of the period, the games start in. */
+const day = computed(() => queryDay('date'));
+const fromDay = computed(() => (day.value ? null : queryDay('from')));
+const toDay = computed(() => (day.value ? null : queryDay('to')));
+
+/** The way of the date filter checked, kept while its days are still to be chosen; none when the URL has no day. */
+const dateMode = ref<DateMode | null>(null);
+watch(
+    [day, fromDay, toDay],
+    () => {
+        if (day.value) {
+            dateMode.value = 'day';
+        } else if (fromDay.value || toDay.value) {
+            dateMode.value = 'period';
+        }
+    },
+    { immediate: true },
 );
+
+/** Checks a way of the date filter, or unchecks it, which removes the date filter; its days are chosen afresh. */
+function toggleDateMode(value: DateMode, isChecked: boolean): void {
+    dateMode.value = isChecked ? value : null;
+    if (day.value || fromDay.value || toDay.value) {
+        void pushQuery({ date: undefined, from: undefined, to: undefined });
+    }
+}
+
+function chooseDay(key: 'date' | 'from' | 'to', value: string): void {
+    void pushQuery({ [key]: DAY_PATTERN.test(value) ? value : undefined });
+}
+
+/** The start of a day (`YYYY-MM-DD`) in the device's time zone. */
+function startOfDay(value: string): Date {
+    const [year, month, date] = value.split('-').map(Number) as [number, number, number];
+
+    return new Date(year, month - 1, date);
+}
+
+function nextDay(value: string): Date {
+    const start = startOfDay(value);
+
+    return new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+}
+
+/** The period the games start in: the day chosen, or from the first day of the period until the end of its last day. */
+const period = computed<{ from?: Date; to?: Date }>(() => {
+    if (day.value) {
+        return { from: startOfDay(day.value), to: nextDay(day.value) };
+    }
+
+    return { from: fromDay.value ? startOfDay(fromDay.value) : undefined, to: toDay.value ? nextDay(toDay.value) : undefined };
+});
+
+/** The sort and its direction, in the URL except the default ones. */
+const sort = computed(() => queryValue<GameSort>('sort', SORTS, 'date'));
+const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 'desc'], DEFAULT_DIRECTIONS[sort.value]));
+const sortCriteria = computed<SortCriterion<GameSort>[]>(() =>
+    SORTS.map((value) => ({
+        value,
+        label: t(`games.mine.sorts.${value}`),
+        directionLabels: { asc: t(`games.mine.directions.${value}.asc`), desc: t(`games.mine.directions.${value}.desc`) },
+    })),
+);
+
+function chooseSort(option: GameSort, newDirection: SortDirection): Promise<unknown> {
+    const isDefaultDirection = newDirection === DEFAULT_DIRECTIONS[option];
+
+    return pushQuery({
+        sort: option === 'date' && isDefaultDirection ? undefined : option,
+        direction: isDefaultDirection ? undefined : newDirection,
+    });
+}
+
+/**
+ * The lists of the API shown one after the other. By date, the soonest first, over every state: the games to come,
+ * the soonest first, then the finished ones, the most recent first. Otherwise a single list in the order chosen.
+ */
+const segments = computed<{ statuses: GameStatus[]; direction?: SortDirection }[]>(() => {
+    if (statusChoice.value !== 'all') {
+        return [{ statuses: [statusChoice.value], direction: direction.value }];
+    }
+    if (sort.value === 'date' && direction.value === 'asc') {
+        return [{ statuses: ['ongoing', 'upcoming'], direction: 'asc' }, { statuses: ['past', 'cancelled'], direction: 'desc' }];
+    }
+
+    return [{ statuses: [...STATUS_FILTERS], direction: direction.value }];
+});
 
 interface Segment {
     statuses: GameStatus[];
+    direction?: SortDirection;
     games: Game[];
     page: number;
     lastPage: number;
-    total: number;
 }
 
 const list = reactive({
@@ -86,11 +185,20 @@ const list = reactive({
 /** Number of the latest request, so that an answer to a former one (filters changed meanwhile) is ignored. */
 let request = 0;
 
-function fetchSegmentPage(statuses: GameStatus[], page: number): Promise<PaginatedResponse<Game>> {
-    return fetchGames({ status: statuses, involvement: involvement.value, language: currentSiteVersion(), page, perPage: PAGE_SIZE });
+function fetchSegmentPage(segment: Pick<Segment, 'statuses' | 'direction'>, page: number): Promise<PaginatedResponse<Game>> {
+    return fetchGames({
+        status: segment.statuses,
+        involvement: involvement.value === 'all' ? undefined : involvement.value,
+        language: currentSiteVersion(),
+        ...period.value,
+        sort: sort.value,
+        direction: segment.direction,
+        page,
+        perPage: PAGE_SIZE,
+    });
 }
 
-/** The first page of every list is loaded at once, for the total; a list is shown once those before it are complete. */
+/** The first page of every list is loaded at once; a list is shown once those before it are complete. */
 async function reload(): Promise<void> {
     const current = ++request;
     list.isLoading = true;
@@ -98,14 +206,13 @@ async function reload(): Promise<void> {
     list.isLoadingMore = false;
     list.hasMoreFailed = false;
     try {
-        const results = await Promise.all(segments.value.map((statuses) => fetchSegmentPage(statuses, 1)));
+        const results = await Promise.all(segments.value.map((segment) => fetchSegmentPage(segment, 1)));
         if (current === request) {
             list.segments = results.map((result, index) => ({
-                statuses: segments.value[index]!,
+                ...segments.value[index]!,
                 games: result.data,
                 page: result.meta.current_page,
                 lastPage: result.meta.last_page,
-                total: result.meta.total,
             }));
         }
     } catch {
@@ -131,7 +238,7 @@ async function loadMore(): Promise<void> {
     list.isLoadingMore = true;
     list.hasMoreFailed = false;
     try {
-        const result = await fetchSegmentPage(segment.statuses, segment.page + 1);
+        const result = await fetchSegmentPage(segment, segment.page + 1);
         if (current === request) {
             segment.games = [...segment.games, ...result.data];
             segment.page = result.meta.current_page;
@@ -148,11 +255,11 @@ async function loadMore(): Promise<void> {
     }
 }
 
-/** Reloaded for other filters, or another version of the site (footer), whose language the games are in. */
-watch([involvement, segments, () => currentSiteVersion()], reload, { immediate: true });
+/** Reloaded for other filters or another sort, or another version of the site (footer), whose language the games are in. */
+watch([involvement, segments, sort, period, () => currentSiteVersion()], reload, { immediate: true });
 
-/** The games shown, as one paginated list for `CardListSection`: each list's, up to the first one not fully loaded. */
-const result = computed<PaginatedResponse<Game> | null>(() => {
+/** The games shown: each list's, up to the first one not fully loaded; null before the first load. */
+const result = computed<{ data: Game[] } | null>(() => {
     if (list.segments.length === 0) {
         return null;
     }
@@ -163,16 +270,16 @@ const result = computed<PaginatedResponse<Game> | null>(() => {
             break;
         }
     }
-    const total = list.segments.reduce((sum, segment) => sum + segment.total, 0);
 
-    return {
-        data: games,
-        links: { first: null, last: null, prev: null, next: null },
-        meta: { current_page: 1, last_page: 1, per_page: PAGE_SIZE, total, from: games.length ? 1 : null, to: games.length || null },
-    };
+    return { data: games };
 });
 
-const emptyMessage = computed(() => (statusChoice.value === 'all' ? t(`games.mine.empty.${involvement.value}`) : t('games.mine.empty.filtered')));
+const emptyMessage = computed(() =>
+    statusChoice.value !== 'all' || period.value.from || period.value.to ? t('games.mine.empty.filtered') : t(`games.mine.empty.${involvement.value}`),
+);
+
+const dateInputClass =
+    'rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none';
 </script>
 
 <template>
@@ -190,18 +297,18 @@ const emptyMessage = computed(() => (statusChoice.value === 'all' ? t(`games.min
         <SiteVersionNote class="mt-1" message="contentIn.games" />
 
         <div class="mt-4 flex flex-col gap-3">
-            <!-- The user's part in the games, then their state, each on its own line. -->
+            <!-- The user's part in the games, their state, their date, then the sort, each on its own line. -->
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('games.mine.involvementLabel') }}</legend>
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.mine.filters.involvementPrefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
                     <label v-for="choice in INVOLVEMENTS" :key="choice" :class="explorerPillClass(involvement === choice)">
                         <input
-                            type="radio"
+                            type="checkbox"
                             name="involvement"
                             class="sr-only"
                             :checked="involvement === choice"
-                            @change="chooseInvolvement(choice)"
+                            @change="toggleInvolvement(choice, ($event.target as HTMLInputElement).checked)"
                         />
                         {{ $t(`games.mine.involvement.${choice}`) }}
                     </label>
@@ -223,24 +330,78 @@ const emptyMessage = computed(() => (statusChoice.value === 'all' ? t(`games.min
                     </label>
                 </ScrollingRow>
             </fieldset>
+            <fieldset class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                <legend class="sr-only">{{ $t('games.mine.filters.date') }}</legend>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.mine.filters.datePrefix') }}</span>
+                <label v-for="mode in DATE_MODES" :key="mode" :class="explorerPillClass(dateMode === mode)">
+                    <input
+                        type="checkbox"
+                        name="date-mode"
+                        class="sr-only"
+                        :checked="dateMode === mode"
+                        @change="toggleDateMode(mode, ($event.target as HTMLInputElement).checked)"
+                    />
+                    {{ $t(`games.mine.dateModes.${mode}`) }}
+                </label>
+                <label v-if="dateMode === 'day'" class="flex items-center gap-1.5 text-sm">
+                    <span class="sr-only">{{ $t('games.mine.dateFields.day') }}</span>
+                    <input type="date" :value="day ?? ''" :class="dateInputClass" @change="chooseDay('date', ($event.target as HTMLInputElement).value)" />
+                </label>
+                <template v-else-if="dateMode === 'period'">
+                    <label class="flex items-center gap-1.5 text-sm">
+                        {{ $t('games.mine.dateFields.from') }}
+                        <input
+                            type="date"
+                            :value="fromDay ?? ''"
+                            :max="toDay ?? undefined"
+                            :class="dateInputClass"
+                            @change="chooseDay('from', ($event.target as HTMLInputElement).value)"
+                        />
+                    </label>
+                    <label class="flex items-center gap-1.5 text-sm">
+                        {{ $t('games.mine.dateFields.to') }}
+                        <input
+                            type="date"
+                            :value="toDay ?? ''"
+                            :min="fromDay ?? undefined"
+                            :class="dateInputClass"
+                            @change="chooseDay('to', ($event.target as HTMLInputElement).value)"
+                        />
+                    </label>
+                </template>
+            </fieldset>
+            <SortControl
+                :criteria="sortCriteria"
+                :sort="sort"
+                :direction="direction"
+                :default-directions="DEFAULT_DIRECTIONS"
+                size="large"
+                :legend="$t('games.mine.filters.sort')"
+                @sort="chooseSort"
+            />
         </div>
 
-        <CardListSection
-            class="mt-8"
-            section-id="my-games"
-            :title="$t('games.mine.listTitle')"
-            :result="result"
-            :is-loading="list.isLoading"
-            :has-failed="list.hasFailed"
-            :empty-message="emptyMessage"
-            :paginated="false"
-            :load-more="{ hasMore: nextSegment !== null, isLoading: list.isLoadingMore, hasFailed: list.hasMoreFailed }"
-            @retry="reload"
-            @more="loadMore"
-        >
-            <template #item="{ item }">
-                <GameCard :game="item" :hide-organizer="involvement === 'organized'" />
+        <!-- The cards right under the filters, without a section around them. -->
+        <div class="mt-6" :aria-busy="list.isLoading">
+            <p v-if="list.isLoading && !result" class="text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+            <p v-else-if="list.hasFailed" role="alert" class="text-red-600 dark:text-red-400">
+                {{ $t('common.listLoadFailed') }}
+                <button type="button" class="underline" @click="reload">{{ $t('common.retry') }}</button>
+            </p>
+            <p v-else-if="result?.data.length === 0" class="text-zinc-500 dark:text-zinc-400">{{ emptyMessage }}</p>
+            <template v-else-if="result">
+                <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" :class="{ 'opacity-60': list.isLoading }" :aria-label="$t('games.mine.title')">
+                    <li v-for="game in result.data" :key="game.id" :class="cardGridItemClass">
+                        <GameCard :game="game" :with-role="involvement === 'all'" :hide-organizer="involvement === 'organized'" />
+                    </li>
+                </ul>
+                <div v-if="nextSegment || list.hasMoreFailed" class="mt-6 flex flex-col items-center gap-2">
+                    <p v-if="list.hasMoreFailed" role="alert" class="text-red-600 dark:text-red-400">{{ $t('common.listLoadFailed') }}</p>
+                    <button type="button" :class="secondaryButtonClass" :disabled="list.isLoadingMore" @click="loadMore">
+                        {{ list.isLoadingMore ? $t('common.loading') : list.hasMoreFailed ? $t('common.retry') : $t('common.showMore') }}
+                    </button>
+                </div>
             </template>
-        </CardListSection>
+        </div>
     </AppLayout>
 </template>

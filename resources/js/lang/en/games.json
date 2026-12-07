@@ -166,7 +166,7 @@
         "planVerify": "Verify your email address to plan this game."
     },
     "mine": {
-        "title": "My games",
+        "title": "Games",
         "involvementLabel": "Which games",
         "involvement": {
             "registered": "Registered for",
@@ -175,7 +175,10 @@
         "filters": {
             "involvementPrefix": "Show:",
             "status": "State",
-            "statusPrefix": "State:"
+            "statusPrefix": "State:",
+            "date": "Date",
+            "datePrefix": "Date:",
+            "sort": "Sort the games by"
         },
         "statuses": {
             "ongoing": "Ongoing",
@@ -183,8 +186,39 @@
             "past": "Past",
             "cancelled": "Cancelled"
         },
-        "listTitle": "Games",
+        "dateModes": {
+            "day": "One day",
+            "period": "A period"
+        },
+        "dateFields": {
+            "day": "Day",
+            "from": "From",
+            "to": "to"
+        },
+        "sorts": {
+            "date": "Date",
+            "players": "Players",
+            "title": "Title"
+        },
+        "directions": {
+            "date": {
+                "asc": "Soonest first",
+                "desc": "Latest first"
+            },
+            "players": {
+                "asc": "Fewest players first",
+                "desc": "Most players first"
+            },
+            "title": {
+                "asc": "A to Z",
+                "desc": "Z to A"
+            }
+        },
+        "roles": {
+            "organizer": "Organizer"
+        },
         "empty": {
+            "all": "No game yet. Prepare one, or come back later.",
             "registered": "You are not registered for any game. Find one in the calendar of the home page.",
             "organized": "You organize no game.",
             "filtered": "No game matches these filters."

@@ -166,7 +166,7 @@
         "planVerify": "Confirmez votre adresse e-mail pour planifier cette partie."
     },
     "mine": {
-        "title": "Mes parties",
+        "title": "Parties",
         "involvementLabel": "Quelles parties",
         "involvement": {
             "registered": "Où je suis inscrit",
@@ -175,7 +175,10 @@
         "filters": {
             "involvementPrefix": "Afficher :",
             "status": "État",
-            "statusPrefix": "État :"
+            "statusPrefix": "État :",
+            "date": "Date",
+            "datePrefix": "Date :",
+            "sort": "Trier les parties par"
         },
         "statuses": {
             "ongoing": "En cours",
@@ -183,8 +186,39 @@
             "past": "Passées",
             "cancelled": "Annulées"
         },
-        "listTitle": "Parties",
+        "dateModes": {
+            "day": "Un jour",
+            "period": "Une période"
+        },
+        "dateFields": {
+            "day": "Jour",
+            "from": "Du",
+            "to": "au"
+        },
+        "sorts": {
+            "date": "Date",
+            "players": "Joueurs",
+            "title": "Titre"
+        },
+        "directions": {
+            "date": {
+                "asc": "Les plus proches d’abord",
+                "desc": "Les plus tardives d’abord"
+            },
+            "players": {
+                "asc": "Le moins de joueurs d’abord",
+                "desc": "Le plus de joueurs d’abord"
+            },
+            "title": {
+                "asc": "De A à Z",
+                "desc": "De Z à A"
+            }
+        },
+        "roles": {
+            "organizer": "Organisateur"
+        },
         "empty": {
+            "all": "Aucune partie pour l’instant. Préparez-en une, ou revenez plus tard.",
             "registered": "Vous n’êtes inscrit à aucune partie. Trouvez-en une dans le calendrier de l’accueil.",
             "organized": "Vous n’organisez aucune partie.",
             "filtered": "Aucune partie ne correspond à ces filtres."

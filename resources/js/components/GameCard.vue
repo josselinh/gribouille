@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import CountBadge from '@/components/CountBadge.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
@@ -6,19 +7,35 @@ import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import { formatDuration } from '@/lib/games';
+import { useAuthStore } from '@/stores/auth';
 import type { Game } from '@/types/models';
 
 /**
  * Card of a game, a compact take on the title card of its page: the title in a tinted header, when it starts and how
  * long it lasts, the badges (visibility, seats, state, to come included, a moved game being told apart from a cancelled one), then
- * "Organized by X" unless `hideOrganizer` (the user's own games). Built like `ItemCard`: in a card grid
+ * "Organized by X" unless `hideOrganizer` (the user's own games). With `withRole` (a list mixing the user's games with
+ * others'), a badge tells the games they organize or registered for. Built like `ItemCard`: in a card grid
  * (`cardGridItemClass` on the `<li>`), its four parts are the rows of a subgrid, lined up across a grid row, and
  * the title's link is stretched over the whole card while the organizer's link stays usable on top of it.
  */
-defineProps<{
+const props = defineProps<{
     game: Game;
     hideOrganizer?: boolean;
+    withRole?: boolean;
 }>();
+
+const auth = useAuthStore();
+/** The user's part in the game, for `withRole`. */
+const role = computed(() => {
+    if (!props.withRole) {
+        return null;
+    }
+    if (props.game.organizer && props.game.organizer.id === auth.user?.id) {
+        return 'organizer';
+    }
+
+    return props.game.is_registered ? 'registered' : null;
+});
 </script>
 
 <template>
@@ -49,6 +66,12 @@ defineProps<{
                 {{ $t('games.moved') }}
             </span>
             <GameStatusBadge v-else :status="game.status" with-upcoming />
+            <span
+                v-if="role"
+                class="inline-flex shrink-0 items-center rounded-full bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300"
+            >
+                {{ role === 'organizer' ? $t('games.mine.roles.organizer') : $t('games.registered') }}
+            </span>
         </div>
         <p v-if="!hideOrganizer && game.organizer" class="px-4 pt-2 pb-4 text-sm text-zinc-600 dark:text-zinc-400">
             <i18n-t keypath="games.organizedBy" scope="global">
