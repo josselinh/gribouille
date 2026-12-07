@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults } from '@/api/search';
@@ -138,18 +138,6 @@ usePageTitle(() => (q.value ? t('search.resultsFor', { q: q.value }) : t('search
 const searchInput = ref(q.value);
 watch(q, (value) => (searchInput.value = value));
 
-/**
- * The header's magnifying glass opens the Explorer with `focusSearch` in the history state: the search field then gets
- * the focus. The flag is cleared at once, so that coming back to this page through the history does not focus it again.
- */
-const searchField = ref<HTMLInputElement | null>(null);
-onMounted(() => {
-    if (window.history.state?.focusSearch) {
-        searchField.value?.focus();
-        window.history.replaceState({ ...window.history.state, focusSearch: undefined }, '');
-    }
-});
-
 /** The page and the size of a section's list: its full list when it is the only type, a preview otherwise. */
 function pageOf(page: number): { page: number; perPage: number } {
     return singleType.value ? { page, perPage: PAGE_SIZE } : { page: 1, perPage: PREVIEW_SIZE };
@@ -215,7 +203,6 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                     <AppIcon name="search" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
                     <input
                         id="search"
-                        ref="searchField"
                         v-model="searchInput"
                         type="search"
                         :placeholder="$t('search.placeholder')"

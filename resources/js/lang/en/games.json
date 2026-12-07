@@ -244,10 +244,12 @@
         "button": "Plan again"
     },
     "related": {
-        "title": {
-            "word-groups": "Games to come with this group",
-            "group-collections": "Games to come with this collection"
+        "count": {
+            "word-groups": "{count} game to come with this group | {count} games to come with this group",
+            "group-collections": "{count} game to come with this collection | {count} games to come with this collection"
         },
-        "all": "See all its games →"
+        "next": "next: {title}, {date}",
+        "ongoing": "ongoing now: {title}",
+        "all": "See the games →"
     }
 }

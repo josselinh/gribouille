@@ -13,8 +13,8 @@ import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
-import RelatedGamesSection from '@/components/RelatedGamesSection.vue';
 import SortControl from '@/components/SortControl.vue';
+import UpcomingGamesStrip from '@/components/UpcomingGamesStrip.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { useListOrder } from '@/composables/useListOrder';
 import { useListSearch } from '@/composables/useListSearch';
@@ -196,6 +196,8 @@ watch(
                 </template>
             </ItemHeader>
 
+            <UpcomingGamesStrip class="mt-4" kind="group-collections" :id="groupCollection.id" />
+
             <PendingAccessRequests v-if="groupCollection.can.manage_access" class="mt-4" kind="group-collections" :id="groupCollection.id" />
 
             <section class="mt-8" :class="listPanelClass" aria-labelledby="collection-groups-title">
@@ -273,8 +275,6 @@ watch(
                     </li>
                 </ul>
             </section>
-
-            <RelatedGamesSection class="mt-8" kind="group-collections" :id="groupCollection.id" />
         </template>
     </AppLayout>
 </template>

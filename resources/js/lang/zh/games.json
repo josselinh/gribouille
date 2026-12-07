@@ -244,10 +244,12 @@
         "button": "再次安排"
     },
     "related": {
-        "title": {
-            "word-groups": "使用此词组的即将进行的游戏",
-            "group-collections": "使用此合集的即将进行的游戏"
+        "count": {
+            "word-groups": "{count} 场使用此词组的即将进行的游戏 | {count} 场使用此词组的即将进行的游戏",
+            "group-collections": "{count} 场使用此合集的即将进行的游戏 | {count} 场使用此合集的即将进行的游戏"
         },
-        "all": "查看其全部游戏 →"
+        "next": "下一场：{title}，{date}",
+        "ongoing": "正在进行：{title}",
+        "all": "查看游戏 →"
     }
 }

@@ -244,10 +244,12 @@
         "button": "Replanifier"
     },
     "related": {
-        "title": {
-            "word-groups": "Parties à venir avec ce groupe",
-            "group-collections": "Parties à venir avec cette collection"
+        "count": {
+            "word-groups": "{count} partie à venir avec ce groupe | {count} parties à venir avec ce groupe",
+            "group-collections": "{count} partie à venir avec cette collection | {count} parties à venir avec cette collection"
         },
-        "all": "Voir toutes ses parties →"
+        "next": "la prochaine : {title}, {date}",
+        "ongoing": "en cours : {title}",
+        "all": "Voir les parties →"
     }
 }

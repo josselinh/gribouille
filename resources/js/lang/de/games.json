@@ -244,10 +244,12 @@
         "button": "Erneut planen"
     },
     "related": {
-        "title": {
-            "word-groups": "Bevorstehende Spiele mit dieser Gruppe",
-            "group-collections": "Bevorstehende Spiele mit dieser Sammlung"
+        "count": {
+            "word-groups": "{count} bevorstehendes Spiel mit dieser Gruppe | {count} bevorstehende Spiele mit dieser Gruppe",
+            "group-collections": "{count} bevorstehendes Spiel mit dieser Sammlung | {count} bevorstehende Spiele mit dieser Sammlung"
         },
-        "all": "Alle ihre Spiele ansehen →"
+        "next": "das nächste: {title}, {date}",
+        "ongoing": "läuft gerade: {title}",
+        "all": "Die Spiele ansehen →"
     }
 }

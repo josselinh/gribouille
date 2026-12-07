@@ -12,7 +12,7 @@ import FavoriteButton from '@/components/FavoriteButton.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
-import RelatedGamesSection from '@/components/RelatedGamesSection.vue';
+import UpcomingGamesStrip from '@/components/UpcomingGamesStrip.vue';
 import WordListItem from '@/components/WordListItem.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import WordSortControl from '@/components/WordSortControl.vue';
@@ -169,6 +169,8 @@ watch(wordGroupId, loadWords, { immediate: true });
                 </template>
             </ItemHeader>
 
+            <UpcomingGamesStrip class="mt-4" kind="word-groups" :id="wordGroup.id" />
+
             <PendingAccessRequests v-if="wordGroup.can.manage_access" class="mt-4" kind="word-groups" :id="wordGroup.id" />
 
             <section class="mt-8" :class="listPanelClass" aria-labelledby="group-words-title">
@@ -237,8 +239,6 @@ watch(wordGroupId, loadWords, { immediate: true });
                     </ul>
                 </template>
             </section>
-
-            <RelatedGamesSection class="mt-8" kind="word-groups" :id="wordGroup.id" />
         </template>
     </AppLayout>
 </template>
