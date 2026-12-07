@@ -45,19 +45,20 @@
     "navigationMenu": {
         "label": "Menu",
         "sections": {
-            "play": "Jouer",
-            "create": "Créer",
-            "myLists": "Mes listes",
             "appearance": "Apparence",
-            "language": "Langue de l’interface"
+            "language": "Langue de l’interface",
+            "games": "Parties",
+            "words": "Listes de mots"
         },
-        "games": "Parties",
         "wordGroup": "Nouveau groupe",
         "groupCollection": "Nouvelle collection",
         "myWordGroups": "Mes groupes",
         "myGroupCollections": "Mes collections",
         "favorites": "Mes favoris",
-        "shared": "Partagés avec moi"
+        "shared": "Partagés avec moi",
+        "registeredGames": "Où je suis inscrit",
+        "organizedGames": "Que j’organise",
+        "browseGames": "Parcourir"
     },
     "siteVersion": {
         "title": "Version du site",

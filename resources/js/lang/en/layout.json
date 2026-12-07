@@ -45,19 +45,20 @@
     "navigationMenu": {
         "label": "Menu",
         "sections": {
-            "play": "Play",
-            "create": "Create",
-            "myLists": "My lists",
             "appearance": "Appearance",
-            "language": "Interface language"
+            "language": "Interface language",
+            "games": "Games",
+            "words": "Word lists"
         },
-        "games": "Games",
         "wordGroup": "New group",
         "groupCollection": "New collection",
         "myWordGroups": "My groups",
         "myGroupCollections": "My collections",
         "favorites": "My favorites",
-        "shared": "Shared with me"
+        "shared": "Shared with me",
+        "registeredGames": "Registered for",
+        "organizedGames": "Organized by me",
+        "browseGames": "Browse"
     },
     "siteVersion": {
         "title": "Version of the site",

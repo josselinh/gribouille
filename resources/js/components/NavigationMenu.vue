@@ -12,9 +12,11 @@ import { useAuthStore } from '@/stores/auth';
 import type { Style, Theme } from '@/types/models';
 
 /**
- * Burger button of the header, opening the main menu in titled sections: playing (preparing a game, the user's games),
- * creating a group or a collection (guests are sent to the login page by the router), the user's lists (shortcuts to
- * the Explorer showing their groups, collections, favorites or what is shared with them), then the Explorer, and last
+ * Burger button of the header, opening the main menu in a section per kind of item, each laid out the same way:
+ * creating, browsing, then the user's shortcuts (once logged in) to the browsing page with a filter chosen. The games
+ * (preparing one, browsing them, those the user registered for or organizes), then the word lists (creating a
+ * collection or a group, guests being sent to the login page by the router, the Explorer, the user's collections and
+ * groups, favorites and what is shared with them), and last
  * the appearance (colour theme and style) and the interface's language (not the version of the site, the language of
  * the content, chosen with the header's `SiteVersionSwitcher`), offered to everyone (the menu stays open to compare the appearance and language choices). From
  * `sm`, the menu has two columns: the pages on the left, those preferences on the right; on phones, it fills the
@@ -46,33 +48,32 @@ interface MenuSection {
 }
 
 const sections = computed<MenuSection[]>(() => {
-    const play: MenuLink[] = [{ to: { name: 'games.prepare' }, label: 'layout.header.prepareGame', icon: 'games' }];
-    const create: MenuLink[] = [
-        { to: { name: 'group-collections.create' }, label: 'layout.navigationMenu.groupCollection', icon: 'group-collections' },
-        { to: { name: 'word-groups.create' }, label: 'layout.navigationMenu.wordGroup', icon: 'word-groups' },
+    const games: MenuLink[] = [
+        { to: { name: 'games.prepare' }, label: 'layout.header.prepareGame', icon: 'games' },
+        { to: { name: 'games.index' }, label: 'layout.navigationMenu.browseGames', icon: 'search' },
     ];
-    const explore: MenuLink[] = [{ to: { name: 'explore' }, label: 'layout.header.explore', icon: 'search' }];
+    const words: MenuLink[] = [
+        { to: { name: 'group-collections.create' }, label: 'layout.navigationMenu.groupCollection', icon: 'plus' },
+        { to: { name: 'word-groups.create' }, label: 'layout.navigationMenu.wordGroup', icon: 'plus' },
+        { to: { name: 'explore' }, label: 'layout.header.explore', icon: 'search' },
+    ];
 
-    if (!auth.isAuthenticated) {
-        return [
-            { key: 'play', title: 'layout.navigationMenu.sections.play', links: play },
-            { key: 'create', title: 'layout.navigationMenu.sections.create', links: create },
-            { key: 'explore', links: explore },
-        ];
+    if (auth.isAuthenticated) {
+        games.push(
+            { to: { name: 'games.index', query: { show: 'registered' } }, label: 'layout.navigationMenu.registeredGames', icon: 'check' },
+            { to: { name: 'games.index', query: { show: 'organized' } }, label: 'layout.navigationMenu.organizedGames', icon: 'manage' },
+        );
+        words.push(
+            { to: { name: 'explore', query: { type: 'group-collections', owner: 'mine' } }, label: 'layout.navigationMenu.myGroupCollections', icon: 'group-collections' },
+            { to: { name: 'explore', query: { type: 'word-groups', owner: 'mine' } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
+            { to: { name: 'explore', query: { owner: 'favorites' } }, label: 'layout.navigationMenu.favorites', icon: 'favorites' },
+            { to: { name: 'explore', query: { type: 'word-groups,group-collections', owner: 'shared' } }, label: 'layout.navigationMenu.shared', icon: 'shared' },
+        );
     }
 
-    const myLists: MenuLink[] = [
-        { to: { name: 'explore', query: { type: 'group-collections', owner: 'mine' } }, label: 'layout.navigationMenu.myGroupCollections', icon: 'group-collections' },
-        { to: { name: 'explore', query: { type: 'word-groups', owner: 'mine' } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
-        { to: { name: 'explore', query: { owner: 'favorites' } }, label: 'layout.navigationMenu.favorites', icon: 'favorites' },
-        { to: { name: 'explore', query: { type: 'word-groups,group-collections', owner: 'shared' } }, label: 'layout.navigationMenu.shared', icon: 'shared' },
-    ];
-
     return [
-        { key: 'play', title: 'layout.navigationMenu.sections.play', links: [...play, { to: { name: 'games.index' }, label: 'layout.navigationMenu.games', icon: 'calendar' }] },
-        { key: 'create', title: 'layout.navigationMenu.sections.create', links: create },
-        { key: 'my-lists', title: 'layout.navigationMenu.sections.myLists', links: myLists },
-        { key: 'explore', links: explore },
+        { key: 'games', title: 'layout.navigationMenu.sections.games', links: games },
+        { key: 'words', title: 'layout.navigationMenu.sections.words', links: words },
     ];
 });
 </script>
