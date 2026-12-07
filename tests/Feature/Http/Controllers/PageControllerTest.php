@@ -250,10 +250,9 @@ class PageControllerTest extends TestCase
         $this->get('/games/plan?lang=en&groups=a,b')->assertOk()->assertViewIs('app');
     }
 
-    public function test_serves_the_list_of_the_games_at_its_address_and_its_former_one(): void
+    public function test_serves_the_list_of_the_games(): void
     {
         $this->get('/games')->assertOk()->assertViewIs('app');
         $this->get('/fr/games')->assertOk()->assertViewIs('app');
-        $this->get('/my-games?show=organized')->assertOk()->assertViewIs('app');
     }
 }

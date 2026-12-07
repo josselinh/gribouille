@@ -46,13 +46,12 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/games/prepare', 'application');
     Route::get('/games/plan', 'application');
     Route::get('/games', 'application');
-    Route::get('/my-games', 'application');
     Route::get('/users/{id}', 'application');
     Route::get('/user/profile', 'application');
     Route::get('/user/security', 'application');
     Route::get('/user/emails', 'application');
 
-    // After `/groups/new`, `/collections/new`, `/games/prepare` and `/games/plan` (the former planning page, sent to `/games/prepare`), which they would match; `/my-games` is the former list of the games, sent to `/games`.
+    // After `/groups/new`, `/collections/new`, `/games/prepare` and `/games/plan` (the former planning page, sent to `/games/prepare`), which they would match.
     Route::get('/groups/{wordGroupId}', 'wordGroup');
     Route::get('/collections/{groupCollectionId}', 'groupCollection');
     Route::get('/games/{gameId}', 'game');

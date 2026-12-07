@@ -87,11 +87,6 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
-                    /* Former address of the list of the games: its links keep their filters. */
-                    path: 'my-games',
-                    redirect: (to) => ({ name: 'games.mine', params: to.params, query: to.query }),
-                },
-                {
                     path: 'games/prepare',
                     name: 'games.prepare',
                     component: () => import('@/pages/games/PrepareGamePage.vue'),
