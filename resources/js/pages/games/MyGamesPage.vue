@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { fetchGames } from '@/api/games';
@@ -9,36 +9,26 @@ import CardListSection from '@/components/CardListSection.vue';
 import GameCard from '@/components/GameCard.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
-import { useLoadMoreList } from '@/composables/useLoadMoreList';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { explorerPillClass } from '@/lib/buttons';
 import { currentSiteVersion } from '@/lib/siteVersion';
-import type { GameInvolvement, GameStatus } from '@/types/models';
+import type { PaginatedResponse } from '@/types/api';
+import type { Game, GameInvolvement, GameStatus } from '@/types/models';
 
 /**
  * The games of the user in the language of the version of the site, laid out like the Explorer: filters as pills, then
- * the games as cards. At the top, the user's part in them: those they registered for (organized by others), or those
- * they organize (`show=organized`), one pill always checked; then their state (`status`: to come and ongoing, past
- * or cancelled, moved ones included), a single pill checked at most, none meaning every state. One state shows its full
- * list, a page at a time, "Show more" adding the next one under the cards; several show a preview of each, linking to
- * its full list. The games to come are listed the soonest first, the others the most recent first. Default values
- * stay out of the URL.
+ * a single list of cards, each telling the game's state. At the top, the user's part in the games: those they registered
+ * for (organized by others), or those they organize (`show=organized`), one pill always checked; then their state
+ * (`status`), a single pill checked at most, none meaning every state. The list grows a page at a time, "Show more"
+ * adding the next one under the cards. Every state shows the ongoing games and those to come first, the soonest first,
+ * then the past and cancelled ones, the most recent first: two lists of the API, the second following the first once
+ * it is fully loaded. Default values stay out of the URL.
  */
 
-/** A state filter, in the order of the pills, of the sections and in the URL. */
-type StatusFilter = 'upcoming' | 'past' | 'cancelled';
 type Involvement = Exclude<GameInvolvement, 'all'>;
 
-const STATUS_FILTERS = ['upcoming', 'past', 'cancelled'] as const satisfies readonly StatusFilter[];
-/** The states of the games each filter keeps. */
-const STATUSES: Record<StatusFilter, GameStatus[]> = {
-    upcoming: ['upcoming', 'ongoing'],
-    past: ['past'],
-    cancelled: ['cancelled'],
-};
+const STATUS_FILTERS = ['ongoing', 'upcoming', 'past', 'cancelled'] as const satisfies readonly GameStatus[];
 const INVOLVEMENTS = ['registered', 'organized'] as const satisfies readonly Involvement[];
-/** With several states, each section shows a preview; one state shows its full list. */
-const PREVIEW_SIZE = 6;
 const PAGE_SIZE = 12;
 
 const { t } = useI18n();
@@ -52,70 +42,137 @@ function queryValue<T extends string>(key: string, allowed: readonly T[], fallba
     return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
-/** Changes the URL, which reloads the lists. */
+/** Changes the URL, which reloads the list. */
 function pushQuery(changes: LocationQueryRaw): Promise<unknown> {
     return router.push({ query: { ...route.query, ...changes } });
 }
 
 const involvement = computed(() => queryValue<Involvement>('show', INVOLVEMENTS, 'registered'));
 /** The state chosen, every state (`all`, no pill checked) by default. */
-const statusChoice = computed(() => queryValue<StatusFilter | 'all'>('status', STATUS_FILTERS, 'all'));
-/** The only state chosen, which shows its full list; null when every state is shown, each as a preview. */
-const singleStatus = computed(() => (statusChoice.value === 'all' ? null : statusChoice.value));
-const language = computed(() => currentSiteVersion());
+const statusChoice = computed(() => queryValue<GameStatus | 'all'>('status', STATUS_FILTERS, 'all'));
 
 function chooseInvolvement(value: Involvement): void {
     void pushQuery({ show: value === 'registered' ? undefined : value });
 }
 
 /** Checks a pill of the state filter, or unchecks it, which shows every state. */
-function toggleStatus(value: StatusFilter, isChecked: boolean): void {
+function toggleStatus(value: GameStatus, isChecked: boolean): void {
     void pushQuery({ status: isChecked ? value : undefined });
 }
 
-/** A section of the games in some states: its full list when it is the only state chosen, a preview otherwise. */
-function gameList(filter: StatusFilter) {
-    return useLoadMoreList(
-        (page) =>
-            singleStatus.value === null || singleStatus.value === filter
-                ? fetchGames({
-                      status: STATUSES[filter],
-                      involvement: involvement.value,
-                      language: language.value,
-                      ...(singleStatus.value ? { page, perPage: PAGE_SIZE } : { page: 1, perPage: PREVIEW_SIZE }),
-                  })
-                : Promise.resolve(null),
-        [involvement, singleStatus, language],
-    );
+/**
+ * The lists of the API shown one after the other: one per state chosen, the games to come before the finished ones,
+ * each listed in its own order by the API.
+ */
+const segments = computed<GameStatus[][]>(() =>
+    statusChoice.value === 'all' ? [['ongoing', 'upcoming'], ['past', 'cancelled']] : [[statusChoice.value]],
+);
+
+interface Segment {
+    statuses: GameStatus[];
+    games: Game[];
+    page: number;
+    lastPage: number;
+    total: number;
 }
 
-const lists: Record<StatusFilter, ReturnType<typeof gameList>> = {
-    upcoming: gameList('upcoming'),
-    past: gameList('past'),
-    cancelled: gameList('cancelled'),
-};
+const list = reactive({
+    segments: [] as Segment[],
+    isLoading: true,
+    hasFailed: false,
+    isLoadingMore: false,
+    hasMoreFailed: false,
+});
+/** Number of the latest request, so that an answer to a former one (filters changed meanwhile) is ignored. */
+let request = 0;
 
-const sections = computed(() =>
-    STATUS_FILTERS.filter((filter) => singleStatus.value === null || singleStatus.value === filter).map((filter) => {
-        const list = lists[filter];
-        const total = list.result.value?.meta.total;
+function fetchSegmentPage(statuses: GameStatus[], page: number): Promise<PaginatedResponse<Game>> {
+    return fetchGames({ status: statuses, involvement: involvement.value, language: currentSiteVersion(), page, perPage: PAGE_SIZE });
+}
 
-        return {
-            filter,
-            list,
-            title: t(`games.mine.sections.${filter}`),
-            empty: filter === 'upcoming' ? t(`games.mine.upcomingEmpty.${involvement.value}`) : t(`games.mine.empty.${filter}`),
-            seeAll:
-                singleStatus.value === null && total !== undefined && total > PREVIEW_SIZE
-                    ? { label: t('games.mine.seeAll', { count: total }), to: { query: { ...route.query, status: filter } } }
-                    : undefined,
-            loadMore:
-                singleStatus.value !== null
-                    ? { hasMore: list.hasMore.value, isLoading: list.isLoadingMore.value, hasFailed: list.hasMoreFailed.value }
-                    : undefined,
-        };
-    }),
-);
+/** The first page of every list is loaded at once, for the total; a list is shown once those before it are complete. */
+async function reload(): Promise<void> {
+    const current = ++request;
+    list.isLoading = true;
+    list.hasFailed = false;
+    list.isLoadingMore = false;
+    list.hasMoreFailed = false;
+    try {
+        const results = await Promise.all(segments.value.map((statuses) => fetchSegmentPage(statuses, 1)));
+        if (current === request) {
+            list.segments = results.map((result, index) => ({
+                statuses: segments.value[index]!,
+                games: result.data,
+                page: result.meta.current_page,
+                lastPage: result.meta.last_page,
+                total: result.meta.total,
+            }));
+        }
+    } catch {
+        if (current === request) {
+            list.hasFailed = true;
+        }
+    } finally {
+        if (current === request) {
+            list.isLoading = false;
+        }
+    }
+}
+
+/** The first list not fully loaded, whose next page "Show more" adds. */
+const nextSegment = computed(() => list.segments.find((segment) => segment.page < segment.lastPage) ?? null);
+
+async function loadMore(): Promise<void> {
+    const segment = nextSegment.value;
+    if (!segment || list.isLoadingMore) {
+        return;
+    }
+    const current = ++request;
+    list.isLoadingMore = true;
+    list.hasMoreFailed = false;
+    try {
+        const result = await fetchSegmentPage(segment.statuses, segment.page + 1);
+        if (current === request) {
+            segment.games = [...segment.games, ...result.data];
+            segment.page = result.meta.current_page;
+            segment.lastPage = result.meta.last_page;
+        }
+    } catch {
+        if (current === request) {
+            list.hasMoreFailed = true;
+        }
+    } finally {
+        if (current === request) {
+            list.isLoadingMore = false;
+        }
+    }
+}
+
+/** Reloaded for other filters, or another version of the site (footer), whose language the games are in. */
+watch([involvement, segments, () => currentSiteVersion()], reload, { immediate: true });
+
+/** The games shown, as one paginated list for `CardListSection`: each list's, up to the first one not fully loaded. */
+const result = computed<PaginatedResponse<Game> | null>(() => {
+    if (list.segments.length === 0) {
+        return null;
+    }
+    const games: Game[] = [];
+    for (const segment of list.segments) {
+        games.push(...segment.games);
+        if (segment.page < segment.lastPage) {
+            break;
+        }
+    }
+    const total = list.segments.reduce((sum, segment) => sum + segment.total, 0);
+
+    return {
+        data: games,
+        links: { first: null, last: null, prev: null, next: null },
+        meta: { current_page: 1, last_page: 1, per_page: PAGE_SIZE, total, from: games.length ? 1 : null, to: games.length || null },
+    };
+});
+
+const emptyMessage = computed(() => (statusChoice.value === 'all' ? t(`games.mine.empty.${involvement.value}`) : t('games.mine.empty.filtered')));
 </script>
 
 <template>
@@ -168,26 +225,22 @@ const sections = computed(() =>
             </fieldset>
         </div>
 
-        <div class="mt-8 space-y-10">
-            <CardListSection
-                v-for="section in sections"
-                :key="section.filter"
-                :section-id="`my-games-${section.filter}`"
-                :title="section.title"
-                :result="section.list.result.value"
-                :is-loading="section.list.isLoading.value"
-                :has-failed="section.list.hasFailed.value"
-                :empty-message="section.empty"
-                :see-all="section.seeAll"
-                :paginated="false"
-                :load-more="section.loadMore"
-                @retry="section.list.reload"
-                @more="section.list.loadMore"
-            >
-                <template #item="{ item }">
-                    <GameCard :game="item" :hide-organizer="involvement === 'organized'" />
-                </template>
-            </CardListSection>
-        </div>
+        <CardListSection
+            class="mt-8"
+            section-id="my-games"
+            :title="$t('games.mine.listTitle')"
+            :result="result"
+            :is-loading="list.isLoading"
+            :has-failed="list.hasFailed"
+            :empty-message="emptyMessage"
+            :paginated="false"
+            :load-more="{ hasMore: nextSegment !== null, isLoading: list.isLoadingMore, hasFailed: list.hasMoreFailed }"
+            @retry="reload"
+            @more="loadMore"
+        >
+            <template #item="{ item }">
+                <GameCard :game="item" :hide-organizer="involvement === 'organized'" />
+            </template>
+        </CardListSection>
     </AppLayout>
 </template>

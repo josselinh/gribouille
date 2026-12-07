@@ -10,7 +10,7 @@ import type { Game } from '@/types/models';
 
 /**
  * Card of a game, a compact take on the title card of its page: the title in a tinted header, when it starts and how
- * long it lasts, the badges (visibility, seats, state, a moved game being told apart from a cancelled one), then
+ * long it lasts, the badges (visibility, seats, state, to come included, a moved game being told apart from a cancelled one), then
  * "Organized by X" unless `hideOrganizer` (the user's own games). Built like `ItemCard`: in a card grid
  * (`cardGridItemClass` on the `<li>`), its four parts are the rows of a subgrid, lined up across a grid row, and
  * the title's link is stretched over the whole card while the organizer's link stays usable on top of it.
@@ -48,7 +48,7 @@ defineProps<{
             >
                 {{ $t('games.moved') }}
             </span>
-            <GameStatusBadge v-else :status="game.status" />
+            <GameStatusBadge v-else :status="game.status" with-upcoming />
         </div>
         <p v-if="!hideOrganizer && game.organizer" class="px-4 pt-2 pb-4 text-sm text-zinc-600 dark:text-zinc-400">
             <i18n-t keypath="games.organizedBy" scope="global">

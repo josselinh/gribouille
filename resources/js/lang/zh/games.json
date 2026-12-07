@@ -178,24 +178,17 @@
             "statusPrefix": "状态："
         },
         "statuses": {
+            "ongoing": "进行中",
             "upcoming": "即将开始",
             "past": "已结束",
             "cancelled": "已取消"
         },
-        "sections": {
-            "upcoming": "进行中和即将开始",
-            "past": "已结束",
-            "cancelled": "已取消"
-        },
-        "upcomingEmpty": {
-            "registered": "你没有报名任何即将开始的游戏。可以在首页的日历中找一场。",
-            "organized": "你没有组织即将开始的游戏。"
-        },
+        "listTitle": "游戏",
         "empty": {
-            "past": "没有已结束的游戏。",
-            "cancelled": "没有已取消的游戏。"
-        },
-        "seeAll": "查看全部 {count} 场游戏 →"
+            "registered": "你没有报名任何游戏。可以在首页的日历中找一场。",
+            "organized": "你没有组织任何游戏。",
+            "filtered": "没有符合这些筛选条件的游戏。"
+        }
     },
     "edit": {
         "button": "编辑"

@@ -178,24 +178,17 @@
             "statusPrefix": "Status:"
         },
         "statuses": {
+            "ongoing": "Laufend",
             "upcoming": "Bevorstehend",
             "past": "Vergangen",
             "cancelled": "Abgesagt"
         },
-        "sections": {
-            "upcoming": "Laufend und bevorstehend",
-            "past": "Vergangen",
-            "cancelled": "Abgesagt"
-        },
-        "upcomingEmpty": {
-            "registered": "Du bist für kein bevorstehendes Spiel angemeldet. Finde eines im Kalender der Startseite.",
-            "organized": "Du organisierst kein bevorstehendes Spiel."
-        },
+        "listTitle": "Spiele",
         "empty": {
-            "past": "Kein vergangenes Spiel.",
-            "cancelled": "Kein abgesagtes Spiel."
-        },
-        "seeAll": "Die {count} Spiele ansehen →"
+            "registered": "Du bist für kein Spiel angemeldet. Finde eines im Kalender der Startseite.",
+            "organized": "Du organisierst kein Spiel.",
+            "filtered": "Kein Spiel entspricht diesen Filtern."
+        }
     },
     "edit": {
         "button": "Bearbeiten"

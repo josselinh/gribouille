@@ -178,24 +178,17 @@
             "statusPrefix": "État :"
         },
         "statuses": {
+            "ongoing": "En cours",
             "upcoming": "À venir",
             "past": "Passées",
             "cancelled": "Annulées"
         },
-        "sections": {
-            "upcoming": "En cours et à venir",
-            "past": "Passées",
-            "cancelled": "Annulées"
-        },
-        "upcomingEmpty": {
-            "registered": "Vous n’êtes inscrit à aucune partie à venir. Trouvez-en une dans le calendrier de l’accueil.",
-            "organized": "Vous n’organisez aucune partie à venir."
-        },
+        "listTitle": "Parties",
         "empty": {
-            "past": "Aucune partie passée.",
-            "cancelled": "Aucune partie annulée."
-        },
-        "seeAll": "Voir les {count} parties →"
+            "registered": "Vous n’êtes inscrit à aucune partie. Trouvez-en une dans le calendrier de l’accueil.",
+            "organized": "Vous n’organisez aucune partie.",
+            "filtered": "Aucune partie ne correspond à ces filtres."
+        }
     },
     "edit": {
         "button": "Modifier"
