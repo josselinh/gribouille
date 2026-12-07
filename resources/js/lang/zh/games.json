@@ -165,22 +165,85 @@
         "planGuest": "登录后即可安排这场游戏。",
         "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
     },
-    "mine": {
-        "title": "我的游戏",
-        "involvementLabel": "哪些游戏",
-        "involvement": {
-            "registered": "我报名的",
-            "organized": "我组织的"
-        },
-        "upcoming": "进行中和即将开始",
-        "upcomingEmpty": {
-            "registered": "你没有报名任何即将开始的游戏。可以在首页的日历中找一场。",
-            "organized": "你没有组织即将开始的游戏。"
-        },
-        "past": "已结束和已取消",
-        "pastEmpty": "没有已结束或已取消的游戏。",
+    "find": {
+        "title": "寻找游戏",
+        "list": "游戏",
+        "empty": "还没有安排任何游戏。准备一场并邀请其他玩家吧！",
+        "emptyFiltered": "没有符合这些筛选条件的游戏。",
+        "calendar": "日历",
         "more": "显示更多",
-        "loadFailed": "无法加载游戏。"
+        "loadFailed": "无法加载游戏。",
+        "filters": {
+            "title": "按名称搜索游戏",
+            "titlePlaceholder": "游戏名称…",
+            "status": "状态：",
+            "seats": "名额：",
+            "seatsLeft": "尚有名额",
+            "mine": {
+                "legend": "我的：",
+                "registered": "我报名的游戏",
+                "organized": "我组织的游戏",
+                "new": "尚未报名"
+            },
+            "groups": {
+                "legend": "词组：",
+                "choose": "选择词组",
+                "pickerTitle": "使用这些词组的游戏",
+                "chosen": "未选择词组 | 已选择 1 个词组 | 已选择 {n} 个词组",
+                "remove": "从筛选中移除 {name}",
+                "match": {
+                    "any": "其中任意一个",
+                    "all": "全部"
+                }
+            },
+            "dates": {
+                "legend": "日期：",
+                "from": "从",
+                "to": "到"
+            },
+            "more": "更多筛选",
+            "timeSlots": {
+                "legend": "时段：",
+                "morning": "上午",
+                "afternoon": "下午",
+                "evening": "晚上",
+                "night": "夜间"
+            },
+            "weekdays": "星期：",
+            "sizes": {
+                "legend": "规模：",
+                "small": "小型（最多 6 人）",
+                "medium": "中型（7 至 12 人）",
+                "large": "大型（13 人及以上）"
+            },
+            "lengths": {
+                "legend": "时长：",
+                "short": "不到一小时",
+                "medium": "1 至 1.5 小时",
+                "long": "2 小时及以上"
+            },
+            "organizer": "组织者：",
+            "organizerPlaceholder": "组织者名称…",
+            "reset": "重置筛选"
+        },
+        "sort": {
+            "legend": "游戏排序方式",
+            "date": {
+                "label": "日期",
+                "asc": "最近的在前",
+                "desc": "最晚的在前"
+            },
+            "seats_left": {
+                "label": "剩余名额",
+                "asc": "最少的在前",
+                "desc": "最多的在前"
+            },
+            "players": {
+                "label": "玩家",
+                "asc": "最少的在前",
+                "desc": "最多的在前"
+            }
+        }
     },
     "edit": {
         "button": "编辑"

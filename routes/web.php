@@ -43,9 +43,9 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/collections/new', 'application');
     Route::get('/collections/{id}/edit', 'application');
     Route::get('/share/{type}/{token}', 'application')->where('type', 'groups|collections|games');
+    Route::get('/games', 'application');
     Route::get('/games/prepare', 'application');
     Route::get('/games/plan', 'application');
-    Route::get('/my-games', 'application');
     Route::get('/users/{id}', 'application');
     Route::get('/user/profile', 'application');
     Route::get('/user/security', 'application');

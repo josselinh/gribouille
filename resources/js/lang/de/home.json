@@ -1,8 +1,7 @@
 {
     "hero": {
         "title": "Wortlisten für Skribbl.io, bereit zum Spielen oder gemeinsamen Erstellen",
-        "subtitle": "Finde eine fertige Liste und kopiere sie mit einem Klick, oder erstelle deine eigene mit deinen Freunden.",
-        "explore": "Listen entdecken"
+        "subtitle": "Finde eine fertige Liste und kopiere sie mit einem Klick, oder erstelle deine eigene mit deinen Freunden."
     },
     "steps": {
         "title": "So funktioniert es",
@@ -59,7 +58,7 @@
         }
     },
     "calendar": {
-        "title": "Spiele",
+        "title": "Spielkalender",
         "ongoing": "Läuft",
         "until": "bis {time}",
         "previousMonth": "Vorheriger Monat",
@@ -68,6 +67,7 @@
         "more": "+{n} weitere",
         "dayEmpty": "Kein Spiel an diesem Tag.",
         "monthEmpty": "Diesen Monat ist noch kein Spiel geplant. Bereite eines vor!",
+        "planOnDay": "Ein Spiel am {day} planen",
         "loadFailed": "Die Spiele konnten nicht geladen werden."
     }
 }

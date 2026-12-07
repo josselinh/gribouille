@@ -566,4 +566,127 @@ class GameControllerTest extends TestCase
     {
         $this->getJson('/api/games?status=upcoming&involvement=registered')->assertJsonValidationErrors(['involvement']);
     }
+
+    public function test_filters_the_games_by_title_with_literal_wildcards(): void
+    {
+        $party = Game::factory()->create(['title' => 'Christmas PARTY']);
+        $percent = Game::factory()->create(['title' => '100% drawings']);
+        Game::factory()->create(['title' => 'Animals']);
+
+        $this->getJson('/api/games?q=party')->assertJsonPath('data.*.id', [$party->id]);
+        $this->getJson('/api/games?q=%25')->assertJsonPath('data.*.id', [$percent->id]);
+    }
+
+    public function test_filters_the_games_taking_each_or_one_of_the_groups_the_user_can_see(): void
+    {
+        $animals = WordGroup::factory()->public()->create();
+        $food = WordGroup::factory()->public()->create();
+        $hidden = WordGroup::factory()->create();
+        $both = Game::factory()->on($animals, $food)->startingAt(now()->addDay())->create();
+        $animalsOnly = Game::factory()->on($animals)->startingAt(now()->addDays(2))->create();
+        $withHidden = Game::factory()->on($food, $hidden)->startingAt(now()->addDays(3))->create();
+        Game::factory()->create();
+        $groups = fn (WordGroup ...$wordGroups): string => http_build_query(['word_groups' => array_map(fn (WordGroup $wordGroup) => $wordGroup->id, $wordGroups)]);
+
+        $this->getJson('/api/games?'.$groups($animals, $food).'&word_groups_match=all')->assertJsonPath('data.*.id', [$both->id]);
+        $this->getJson('/api/games?'.$groups($animals, $food))->assertJsonPath('data.*.id', [$both->id, $animalsOnly->id, $withHidden->id]);
+        $this->getJson('/api/games?'.$groups($food, $hidden).'&word_groups_match=all')->assertJsonPath('data', []);
+        $this->getJson('/api/games?'.$groups($hidden))->assertJsonPath('data', []);
+        $this->actingAs($hidden->creator)->getJson('/api/games?'.$groups($hidden))->assertJsonPath('data.*.id', [$withHidden->id]);
+    }
+
+    public function test_filters_the_games_starting_within_the_dates_asked(): void
+    {
+        $from = now()->addDays(2)->startOfDay();
+        $first = Game::factory()->startingAt($from)->create();
+        $last = Game::factory()->startingAt($from->copy()->addDays(2)->subMinute())->create();
+        Game::factory()->startingAt($from->copy()->subMinute())->create();
+        Game::factory()->startingAt($from->copy()->addDays(2))->create();
+        $query = http_build_query(['starts_from' => $from->toIso8601String(), 'starts_before' => $from->copy()->addDays(2)->toIso8601String()]);
+
+        $this->getJson("/api/games?{$query}")->assertJsonPath('data.*.id', [$first->id, $last->id]);
+    }
+
+    public function test_filters_the_games_with_seats_left(): void
+    {
+        $open = Game::factory()->withCapacity(3)->startingAt(now()->addDay())->create();
+        $open->players()->attach(User::factory()->create());
+        $full = Game::factory()->withCapacity(2)->startingAt(now()->addDays(2))->create();
+        $full->players()->attach(User::factory()->create());
+
+        $this->getJson('/api/games?seats_left=1')->assertJsonPath('data.*.id', [$open->id]);
+    }
+
+    public function test_filters_out_the_games_the_user_plays_or_organizes_but_not_for_guests(): void
+    {
+        $user = User::factory()->create();
+        $other = Game::factory()->startingAt(now()->addDay())->create();
+        $played = Game::factory()->startingAt(now()->addDays(2))->create();
+        $played->players()->attach($user);
+        $organized = Game::factory()->organizedBy($user)->startingAt(now()->addDays(3))->create();
+
+        $this->actingAs($user)->getJson('/api/games?not_registered=1')->assertJsonPath('data.*.id', [$other->id]);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/games?not_registered=1')->assertJsonPath('data.*.id', [$other->id, $played->id, $organized->id]);
+    }
+
+    public function test_filters_the_part_of_the_day_and_the_day_of_the_week_on_the_viewers_clock(): void
+    {
+        $this->travelTo(Carbon::parse('2027-01-01 12:00', 'UTC'));
+        $mondayNightInUtc = Game::factory()->startingAt(Carbon::parse('2027-01-04 23:30', 'UTC'))->create();
+        $tuesdayMorningInUtc = Game::factory()->startingAt(Carbon::parse('2027-01-05 09:00', 'UTC'))->create();
+
+        $this->getJson('/api/games?time_slots[]=evening&weekdays[]=1')->assertJsonPath('data.*.id', [$mondayNightInUtc->id]);
+        $this->getJson('/api/games?time_slots[]=night&weekdays[]=2&utc_offset=60')->assertJsonPath('data.*.id', [$mondayNightInUtc->id]);
+        $this->getJson('/api/games?time_slots[]=night&time_slots[]=morning&utc_offset=60')->assertJsonPath('data.*.id', [$mondayNightInUtc->id, $tuesdayMorningInUtc->id]);
+        $this->getJson('/api/games?time_slots[]=noon&weekdays[]=8')->assertJsonValidationErrors(['time_slots.0', 'weekdays.0']);
+    }
+
+    public function test_filters_the_games_by_size_and_length(): void
+    {
+        $smallShort = Game::factory()->withCapacity(6)->startingAt(now()->addDay())->create(['ends_at' => now()->addDay()->addMinutes(45)]);
+        $mediumLong = Game::factory()->withCapacity(7)->startingAt(now()->addDays(2))->create(['ends_at' => now()->addDays(2)->addHours(2)]);
+        $large = Game::factory()->withCapacity(13)->startingAt(now()->addDays(3))->create();
+
+        $this->getJson('/api/games?sizes[]=small')->assertJsonPath('data.*.id', [$smallShort->id]);
+        $this->getJson('/api/games?sizes[]=medium&sizes[]=large')->assertJsonPath('data.*.id', [$mediumLong->id, $large->id]);
+        $this->getJson('/api/games?lengths[]=short')->assertJsonPath('data.*.id', [$smallShort->id]);
+        $this->getJson('/api/games?lengths[]=medium')->assertJsonPath('data.*.id', [$large->id]);
+        $this->getJson('/api/games?lengths[]=long')->assertJsonPath('data.*.id', [$mediumLong->id]);
+    }
+
+    public function test_members_filter_the_games_by_organizer_name_but_guests_cannot(): void
+    {
+        $game = Game::factory()->organizedBy(User::factory()->create(['name' => 'Camille Martin']))->create();
+        Game::factory()->organizedBy(User::factory()->create(['name' => 'Dominique']))->create();
+
+        $this->actingAs(User::factory()->create())->getJson('/api/games?organizer=camille')->assertJsonPath('data.*.id', [$game->id]);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/games?organizer=camille')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['organizer' => 'Log in to use this filter.']);
+    }
+
+    public function test_sorts_the_games_by_seats_left_or_players_the_most_first_by_default(): void
+    {
+        $crowded = Game::factory()->withCapacity(4)->startingAt(now()->addDays(3))->create();
+        $crowded->players()->attach(User::factory()->count(2)->create());
+        $roomy = Game::factory()->withCapacity(10)->startingAt(now()->addDays(2))->create();
+        $empty = Game::factory()->withCapacity(3)->startingAt(now()->addDay())->create();
+
+        $this->getJson('/api/games?sort=seats_left')->assertJsonPath('data.*.id', [$roomy->id, $empty->id, $crowded->id]);
+        $this->getJson('/api/games?sort=seats_left&direction=asc')->assertJsonPath('data.*.id', [$crowded->id, $empty->id, $roomy->id]);
+        $this->getJson('/api/games?sort=players')->assertJsonPath('data.*.id', [$crowded->id, $empty->id, $roomy->id]);
+    }
+
+    public function test_the_calendar_applies_the_filters_of_the_list(): void
+    {
+        $from = now()->startOfDay();
+        $party = Game::factory()->startingAt($from->copy()->addDay())->create(['title' => 'Party']);
+        Game::factory()->startingAt($from->copy()->addDays(2))->create(['title' => 'Animals']);
+        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(7)->toIso8601String(), 'q' => 'party']);
+
+        $this->getJson("/api/games/between?{$query}")->assertOk()->assertJsonPath('data.*.id', [$party->id]);
+        $this->actingAs($party->organizer)->getJson("/api/games/between?{$query}&q=&involvement=organized")->assertOk()->assertJsonPath('data.*.id', [$party->id]);
+    }
 }

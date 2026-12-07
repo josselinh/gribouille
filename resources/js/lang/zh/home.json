@@ -1,8 +1,7 @@
 {
     "hero": {
         "title": "适用于 Skribbl.io 的词语列表，拿来即玩，也可一起创建",
-        "subtitle": "找到现成的列表一键复制，或与朋友一起创建你自己的列表。",
-        "explore": "浏览列表"
+        "subtitle": "找到现成的列表一键复制，或与朋友一起创建你自己的列表。"
     },
     "steps": {
         "title": "使用方法",
@@ -59,7 +58,7 @@
         }
     },
     "calendar": {
-        "title": "游戏",
+        "title": "游戏日历",
         "ongoing": "进行中",
         "until": "至 {time}",
         "previousMonth": "上个月",
@@ -68,6 +67,7 @@
         "more": "另有 {n} 场",
         "dayEmpty": "这一天没有游戏。",
         "monthEmpty": "本月还没有安排游戏。来准备一场吧！",
+        "planOnDay": "在{day}安排一场游戏",
         "loadFailed": "无法加载游戏。"
     }
 }

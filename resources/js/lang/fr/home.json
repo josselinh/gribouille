@@ -1,8 +1,7 @@
 {
     "hero": {
         "title": "Des listes de mots pour Skribbl.io, prêtes à jouer ou à construire ensemble",
-        "subtitle": "Trouvez une liste toute faite et copiez-la en un clic, ou créez la vôtre avec vos amis.",
-        "explore": "Explorer les listes"
+        "subtitle": "Trouvez une liste toute faite et copiez-la en un clic, ou créez la vôtre avec vos amis."
     },
     "steps": {
         "title": "Comment ça marche",
@@ -59,7 +58,7 @@
         }
     },
     "calendar": {
-        "title": "Parties",
+        "title": "Calendrier des parties",
         "ongoing": "En cours",
         "until": "jusqu’à {time}",
         "previousMonth": "Mois précédent",
@@ -68,6 +67,7 @@
         "more": "+{n} autres",
         "dayEmpty": "Aucune partie ce jour-là.",
         "monthEmpty": "Aucune partie planifiée ce mois-ci pour l’instant. Préparez-en une !",
+        "planOnDay": "Planifier une partie le {day}",
         "loadFailed": "Les parties n’ont pas pu être chargées."
     }
 }

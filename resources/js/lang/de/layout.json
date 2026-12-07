@@ -20,8 +20,7 @@
     "header": {
         "mainNavigation": "Hauptnavigation",
         "explore": "Entdecken",
-        "searchLabel": "Nach einer Gruppe oder Sammlung suchen",
-        "prepareGame": "Ein Spiel vorbereiten"
+        "searchLabel": "Nach einer Gruppe oder Sammlung suchen"
     },
     "userMenu": {
         "profile": "Mein Profil",
@@ -39,24 +38,27 @@
         "zh": "中文"
     },
     "breadcrumb": {
-        "label": "Brotkrumennavigation",
-        "home": "Startseite"
+        "label": "Brotkrumennavigation"
     },
     "navigationMenu": {
         "label": "Menü",
         "sections": {
-            "play": "Spielen",
-            "create": "Erstellen",
-            "myLists": "Meine Listen",
+            "games": "Spiele",
+            "contents": "Inhalte",
+            "myContents": "Meine Inhalte",
             "appearance": "Darstellung",
             "language": "Sprache der Oberfläche"
         },
-        "games": "Meine Spiele",
-        "wordGroup": "Neue Gruppe",
-        "groupCollection": "Neue Sammlung",
-        "myWordGroups": "Meine Gruppen",
-        "myGroupCollections": "Meine Sammlungen",
-        "favorites": "Meine Favoriten",
+        "findGame": "Ein Spiel finden",
+        "createGame": "Ein Spiel erstellen",
+        "explore": "Entdecken",
+        "registeredGames": "Spiele, für die ich angemeldet bin",
+        "organizedGames": "Spiele, die ich organisiert habe",
+        "wordGroup": "Eine Gruppe erstellen",
+        "groupCollection": "Eine Sammlung erstellen",
+        "myWordGroups": "Meine erstellten Gruppen",
+        "myGroupCollections": "Meine erstellten Sammlungen",
+        "favorites": "Favoriten",
         "shared": "Mit mir geteilt"
     },
     "siteVersion": {

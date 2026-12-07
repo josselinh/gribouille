@@ -1,0 +1,472 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { fetchWordGroupsExport } from '@/api/exports';
+import { fetchGames, type GameFilters } from '@/api/games';
+import AppIcon from '@/components/AppIcon.vue';
+import AppLayout from '@/components/AppLayout.vue';
+import GameCalendar from '@/components/GameCalendar.vue';
+import GameListRow from '@/components/GameListRow.vue';
+import SiteVersionNote from '@/components/SiteVersionNote.vue';
+import SortControl from '@/components/SortControl.vue';
+import WordGroupPickerDialog from '@/components/WordGroupPickerDialog.vue';
+import { usePageTitle } from '@/composables/usePageTitle';
+import { explorerPillClass, secondaryButtonClass } from '@/lib/buttons';
+import { GAME_MAX_WORD_GROUPS } from '@/lib/games';
+import { intlLocale } from '@/lib/i18n';
+import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { currentSiteVersion } from '@/lib/siteVersion';
+import type { SortCriterion } from '@/lib/sorting';
+import { useAuthStore } from '@/stores/auth';
+import type { Game, GameLength, GameSize, GameSort, GameStatus, GameTimeSlot, SortDirection, WordGroup, WordGroupsMatch } from '@/types/models';
+
+/**
+ * Finding a game to play, in the language of the version of the site, among the games the user can see (public ones,
+ * and the private ones they organize, play or opened the link of). Filters, all kept in the address so that a filtered
+ * list can be shared: the title (`q`), the groups taken (`groups=id,id`, one of them or each of them with `match=all`),
+ * the days (`from`, `to`, `YYYY-MM-DD` on the device), the states (`status`, ongoing and to come by default), the games
+ * with seats left (`seats=1`) and, for members, one of: the games they joined (`involvement=registered`), organized
+ * (`involvement=organized`) or do not play yet (`new=1`); under "More filters", the parts
+ * of the day and days of the week on the device's clock (`slots`, `days` from 1 for Monday), the sizes and lengths
+ * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Then the sort (`sort`, `direction`). The
+ * list grows a page at a time; the calendar under it shows the same games, whatever their state.
+ */
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const auth = useAuthStore();
+usePageTitle(() => t('games.find.title'));
+
+const PER_PAGE = 24;
+const STATUSES: GameStatus[] = ['ongoing', 'upcoming', 'past', 'cancelled'];
+const DEFAULT_STATUSES: GameStatus[] = ['ongoing', 'upcoming'];
+const TIME_SLOTS: GameTimeSlot[] = ['morning', 'afternoon', 'evening', 'night'];
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
+const SIZES: GameSize[] = ['small', 'medium', 'large'];
+const LENGTHS: GameLength[] = ['short', 'medium', 'long'];
+const SORTS: GameSort[] = ['date', 'seats_left', 'players'];
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const isMember = computed(() => auth.isVerified);
+
+/** A query parameter's text, empty when missing. */
+function queryText(key: string): string {
+    const value = route.query[key];
+
+    return typeof value === 'string' ? value : '';
+}
+
+/** A comma-separated query parameter's values among those allowed. */
+function queryList<T extends string | number>(key: string, allowed: readonly T[]): T[] {
+    const values = queryText(key).split(',');
+
+    return allowed.filter((value) => values.includes(String(value)));
+}
+
+const q = computed(() => queryText('q'));
+const wordGroupIds = computed(() => [...new Set(queryText('groups').split(',').filter(Boolean))].slice(0, GAME_MAX_WORD_GROUPS));
+const wordGroupsMatch = computed<WordGroupsMatch>(() => (queryText('match') === 'all' ? 'all' : 'any'));
+const fromDay = computed(() => (DAY_PATTERN.test(queryText('from')) ? queryText('from') : ''));
+const toDay = computed(() => (DAY_PATTERN.test(queryText('to')) ? queryText('to') : ''));
+const statuses = computed(() => {
+    const chosen = queryList('status', STATUSES);
+
+    return chosen.length ? chosen : DEFAULT_STATUSES;
+});
+const seatsLeft = computed(() => queryText('seats') === '1');
+type Involvement = 'registered' | 'organized';
+const involvement = computed<Involvement | undefined>(() => (isMember.value ? queryList<Involvement>('involvement', ['registered', 'organized'])[0] : undefined));
+const notRegistered = computed(() => isMember.value && !involvement.value && queryText('new') === '1');
+/** The user's part in the games, one choice at most: joined, organized, or not joined yet. */
+type MineChoice = Involvement | 'new';
+const mineChoice = computed<MineChoice | undefined>(() => involvement.value ?? (notRegistered.value ? 'new' : undefined));
+const MINE_CHOICES: MineChoice[] = ['registered', 'organized', 'new'];
+
+function chooseMine(choice: MineChoice, isChecked: boolean): void {
+    replaceQuery({
+        involvement: isChecked && choice !== 'new' ? choice : undefined,
+        new: isChecked && choice === 'new' ? '1' : undefined,
+    });
+}
+const timeSlots = computed(() => queryList('slots', TIME_SLOTS));
+const weekdays = computed(() => queryList('days', WEEKDAYS));
+const sizes = computed(() => queryList('sizes', SIZES));
+const lengths = computed(() => queryList('lengths', LENGTHS));
+const organizer = computed(() => (isMember.value ? queryText('organizer') : ''));
+const sort = computed<GameSort>(() => queryList('sort', SORTS)[0] ?? 'date');
+const defaultDirections: Record<GameSort, SortDirection> = { date: 'asc', seats_left: 'desc', players: 'desc' };
+const direction = computed<SortDirection>(() => (queryText('direction') === 'asc' || queryText('direction') === 'desc' ? (queryText('direction') as SortDirection) : defaultDirections[sort.value]));
+
+/** The day after a `YYYY-MM-DD` day, at midnight on the device. */
+function dayAfter(day: string): Date {
+    const date = new Date(`${day}T00:00`);
+    date.setDate(date.getDate() + 1);
+
+    return date;
+}
+
+/** The filters shared by the list and the calendar. */
+const filters = computed<GameFilters>(() => ({
+    involvement: involvement.value,
+    q: q.value,
+    wordGroupIds: wordGroupIds.value,
+    wordGroupsMatch: wordGroupsMatch.value,
+    startsFrom: fromDay.value ? new Date(`${fromDay.value}T00:00`) : undefined,
+    startsBefore: toDay.value ? dayAfter(toDay.value) : undefined,
+    seatsLeft: seatsLeft.value,
+    notRegistered: notRegistered.value,
+    timeSlots: timeSlots.value,
+    weekdays: weekdays.value,
+    sizes: sizes.value,
+    lengths: lengths.value,
+    organizer: organizer.value,
+}));
+
+/** The calendar takes the filters as an object it watches: a new one only when they change. */
+const calendarFilters = ref<GameFilters>(filters.value);
+watch(filters, (value) => {
+    if (JSON.stringify(value) !== JSON.stringify(calendarFilters.value)) {
+        calendarFilters.value = value;
+    }
+});
+
+const moreFiltersCount = computed(() => timeSlots.value.length + weekdays.value.length + sizes.value.length + lengths.value.length + (organizer.value ? 1 : 0));
+const hasFilters = computed(
+    () =>
+        Boolean(q.value || wordGroupIds.value.length || fromDay.value || toDay.value || seatsLeft.value || mineChoice.value || moreFiltersCount.value) ||
+        statuses.value.join(',') !== DEFAULT_STATUSES.join(','),
+);
+
+/** Changes the address, without adding to the history. */
+function replaceQuery(changes: LocationQueryRaw): void {
+    void router.replace({ query: { ...route.query, ...changes } });
+}
+
+/** Adds a value to a comma-separated list of the address, or takes it out. */
+function toggleInQuery<T extends string | number>(key: string, current: T[], value: T, isChecked: boolean): void {
+    const next = isChecked ? [...current, value] : current.filter((item) => item !== value);
+    replaceQuery({ [key]: next.length ? next.join(',') : undefined });
+}
+
+function toggleStatus(status: GameStatus, isChecked: boolean): void {
+    const next = isChecked ? [...statuses.value, status] : statuses.value.filter((item) => item !== status);
+    const ordered = STATUSES.filter((item) => next.includes(item));
+    replaceQuery({ status: ordered.length && ordered.join(',') !== DEFAULT_STATUSES.join(',') ? ordered.join(',') : undefined });
+}
+
+function resetFilters(): void {
+    void router.replace({ query: {} });
+}
+
+const titleInput = ref(q.value);
+watch(q, (value) => (titleInput.value = value));
+const organizerInput = ref(organizer.value);
+watch(organizer, (value) => (organizerInput.value = value));
+
+const statusOptions = computed(() => STATUSES.map((value) => ({ value, label: t(`games.status.${value}`) })));
+const timeSlotOptions = computed(() => TIME_SLOTS.map((value) => ({ value, label: t(`games.find.filters.timeSlots.${value}`) })));
+/** The days of the week from Monday, named in the interface's language (1 January 2024 was a Monday). */
+const weekdayOptions = computed(() => {
+    const format = new Intl.DateTimeFormat(intlLocale(), { weekday: 'short' });
+
+    return WEEKDAYS.map((value) => ({ value, label: format.format(new Date(2024, 0, value)) }));
+});
+const sizeOptions = computed(() => SIZES.map((value) => ({ value, label: t(`games.find.filters.sizes.${value}`) })));
+const lengthOptions = computed(() => LENGTHS.map((value) => ({ value, label: t(`games.find.filters.lengths.${value}`) })));
+const sortCriteria = computed<SortCriterion<GameSort>[]>(() =>
+    SORTS.map((value) => ({
+        value,
+        label: t(`games.find.sort.${value}.label`),
+        directionLabels: { asc: t(`games.find.sort.${value}.asc`), desc: t(`games.find.sort.${value}.desc`) },
+    })),
+);
+
+/** The groups chosen, named once loaded; those the user cannot see are left out. */
+const wordGroups = ref<WordGroup[]>([]);
+const isPickerOpen = ref(false);
+watch(
+    [wordGroupIds, () => currentSiteVersion()],
+    async ([ids]) => {
+        const missing = ids.filter((id) => !wordGroups.value.some((wordGroup) => wordGroup.id === id));
+        if (missing.length) {
+            try {
+                wordGroups.value = [...wordGroups.value, ...(await fetchWordGroupsExport(missing))];
+            } catch {
+                // The chips keep the groups already named; the filter still applies.
+            }
+        }
+    },
+    { immediate: true },
+);
+const chosenWordGroups = computed(() => wordGroupIds.value.flatMap((id) => wordGroups.value.find((wordGroup) => wordGroup.id === id) ?? []));
+const pickerSummary = computed(() => t('games.find.filters.groups.chosen', { n: wordGroupIds.value.length }, wordGroupIds.value.length));
+
+function setWordGroupIds(ids: string[]): void {
+    replaceQuery({ groups: ids.length ? ids.slice(0, GAME_MAX_WORD_GROUPS).join(',') : undefined, match: ids.length > 1 ? route.query.match : undefined });
+}
+
+function toggleWordGroup(wordGroup: WordGroup): void {
+    if (!wordGroups.value.some((known) => known.id === wordGroup.id)) {
+        wordGroups.value = [...wordGroups.value, wordGroup];
+    }
+    setWordGroupIds(wordGroupIds.value.includes(wordGroup.id) ? wordGroupIds.value.filter((id) => id !== wordGroup.id) : [...wordGroupIds.value, wordGroup.id]);
+}
+
+function addWordGroups(added: WordGroup[]): void {
+    wordGroups.value = [...wordGroups.value, ...added.filter((wordGroup) => !wordGroups.value.some((known) => known.id === wordGroup.id))];
+    setWordGroupIds([...new Set([...wordGroupIds.value, ...added.map((wordGroup) => wordGroup.id)])]);
+}
+
+const list = reactive({
+    games: [] as Game[],
+    page: 0,
+    lastPage: 1,
+    status: 'loading' as 'loading' | 'loaded' | 'failed',
+});
+let request = 0;
+
+async function loadPage(page: number): Promise<void> {
+    const current = ++request;
+    list.status = 'loading';
+    if (page === 1) {
+        list.games = [];
+    }
+    try {
+        const result = await fetchGames({
+            status: statuses.value,
+            language: currentSiteVersion(),
+            page,
+            perPage: PER_PAGE,
+            filters: filters.value,
+            sort: sort.value,
+            /* Without a direction asked, the API sorts the past games alone the most recent first. */
+            direction: queryText('direction') ? direction.value : undefined,
+        });
+        if (current !== request) {
+            return;
+        }
+        list.games = [...list.games, ...result.data];
+        list.page = result.meta.current_page;
+        list.lastPage = result.meta.last_page;
+        list.status = 'loaded';
+    } catch {
+        if (current === request) {
+            list.status = 'failed';
+        }
+    }
+}
+
+/** Reloaded for other filters, another sort or another version of the site (footer), whose language the games are in. */
+watch(
+    () => JSON.stringify([filters.value, statuses.value, sort.value, direction.value, currentSiteVersion()]),
+    () => void loadPage(1),
+    { immediate: true },
+);
+
+const fieldClass =
+    'block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none';
+const prefixClass = 'shrink-0 text-sm text-zinc-500 dark:text-zinc-400';
+</script>
+
+<template>
+    <AppLayout>
+        <h1 class="mt-2 text-2xl font-semibold">{{ $t('games.find.title') }}</h1>
+        <SiteVersionNote class="mt-1" message="contentIn.games" />
+
+        <form role="search" class="mt-4" @submit.prevent="replaceQuery({ q: titleInput.trim() || undefined })">
+            <label for="find-game-title" class="sr-only">{{ $t('games.find.filters.title') }}</label>
+            <div class="flex gap-2">
+                <div class="relative w-full">
+                    <AppIcon name="search" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+                    <input id="find-game-title" v-model="titleInput" type="search" maxlength="80" :placeholder="$t('games.find.filters.titlePlaceholder')" :class="[fieldClass, 'pl-9']" />
+                </div>
+                <button type="submit" class="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+                    {{ $t('search.submit') }}
+                </button>
+            </div>
+        </form>
+
+        <div class="mt-4 flex flex-col gap-3">
+            <fieldset class="flex flex-wrap items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
+                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.status') }}</span>
+                <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(statuses.includes(option.value))">
+                    <input type="checkbox" class="sr-only" :checked="statuses.includes(option.value)" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
+                    {{ option.label }}
+                </label>
+            </fieldset>
+
+            <fieldset class="flex flex-wrap items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.seats') }}</legend>
+                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.seats') }}</span>
+                <label :class="explorerPillClass(seatsLeft)">
+                    <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
+                    {{ $t('games.find.filters.seatsLeft') }}
+                </label>
+            </fieldset>
+
+            <fieldset v-if="isMember" class="flex flex-wrap items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.mine.legend') }}</legend>
+                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.mine.legend') }}</span>
+                <label v-for="choice in MINE_CHOICES" :key="choice" :class="explorerPillClass(mineChoice === choice)">
+                    <input type="checkbox" class="sr-only" :checked="mineChoice === choice" @change="chooseMine(choice, ($event.target as HTMLInputElement).checked)" />
+                    {{ $t(`games.find.filters.mine.${choice}`) }}
+                </label>
+            </fieldset>
+
+            <fieldset class="flex flex-wrap items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.groups.legend') }}</legend>
+                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.groups.legend') }}</span>
+                <span
+                    v-for="wordGroup in chosenWordGroups"
+                    :key="wordGroup.id"
+                    class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-950 py-1 pr-1 pl-3 text-sm text-brand-800 dark:text-brand-200"
+                >
+                    {{ wordGroup.name }}
+                    <button
+                        type="button"
+                        class="rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-brand-900"
+                        :aria-label="$t('games.find.filters.groups.remove', { name: wordGroup.name })"
+                        @click="toggleWordGroup(wordGroup)"
+                    >
+                        <AppIcon name="close" class="size-3.5!" />
+                    </button>
+                </span>
+                <button type="button" :class="explorerPillClass(false)" @click="isPickerOpen = true">
+                    <AppIcon name="plus" />
+                    {{ $t('games.find.filters.groups.choose') }}
+                </button>
+                <template v-if="wordGroupIds.length > 1">
+                    <label v-for="match in ['any', 'all'] as const" :key="match" :class="explorerPillClass(wordGroupsMatch === match)">
+                        <input type="radio" name="groups-match" class="sr-only" :checked="wordGroupsMatch === match" @change="replaceQuery({ match: match === 'all' ? 'all' : undefined })" />
+                        {{ $t(`games.find.filters.groups.match.${match}`) }}
+                    </label>
+                </template>
+            </fieldset>
+
+            <fieldset class="flex flex-wrap items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.dates.legend') }}</legend>
+                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.dates.legend') }}</span>
+                <label class="flex items-center gap-2 text-sm">
+                    {{ $t('games.find.filters.dates.from') }}
+                    <input type="date" :value="fromDay" :max="toDay || undefined" :class="[fieldClass, 'w-auto py-1']" @change="replaceQuery({ from: ($event.target as HTMLInputElement).value || undefined })" />
+                </label>
+                <label class="flex items-center gap-2 text-sm">
+                    {{ $t('games.find.filters.dates.to') }}
+                    <input type="date" :value="toDay" :min="fromDay || undefined" :class="[fieldClass, 'w-auto py-1']" @change="replaceQuery({ to: ($event.target as HTMLInputElement).value || undefined })" />
+                </label>
+            </fieldset>
+
+            <details class="group rounded-lg border border-zinc-200 dark:border-zinc-800" :open="moreFiltersCount > 0">
+                <summary class="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium">
+                    <AppIcon name="chevron-down" class="text-zinc-400 transition group-open:rotate-180 motion-reduce:transition-none" />
+                    {{ $t('games.find.filters.more') }}
+                    <span v-if="moreFiltersCount" class="rounded-full bg-brand-600 px-1.5 text-xs text-white">{{ moreFiltersCount }}</span>
+                </summary>
+                <div class="flex flex-col gap-3 border-t border-zinc-200 dark:border-zinc-800 p-3">
+                    <fieldset class="flex flex-wrap items-center gap-2">
+                        <legend class="sr-only">{{ $t('games.find.filters.timeSlots.legend') }}</legend>
+                        <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.timeSlots.legend') }}</span>
+                        <label v-for="option in timeSlotOptions" :key="option.value" :class="explorerPillClass(timeSlots.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="timeSlots.includes(option.value)" @change="toggleInQuery('slots', timeSlots, option.value, ($event.target as HTMLInputElement).checked)" />
+                            {{ option.label }}
+                        </label>
+                    </fieldset>
+                    <fieldset class="flex flex-wrap items-center gap-2">
+                        <legend class="sr-only">{{ $t('games.find.filters.weekdays') }}</legend>
+                        <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.weekdays') }}</span>
+                        <label v-for="option in weekdayOptions" :key="option.value" :class="explorerPillClass(weekdays.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="weekdays.includes(option.value)" @change="toggleInQuery('days', weekdays, option.value, ($event.target as HTMLInputElement).checked)" />
+                            <span class="first-letter:uppercase">{{ option.label }}</span>
+                        </label>
+                    </fieldset>
+                    <fieldset class="flex flex-wrap items-center gap-2">
+                        <legend class="sr-only">{{ $t('games.find.filters.sizes.legend') }}</legend>
+                        <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.sizes.legend') }}</span>
+                        <label v-for="option in sizeOptions" :key="option.value" :class="explorerPillClass(sizes.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="sizes.includes(option.value)" @change="toggleInQuery('sizes', sizes, option.value, ($event.target as HTMLInputElement).checked)" />
+                            {{ option.label }}
+                        </label>
+                    </fieldset>
+                    <fieldset class="flex flex-wrap items-center gap-2">
+                        <legend class="sr-only">{{ $t('games.find.filters.lengths.legend') }}</legend>
+                        <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.lengths.legend') }}</span>
+                        <label v-for="option in lengthOptions" :key="option.value" :class="explorerPillClass(lengths.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="lengths.includes(option.value)" @change="toggleInQuery('lengths', lengths, option.value, ($event.target as HTMLInputElement).checked)" />
+                            {{ option.label }}
+                        </label>
+                    </fieldset>
+                    <label v-if="isMember" class="flex flex-wrap items-center gap-2 text-sm">
+                        <span class="text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.organizer') }}</span>
+                        <input
+                            v-model="organizerInput"
+                            type="search"
+                            maxlength="80"
+                            :placeholder="$t('games.find.filters.organizerPlaceholder')"
+                            :class="[fieldClass, 'w-auto min-w-48 py-1']"
+                            @change="replaceQuery({ organizer: organizerInput.trim() || undefined })"
+                        />
+                    </label>
+                </div>
+            </details>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <SortControl
+                    :criteria="sortCriteria"
+                    :sort="sort"
+                    :direction="direction"
+                    :default-directions="defaultDirections"
+                    size="large"
+                    :legend="$t('games.find.sort.legend')"
+                    @sort="(chosenSort, chosenDirection) => replaceQuery({ sort: chosenSort === 'date' ? undefined : chosenSort, direction: chosenDirection === defaultDirections[chosenSort] ? undefined : chosenDirection })"
+                />
+                <button v-if="hasFilters" type="button" class="text-sm font-medium text-brand-700 dark:text-brand-300 underline" @click="resetFilters">
+                    {{ $t('games.find.filters.reset') }}
+                </button>
+            </div>
+        </div>
+
+        <section class="mt-6" :class="listPanelClass" aria-labelledby="find-game-list-title" :aria-busy="list.status === 'loading'">
+            <div :class="listPanelHeaderClass">
+                <h2 id="find-game-list-title" class="text-lg font-semibold">{{ $t('games.find.list') }}</h2>
+            </div>
+
+            <ul v-if="list.games.length" class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+                <li v-for="game in list.games" :key="game.id">
+                    <GameListRow :game="game" with-date />
+                </li>
+            </ul>
+            <p v-else-if="list.status === 'loaded'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                {{ hasFilters ? $t('games.find.emptyFiltered') : $t('games.find.empty') }}
+            </p>
+
+            <p v-if="list.status === 'loading'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+            <p v-else-if="list.status === 'failed'" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">
+                {{ $t('games.find.loadFailed') }}
+                <button type="button" class="underline" @click="loadPage(list.page + 1)">{{ $t('common.retry') }}</button>
+            </p>
+            <button v-else-if="list.page < list.lastPage" type="button" class="mt-4" :class="secondaryButtonClass" @click="loadPage(list.page + 1)">
+                {{ $t('games.find.more') }}
+            </button>
+        </section>
+
+        <section class="mt-6" :class="listPanelClass" aria-labelledby="find-game-calendar-title">
+            <div :class="listPanelHeaderClass">
+                <h2 id="find-game-calendar-title" class="text-lg font-semibold">{{ $t('games.find.calendar') }}</h2>
+            </div>
+            <GameCalendar class="mt-4" :filters="calendarFilters" />
+        </section>
+
+        <WordGroupPickerDialog
+            v-model:open="isPickerOpen"
+            :title="$t('games.find.filters.groups.pickerTitle')"
+            :language="currentSiteVersion()"
+            :selected-ids="wordGroupIds"
+            :pending-ids="[]"
+            :summary="pickerSummary"
+            @toggle="toggleWordGroup"
+            @add-all="addWordGroups"
+        />
+    </AppLayout>
+</template>

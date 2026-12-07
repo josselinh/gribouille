@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
-import { fetchGames, fetchGamesBetween } from '@/api/games';
+import { fetchGames, fetchGamesBetween, type GameFilters } from '@/api/games';
+import AppIcon from '@/components/AppIcon.vue';
 import GameListRow from '@/components/GameListRow.vue';
 import { useNow } from '@/composables/useNow';
 import { GAME_MAX_MONTHS_AHEAD } from '@/lib/games';
@@ -13,8 +14,14 @@ import type { Game } from '@/types/models';
  * Calendar of the games the user can see (public ones, and the private ones they organize, play or opened the link of),
  * in the language of the version of the site, from the current month to the last one a game can be planned in. The ongoing games sit in a strip
  * above it. Days and times are the device's, so that each game falls on the viewer's day. A day cell shows its first
- * games (dots on phones); the games of the selected day are listed under the grid, with a link to each.
+ * games (dots on phones); the games of the selected day are listed under the grid, with a link to each. The selected
+ * day's cell ends with a "+" preparing a game on that day when one can still be planned then (`?date=` of the page
+ * preparing it). The games can be filtered (`filters`, those of "Find a game").
  */
+const props = defineProps<{
+    filters?: GameFilters;
+}>();
+
 const CHIPS_PER_DAY = 2;
 
 const now = useNow();
@@ -103,6 +110,15 @@ function isPastDay(day: Date): boolean {
     return dayKey(day) < todayKey.value;
 }
 
+/** The last day a game can be planned on, as far ahead as the form allows. */
+const lastPlannableDayKey = computed(() => {
+    const last = new Date(now.value);
+    last.setMonth(last.getMonth() + GAME_MAX_MONTHS_AHEAD);
+
+    return dayKey(last);
+});
+const canPlanOnSelectedDay = computed(() => !isPastDay(selectedDay.value) && dayKey(selectedDay.value) <= lastPlannableDayKey.value);
+
 /** Today in the current month, or the next day with games, or the first day of the month with games, or its first day. */
 function defaultDay(): Date {
     const inMonth = days.value.filter(isInMonth);
@@ -118,7 +134,7 @@ async function load(): Promise<void> {
     status.value = 'loading';
     try {
         const grid = days.value;
-        games.value = await fetchGamesBetween(grid[0]!, addDays(grid[grid.length - 1]!, 1), currentSiteVersion());
+        games.value = await fetchGamesBetween(grid[0]!, addDays(grid[grid.length - 1]!, 1), currentSiteVersion(), props.filters);
         status.value = 'loaded';
         selectedDay.value = defaultDay();
     } catch {
@@ -128,7 +144,7 @@ async function load(): Promise<void> {
 
 async function loadOngoing(): Promise<void> {
     try {
-        ongoingGames.value = (await fetchGames({ status: ['ongoing'], language: currentSiteVersion(), page: 1, perPage: 24 })).data;
+        ongoingGames.value = (await fetchGames({ status: ['ongoing'], language: currentSiteVersion(), page: 1, perPage: 24, filters: props.filters })).data;
     } catch {
         ongoingGames.value = [];
     }
@@ -136,8 +152,8 @@ async function loadOngoing(): Promise<void> {
 
 watch(month, load, { immediate: true });
 void loadOngoing();
-/* Another version of the site (footer) shows the games of its language. */
-watch(currentSiteVersion, () => {
+/* Another version of the site (footer) shows the games of its language; other filters, their games. */
+watch([currentSiteVersion, () => props.filters], () => {
     void load();
     void loadOngoing();
 });
@@ -189,60 +205,71 @@ const navButtonClass =
             </div>
 
             <div class="grid grid-cols-7 gap-px bg-zinc-200 dark:bg-zinc-800" :class="{ 'opacity-60': status === 'loading' }" :aria-busy="status === 'loading'">
-                <button
-                    v-for="day in days"
-                    :key="dayKey(day)"
-                    type="button"
-                    class="flex min-h-14 flex-col items-stretch gap-1 bg-white dark:bg-zinc-900 p-1 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/60 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 sm:min-h-24 sm:p-1.5"
-                    :class="{
-                        'bg-zinc-50! dark:bg-zinc-950!': !isInMonth(day),
-                        'ring-2 ring-inset ring-brand-500 dark:ring-brand-400': dayKey(day) === dayKey(selectedDay),
-                    }"
-                    :aria-pressed="dayKey(day) === dayKey(selectedDay)"
-                    :aria-label="`${dayLabelFormat.format(day)}, ${$t('home.calendar.gamesCount', { n: gamesByDay.get(dayKey(day))?.length ?? 0 }, gamesByDay.get(dayKey(day))?.length ?? 0)}`"
-                    @click="selectedDay = day"
-                >
-                    <span
-                        class="inline-flex size-6 items-center justify-center self-center rounded-full text-xs sm:self-start"
-                        :class="[
-                            dayKey(day) === todayKey ? 'bg-brand-600 font-semibold text-white' : '',
-                            dayKey(day) !== todayKey && (!isInMonth(day) || isPastDay(day)) ? 'text-zinc-600 dark:text-zinc-400' : '',
-                            dayKey(day) !== todayKey && isInMonth(day) && !isPastDay(day) ? 'font-medium' : '',
-                        ]"
+                <!-- The selected day, when a game can still be planned on it, gets a "+" at the bottom of its cell: every
+                     cell keeps room for it, so that selecting a day does not change the height of its row. -->
+                <div v-for="day in days" :key="dayKey(day)" class="relative flex min-w-0">
+                    <button
+                        type="button"
+                        class="flex min-h-14 min-w-0 flex-1 flex-col items-stretch gap-1 bg-white dark:bg-zinc-900 p-1 pb-8 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/60 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 sm:min-h-24 sm:p-1.5 sm:pb-8"
+                        :class="{
+                            'bg-zinc-50! dark:bg-zinc-950!': !isInMonth(day),
+                            'ring-2 ring-inset ring-brand-500 dark:ring-brand-400': dayKey(day) === dayKey(selectedDay),
+                        }"
+                        :aria-pressed="dayKey(day) === dayKey(selectedDay)"
+                        :aria-label="`${dayLabelFormat.format(day)}, ${$t('home.calendar.gamesCount', { n: gamesByDay.get(dayKey(day))?.length ?? 0 }, gamesByDay.get(dayKey(day))?.length ?? 0)}`"
+                        @click="selectedDay = day"
                     >
-                        {{ day.getDate() }}
-                    </span>
-                    <template v-if="gamesByDay.get(dayKey(day))">
-                        <!-- Phones: a dot per game, three at most. -->
-                        <span class="flex justify-center gap-0.5 sm:hidden" aria-hidden="true">
-                            <span
-                                v-for="game in gamesByDay.get(dayKey(day))!.slice(0, 3)"
-                                :key="game.id"
-                                class="size-1.5 rounded-full"
-                                :class="game.is_registered ? 'bg-brand-600 dark:bg-brand-400' : 'bg-zinc-400 dark:bg-zinc-500'"
-                            ></span>
+                        <span
+                            class="inline-flex size-6 items-center justify-center self-center rounded-full text-xs sm:self-start"
+                            :class="[
+                                dayKey(day) === todayKey ? 'bg-brand-600 font-semibold text-white' : '',
+                                dayKey(day) !== todayKey && (!isInMonth(day) || isPastDay(day)) ? 'text-zinc-600 dark:text-zinc-400' : '',
+                                dayKey(day) !== todayKey && isInMonth(day) && !isPastDay(day) ? 'font-medium' : '',
+                            ]"
+                        >
+                            {{ day.getDate() }}
                         </span>
-                        <!-- Larger screens: the first games, then how many more. -->
-                        <span class="hidden min-w-0 flex-col gap-0.5 sm:flex" aria-hidden="true">
-                            <span
-                                v-for="game in gamesByDay.get(dayKey(day))!.slice(0, CHIPS_PER_DAY)"
-                                :key="game.id"
-                                class="truncate rounded px-1 py-0.5 text-xs"
-                                :class="[
-                                    game.is_registered
-                                        ? 'bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-200'
-                                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300',
-                                    { 'opacity-60': game.status === 'past' },
-                                ]"
-                            >
-                                <span class="font-medium tabular-nums">{{ formatTime(game.scheduled_at) }}</span> {{ game.title }}
+                        <template v-if="gamesByDay.get(dayKey(day))">
+                            <!-- Phones: a dot per game, three at most. -->
+                            <span class="flex justify-center gap-0.5 sm:hidden" aria-hidden="true">
+                                <span
+                                    v-for="game in gamesByDay.get(dayKey(day))!.slice(0, 3)"
+                                    :key="game.id"
+                                    class="size-1.5 rounded-full"
+                                    :class="game.is_registered ? 'bg-brand-600 dark:bg-brand-400' : 'bg-zinc-400 dark:bg-zinc-500'"
+                                ></span>
                             </span>
-                            <span v-if="gamesByDay.get(dayKey(day))!.length > CHIPS_PER_DAY" class="px-1 text-xs text-zinc-500 dark:text-zinc-400">
-                                {{ $t('home.calendar.more', { n: gamesByDay.get(dayKey(day))!.length - CHIPS_PER_DAY }) }}
+                            <!-- Larger screens: the first games, then how many more. -->
+                            <span class="hidden min-w-0 flex-col gap-0.5 sm:flex" aria-hidden="true">
+                                <span
+                                    v-for="game in gamesByDay.get(dayKey(day))!.slice(0, CHIPS_PER_DAY)"
+                                    :key="game.id"
+                                    class="truncate rounded px-1 py-0.5 text-xs"
+                                    :class="[
+                                        game.is_registered
+                                            ? 'bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-200'
+                                            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300',
+                                        { 'opacity-60': game.status === 'past' },
+                                    ]"
+                                >
+                                    <span class="font-medium tabular-nums">{{ formatTime(game.scheduled_at) }}</span> {{ game.title }}
+                                </span>
+                                <span v-if="gamesByDay.get(dayKey(day))!.length > CHIPS_PER_DAY" class="px-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                    {{ $t('home.calendar.more', { n: gamesByDay.get(dayKey(day))!.length - CHIPS_PER_DAY }) }}
+                                </span>
                             </span>
-                        </span>
-                    </template>
-                </button>
+                        </template>
+                    </button>
+                    <RouterLink
+                        v-if="dayKey(day) === dayKey(selectedDay) && canPlanOnSelectedDay"
+                        :to="{ name: 'games.prepare', query: { date: dayKey(day) } }"
+                        class="absolute bottom-1.5 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:bg-brand-500 dark:hover:bg-brand-400 dark:focus-visible:outline-brand-400"
+                        :aria-label="$t('home.calendar.planOnDay', { day: dayLabelFormat.format(day) })"
+                        :title="$t('home.calendar.planOnDay', { day: dayLabelFormat.format(day) })"
+                    >
+                        <AppIcon name="plus" class="size-4!" />
+                    </RouterLink>
+                </div>
             </div>
 
             <!-- The games of the selected day. -->

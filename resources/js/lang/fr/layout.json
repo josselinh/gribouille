@@ -20,8 +20,7 @@
     "header": {
         "mainNavigation": "Navigation principale",
         "explore": "Explorer",
-        "searchLabel": "Rechercher un groupe ou une collection",
-        "prepareGame": "Préparer une partie"
+        "searchLabel": "Rechercher un groupe ou une collection"
     },
     "userMenu": {
         "profile": "Mon profil",
@@ -39,24 +38,27 @@
         "zh": "中文"
     },
     "breadcrumb": {
-        "label": "Fil d’Ariane",
-        "home": "Accueil"
+        "label": "Fil d’Ariane"
     },
     "navigationMenu": {
         "label": "Menu",
         "sections": {
-            "play": "Jouer",
-            "create": "Créer",
-            "myLists": "Mes listes",
+            "games": "Parties",
+            "contents": "Contenus",
+            "myContents": "Mes contenus",
             "appearance": "Apparence",
             "language": "Langue de l’interface"
         },
-        "games": "Mes parties",
-        "wordGroup": "Nouveau groupe",
-        "groupCollection": "Nouvelle collection",
-        "myWordGroups": "Mes groupes",
-        "myGroupCollections": "Mes collections",
-        "favorites": "Mes favoris",
+        "findGame": "Trouver une partie",
+        "createGame": "Créer une partie",
+        "explore": "Explorer",
+        "registeredGames": "Parties où je suis inscrit",
+        "organizedGames": "Parties que j’ai organisées",
+        "wordGroup": "Créer un groupe",
+        "groupCollection": "Créer une collection",
+        "myWordGroups": "Groupes que j’ai créés",
+        "myGroupCollections": "Collections que j’ai créées",
+        "favorites": "Favoris",
         "shared": "Partagés avec moi"
     },
     "siteVersion": {

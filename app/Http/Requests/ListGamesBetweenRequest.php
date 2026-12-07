@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Locale;
+use App\Http\Requests\Concerns\FiltersGames;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -11,10 +12,12 @@ use Illuminate\Validation\Validator;
 
 /**
  * Listing the games starting within a period (`from` included, `to` excluded) for the calendar of the home page, guests
- * included: at most six weeks, the weeks a month spans.
+ * included: at most six weeks, the weeks a month spans. The games can be filtered as in the list (`FiltersGames`).
  */
 class ListGamesBetweenRequest extends FormRequest
 {
+    use FiltersGames;
+
     public const int MAX_DAYS = 42;
 
     /** As many games as a period lists, the soonest first. */
@@ -36,7 +39,16 @@ class ListGamesBetweenRequest extends FormRequest
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after:from'],
             'language' => ['nullable', Rule::enum(Locale::class)],
+            ...$this->gameFilterRules(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->gameFilterMessages();
     }
 
     /**
