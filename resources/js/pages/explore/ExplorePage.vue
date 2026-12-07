@@ -194,7 +194,7 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
         <p v-if="!q" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             {{ $t('search.catalogueDescription') }}
         </p>
-        <SiteVersionNote class="mt-1" message="contentIn.all" />
+        <SiteVersionNote class="mt-1" message="contentIn.items" />
 
         <form role="search" class="mt-4" @submit.prevent="pushQuery({ q: searchInput.trim() || undefined })">
             <label for="search" class="sr-only">{{ $t('layout.header.searchLabel') }}</label>

@@ -77,7 +77,7 @@
         "contentIn": {
             "all": "{inLanguage}的词组、合集和游戏",
             "games": "{inLanguage}的游戏",
-            "items": "{inLanguage}的词组和合集"
+            "items": "{inLanguage}的合集和词组"
         },
         "createdIn": {
             "wordGroup": "该词组将使用{inLanguage}，即此网站版本的语言，之后无法更改。",
