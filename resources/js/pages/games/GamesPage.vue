@@ -46,7 +46,7 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-usePageTitle(() => t('games.mine.title'));
+usePageTitle(() => t('games.index.title'));
 
 function queryValue<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
     const value = route.query[key];
@@ -138,8 +138,8 @@ const direction = computed(() => queryValue<SortDirection>('direction', ['asc', 
 const sortCriteria = computed<SortCriterion<GameSort>[]>(() =>
     SORTS.map((value) => ({
         value,
-        label: t(`games.mine.sorts.${value}`),
-        directionLabels: { asc: t(`games.mine.directions.${value}.asc`), desc: t(`games.mine.directions.${value}.desc`) },
+        label: t(`games.index.sorts.${value}`),
+        directionLabels: { asc: t(`games.index.directions.${value}.asc`), desc: t(`games.index.directions.${value}.desc`) },
     })),
 );
 
@@ -275,7 +275,7 @@ const result = computed<{ data: Game[] } | null>(() => {
 });
 
 const emptyMessage = computed(() =>
-    statusChoice.value !== 'all' || period.value.from || period.value.to ? t('games.mine.empty.filtered') : t(`games.mine.empty.${involvement.value}`),
+    statusChoice.value !== 'all' || period.value.from || period.value.to ? t('games.index.empty.filtered') : t(`games.index.empty.${involvement.value}`),
 );
 
 const dateInputClass =
@@ -285,7 +285,7 @@ const dateInputClass =
 <template>
     <AppLayout>
         <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h1 class="text-2xl font-semibold">{{ $t('games.mine.title') }}</h1>
+            <h1 class="text-2xl font-semibold">{{ $t('games.index.title') }}</h1>
             <RouterLink
                 :to="{ name: 'games.prepare' }"
                 class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline"
@@ -299,8 +299,8 @@ const dateInputClass =
         <div class="mt-4 flex flex-col gap-3">
             <!-- The user's part in the games, their state, their date, then the sort, each on its own line. -->
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('games.mine.involvementLabel') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.mine.filters.involvementPrefix') }}</span>
+                <legend class="sr-only">{{ $t('games.index.involvementLabel') }}</legend>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.index.filters.involvementPrefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
                     <label v-for="choice in INVOLVEMENTS" :key="choice" :class="explorerPillClass(involvement === choice)">
                         <input
@@ -310,13 +310,13 @@ const dateInputClass =
                             :checked="involvement === choice"
                             @change="toggleInvolvement(choice, ($event.target as HTMLInputElement).checked)"
                         />
-                        {{ $t(`games.mine.involvement.${choice}`) }}
+                        {{ $t(`games.index.involvement.${choice}`) }}
                     </label>
                 </ScrollingRow>
             </fieldset>
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('games.mine.filters.status') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.mine.filters.statusPrefix') }}</span>
+                <legend class="sr-only">{{ $t('games.index.filters.status') }}</legend>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.index.filters.statusPrefix') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
                     <label v-for="filter in STATUS_FILTERS" :key="filter" :class="explorerPillClass(statusChoice === filter)">
                         <input
@@ -326,13 +326,13 @@ const dateInputClass =
                             :checked="statusChoice === filter"
                             @change="toggleStatus(filter, ($event.target as HTMLInputElement).checked)"
                         />
-                        {{ $t(`games.mine.statuses.${filter}`) }}
+                        {{ $t(`games.index.statuses.${filter}`) }}
                     </label>
                 </ScrollingRow>
             </fieldset>
             <fieldset class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                <legend class="sr-only">{{ $t('games.mine.filters.date') }}</legend>
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.mine.filters.datePrefix') }}</span>
+                <legend class="sr-only">{{ $t('games.index.filters.date') }}</legend>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.index.filters.datePrefix') }}</span>
                 <label v-for="mode in DATE_MODES" :key="mode" :class="explorerPillClass(dateMode === mode)">
                     <input
                         type="checkbox"
@@ -341,15 +341,15 @@ const dateInputClass =
                         :checked="dateMode === mode"
                         @change="toggleDateMode(mode, ($event.target as HTMLInputElement).checked)"
                     />
-                    {{ $t(`games.mine.dateModes.${mode}`) }}
+                    {{ $t(`games.index.dateModes.${mode}`) }}
                 </label>
                 <label v-if="dateMode === 'day'" class="flex items-center gap-1.5 text-sm">
-                    <span class="sr-only">{{ $t('games.mine.dateFields.day') }}</span>
+                    <span class="sr-only">{{ $t('games.index.dateFields.day') }}</span>
                     <input type="date" :value="day ?? ''" :class="dateInputClass" @change="chooseDay('date', ($event.target as HTMLInputElement).value)" />
                 </label>
                 <template v-else-if="dateMode === 'period'">
                     <label class="flex items-center gap-1.5 text-sm">
-                        {{ $t('games.mine.dateFields.from') }}
+                        {{ $t('games.index.dateFields.from') }}
                         <input
                             type="date"
                             :value="fromDay ?? ''"
@@ -359,7 +359,7 @@ const dateInputClass =
                         />
                     </label>
                     <label class="flex items-center gap-1.5 text-sm">
-                        {{ $t('games.mine.dateFields.to') }}
+                        {{ $t('games.index.dateFields.to') }}
                         <input
                             type="date"
                             :value="toDay ?? ''"
@@ -376,7 +376,7 @@ const dateInputClass =
                 :direction="direction"
                 :default-directions="DEFAULT_DIRECTIONS"
                 size="large"
-                :legend="$t('games.mine.filters.sort')"
+                :legend="$t('games.index.filters.sort')"
                 @sort="chooseSort"
             />
         </div>
@@ -390,7 +390,7 @@ const dateInputClass =
             </p>
             <p v-else-if="result?.data.length === 0" class="text-zinc-500 dark:text-zinc-400">{{ emptyMessage }}</p>
             <template v-else-if="result">
-                <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" :class="{ 'opacity-60': list.isLoading }" :aria-label="$t('games.mine.title')">
+                <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" :class="{ 'opacity-60': list.isLoading }" :aria-label="$t('games.index.title')">
                     <li v-for="game in result.data" :key="game.id" :class="cardGridItemClass">
                         <GameCard :game="game" :with-role="involvement === 'all'" :hide-organizer="involvement === 'organized'" />
                     </li>

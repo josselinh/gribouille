@@ -165,7 +165,7 @@
         "planGuest": "Log in to plan this game.",
         "planVerify": "Verify your email address to plan this game."
     },
-    "mine": {
+    "index": {
         "title": "Games",
         "involvementLabel": "Which games",
         "involvement": {

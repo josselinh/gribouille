@@ -70,7 +70,7 @@ const role = computed(() => {
                 v-if="role"
                 class="inline-flex shrink-0 items-center rounded-full bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300"
             >
-                {{ role === 'organizer' ? $t('games.mine.roles.organizer') : $t('games.registered') }}
+                {{ role === 'organizer' ? $t('games.index.roles.organizer') : $t('games.registered') }}
             </span>
         </div>
         <p v-if="!hideOrganizer && game.organizer" class="px-4 pt-2 pb-4 text-sm text-zinc-600 dark:text-zinc-400">

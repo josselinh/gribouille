@@ -165,7 +165,7 @@
         "planGuest": "Connectez-vous pour planifier cette partie.",
         "planVerify": "Confirmez votre adresse e-mail pour planifier cette partie."
     },
-    "mine": {
+    "index": {
         "title": "Parties",
         "involvementLabel": "Quelles parties",
         "involvement": {

@@ -165,7 +165,7 @@
         "planGuest": "登录后即可安排这场游戏。",
         "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
     },
-    "mine": {
+    "index": {
         "title": "游戏",
         "involvementLabel": "哪些游戏",
         "involvement": {
