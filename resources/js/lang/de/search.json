@@ -65,7 +65,5 @@
     "seeAll": {
         "wordGroups": "Die {count} Gruppen ansehen →",
         "groupCollections": "Die {count} Sammlungen ansehen →"
-    },
-    "matchingGames": "{count} Spiel passt zu „{q}“ | {count} Spiele passen zu „{q}“",
-    "seeGames": "Die Spiele ansehen →"
+    }
 }

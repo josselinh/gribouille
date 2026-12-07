@@ -65,7 +65,5 @@
     "seeAll": {
         "wordGroups": "查看全部 {count} 个词组 →",
         "groupCollections": "查看全部 {count} 个合集 →"
-    },
-    "matchingGames": "{count} 场游戏与“{q}”匹配 | {count} 场游戏与“{q}”匹配",
-    "seeGames": "查看游戏 →"
+    }
 }
