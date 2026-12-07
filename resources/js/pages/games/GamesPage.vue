@@ -3,8 +3,6 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { fetchGames } from '@/api/games';
-import { fetchGroupCollection } from '@/api/groupCollections';
-import { fetchWordGroup } from '@/api/wordGroups';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GameCard from '@/components/GameCard.vue';
@@ -21,9 +19,8 @@ import type { Game, GameInvolvement, GameSort, GameStatus, SortDirection } from 
 
 /**
  * The games the user can see in the language of the version of the site, laid out like the Explorer: filters as pills,
- * then the cards right under them, each telling the game's state. At the top, the search in the titles (`q`); a group
- * or collection page links to the games using it (`word_group`, `group_collection`), shown as a filter that can be
- * removed. Each filter has a single pill checked at most, none
+ * then the cards right under them, each telling the game's state. At the top, the search in the titles (`q`). Each
+ * filter has a single pill checked at most, none
  * meaning no filter: the user's part in the games (`show`: those they registered for, organized by others, or those
  * they organize; every game they can see, public ones included, by default), their state (`status`), the day they
  * start on (`date`) or the period (`from`, `to`, each optional, days included), in the device's time zone. Then the
@@ -78,41 +75,6 @@ const statusChoice = computed(() => queryValue<GameStatus | 'all'>('status', STA
 const q = computed(() => (typeof route.query.q === 'string' ? route.query.q : ''));
 const searchInput = ref(q.value);
 watch(q, (value) => (searchInput.value = value));
-
-/** The group or the collection whose games are listed, if any; a group wins over a collection. */
-const itemFilter = computed<{ kind: 'word_group' | 'group_collection'; id: string } | null>(() => {
-    const wordGroup = route.query.word_group;
-    const groupCollection = route.query.group_collection;
-    if (typeof wordGroup === 'string' && wordGroup !== '') {
-        return { kind: 'word_group', id: wordGroup };
-    }
-
-    return typeof groupCollection === 'string' && groupCollection !== '' ? { kind: 'group_collection', id: groupCollection } : null;
-});
-/** The name of that group or collection, shown on its filter once loaded. */
-const itemFilterName = ref<string | null>(null);
-watch(
-    itemFilter,
-    async (filter) => {
-        itemFilterName.value = null;
-        if (!filter) {
-            return;
-        }
-        try {
-            const item = filter.kind === 'word_group' ? await fetchWordGroup(filter.id) : await fetchGroupCollection(filter.id);
-            if (itemFilter.value?.id === filter.id) {
-                itemFilterName.value = item.name;
-            }
-        } catch {
-            /* The filter keeps its generic label. */
-        }
-    },
-    { immediate: true },
-);
-
-function removeItemFilter(): void {
-    void pushQuery({ word_group: undefined, group_collection: undefined });
-}
 
 function toggleInvolvement(value: Involvement, isChecked: boolean): void {
     void pushQuery({ show: isChecked ? value : undefined });
@@ -235,8 +197,6 @@ function fetchSegmentPage(segment: Pick<Segment, 'statuses' | 'direction'>, page
         involvement: involvement.value === 'all' ? undefined : involvement.value,
         language: currentSiteVersion(),
         q: q.value,
-        wordGroup: itemFilter.value?.kind === 'word_group' ? itemFilter.value.id : undefined,
-        groupCollection: itemFilter.value?.kind === 'group_collection' ? itemFilter.value.id : undefined,
         ...period.value,
         sort: sort.value,
         direction: segment.direction,
@@ -303,7 +263,7 @@ async function loadMore(): Promise<void> {
 }
 
 /** Reloaded for other filters or another sort, or another version of the site (footer), whose language the games are in. */
-watch([involvement, segments, sort, period, q, itemFilter, () => currentSiteVersion()], reload, { immediate: true });
+watch([involvement, segments, sort, period, q, () => currentSiteVersion()], reload, { immediate: true });
 
 /** The games shown: each list's, up to the first one not fully loaded; null before the first load. */
 const result = computed<{ data: Game[] } | null>(() => {
@@ -322,7 +282,7 @@ const result = computed<{ data: Game[] } | null>(() => {
 });
 
 const emptyMessage = computed(() =>
-    statusChoice.value !== 'all' || period.value.from || period.value.to || q.value || itemFilter.value ? t('games.index.empty.filtered') : t(`games.index.empty.${involvement.value}`),
+    statusChoice.value !== 'all' || period.value.from || period.value.to || q.value ? t('games.index.empty.filtered') : t(`games.index.empty.${involvement.value}`),
 );
 
 const dateInputClass =
@@ -364,16 +324,6 @@ const dateInputClass =
         </form>
 
         <div class="mt-4 flex flex-col gap-3">
-            <!-- The group or collection whose games are listed, coming from its page. -->
-            <p v-if="itemFilter" class="flex flex-wrap items-center gap-2 text-sm">
-                <span class="text-zinc-500 dark:text-zinc-400">{{ $t(`games.index.itemFilter.${itemFilter.kind}`) }}</span>
-                <span :class="explorerPillClass(true)">
-                    {{ itemFilterName ?? $t(`games.index.itemFilter.unnamed.${itemFilter.kind}`) }}
-                    <button type="button" class="-mr-1 rounded-full p-0.5 hover:bg-brand-700" :aria-label="$t('games.index.itemFilter.remove')" @click="removeItemFilter">
-                        <AppIcon name="close" class="size-3.5!" />
-                    </button>
-                </span>
-            </p>
             <!-- The user's part in the games, their state, their date, then the sort, each on its own line. -->
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('games.index.involvementLabel') }}</legend>

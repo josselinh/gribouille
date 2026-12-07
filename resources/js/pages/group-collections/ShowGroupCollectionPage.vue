@@ -13,7 +13,6 @@ import ItemHeader from '@/components/ItemHeader.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
-import RelatedGamesSection from '@/components/RelatedGamesSection.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { useListOrder } from '@/composables/useListOrder';
@@ -273,8 +272,6 @@ watch(
                     </li>
                 </ul>
             </section>
-
-            <RelatedGamesSection class="mt-8" kind="group-collections" :id="groupCollection.id" />
         </template>
     </AppLayout>
 </template>

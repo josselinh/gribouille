@@ -226,15 +226,6 @@
             "registered": "Du bist für kein Spiel angemeldet. Finde eines im Kalender der Startseite.",
             "organized": "Du organisierst kein Spiel.",
             "filtered": "Kein Spiel entspricht diesen Filtern."
-        },
-        "itemFilter": {
-            "word_group": "Mit der Gruppe:",
-            "group_collection": "Mit der Sammlung:",
-            "unnamed": {
-                "word_group": "Diese Gruppe",
-                "group_collection": "Diese Sammlung"
-            },
-            "remove": "Diesen Filter entfernen"
         }
     },
     "edit": {
@@ -242,12 +233,5 @@
     },
     "replan": {
         "button": "Erneut planen"
-    },
-    "related": {
-        "title": {
-            "word-groups": "Bevorstehende Spiele mit dieser Gruppe",
-            "group-collections": "Bevorstehende Spiele mit dieser Sammlung"
-        },
-        "all": "Alle ihre Spiele ansehen →"
     }
 }
