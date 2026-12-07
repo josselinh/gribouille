@@ -12,7 +12,7 @@ import { useAuthStore } from '@/stores/auth';
 import type { Style, Theme } from '@/types/models';
 
 /**
- * Burger button of the header, opening the main menu in a section per kind of item, each laid out the same way:
+ * Burger button of the header, opening the main menu in a section per kind of item, each laid out the same way (creating shows a plus):
  * creating, browsing, then the user's shortcuts (once logged in) to the browsing page with a filter chosen. The games
  * (preparing one, browsing them, those the user registered for or organizes), then the word lists (creating a
  * collection or a group, guests being sent to the login page by the router, the Explorer, the user's collections and
@@ -49,7 +49,7 @@ interface MenuSection {
 
 const sections = computed<MenuSection[]>(() => {
     const games: MenuLink[] = [
-        { to: { name: 'games.prepare' }, label: 'layout.header.prepareGame', icon: 'games' },
+        { to: { name: 'games.prepare' }, label: 'layout.header.prepareGame', icon: 'plus' },
         { to: { name: 'games.index' }, label: 'layout.navigationMenu.browseGames', icon: 'search' },
     ];
     const words: MenuLink[] = [
