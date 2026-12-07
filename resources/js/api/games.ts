@@ -11,6 +11,10 @@ export interface GameListParams {
     language?: Locale;
     /** The games whose title contains this search, those starting with it first. */
     q?: string;
+    /** The games using this group, if the user can see it. */
+    wordGroup?: string;
+    /** The games using a group of this collection, if the user can see it. */
+    groupCollection?: string;
     /** The games starting from this moment (included). */
     from?: Date;
     /** The games starting before this moment (excluded). */
@@ -24,7 +28,7 @@ export interface GameListParams {
     perPage?: number;
 }
 
-/** Games the current user can see in some states, searched by title, starting within a period, sorted. */
+/** Games the current user can see in some states, searched by title, using a group or a collection, starting within a period, sorted. */
 export async function fetchGames(params: GameListParams): Promise<PaginatedResponse<Game>> {
     const { data } = await http.get<PaginatedResponse<Game>>('/api/games', {
         params: {
@@ -32,6 +36,8 @@ export async function fetchGames(params: GameListParams): Promise<PaginatedRespo
             involvement: params.involvement,
             language: params.language,
             q: params.q || undefined,
+            word_group: params.wordGroup,
+            group_collection: params.groupCollection,
             from: params.from?.toISOString(),
             to: params.to?.toISOString(),
             sort: params.sort,

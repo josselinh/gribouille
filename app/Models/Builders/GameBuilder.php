@@ -29,6 +29,32 @@ class GameBuilder extends Builder
     }
 
     /**
+     * Keeps the games whose words come from this group, if any and the user can see it: a hidden group lists no game.
+     */
+    public function usingWordGroup(?string $wordGroupId, ?User $user): static
+    {
+        return $this->when($wordGroupId, fn (self $query, string $id) => $query->whereHas(
+            'wordGroups',
+            fn (ItemBuilder $query) => $query->whereKey($id)->visibleTo($user),
+        ));
+    }
+
+    /**
+     * Keeps the games whose words come from a group of this collection, if any, both seen by the user: a hidden
+     * collection lists no game.
+     */
+    public function usingGroupCollection(?string $groupCollectionId, ?User $user): static
+    {
+        return $this->when($groupCollectionId, fn (self $query, string $id) => $query->whereHas(
+            'wordGroups',
+            fn (ItemBuilder $query) => $query->visibleTo($user)->whereHas(
+                'groupCollections',
+                fn (ItemBuilder $query) => $query->whereKey($id)->visibleTo($user),
+            ),
+        ));
+    }
+
+    /**
      * Keeps the games the user can see (see `Game::isVisibleTo()`): the public ones, and the private ones they organize,
      * play or opened the share link of. Only the public games for a guest (null).
      */
