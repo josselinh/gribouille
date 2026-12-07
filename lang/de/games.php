@@ -14,7 +14,6 @@ return [
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
     'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
     'validation' => [
-        'period_too_long' => 'Der Zeitraum darf nicht länger als :days Tage sein.',
         'in_the_past' => 'Das Spiel muss in der Zukunft beginnen.',
         'too_far' => 'Ein Spiel kann höchstens :months Monate im Voraus geplant werden.',
         'too_many' => 'Du organisierst bereits :max bevorstehende Spiele. Warte, bis eines endet, oder sage eines ab.',

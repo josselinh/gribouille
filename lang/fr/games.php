@@ -14,7 +14,6 @@ return [
     'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'link_not_yet' => 'Le lien peut être publié de :minutes minutes avant le début de la partie jusqu’à sa fin.',
     'validation' => [
-        'period_too_long' => 'La période ne peut pas dépasser :days jours.',
         'in_the_past' => 'La partie doit commencer dans le futur.',
         'too_far' => 'Une partie se planifie au plus :months mois à l’avance.',
         'too_many' => 'Vous organisez déjà :max parties à venir. Attendez que l’une d’elles se termine, ou annulez-en une.',

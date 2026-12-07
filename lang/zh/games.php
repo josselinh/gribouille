@@ -14,7 +14,6 @@ return [
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
     'validation' => [
-        'period_too_long' => '时间段不能超过 :days 天。',
         'in_the_past' => '游戏的开始时间必须在未来。',
         'too_far' => '游戏最多只能提前 :months 个月安排。',
         'too_many' => '你已经在组织 :max 场即将进行的游戏。请等待其中一场结束，或取消一场。',
