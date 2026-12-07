@@ -12,7 +12,7 @@ import { useAuthStore } from '@/stores/auth';
  * trail starts at the Explorer; for a game, at the user's games, or at the home page for a guest, who has none.
  */
 
-export type BreadcrumbRoot = 'explore' | 'games.mine' | 'home';
+export type BreadcrumbRoot = 'explore' | 'games.index' | 'home';
 
 export interface Crumb {
     /** Route of the step, with its query so that the Explorer comes back with its filters and page. */
@@ -24,7 +24,7 @@ export interface Crumb {
 
 const HISTORY_KEY = 'breadcrumb';
 /** The lists a trail starts from, with their filters. The home page is only a default root, for games. */
-const ROOT_ROUTES: readonly string[] = ['explore', 'games.mine'];
+const ROOT_ROUTES: readonly string[] = ['explore', 'games.index'];
 const STEP_ROUTES: readonly string[] = ['word-groups.show', 'group-collections.show', 'games.show', 'users.show'];
 const LAST_STEP_ROUTES: readonly string[] = ['word-groups.edit', 'group-collections.edit'];
 /** The root and the last steps before the current page: four levels at most with it. */
@@ -109,7 +109,7 @@ function crumbOf(route: RouteLocationNormalized): Crumb | null {
 /** The root of a page reached without a trail: the user's games for a game (the home page for a guest), the Explorer otherwise. */
 function defaultAncestors(to: RouteLocationNormalized): Crumb[] {
     if (routeName(to) === 'games.show') {
-        return [rootCrumb(useAuthStore().isVerified ? 'games.mine' : 'home')];
+        return [rootCrumb(useAuthStore().isVerified ? 'games.index' : 'home')];
     }
 
     return [rootCrumb('explore')];

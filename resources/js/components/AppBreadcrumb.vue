@@ -15,7 +15,7 @@ function labelOf(crumb: Crumb): string {
     if (crumb.root === 'explore') {
         return t('layout.header.explore');
     }
-    if (crumb.root === 'games.mine') {
+    if (crumb.root === 'games.index') {
         return t('games.mine.title');
     }
     if (crumb.root === 'home') {
