@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink } from 'vue-router';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type SearchParams } from '@/api/search';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
 import GameCalendar from '@/components/GameCalendar.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
-import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
-import { primaryButtonClass } from '@/lib/buttons';
 import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
@@ -93,13 +90,6 @@ const limits = computed(() => {
             <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-lg sm:size-32" />
             <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
             <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
-            <SiteVersionNote class="mt-3 justify-center" message="contentIn.all" />
-            <div class="mt-8 flex justify-center">
-                <RouterLink :to="{ name: 'explore' }" :class="primaryButtonClass">
-                    <AppIcon name="search" />
-                    {{ $t('home.hero.explore') }}
-                </RouterLink>
-            </div>
         </section>
 
         <section aria-labelledby="how-it-works-title" class="mt-8">
@@ -127,10 +117,6 @@ const limits = computed(() => {
         <section aria-labelledby="games-calendar-title" class="mt-12" :class="listPanelClass">
             <div :class="listPanelHeaderClass">
                 <h2 id="games-calendar-title" class="text-lg font-semibold">{{ $t('home.calendar.title') }}</h2>
-                <RouterLink :to="{ name: 'games.prepare' }" class="-my-1 inline-flex items-center gap-1.5 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline">
-                    <AppIcon name="games" />
-                    {{ $t('layout.header.prepareGame') }}
-                </RouterLink>
             </div>
             <GameCalendar class="mt-4" />
         </section>

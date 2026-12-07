@@ -276,6 +276,21 @@ export type GameStatus = 'upcoming' | 'ongoing' | 'past' | 'cancelled';
 /** The user's part in the games listed (`App\Enums\GameInvolvement`): every game, played without organizing it, or organized. */
 export type GameInvolvement = 'all' | 'registered' | 'organized';
 
+/** Part of the day a game starts in, on the viewer's clock (`App\Enums\GameTimeSlot`). */
+export type GameTimeSlot = 'morning' | 'afternoon' | 'evening' | 'night';
+
+/** Size of a game by its seats (`App\Enums\GameSize`): up to 6, 7 to 12, 13 and more. */
+export type GameSize = 'small' | 'medium' | 'large';
+
+/** Length of a game (`App\Enums\GameLength`): under an hour, an hour to an hour and a half, two hours and more. */
+export type GameLength = 'short' | 'medium' | 'long';
+
+/** Order of a list of games (`App\Enums\GameSort`). */
+export type GameSort = 'date' | 'seats_left' | 'players';
+
+/** Whether filtered games take each of the groups or one of them (`App\Enums\WordGroupsMatch`). */
+export type WordGroupsMatch = 'all' | 'any';
+
 /** A game of Skribbl.io prepared on groups. */
 export interface Game {
     id: string;

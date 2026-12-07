@@ -159,6 +159,12 @@ class PageControllerTest extends TestCase
         $this->get('/explore?hl=zh')->assertMovedPermanently()->assertRedirect(url('/explore'));
     }
 
+    public function test_the_page_finding_a_game_is_served_in_every_version_of_the_site_without_being_indexed(): void
+    {
+        $this->get('/games')->assertOk()->assertViewIs('app')->assertSee('<meta name="robots" content="noindex">', false);
+        $this->get('/fr/games')->assertOk()->assertSee('<html lang="fr">', false);
+    }
+
     public function test_a_page_unknown_in_a_version_of_the_site_is_not_found_in_its_language(): void
     {
         $this->get('/de/unknown')->assertNotFound()->assertViewIs('app')->assertSee('<html lang="de">', false);

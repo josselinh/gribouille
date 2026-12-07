@@ -20,8 +20,7 @@
     "header": {
         "mainNavigation": "Main navigation",
         "explore": "Explore",
-        "searchLabel": "Search for a group or a collection",
-        "prepareGame": "Prepare a game"
+        "searchLabel": "Search for a group or a collection"
     },
     "userMenu": {
         "profile": "My profile",
@@ -39,24 +38,27 @@
         "zh": "中文"
     },
     "breadcrumb": {
-        "label": "Breadcrumb",
-        "home": "Home"
+        "label": "Breadcrumb"
     },
     "navigationMenu": {
         "label": "Menu",
         "sections": {
-            "play": "Play",
-            "create": "Create",
-            "myLists": "My lists",
+            "games": "Games",
+            "contents": "Contents",
+            "myContents": "My contents",
             "appearance": "Appearance",
             "language": "Interface language"
         },
-        "games": "My games",
-        "wordGroup": "New group",
-        "groupCollection": "New collection",
-        "myWordGroups": "My groups",
-        "myGroupCollections": "My collections",
-        "favorites": "My favorites",
+        "findGame": "Find a game",
+        "createGame": "Create a game",
+        "explore": "Explore",
+        "registeredGames": "Games I registered for",
+        "organizedGames": "Games I organized",
+        "wordGroup": "Create a group",
+        "groupCollection": "Create a collection",
+        "myWordGroups": "Groups I made",
+        "myGroupCollections": "Collections I made",
+        "favorites": "Favorites",
         "shared": "Shared with me"
     },
     "siteVersion": {

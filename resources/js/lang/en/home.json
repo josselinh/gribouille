@@ -1,8 +1,7 @@
 {
     "hero": {
         "title": "Word lists for Skribbl.io, ready to play or to build together",
-        "subtitle": "Find a ready-made list and copy it in one click, or create your own with your friends.",
-        "explore": "Explore the lists"
+        "subtitle": "Find a ready-made list and copy it in one click, or create your own with your friends."
     },
     "steps": {
         "title": "How it works",
@@ -59,7 +58,7 @@
         }
     },
     "calendar": {
-        "title": "Games",
+        "title": "Game calendar",
         "ongoing": "Ongoing",
         "until": "until {time}",
         "previousMonth": "Previous month",
@@ -68,6 +67,7 @@
         "more": "+{n} more",
         "dayEmpty": "No game on this day.",
         "monthEmpty": "No game planned this month yet. Prepare one!",
+        "planOnDay": "Plan a game on {day}",
         "loadFailed": "The games could not be loaded."
     }
 }

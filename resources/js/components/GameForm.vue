@@ -24,7 +24,8 @@ import type { Game, Locale, Visibility } from '@/types/models';
 
 /**
  * Form planning a prepared game (`preparation`: its language and groups, whose names make the title offered; `template`:
- * a former game planned again, whose details and time fill the form, a week from now), or
+ * a former game planned again, whose details fill the form, a week from now; `day`: the day it is planned on
+ * by default, `YYYY-MM-DD`), or
  * editing a game (`game`): its details are saved on it, unless its start or duration changes, which reschedules it (the
  * new game replaces it with the same groups, its players being told; `rescheduling` tells the parent meanwhile). The
  * date and time are those of the device, whose time zone the game keeps. Emits the game saved, and whether it was
@@ -38,6 +39,7 @@ const props = defineProps<{
     formId: string;
     preparation?: { language: Locale; wordGroups: { id: string; name: string; wordsCount: number }[] };
     template?: Game;
+    day?: string;
     game?: Game;
 }>();
 
@@ -54,24 +56,46 @@ function dateValue(date: Date): string {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Tomorrow at 20:00 by default; a game edited starts from its own start; a game planned again a week from now, at its time. */
+/**
+ * The start offered on a day (`YYYY-MM-DD`): at least 30 minutes from now on the device, rounded up to the half hour
+ * (14:27 → 15:00, 14:37 → 15:30), or the next day at 12:00 when that time falls after midnight.
+ */
+function soonestStartOn(day: string): Date {
+    const start = new Date(`${day}T00:00`);
+    const now = new Date();
+    const hasSeconds = now.getSeconds() > 0 || now.getMilliseconds() > 0;
+    const minutes = Math.ceil((now.getHours() * 60 + now.getMinutes() + (hasSeconds ? 1 : 0) + 30) / 30) * 30;
+    if (minutes >= 24 * 60) {
+        start.setDate(start.getDate() + 1);
+        start.setHours(12, 0, 0, 0);
+    } else {
+        start.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+    }
+
+    return start;
+}
+
+/**
+ * The day asked (`day`), a week from now for a game planned again, or tomorrow by default, at the time offered by
+ * `soonestStartOn`; a game edited starts from its own start.
+ */
 function initialStart(): Date {
     if (props.game) {
         return new Date(props.game.scheduled_at);
     }
     if (props.template) {
-        const templateStart = new Date(props.template.scheduled_at);
-        const start = new Date();
-        start.setDate(start.getDate() + 7);
-        start.setHours(templateStart.getHours(), templateStart.getMinutes(), 0, 0);
+        const inAWeek = new Date();
+        inAWeek.setDate(inAWeek.getDate() + 7);
 
-        return start;
+        return soonestStartOn(dateValue(inAWeek));
     }
-    const start = new Date();
-    start.setDate(start.getDate() + 1);
-    start.setHours(20, 0, 0, 0);
+    if (props.day) {
+        return soonestStartOn(props.day);
+    }
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
 
-    return start;
+    return soonestStartOn(dateValue(tomorrow));
 }
 
 /**

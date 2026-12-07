@@ -15,9 +15,8 @@ import { useAuthStore } from '@/stores/auth';
 
 /**
  * The same header at every width: the burger menu on the left, the application's name in the middle followed by the
- * version of the site (`SiteVersionSwitcher`), and on the right
- * the search (a magnifying glass opening the Explorer with its search field focused) and the user: the user menu, or
- * for guests an icon leading to the login page, which also links to registering. It sticks to the top of the screen
+ * version of the site (`SiteVersionSwitcher`), and on the right the user: the user menu, or for guests an icon leading
+ * to the login page, which also links to registering. It sticks to the top of the screen
  * while scrolling, above the content but under the toasts and the navigation progress bar.
  */
 const route = useRoute();
@@ -34,11 +33,6 @@ const appNameParts = computed(() => t('common.appName').split('-'));
 const loginLocation = computed<RouteLocationRaw>(() =>
     route.meta.guestOnly ? { name: 'login', query: route.query.redirect ? { redirect: route.query.redirect } : {} } : { name: 'login', query: { redirect: route.fullPath } },
 );
-
-/** On the Explorer, the magnifying glass focuses its own search field instead of opening the page again. */
-function focusExplorerSearch(): void {
-    document.getElementById('search')?.focus();
-}
 </script>
 
 <template>
@@ -63,23 +57,6 @@ function focusExplorerSearch(): void {
                     <SiteVersionSwitcher />
                 </div>
                 <div class="flex items-center justify-end gap-1 sm:gap-2">
-                    <button
-                        v-if="route.name === 'explore'"
-                        type="button"
-                        :class="headerIconButtonClass"
-                        :aria-label="$t('layout.header.searchLabel')"
-                        @click="focusExplorerSearch"
-                    >
-                        <AppIcon name="search" class="size-5!" />
-                    </button>
-                    <RouterLink
-                        v-else
-                        :to="{ name: 'explore', state: { focusSearch: true } }"
-                        :class="headerIconButtonClass"
-                        :aria-label="$t('layout.header.searchLabel')"
-                    >
-                        <AppIcon name="search" class="size-5!" />
-                    </RouterLink>
                     <template v-if="auth.isAuthenticated">
                         <NotificationBell v-if="auth.isVerified" />
                         <UserMenu />

@@ -11,6 +11,7 @@ use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
 use App\Http\Requests\UpdateGameRequest;
 use App\Http\Resources\GameResource;
+use App\Models\Builders\GameBuilder;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -27,7 +28,8 @@ use Illuminate\Support\Facades\Gate;
 class GameController extends Controller
 {
     /**
-     * The games the user can see in some states, by date, filtered by the user's part in them (see `ListGamesRequest`).
+     * The games the user can see in some states, filtered by the user's part in them and the filters of "Find a game",
+     * sorted by start, seats left or players (see `ListGamesRequest`).
      */
     public function index(ListGamesRequest $request): AnonymousResourceCollection
     {
@@ -36,12 +38,11 @@ class GameController extends Controller
         $games = Game::query()
             ->visibleTo($user)
             ->withStatuses($request->statuses())
-            ->withInvolvementOf($request->involvement(), $user)
             ->inLanguage($request->language())
+            ->tap(fn (GameBuilder $query) => $request->filterGames($query))
             ->withPlayersCount()
             ->withIsRegistered($user)
-            ->orderBy('scheduled_at', $request->direction()->value)
-            ->orderBy('id')
+            ->sortedBy($request->sort(), $request->direction())
             ->paginate($request->perPage())
             ->withQueryString();
 
@@ -50,7 +51,7 @@ class GameController extends Controller
 
     /**
      * The games the current user can see starting within a period, not cancelled, the soonest first: the calendar of the
-     * home page, without the groups.
+     * home page and of "Find a game", filtered as the list (see `FiltersGames`), without the groups.
      */
     public function between(ListGamesBetweenRequest $request): AnonymousResourceCollection
     {
@@ -59,6 +60,7 @@ class GameController extends Controller
             ->notCancelled()
             ->startingWithin($request->from(), $request->to())
             ->inLanguage($request->language())
+            ->tap(fn (GameBuilder $query) => $request->filterGames($query))
             ->withPlayersCount()
             ->withIsRegistered($request->user())
             ->orderBy('scheduled_at')

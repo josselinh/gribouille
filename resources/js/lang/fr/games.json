@@ -165,22 +165,85 @@
         "planGuest": "Connectez-vous pour planifier cette partie.",
         "planVerify": "Confirmez votre adresse e-mail pour planifier cette partie."
     },
-    "mine": {
-        "title": "Mes parties",
-        "involvementLabel": "Quelles parties",
-        "involvement": {
-            "registered": "Où je suis inscrit",
-            "organized": "Que j’organise"
+    "find": {
+        "title": "Trouver une partie",
+        "list": "Parties",
+        "empty": "Aucune partie n’est encore prévue. Préparez-en une et invitez d’autres joueurs !",
+        "emptyFiltered": "Aucune partie ne correspond à ces filtres.",
+        "calendar": "Calendrier",
+        "more": "Afficher plus",
+        "loadFailed": "Les parties n’ont pas pu être chargées.",
+        "filters": {
+            "title": "Rechercher une partie par son nom",
+            "titlePlaceholder": "Nom de la partie…",
+            "status": "État :",
+            "seats": "Places :",
+            "seatsLeft": "Places libres",
+            "mine": {
+                "legend": "Les miennes :",
+                "registered": "Parties où je suis inscrit",
+                "organized": "Parties que j’ai organisées",
+                "new": "Pas encore inscrit"
+            },
+            "groups": {
+                "legend": "Groupes :",
+                "choose": "Choisir des groupes",
+                "pickerTitle": "Parties avec ces groupes",
+                "chosen": "Aucun groupe choisi | 1 groupe choisi | {n} groupes choisis",
+                "remove": "Retirer {name} du filtre",
+                "match": {
+                    "any": "L’un d’eux",
+                    "all": "Tous"
+                }
+            },
+            "dates": {
+                "legend": "Dates :",
+                "from": "Du",
+                "to": "au"
+            },
+            "more": "Plus de filtres",
+            "timeSlots": {
+                "legend": "Moment :",
+                "morning": "Matin",
+                "afternoon": "Après-midi",
+                "evening": "Soir",
+                "night": "Nuit"
+            },
+            "weekdays": "Jours :",
+            "sizes": {
+                "legend": "Taille :",
+                "small": "Petite (jusqu’à 6)",
+                "medium": "Moyenne (7 à 12)",
+                "large": "Grande (13 et plus)"
+            },
+            "lengths": {
+                "legend": "Durée :",
+                "short": "Moins d’une heure",
+                "medium": "1 h à 1 h 30",
+                "long": "2 heures et plus"
+            },
+            "organizer": "Organisateur :",
+            "organizerPlaceholder": "Nom de l’organisateur…",
+            "reset": "Réinitialiser les filtres"
         },
-        "upcoming": "En cours et à venir",
-        "upcomingEmpty": {
-            "registered": "Vous n’êtes inscrit à aucune partie à venir. Trouvez-en une dans le calendrier de l’accueil.",
-            "organized": "Vous n’organisez aucune partie à venir."
-        },
-        "past": "Passées et annulées",
-        "pastEmpty": "Aucune partie passée ou annulée.",
-        "more": "Voir plus",
-        "loadFailed": "Les parties n’ont pas pu être chargées."
+        "sort": {
+            "legend": "Trier les parties par",
+            "date": {
+                "label": "Date",
+                "asc": "Les plus proches d’abord",
+                "desc": "Les plus lointaines d’abord"
+            },
+            "seats_left": {
+                "label": "Places libres",
+                "asc": "Le moins d’abord",
+                "desc": "Le plus d’abord"
+            },
+            "players": {
+                "label": "Joueurs",
+                "asc": "Le moins d’abord",
+                "desc": "Le plus d’abord"
+            }
+        }
     },
     "edit": {
         "button": "Modifier"

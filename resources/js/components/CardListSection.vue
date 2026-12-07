@@ -78,9 +78,11 @@ defineSlots<{
                     <slot name="item" :item="item" />
                 </li>
             </ul>
-            <RouterLink v-if="seeAll" :to="seeAll.to" class="mt-3 inline-block py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline hover:text-brand-800 dark:hover:text-brand-200">
-                {{ seeAll.label }}
-            </RouterLink>
+            <div v-if="seeAll" class="mt-3 flex justify-end">
+                <RouterLink :to="seeAll.to" class="py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline hover:text-brand-800 dark:hover:text-brand-200">
+                    {{ seeAll.label }}
+                </RouterLink>
+            </div>
             <div v-if="loadMore && (loadMore.hasMore || loadMore.hasFailed)" class="mt-6 flex flex-col items-center gap-2">
                 <p v-if="loadMore.hasFailed" role="alert" class="text-red-600 dark:text-red-400">{{ $t('common.listLoadFailed') }}</p>
                 <button type="button" :class="secondaryButtonClass" :disabled="loadMore.isLoading" @click="$emit('more')">

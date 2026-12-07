@@ -1,6 +1,68 @@
 import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
-import type { Game, GameInvolvement, GameStatus, Locale, Visibility } from '@/types/models';
+import type {
+    Game,
+    GameInvolvement,
+    GameLength,
+    GameSize,
+    GameSort,
+    GameStatus,
+    GameTimeSlot,
+    Locale,
+    SortDirection,
+    Visibility,
+    WordGroupsMatch,
+} from '@/types/models';
+
+/** Filters of "Find a game" (`App\Http\Requests\Concerns\FiltersGames`), shared by its list and its calendar. */
+export interface GameFilters {
+    /** The games the user plays without organizing them, or organizes (members). */
+    involvement?: Exclude<GameInvolvement, 'all'>;
+    /** In the title. */
+    q?: string;
+    wordGroupIds?: string[];
+    /** Each of the groups, or one of them (by default). */
+    wordGroupsMatch?: WordGroupsMatch;
+    /** Starting from this moment (included). */
+    startsFrom?: Date;
+    /** Starting before this moment (excluded). */
+    startsBefore?: Date;
+    seatsLeft?: boolean;
+    /** Leaves out the games the user plays or organizes (members). */
+    notRegistered?: boolean;
+    /** On the device's clock, like the days of the week. */
+    timeSlots?: GameTimeSlot[];
+    /** 1 for Monday to 7 for Sunday. */
+    weekdays?: number[];
+    sizes?: GameSize[];
+    lengths?: GameLength[];
+    /** In the organizer's name (members). */
+    organizer?: string;
+}
+
+/** The filters as the API takes them, the parts of the day and days of the week on the device's clock. */
+function gameFilterParams(filters: GameFilters | undefined): Record<string, unknown> {
+    if (!filters) {
+        return {};
+    }
+
+    return {
+        involvement: filters.involvement,
+        q: filters.q || undefined,
+        word_groups: filters.wordGroupIds?.length ? filters.wordGroupIds : undefined,
+        word_groups_match: filters.wordGroupIds?.length ? filters.wordGroupsMatch : undefined,
+        starts_from: filters.startsFrom?.toISOString(),
+        starts_before: filters.startsBefore?.toISOString(),
+        seats_left: filters.seatsLeft ? 1 : undefined,
+        not_registered: filters.notRegistered ? 1 : undefined,
+        time_slots: filters.timeSlots?.length ? filters.timeSlots : undefined,
+        weekdays: filters.weekdays?.length ? filters.weekdays : undefined,
+        utc_offset: filters.timeSlots?.length || filters.weekdays?.length ? -new Date().getTimezoneOffset() : undefined,
+        sizes: filters.sizes?.length ? filters.sizes : undefined,
+        lengths: filters.lengths?.length ? filters.lengths : undefined,
+        organizer: filters.organizer || undefined,
+    };
+}
 
 export interface GameListParams {
     /** The games in one of these states (sent as `status[]`); those to come and ongoing by default. */
@@ -12,6 +74,10 @@ export interface GameListParams {
     page: number;
     /** 12 by default, 24 at most. */
     perPage?: number;
+    filters?: GameFilters;
+    /** By start by default. */
+    sort?: GameSort;
+    direction?: SortDirection;
 }
 
 /**
@@ -20,7 +86,16 @@ export interface GameListParams {
  */
 export async function fetchGames(params: GameListParams): Promise<PaginatedResponse<Game>> {
     const { data } = await http.get<PaginatedResponse<Game>>('/api/games', {
-        params: { status: params.status, involvement: params.involvement, language: params.language, page: params.page, per_page: params.perPage },
+        params: {
+            status: params.status,
+            involvement: params.involvement,
+            language: params.language,
+            page: params.page,
+            per_page: params.perPage,
+            sort: params.sort,
+            direction: params.direction,
+            ...gameFilterParams(params.filters),
+        },
     });
 
     return data;
@@ -58,8 +133,10 @@ export interface PlanGamePayload extends GamePayload {
 }
 
 /** Games the current user can see starting from `from` until `to` (six weeks at most), not cancelled, the soonest first. */
-export async function fetchGamesBetween(from: Date, to: Date, language: Locale): Promise<Game[]> {
-    const { data } = await http.get<{ data: Game[] }>('/api/games/between', { params: { from: from.toISOString(), to: to.toISOString(), language } });
+export async function fetchGamesBetween(from: Date, to: Date, language: Locale, filters?: GameFilters): Promise<Game[]> {
+    const { data } = await http.get<{ data: Game[] }>('/api/games/between', {
+        params: { from: from.toISOString(), to: to.toISOString(), language, ...gameFilterParams(filters) },
+    });
 
     return data.data;
 }

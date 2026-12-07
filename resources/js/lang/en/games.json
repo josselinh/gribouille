@@ -165,22 +165,85 @@
         "planGuest": "Log in to plan this game.",
         "planVerify": "Verify your email address to plan this game."
     },
-    "mine": {
-        "title": "My games",
-        "involvementLabel": "Which games",
-        "involvement": {
-            "registered": "Registered for",
-            "organized": "Organized by me"
-        },
-        "upcoming": "Ongoing and to come",
-        "upcomingEmpty": {
-            "registered": "You are not registered for any game to come. Find one in the calendar of the home page.",
-            "organized": "You organize no game to come."
-        },
-        "past": "Past and cancelled",
-        "pastEmpty": "No past or cancelled game.",
+    "find": {
+        "title": "Find a game",
+        "list": "Games",
+        "empty": "No game is planned yet. Prepare one and invite other players!",
+        "emptyFiltered": "No game matches these filters.",
+        "calendar": "Calendar",
         "more": "Show more",
-        "loadFailed": "The games could not be loaded."
+        "loadFailed": "The games could not be loaded.",
+        "filters": {
+            "title": "Search a game by its name",
+            "titlePlaceholder": "Name of the game…",
+            "status": "State:",
+            "seats": "Seats:",
+            "seatsLeft": "Seats left",
+            "mine": {
+                "legend": "Mine:",
+                "registered": "Games I registered for",
+                "organized": "Games I organized",
+                "new": "Not registered yet"
+            },
+            "groups": {
+                "legend": "Groups:",
+                "choose": "Choose groups",
+                "pickerTitle": "Games with these groups",
+                "chosen": "No group chosen | 1 group chosen | {n} groups chosen",
+                "remove": "Remove {name} from the filter",
+                "match": {
+                    "any": "One of them",
+                    "all": "All of them"
+                }
+            },
+            "dates": {
+                "legend": "Dates:",
+                "from": "From",
+                "to": "to"
+            },
+            "more": "More filters",
+            "timeSlots": {
+                "legend": "Time:",
+                "morning": "Morning",
+                "afternoon": "Afternoon",
+                "evening": "Evening",
+                "night": "Night"
+            },
+            "weekdays": "Days:",
+            "sizes": {
+                "legend": "Size:",
+                "small": "Small (up to 6)",
+                "medium": "Medium (7 to 12)",
+                "large": "Large (13 and more)"
+            },
+            "lengths": {
+                "legend": "Length:",
+                "short": "Under an hour",
+                "medium": "1 to 1.5 hours",
+                "long": "2 hours and more"
+            },
+            "organizer": "Organizer:",
+            "organizerPlaceholder": "Name of the organizer…",
+            "reset": "Reset the filters"
+        },
+        "sort": {
+            "legend": "Sort the games by",
+            "date": {
+                "label": "Date",
+                "asc": "Soonest first",
+                "desc": "Latest first"
+            },
+            "seats_left": {
+                "label": "Seats left",
+                "asc": "Fewest first",
+                "desc": "Most first"
+            },
+            "players": {
+                "label": "Players",
+                "asc": "Fewest first",
+                "desc": "Most first"
+            }
+        }
     },
     "edit": {
         "button": "Edit"

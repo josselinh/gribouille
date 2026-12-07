@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\GameInvolvement;
+use App\Enums\GameSort;
 use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\SortDirection;
+use App\Http\Requests\Concerns\FiltersGames;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -13,11 +14,13 @@ use Illuminate\Validation\Rule;
 /**
  * Listing the games the current user can see in one or several states (`status=ongoing` or
  * `status[]=upcoming&status[]=ongoing`, `GameStatus` values; those to come and ongoing by default), by date: the soonest
- * first when the games to come are listed, the most recent first otherwise. Logged-in users keep the games they play
- * without organizing them or those they organize (`involvement`).
+ * first when the games to come are listed, the most recent first otherwise. The games can be filtered (`FiltersGames`)
+ * and sorted by start, seats left or players registered (`sort`, `direction`).
  */
 class ListGamesRequest extends FormRequest
 {
+    use FiltersGames;
+
     public const int DEFAULT_PER_PAGE = 12;
 
     public const int MAX_PER_PAGE = 24;
@@ -40,22 +43,20 @@ class ListGamesRequest extends FormRequest
         return [
             'status' => ['nullable', is_array($this->input('status')) ? 'array' : Rule::enum(GameStatus::class)],
             'status.*' => [Rule::enum(GameStatus::class)],
-            'involvement' => ['nullable', $this->user() ? Rule::enum(GameInvolvement::class) : Rule::enum(GameInvolvement::class)->only(GameInvolvement::All)],
             'language' => ['nullable', Rule::enum(Locale::class)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
+            'sort' => ['nullable', Rule::enum(GameSort::class)],
+            'direction' => ['nullable', Rule::enum(SortDirection::class)],
+            ...$this->gameFilterRules(),
         ];
     }
 
     /**
-     * Guests have no games of their own.
-     *
      * @return array<string, string>
      */
     public function messages(): array
     {
-        return $this->user() ? [] : [
-            'involvement.enum' => __('search.login_required.show'),
-        ];
+        return $this->gameFilterMessages();
     }
 
     /**
@@ -75,20 +76,27 @@ class ListGamesRequest extends FormRequest
         return $statuses === [] ? [GameStatus::Upcoming, GameStatus::Ongoing] : $statuses;
     }
 
+    public function sort(): GameSort
+    {
+        return GameSort::tryFrom((string) $this->validated('sort')) ?? GameSort::Date;
+    }
+
     /**
-     * The soonest first when the games to come or ongoing are listed, the most recent first among the past and
-     * cancelled ones alone.
+     * The direction asked; otherwise, by start, the soonest first when the games to come or ongoing are listed, the
+     * most recent first among the past and cancelled ones alone, and the most seats left or players first.
      */
     public function direction(): SortDirection
     {
+        $direction = SortDirection::tryFrom((string) $this->validated('direction'));
+        if ($direction !== null) {
+            return $direction;
+        }
+        if ($this->sort() !== GameSort::Date) {
+            return SortDirection::Desc;
+        }
         $listsGamesToCome = array_any($this->statuses(), fn (GameStatus $status): bool => in_array($status, [GameStatus::Upcoming, GameStatus::Ongoing], true));
 
         return $listsGamesToCome ? SortDirection::Asc : SortDirection::Desc;
-    }
-
-    public function involvement(): GameInvolvement
-    {
-        return GameInvolvement::tryFrom((string) $this->validated('involvement')) ?? GameInvolvement::All;
     }
 
     public function perPage(): int

@@ -29,7 +29,7 @@ import type { Game, WordGroup } from '@/types/models';
  * address (`?groups=id,id`), so that it survives a reload and can be shared; nothing is saved. Its words are exported
  * for Skribbl.io, and members plan the game further down the page, the date and details unfolding under the groups,
  * which can still change meanwhile. A former game planned again (`?from=id`, with its groups) fills the details and
- * unfolds them from the start.
+ * unfolds them from the start; a day chosen in the calendar of the games (`?date=YYYY-MM-DD`) is the date offered.
  */
 const route = useRoute();
 const router = useRouter();
@@ -67,6 +67,9 @@ const summary = computed(
             words.value.length,
         )}`,
 );
+
+/** The day chosen in the calendar of the games, offered as the game's date; left out when malformed. */
+const plannedDay = computed(() => (typeof route.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(route.query.date) ? route.query.date : undefined));
 
 /** The former game planned again, whose details fill the form; left out when it cannot be loaded. */
 const templateGame = ref<Game | null>(null);
@@ -254,6 +257,7 @@ async function onPlanned(game: Game): Promise<void> {
                     form-id="plan-game-form"
                     :preparation="{ language, wordGroups: plannedWordGroups }"
                     :template="templateGame ?? undefined"
+                    :day="plannedDay"
                     @saved="onPlanned"
                 />
                 <p v-if="wordGroups.length === 0" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">{{ $t('games.prepare.planEmpty') }}</p>
