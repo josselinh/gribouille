@@ -9,6 +9,7 @@ import ModalDialog from '@/components/ModalDialog.vue';
 import { useForm } from '@/composables/useForm';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
 
 const auth = useAuthStore();
@@ -62,8 +63,6 @@ async function deleteAccount(): Promise<void> {
     await router.push({ name: 'login', state: { status: t('profile.deletion.done') } });
 }
 
-const buttonClass =
-    'rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60';
 </script>
 
 <template>
@@ -98,7 +97,7 @@ const buttonClass =
                         </p>
                     </div>
                     <div class="flex justify-end">
-                        <button type="submit" :disabled="profileForm.isProcessing.value" :class="buttonClass">{{ $t('common.save') }}</button>
+                        <button type="submit" :disabled="profileForm.isProcessing.value" :class="primaryButtonClass">{{ $t('common.save') }}</button>
                     </div>
                 </form>
             </section>
@@ -147,7 +146,7 @@ const buttonClass =
                 <button
                     type="button"
                     :disabled="deletionForm.isProcessing.value"
-                    class="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2"
+                    :class="[secondaryButtonClass, 'w-full sm:w-auto']"
                     @click="isConfirmingDeletion = false"
                 >
                     {{ $t('common.cancel') }}

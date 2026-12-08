@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import GameForm from '@/components/GameForm.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import type { Game } from '@/types/models';
 
 /**
@@ -50,7 +51,7 @@ function onSaved(game: Game, wasRescheduled: boolean): void {
             <button
                 type="button"
                 :disabled="isProcessing"
-                class="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2"
+                :class="[secondaryButtonClass, 'w-full sm:w-auto']"
                 @click="isOpen = false"
             >
                 {{ $t('common.cancel') }}
@@ -59,7 +60,7 @@ function onSaved(game: Game, wasRescheduled: boolean): void {
                 type="submit"
                 form="edit-game-form"
                 :disabled="isProcessing"
-                class="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:w-auto sm:py-2"
+                :class="[primaryButtonClass, 'w-full sm:w-auto']"
             >
                 {{ isProcessing ? $t('games.form.processing') : isRescheduling ? $t('games.form.submit.reschedule') : $t('games.form.submit.edit') }}
             </button>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ModalDialog from '@/components/ModalDialog.vue';
+import { secondaryButtonClass } from '@/lib/buttons';
 
 /**
  * Modal confirmation of an action, built on `ModalDialog`: destructive by default (red confirm button), or
@@ -36,7 +37,7 @@ const emit = defineEmits<{ confirm: [] }>();
                 type="button"
                 autofocus
                 :disabled="isProcessing"
-                class="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2"
+                :class="[secondaryButtonClass, 'w-full sm:w-auto']"
                 @click="isOpen = false"
             >
                 {{ $t('common.cancel') }}

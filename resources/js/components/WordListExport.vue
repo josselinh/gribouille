@@ -5,6 +5,7 @@ import type { ExportedWord } from '@/api/exports';
 import AppIcon from '@/components/AppIcon.vue';
 import { useCopiedFeedback } from '@/composables/useCopiedFeedback';
 import { useToasts } from '@/composables/useToasts';
+import { primaryButtonClass } from '@/lib/buttons';
 import { intlLocale } from '@/lib/i18n';
 import {
     SCORE_THRESHOLD_MAX,
@@ -138,7 +139,7 @@ const secondaryButtonClass =
                 type="button"
                 :disabled="isLoading"
                 :autofocus="isCopyAutofocused"
-                class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                :class="primaryButtonClass"
                 @click="copy"
             >
                 <AppIcon :name="isCopied ? 'check' : 'copy'" />

@@ -6,6 +6,7 @@ import { RouterLink, useRoute, useRouter, type RouteLocationNamedRaw } from 'vue
 import { fetchShareInvitation, requestAccess } from '@/api/sharing';
 import AppLayout from '@/components/AppLayout.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
+import { primaryButtonClass } from '@/lib/buttons';
 import { itemKey } from '@/lib/i18n';
 import { inSiteVersion } from '@/lib/siteVersion';
 import type { FavoriteKind, ShareInvitation } from '@/types/models';
@@ -111,7 +112,7 @@ watch([kind, token], load, { immediate: true });
                         <button
                             type="button"
                             :disabled="isRequesting"
-                            class="w-full rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                            :class="[primaryButtonClass, 'w-full']"
                             @click="sendRequest"
                         >
                             {{ $t(`sharing.invitation.send.${purpose}`) }}

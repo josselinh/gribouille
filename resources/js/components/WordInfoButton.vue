@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import WordMeta from '@/components/WordMeta.vue';
+import { secondaryButtonClass } from '@/lib/buttons';
 import type { Word } from '@/types/models';
 
 /**
@@ -34,7 +35,7 @@ const isOpen = ref(false);
             <button
                 type="button"
                 autofocus
-                class="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 sm:w-auto sm:py-2"
+                :class="[secondaryButtonClass, 'w-full sm:w-auto']"
                 @click="isOpen = false"
             >
                 {{ $t('common.close') }}

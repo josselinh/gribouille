@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { primaryButtonClass } from '@/lib/buttons';
 import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind, Visibility } from '@/types/models';
 
@@ -106,7 +107,7 @@ const choices = computed(() => [
                 <button
                     type="button"
                     autofocus
-                    class="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 sm:w-auto sm:py-2"
+                    :class="[primaryButtonClass, 'w-full sm:w-auto']"
                     @click="isHelpOpen = false"
                 >
                     {{ $t('common.close') }}

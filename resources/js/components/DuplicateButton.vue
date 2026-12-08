@@ -8,7 +8,7 @@ import { duplicateWordGroup } from '@/api/wordGroups';
 import AppIcon from '@/components/AppIcon.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { useToasts } from '@/composables/useToasts';
-import { labelHiddenOnPhonesClass, secondaryButtonClass } from '@/lib/buttons';
+import { labelHiddenOnPhonesClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { itemKey } from '@/lib/i18n';
 import type { ValidationErrorResponse } from '@/types/api';
 import type { FavoriteKind } from '@/types/models';
@@ -103,7 +103,7 @@ async function duplicate(): Promise<void> {
             <button
                 type="button"
                 :disabled="isDuplicating"
-                class="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 sm:w-auto sm:py-2"
+                :class="[secondaryButtonClass, 'w-full sm:w-auto']"
                 @click="isConfirming = false"
             >
                 {{ $t('common.cancel') }}
@@ -112,7 +112,7 @@ async function duplicate(): Promise<void> {
                 type="button"
                 autofocus
                 :disabled="isDuplicating"
-                class="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:w-auto sm:py-2"
+                :class="[primaryButtonClass, 'w-full sm:w-auto']"
                 @click="duplicate"
             >
                 {{ isDuplicating ? $t('duplication.processing') : $t('duplication.button') }}
