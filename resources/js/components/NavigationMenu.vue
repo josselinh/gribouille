@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { RouterLink, useRoute, useRouter, type LocationQuery, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
+import LocalePreview from '@/components/LocalePreview.vue';
 import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import ThemePreview from '@/components/ThemePreview.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
@@ -19,7 +20,8 @@ import { useAuthStore } from '@/stores/auth';
  * shared with them, then "Find a game" showing the games they joined or organized). Then come the appearance (colour theme and style) and the
  * interface's language (not the version of the site, the language of the content, chosen with the header's
  * `SiteVersionSwitcher`), offered to everyone (the menu stays open to compare those choices). Each theme shows a small
- * page in its colours (`ThemePreview`) and each style its own logo in colour, so that they can be seen before being chosen; the link of the page shown is highlighted as in the header. From `sm`, the menu has
+ * page in its colours (`ThemePreview`), each style its own logo in colour, so that they can be seen before being chosen,
+ * and each language a word to draw with its code (`LocalePreview`); the link of the page shown is highlighted as in the header. From `sm`, the menu has
  * two columns: the pages on the left, those preferences on the right; on phones, it fills the screen under the header,
  * in one column, the burger button (then a cross) closing it. The account stays in the user menu.
  */
@@ -241,7 +243,7 @@ const sections = computed<MenuSection[]>(() => {
                                 :class="appearanceChoiceClass"
                                 @click="changeLocale(choice)"
                             >
-                                {{ $t(`layout.locales.${choice}`) }}
+                                <LocalePreview :locale="choice">{{ $t(`layout.locales.${choice}`) }}</LocalePreview>
                             </button>
                         </div>
                     </div>
