@@ -10,7 +10,7 @@ import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
-import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { accentButtonClass, primaryButtonClass } from '@/lib/buttons';
 import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } from '@/lib/skribbl';
@@ -120,7 +120,7 @@ const limits = computed(() => {
                     <AppIcon name="search" />
                     {{ $t('home.hero.explore') }}
                 </RouterLink>
-                <RouterLink :to="{ name: 'games.find' }" :class="secondaryButtonClass">
+                <RouterLink :to="{ name: 'games.find' }" :class="accentButtonClass">
                     <AppIcon name="calendar" />
                     {{ $t('home.hero.findGame') }}
                 </RouterLink>
