@@ -14,6 +14,7 @@ import type { PaginatedResponse } from '@/types/api';
  * the filters under it (`filters` slot), the cards rendered through the `item` slot, then a "see all" link (preview), the
  * pagination (`paginated`) or a "Show more" button adding the next page under the cards (`loadMore`, from
  * `useLoadMoreList()`).
+ * With `plain` (the home page), no panel: the title is that of a section of the page, the cards right under it.
  * Used by the Explorer, the home page and the user pages.
  */
 withDefaults(
@@ -32,8 +33,10 @@ withDefaults(
         pageParam?: string;
         /** Instead of the pagination: whether a next page can be added, is being loaded, or failed to load. */
         loadMore?: { hasMore: boolean; isLoading: boolean; hasFailed: boolean };
+        /** Without the panel, among the other sections of a page. */
+        plain?: boolean;
     }>(),
-    { emptyMessage: '', seeAll: undefined, pageParam: 'page', loadMore: undefined },
+    { emptyMessage: '', seeAll: undefined, pageParam: 'page', loadMore: undefined, plain: false },
 );
 
 defineEmits<{
@@ -52,9 +55,9 @@ defineSlots<{
 </script>
 
 <template>
-    <section :aria-labelledby="`${sectionId}-title`" :class="listPanelClass">
-        <div :class="listPanelHeaderClass">
-            <h2 :id="`${sectionId}-title`" class="text-lg font-semibold">
+    <section :aria-labelledby="`${sectionId}-title`" :class="plain ? undefined : listPanelClass">
+        <div :class="plain ? 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2' : listPanelHeaderClass">
+            <h2 :id="`${sectionId}-title`" class="font-semibold" :class="plain ? 'text-xl' : 'text-lg'">
                 {{ title }}
                 <span v-if="result" class="font-normal text-zinc-500 dark:text-zinc-400">({{ result.meta.total }})</span>
             </h2>
