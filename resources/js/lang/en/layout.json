@@ -68,7 +68,8 @@
         "title": "Version of the site",
         "description": "Sets the language of the groups, collections and games shown and created, whatever the language of the interface.",
         "switcherLabel": "{version} of the site, change the version",
-        "listsCount": "{n} list | {n} lists",
+        "wordGroupsCount": "{n} group | {n} groups",
+        "wordsCount": "{n} word | {n} words",
         "versions": {
             "en": "English version",
             "fr": "French version",

@@ -1,9 +1,23 @@
 import { http } from '@/lib/http';
 import type { Locale } from '@/types/models';
 
-/** The number of lists (groups and collections) the current user can see in each version of the site, by language. */
-export async function fetchSiteVersionListsCounts(): Promise<Partial<Record<Locale, number>>> {
-    const { data } = await http.get<{ data: { language: Locale; lists_count: number }[] }>('/api/site-versions');
+/** What a version of the site holds for the current user: the groups they can see in it and the words of those groups. */
+export interface SiteVersionContents {
+    wordGroupsCount: number;
+    wordsCount: number;
+}
 
-    return Object.fromEntries(data.data.map((version) => [version.language, version.lists_count]));
+interface SiteVersionPayload {
+    language: Locale;
+    word_groups_count: number;
+    words_count: number;
+}
+
+/** The contents of each version of the site, by language. */
+export async function fetchSiteVersionContents(): Promise<Partial<Record<Locale, SiteVersionContents>>> {
+    const { data } = await http.get<{ data: SiteVersionPayload[] }>('/api/site-versions');
+
+    return Object.fromEntries(
+        data.data.map((version) => [version.language, { wordGroupsCount: version.word_groups_count, wordsCount: version.words_count }]),
+    );
 }
