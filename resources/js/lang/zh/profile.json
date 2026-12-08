@@ -54,6 +54,12 @@
             },
             "spring": {
                 "label": "春天"
+            },
+            "summer": {
+                "label": "夏天"
+            },
+            "autumn": {
+                "label": "秋天"
             }
         },
         "emails": {

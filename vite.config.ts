@@ -27,6 +27,16 @@ export default defineConfig({
                     weights: [600, 700],
                     preload: false,
                 }),
+                /* Friendly rounded grotesque of the titles of the "Summer" style. Not preloaded, like Fredoka. */
+                bunny('Rubik', {
+                    weights: [600, 700],
+                    preload: false,
+                }),
+                /* Warm, soft serif of the titles of the "Autumn" style. Not preloaded, like Fredoka. */
+                bunny('Young Serif', {
+                    weights: [400],
+                    preload: false,
+                }),
                 /* Storybook serif of the titles of the "Christmas" style, the default one: preloaded. */
                 bunny('Fraunces', {
                     weights: [500, 600],
