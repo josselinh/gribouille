@@ -321,10 +321,10 @@
     --color-brand-900: oklch(0.33 0.12 24);
     --color-brand-950: oklch(0.25 0.09 24);
 
-    /* Second colour: the gold of the star, beside the cranberry. */
-    --color-accent-300: oklch(0.86 0.16 88);
-    --color-accent-400: oklch(0.81 0.17 80);
-    --color-accent-500: oklch(0.74 0.17 70);
+    /* Second colour: a deep pine, beside the cranberry; dark, so its buttons take white text (below). */
+    --color-accent-300: oklch(0.53 0.12 158);
+    --color-accent-400: oklch(0.47 0.11 158);
+    --color-accent-500: oklch(0.41 0.1 160);
 
     --color-zinc-50: oklch(0.982 0.014 90);
     --color-zinc-100: oklch(0.955 0.016 160);
@@ -393,9 +393,10 @@
 
 /* The accent buttons (`sticker-button`) get the same relief, with a shadow of their own colour. */
 .style-christmas :is(button, a).sticker-button {
+    color: white;
     font-weight: 600;
     box-shadow:
-        inset 0 1px 0 oklch(1 0 0 / 0.35),
+        inset 0 1px 0 oklch(1 0 0 / 0.18),
         0 4px 10px -4px color-mix(in oklch, var(--color-accent-500) 80%, transparent);
 }
 
