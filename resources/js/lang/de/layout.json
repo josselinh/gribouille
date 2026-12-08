@@ -60,6 +60,7 @@
         "shared": "Mit mir geteilt"
     },
     "appearanceMenu": {
+        "label": "Darstellung und Sprache",
         "appearance": "Darstellung",
         "language": "Sprache der Oberfläche"
     },
@@ -67,6 +68,8 @@
         "title": "Version der Website",
         "description": "Bestimmt die Sprache der angezeigten und erstellten Gruppen, Sammlungen und Spiele, unabhängig von der Sprache der Oberfläche.",
         "switcherLabel": "Website: {version}, Version wechseln",
+        "wordGroupsCount": "{n} Gruppe | {n} Gruppen",
+        "wordsCount": "{n} Wort | {n} Wörter",
         "versions": {
             "en": "englische Version",
             "fr": "französische Version",
