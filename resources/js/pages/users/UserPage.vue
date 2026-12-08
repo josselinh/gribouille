@@ -17,7 +17,7 @@ import { useAuthStore } from '@/stores/auth';
 import type { User } from '@/types/models';
 
 /**
- * A user's page: their groups and collections visible to the current user (public and shared). On their own
+ * A user's page: their collections and groups visible to the current user (public and shared). On their own
  * page, users see what the others see: their public items only.
  */
 const route = useRoute();
@@ -74,22 +74,6 @@ watch(userId, loadUser, { immediate: true });
 
             <div class="mt-8 space-y-12">
                 <CardListSection
-                    section-id="user-word-groups"
-                    :title="$t('common.wordGroups')"
-                    :result="wordGroups.result.value"
-                    :is-loading="wordGroups.isLoading.value"
-                    :has-failed="wordGroups.hasFailed.value"
-                    :empty-message="$t('users.wordGroups.empty')"
-                    paginated
-                    page-param="groups_page"
-                    @retry="wordGroups.reload"
-                >
-                    <template #item="{ item }">
-                        <WordGroupCard :word-group="item" />
-                    </template>
-                </CardListSection>
-
-                <CardListSection
                     section-id="user-group-collections"
                     :title="$t('common.groupCollections')"
                     :result="groupCollections.result.value"
@@ -102,6 +86,22 @@ watch(userId, loadUser, { immediate: true });
                 >
                     <template #item="{ item }">
                         <GroupCollectionCard :group-collection="item" />
+                    </template>
+                </CardListSection>
+
+                <CardListSection
+                    section-id="user-word-groups"
+                    :title="$t('common.wordGroups')"
+                    :result="wordGroups.result.value"
+                    :is-loading="wordGroups.isLoading.value"
+                    :has-failed="wordGroups.hasFailed.value"
+                    :empty-message="$t('users.wordGroups.empty')"
+                    paginated
+                    page-param="groups_page"
+                    @retry="wordGroups.reload"
+                >
+                    <template #item="{ item }">
+                        <WordGroupCard :word-group="item" />
                     </template>
                 </CardListSection>
             </div>

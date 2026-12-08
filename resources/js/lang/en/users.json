@@ -1,8 +1,8 @@
 {
     "notFound": "User not found",
     "loadFailed": "This user could not be loaded.",
-    "description": "Their public groups and collections, and the ones they share with you.",
-    "ownDescription": "Your page as the others see it: your public groups and collections. Members of your private items also see the ones you share with them.",
+    "description": "Their public collections and groups, and the ones they share with you.",
+    "ownDescription": "Your page as the others see it: your public collections and groups. Members of your private items also see the ones you share with them.",
     "wordGroups": {
         "empty": "No visible group."
     },
