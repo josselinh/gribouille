@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
+import LoadError from '@/components/LoadError.vue';
 import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import RelativeTime from '@/components/RelativeTime.vue';
 import { headerIconButtonClass } from '@/lib/buttons';
@@ -178,10 +179,7 @@ async function open(notification: AppNotification): Promise<void> {
                     </button>
                 </div>
                 <div class="min-h-0 flex-1 overflow-y-auto sm:max-h-[min(28rem,70vh)]">
-                    <p v-if="notifications.hasFailed" role="alert" class="px-4 py-3 text-sm text-red-600 dark:text-red-400">
-                        {{ $t('notifications.loadFailed') }}
-                        <button type="button" class="underline" @click="notifications.load()">{{ $t('common.retry') }}</button>
-                    </p>
+                    <LoadError v-if="notifications.hasFailed" class="m-3" :message="$t('notifications.loadFailed')" @retry="notifications.load()" />
                     <p
                         v-else-if="notifications.notifications === null"
                         class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400"

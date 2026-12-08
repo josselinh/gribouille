@@ -7,6 +7,7 @@ import CardGridSkeleton from '@/components/CardGridSkeleton.vue';
 import FilterPills from '@/components/FilterPills.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
+import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import SortControl from '@/components/SortControl.vue';
 import { LIST_SEARCH_MIN_LENGTH } from '@/composables/useListSearch';
@@ -200,10 +201,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
             </ul>
 
             <CardGridSkeleton v-if="list.isLoading.value || list.isLoadingMore.value" class="mt-4" />
-            <p v-else-if="list.hasFailed.value || list.hasMoreFailed.value" role="alert" class="mt-4 text-red-600 dark:text-red-400">
-                {{ $t('addToCollection.picker.loadFailed') }}
-                <button type="button" class="underline" @click="list.hasFailed.value ? list.reload() : list.loadMore()">{{ $t('common.retry') }}</button>
-            </p>
+            <LoadError v-else-if="list.hasFailed.value || list.hasMoreFailed.value" class="mt-4" :message="$t('addToCollection.picker.loadFailed')" @retry="list.hasFailed.value ? list.reload() : list.loadMore()" />
             <div v-else-if="list.hasMore.value" class="mt-4 flex justify-center">
                 <button type="button" :class="secondaryButtonClass" @click="list.loadMore()">{{ $t('common.showMore') }}</button>
             </div>

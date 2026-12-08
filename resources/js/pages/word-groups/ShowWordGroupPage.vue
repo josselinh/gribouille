@@ -12,6 +12,7 @@ import FavoriteButton from '@/components/FavoriteButton.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
+import LoadError from '@/components/LoadError.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
 import WordListItem from '@/components/WordListItem.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
@@ -127,10 +128,7 @@ watch(wordGroupId, loadWords, { immediate: true });
             <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('wordGroups.show.notFound.description') }}</p>
         </div>
 
-        <p v-else-if="groupStatus === 'failed'" class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('wordGroups.show.loadFailed') }}
-            <button type="button" class="underline" @click="loadWordGroup">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else-if="groupStatus === 'failed'" class="mt-4" :message="$t('wordGroups.show.loadFailed')" @retry="loadWordGroup" />
 
         <template v-else-if="wordGroup">
             <ItemHeader
@@ -225,10 +223,7 @@ watch(wordGroupId, loadWords, { immediate: true });
                     </p>
                 </template>
 
-                <p v-if="haveWordsFailed" class="mt-4 text-red-600 dark:text-red-400">
-                    {{ $t('exports.panel.loadFailed') }}
-                    <button type="button" class="underline" @click="loadWords">{{ $t('common.retry') }}</button>
-                </p>
+                <LoadError v-if="haveWordsFailed" class="mt-4" :message="$t('exports.panel.loadFailed')" @retry="loadWords" />
 
                 <p v-else-if="words && shownWords.length === 0" class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
                     {{ search ? $t('words.search.noResult', { q: search }) : $t('wordGroups.show.empty') }}

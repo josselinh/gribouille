@@ -7,6 +7,7 @@ import { fetchUser, fetchUserGroupCollections, fetchUserWordGroups } from '@/api
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
+import LoadError from '@/components/LoadError.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -62,10 +63,7 @@ watch(userId, loadUser, { immediate: true });
             <h1 class="text-2xl font-semibold">{{ $t('users.notFound') }}</h1>
         </div>
 
-        <p v-else-if="status === 'failed'" class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('users.loadFailed') }}
-            <button type="button" class="underline" @click="loadUser">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else-if="status === 'failed'" class="mt-4" :message="$t('users.loadFailed')" @retry="loadUser" />
 
         <template v-else-if="user">
             <h1 class="mt-2 text-2xl font-semibold">{{ user.name }}</h1>

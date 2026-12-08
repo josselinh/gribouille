@@ -5,6 +5,7 @@ import { fetchItemAccess, revokeAccess, updateMemberShareType } from '@/api/shar
 import AccessRequestItem from '@/components/AccessRequestItem.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import LoadError from '@/components/LoadError.vue';
 import RelativeTime from '@/components/RelativeTime.vue';
 import { useToasts } from '@/composables/useToasts';
 import type { InactiveSharingReason } from '@/lib/contributions';
@@ -143,10 +144,7 @@ watch(() => props.id, load, { immediate: true });
 
 <template>
     <section class="space-y-6" :aria-label="$t('sharing.management.label')">
-        <p v-if="hasFailed" class="text-sm text-red-600 dark:text-red-400">
-            {{ $t('sharing.management.loadFailed') }}
-            <button type="button" class="underline" @click="load">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-if="hasFailed" :message="$t('sharing.management.loadFailed')" @retry="load" />
 
         <template v-else-if="access">
             <div v-if="access.pending_requests.length > 0">

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { openGameShareLink } from '@/api/games';
 import AppLayout from '@/components/AppLayout.vue';
+import LoadError from '@/components/LoadError.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { inSiteVersion } from '@/lib/siteVersion';
 
@@ -40,9 +41,6 @@ watch(token, open, { immediate: true });
             <h1 class="text-2xl font-semibold">{{ $t('sharing.invitation.invalid.title') }}</h1>
             <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('sharing.invitation.invalid.description') }}</p>
         </div>
-        <p v-else class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('games.show.loadFailed') }}
-            <button type="button" class="underline" @click="open">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else class="mt-4" :message="$t('games.show.loadFailed')" @retry="open" />
     </AppLayout>
 </template>

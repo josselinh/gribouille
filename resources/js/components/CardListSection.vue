@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends { id: string }">
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import CardGridSkeleton from '@/components/CardGridSkeleton.vue';
+import LoadError from '@/components/LoadError.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import { secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
@@ -64,10 +65,7 @@ defineSlots<{
         </div>
 
         <CardGridSkeleton v-if="isLoading && !result" class="mt-4" :count="6" />
-        <p v-else-if="hasFailed" class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('common.listLoadFailed') }}
-            <button type="button" class="underline" @click="$emit('retry')">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else-if="hasFailed" class="mt-4" :message="$t('common.listLoadFailed')" @retry="$emit('retry')" />
         <div v-else-if="result?.data.length === 0" class="mt-4">
             <slot name="empty">
                 <p class="text-zinc-500 dark:text-zinc-400">{{ emptyMessage }}</p>

@@ -23,6 +23,7 @@ import GameDateTime from '@/components/GameDateTime.vue';
 import EditGameDialog from '@/components/EditGameDialog.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
+import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import ShareButton from '@/components/ShareButton.vue';
@@ -371,10 +372,7 @@ const inputClass =
             <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('games.show.notFound.description') }}</p>
         </div>
 
-        <p v-else-if="status === 'failed'" class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('games.show.loadFailed') }}
-            <button type="button" class="underline" @click="load">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else-if="status === 'failed'" class="mt-4" :message="$t('games.show.loadFailed')" @retry="load" />
 
         <template v-else-if="game">
             <!-- Title card, built like ItemHeader. -->

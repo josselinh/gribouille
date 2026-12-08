@@ -7,6 +7,7 @@ import { fetchGame } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GameForm from '@/components/GameForm.vue';
+import LoadError from '@/components/LoadError.vue';
 import SignInCallout from '@/components/SignInCallout.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
@@ -219,10 +220,7 @@ async function onPlanned(game: Game): Promise<void> {
 
             <div class="mt-4">
                 <p v-if="status === 'loading'" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
-                <p v-else-if="status === 'failed'" role="alert" class="text-sm text-red-600 dark:text-red-400">
-                    {{ $t('games.prepare.restoreFailed') }}
-                    <button type="button" class="underline" @click="restore">{{ $t('common.retry') }}</button>
-                </p>
+                <LoadError v-else-if="status === 'failed'" :message="$t('games.prepare.restoreFailed')" @retry="restore" />
                 <p
                     v-else-if="wordGroups.length === 0"
                     class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-sm text-zinc-500 dark:text-zinc-400"

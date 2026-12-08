@@ -8,6 +8,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GameCalendar from '@/components/GameCalendar.vue';
 import GameListRow from '@/components/GameListRow.vue';
+import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import SortControl from '@/components/SortControl.vue';
@@ -549,10 +550,7 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
             </p>
 
             <p v-if="list.status === 'loading'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
-            <p v-else-if="list.status === 'failed'" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">
-                {{ $t('games.find.loadFailed') }}
-                <button type="button" class="underline" @click="loadPage(list.page + 1)">{{ $t('common.retry') }}</button>
-            </p>
+            <LoadError v-else-if="list.status === 'failed'" class="mt-4" :message="$t('games.find.loadFailed')" @retry="loadPage(list.page + 1)" />
             <button v-else-if="list.page < list.lastPage" type="button" class="mt-4" :class="secondaryButtonClass" @click="loadPage(list.page + 1)">
                 {{ $t('games.find.more') }}
             </button>
