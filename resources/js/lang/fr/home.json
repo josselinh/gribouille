@@ -1,7 +1,9 @@
 {
     "hero": {
         "title": "Des listes de mots pour Skribbl.io, prêtes à jouer ou à construire ensemble",
-        "subtitle": "Choisissez des groupes de mots tout faits ou créez les vôtres avec vos amis, puis copiez-les dans un salon Skribbl.io ou planifiez une partie."
+        "subtitle": "Choisissez des groupes de mots tout faits ou créez les vôtres avec vos amis, puis copiez-les dans un salon Skribbl.io ou planifiez une partie.",
+        "explore": "Parcourir les listes de mots",
+        "findGame": "Trouver une partie"
     },
     "steps": {
         "title": "Comment ça marche",

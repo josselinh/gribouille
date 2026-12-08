@@ -1,7 +1,9 @@
 {
     "hero": {
         "title": "Wortlisten für Skribbl.io, bereit zum Spielen oder gemeinsamen Erstellen",
-        "subtitle": "Wähle fertige Wortgruppen oder erstelle deine eigenen mit deinen Freunden, und kopiere sie dann in einen Skribbl.io-Raum oder plane ein Spiel."
+        "subtitle": "Wähle fertige Wortgruppen oder erstelle deine eigenen mit deinen Freunden, und kopiere sie dann in einen Skribbl.io-Raum oder plane ein Spiel.",
+        "explore": "Wortlisten durchstöbern",
+        "findGame": "Ein Spiel finden"
     },
     "steps": {
         "title": "So funktioniert es",
