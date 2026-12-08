@@ -8,7 +8,7 @@ import type { FavoriteKind, User, Visibility } from '@/types/models';
 
 /**
  * Card of a group or a collection, in the order of an item's page title: the title in a tinted header (next to the
- * favorite star), the badges with the count (`CountBadge`) first, then "Created by X" and "Updated
+ * favorite star), the badges with the count (`CountBadge`, after the icon of the card's type) first, then "Created by X" and "Updated
  * 3 days ago" (`CardMeta`), and an optional `footer` slot describing the item's place in its context (who
  * added a group to a collection), separated from what describes the item itself. In a card grid, these four parts
  * are the rows of a subgrid (`cardGridItemClass` from `@/lib/cards` on the `<li>`), so that they line up across the
@@ -70,7 +70,7 @@ defineEmits<{
                 </h3>
             </header>
             <div class="flex flex-wrap content-start items-center gap-1.5 px-4 pt-3">
-                <CountBadge v-if="countLabel" :label="countLabel" />
+                <CountBadge v-if="countLabel" :label="countLabel" :icon="kind" />
                 <VisibilityBadge :visibility="visibility" />
                 <ContributionsBadge v-if="acceptsContributions" :members-only="contributionsMembersOnly" />
             </div>

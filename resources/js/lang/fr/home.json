@@ -24,10 +24,6 @@
             "description": "Copiez la liste dans les mots personnalisés d’un salon Skribbl.io, ou planifiez la partie : les joueurs s’inscrivent, reçoivent un rappel et le lien du salon avant le début."
         }
     },
-    "latest": {
-        "groupCollections": "Dernières collections partagées",
-        "wordGroups": "Derniers groupes partagés"
-    },
     "faq": {
         "title": "Questions fréquentes",
         "customWords": {

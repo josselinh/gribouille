@@ -24,10 +24,6 @@
             "description": "将列表复制到 Skribbl.io 房间的自定义词语中，或安排这场游戏：玩家报名、收到提醒，并在开始前拿到房间链接。"
         }
     },
-    "latest": {
-        "groupCollections": "最新分享的合集",
-        "wordGroups": "最新分享的词组"
-    },
     "faq": {
         "title": "常见问题",
         "customWords": {

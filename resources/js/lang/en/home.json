@@ -25,8 +25,7 @@
         }
     },
     "latest": {
-        "groupCollections": "Latest shared collections",
-        "wordGroups": "Latest shared groups"
+        "lists": "Latest shared lists"
     },
     "faq": {
         "title": "Frequently asked questions",

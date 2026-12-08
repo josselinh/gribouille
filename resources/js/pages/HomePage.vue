@@ -6,7 +6,6 @@ import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type Se
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
-import GameCalendar from '@/components/GameCalendar.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -14,17 +13,18 @@ import { usePaginatedList } from '@/composables/usePaginatedList';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } from '@/lib/skribbl';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import { currentStyle, styleLogoUrl } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
+import type { PaginatedResponse } from '@/types/api';
+import type { GroupCollection, WordGroup } from '@/types/models';
 
 /**
  * Home page, for visitors and logged-in users alike: what the site does, with its two ways in (browsing the lists,
  * finding a game), how it works, each step leading to its page (from the groups to playing a
- * prepared game), the calendar of the games, the latest collections and groups (each only when there are some), all of
- * them in the language of the version of the site (`currentSiteVersion()`), then the questions people ask before using it, also read by search engines. The header
+ * prepared game), the latest collections and groups mixed (only when there are some), in the language of the version
+ * of the site (`currentSiteVersion()`), then the questions people ask before using it, also read by search engines. The header
  * already has the links to log in and register.
  */
 const PREVIEW_SIZE = 3;
@@ -57,23 +57,42 @@ const latestParams = (): SearchParams => ({
     page: 1,
     perPage: PREVIEW_SIZE,
 });
-const latestGroupCollections = usePaginatedList(() => fetchGroupCollectionSearchResults(latestParams()), 'page', [language, show]);
-const latestWordGroups = usePaginatedList(() => fetchWordGroupSearchResults(latestParams()), 'page', [language, show]);
+/** A card of the latest items, a collection or a group. */
+type LatestItem = { id: string; updatedAt: string } & (
+    | { kind: 'group-collections'; groupCollection: GroupCollection }
+    | { kind: 'word-groups'; wordGroup: WordGroup }
+);
 
-/** A link to the Explorer's full list of one kind, when there are more items than the preview shows. */
-function seeAll(type: 'word-groups' | 'group-collections', total: number | undefined, label: string) {
-    return total !== undefined && total > PREVIEW_SIZE ? { label, to: { name: 'explore', query: { type } } } : undefined;
+/**
+ * The latest collections and groups mixed, as the Explorer would list them together: the latest ones of each kind,
+ * merged by their last update, the first ones kept. The total counts both kinds.
+ */
+async function fetchLatestItems(): Promise<PaginatedResponse<LatestItem>> {
+    const [groupCollections, wordGroups] = await Promise.all([
+        fetchGroupCollectionSearchResults(latestParams()),
+        fetchWordGroupSearchResults(latestParams()),
+    ]);
+    const items: LatestItem[] = [
+        ...groupCollections.data.map((groupCollection) => ({
+            id: groupCollection.id,
+            updatedAt: groupCollection.updated_at ?? '',
+            kind: 'group-collections' as const,
+            groupCollection,
+        })),
+        ...wordGroups.data.map((wordGroup) => ({ id: wordGroup.id, updatedAt: wordGroup.updated_at ?? '', kind: 'word-groups' as const, wordGroup })),
+    ];
+    const latest = items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, PREVIEW_SIZE);
+
+    return { ...wordGroups, data: latest, meta: { ...wordGroups.meta, total: groupCollections.meta.total + wordGroups.meta.total } };
 }
 
-const seeAllGroupCollections = computed(() => {
-    const total = latestGroupCollections.result.value?.meta.total;
+const latestItems = usePaginatedList(fetchLatestItems, 'page', [language, show]);
 
-    return seeAll('group-collections', total, t('search.seeAll.groupCollections', { count: total ?? 0 }));
-});
-const seeAllWordGroups = computed(() => {
-    const total = latestWordGroups.result.value?.meta.total;
+/** A link to the Explorer listing every kind, when there are more items than the preview shows. */
+const seeAllItems = computed(() => {
+    const total = latestItems.result.value?.meta.total;
 
-    return seeAll('word-groups', total, t('search.seeAll.wordGroups', { count: total ?? 0 }));
+    return total !== undefined && total > PREVIEW_SIZE ? { label: t('search.seeAll.lists', { count: total }), to: { name: 'explore' } } : undefined;
 });
 
 /** Skribbl.io's limits and those of the games, quoted by the answers. */
@@ -135,44 +154,21 @@ const limits = computed(() => {
             </ul>
         </section>
 
-        <section aria-labelledby="games-calendar-title" class="mt-12" :class="listPanelClass">
-            <div :class="listPanelHeaderClass">
-                <h2 id="games-calendar-title" class="text-lg font-semibold">{{ $t('home.calendar.title') }}</h2>
-            </div>
-            <GameCalendar class="mt-4" />
-        </section>
-
         <CardListSection
-            v-if="latestGroupCollections.result.value?.data.length"
+            v-if="latestItems.result.value?.data.length"
             class="mt-12"
-            section-id="latest-group-collections"
-            :title="$t('home.latest.groupCollections')"
-            :result="latestGroupCollections.result.value"
-            :is-loading="latestGroupCollections.isLoading.value"
-            :has-failed="latestGroupCollections.hasFailed.value"
-            :see-all="seeAllGroupCollections"
+            section-id="latest-items"
+            :title="$t('home.latest.lists')"
+            :result="latestItems.result.value"
+            :is-loading="latestItems.isLoading.value"
+            :has-failed="latestItems.hasFailed.value"
+            :see-all="seeAllItems"
             :paginated="false"
-            @retry="latestGroupCollections.reload"
+            @retry="latestItems.reload"
         >
             <template #item="{ item }">
-                <GroupCollectionCard :group-collection="item" />
-            </template>
-        </CardListSection>
-
-        <CardListSection
-            v-if="latestWordGroups.result.value?.data.length"
-            class="mt-12"
-            section-id="latest-word-groups"
-            :title="$t('home.latest.wordGroups')"
-            :result="latestWordGroups.result.value"
-            :is-loading="latestWordGroups.isLoading.value"
-            :has-failed="latestWordGroups.hasFailed.value"
-            :see-all="seeAllWordGroups"
-            :paginated="false"
-            @retry="latestWordGroups.reload"
-        >
-            <template #item="{ item }">
-                <WordGroupCard :word-group="item" />
+                <GroupCollectionCard v-if="item.kind === 'group-collections'" :group-collection="item.groupCollection" />
+                <WordGroupCard v-else :word-group="item.wordGroup" />
             </template>
         </CardListSection>
 
