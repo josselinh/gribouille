@@ -15,6 +15,7 @@ import LeaveButton from '@/components/LeaveButton.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import LoadError from '@/components/LoadError.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
+import SignInCallout from '@/components/SignInCallout.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { useListOrder } from '@/composables/useListOrder';
@@ -254,12 +255,12 @@ watch(
                 </div>
 
                 <template v-if="!groupCollection.can.add_word_group">
-                    <!-- Plain text like the other contribution messages: the header has the links to log in and register. -->
-                    <p v-if="!isMember && groupCollection.accepts_contributions" class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ auth.isAuthenticated
-                            ? $t('guest.verifyEmail')
-                            : $t(restrictsContributionsToMembers(groupCollection) ? 'guest.contributeMembersOnly.groupCollection' : 'guest.contribute.groupCollection') }}
-                    </p>
+                    <!-- Visitors, and users whose email is not confirmed, are shown how to contribute, with the buttons to do so. -->
+                    <SignInCallout
+                        v-if="!isMember && groupCollection.accepts_contributions"
+                        class="mt-3"
+                        :message="auth.isAuthenticated ? $t('guest.verifyEmail') : $t(restrictsContributionsToMembers(groupCollection) ? 'guest.contributeMembersOnly.groupCollection' : 'guest.contribute.groupCollection')"
+                    />
                     <p v-else-if="restrictsContributionsToMembers(groupCollection)" class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
                         {{ $t('groupCollections.show.membersOnly') }}
                     </p>

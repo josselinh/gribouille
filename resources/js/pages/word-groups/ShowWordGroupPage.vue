@@ -14,6 +14,7 @@ import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import LoadError from '@/components/LoadError.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
+import SignInCallout from '@/components/SignInCallout.vue';
 import WordListItem from '@/components/WordListItem.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import WordSortControl from '@/components/WordSortControl.vue';
@@ -209,12 +210,12 @@ watch(wordGroupId, loadWords, { immediate: true });
                 </div>
 
                 <template v-if="!wordGroup.can.add_word">
-                    <!-- Plain text like the other contribution messages: the header has the links to log in and register. -->
-                    <p v-if="!isMember && wordGroup.accepts_contributions" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ auth.isAuthenticated
-                                ? $t('guest.verifyEmail')
-                                : $t(restrictsContributionsToMembers(wordGroup) ? 'guest.contributeMembersOnly.wordGroup' : 'guest.contribute.wordGroup') }}
-                    </p>
+                    <!-- Visitors, and users whose email is not confirmed, are shown how to contribute, with the buttons to do so. -->
+                    <SignInCallout
+                        v-if="!isMember && wordGroup.accepts_contributions"
+                        class="mt-4"
+                        :message="auth.isAuthenticated ? $t('guest.verifyEmail') : $t(restrictsContributionsToMembers(wordGroup) ? 'guest.contributeMembersOnly.wordGroup' : 'guest.contribute.wordGroup')"
+                    />
                     <p v-else-if="restrictsContributionsToMembers(wordGroup)" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
                         {{ $t('wordGroups.show.membersOnly') }}
                     </p>
