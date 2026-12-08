@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PreferencesController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\ShareInvitationController;
+use App\Http\Controllers\Api\SiteVersionController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WordController;
 use App\Http\Controllers\Api\WordExportController;
@@ -128,11 +129,13 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 /*
- * Public reading, open to guests: searching, showing and exporting public groups and collections, and their games. A verified
+ * Public reading, open to guests: the versions of the site with their number of lists, searching, showing and exporting
+ * public groups and collections, and their games. A verified
  * user is authenticated and sees what they can see; guests and unverified users only see public items.
  * Declared after the authenticated routes, so that a fixed path of theirs under `word-groups/` is not taken for a group id.
  */
 Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group(function () {
+    Route::get('site-versions', SiteVersionController::class)->name('site-versions.index');
     Route::get('search/word-groups', [SearchController::class, 'wordGroups'])->name('search.word-groups');
     Route::get('search/group-collections', [SearchController::class, 'groupCollections'])->name('search.group-collections');
     Route::get('export/word-groups', [WordExportController::class, 'wordGroups'])->name('export.word-groups');
