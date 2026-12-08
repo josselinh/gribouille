@@ -163,9 +163,9 @@ onBeforeUnmount(() => {
         class="border-b border-brand-200 dark:border-brand-900 bg-brand-50 dark:bg-brand-950 text-sm text-brand-900 dark:text-brand-100"
         :aria-label="$t('layout.imminentGames.title')"
     >
-        <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2">
+        <div class="mx-auto flex max-w-5xl items-center justify-center gap-3 px-4 py-2">
             <AppIcon name="games" class="shrink-0 text-brand-700 dark:text-brand-300" />
-            <p class="flex-1 text-center">
+            <p class="min-w-0 text-center">
                 {{ $t(announcement.text, announcement.textParams) }}
                 <RouterLink
                     :to="announcement.to"

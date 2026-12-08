@@ -54,9 +54,9 @@ defineExpose({ isShown: computed(() => suggestedVersion.value !== null) });
         class="border-b border-brand-200 dark:border-brand-900 bg-brand-50 dark:bg-brand-950 text-sm text-brand-900 dark:text-brand-100"
         :aria-label="$t('layout.siteVersion.title')"
     >
-        <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2">
+        <div class="mx-auto flex max-w-5xl items-center justify-center gap-3 px-4 py-2">
             <AppIcon name="globe" class="shrink-0 text-brand-700 dark:text-brand-300" />
-            <p class="flex-1">
+            <p class="min-w-0 text-center">
                 {{ $t('layout.siteVersion.suggestion.text', { version: $t(`layout.siteVersion.versions.${currentSiteVersion()}`), inLanguage: $t(`languages.inLanguage.${currentSiteVersion()}`) }) }}
                 <RouterLink
                     :to="siteVersionLinkFrom(route, suggestedVersion)"
