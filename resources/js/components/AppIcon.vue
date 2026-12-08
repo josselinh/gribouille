@@ -30,9 +30,7 @@ export type IconName =
     | 'link'
     | 'manage'
     | 'menu'
-    | 'monitor'
     | 'minus'
-    | 'moon'
     | 'plus'
     | 'profile'
     | 'regenerate'
@@ -40,7 +38,6 @@ export type IconName =
     | 'security'
     | 'shared'
     | 'shuffle'
-    | 'sun'
     | 'thumbs-down'
     | 'thumbs-up'
     | 'word-groups';
@@ -177,13 +174,6 @@ defineProps<{
             <circle cx="9" cy="8" r="3.5" />
             <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
         </template>
-        <template v-else-if="name === 'sun'">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-        </template>
-        <template v-else-if="name === 'moon'">
-            <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
-        </template>
         <template v-else-if="name === 'brush'">
             <path d="m11 10 3 3M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21zM9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031" />
         </template>
@@ -198,10 +188,6 @@ defineProps<{
         <template v-else-if="name === 'thumbs-down'">
             <path d="M17 14V2" />
             <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
-        </template>
-        <template v-else-if="name === 'monitor'">
-            <rect x="3" y="4" width="18" height="12" rx="2" />
-            <path d="M8 20h8M12 16v4" />
         </template>
     </svg>
 </template>

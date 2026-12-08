@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { RouterLink, useRoute, useRouter, type LocationQuery, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import MenuBackdrop from '@/components/MenuBackdrop.vue';
+import ThemePreview from '@/components/ThemePreview.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { STYLES, THEMES, useAppearanceChoice } from '@/composables/useAppearanceChoice';
 import { useLocaleChoice } from '@/composables/useLocaleChoice';
@@ -10,7 +11,6 @@ import { headerIconButtonClass, menuItemClass } from '@/lib/buttons';
 import { LOCALES } from '@/lib/i18n';
 import { styleLogoUrl } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
-import type { Theme } from '@/types/models';
 
 /**
  * Burger button of the header, opening the main menu in titled sections: the contents (the Explorer, creating a
@@ -18,8 +18,8 @@ import type { Theme } from '@/types/models';
  * once logged in, the user's contents (shortcuts to the Explorer showing their collections, groups, favorites or what is
  * shared with them, then "Find a game" showing the games they joined or organized). Then come the appearance (colour theme and style) and the
  * interface's language (not the version of the site, the language of the content, chosen with the header's
- * `SiteVersionSwitcher`), offered to everyone (the menu stays open to compare those choices). Each style shows its own
- * logo in colour, so that it can be seen before being chosen; the link of the page shown is highlighted as in the header. From `sm`, the menu has
+ * `SiteVersionSwitcher`), offered to everyone (the menu stays open to compare those choices). Each theme shows a small
+ * page in its colours (`ThemePreview`) and each style its own logo in colour, so that they can be seen before being chosen; the link of the page shown is highlighted as in the header. From `sm`, the menu has
  * two columns: the pages on the left, those preferences on the right; on phones, it fills the screen under the header,
  * in one column, the burger button (then a cross) closing it. The account stays in the user menu.
  */
@@ -29,7 +29,6 @@ const { isOpen, close, toggle, onFocusOut, onKeydown } = useDropdownMenu();
 const { theme, changeTheme, style, changeStyle } = useAppearanceChoice();
 const { locale, changeLocale } = useLocaleChoice();
 
-const themeIcons: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' };
 
 /**
  * A link of the menu, highlighted on its page (`aria-current`, see `isCurrent`) like the header's direct links; its icon
@@ -201,7 +200,7 @@ const sections = computed<MenuSection[]>(() => {
                                 :class="appearanceChoiceClass"
                                 @click="changeTheme(choice)"
                             >
-                                <AppIcon :name="themeIcons[choice]" />
+                                <ThemePreview :theme="choice" />
                                 {{ $t(`profile.preferences.theme.${choice}`) }}
                             </button>
                         </div>
