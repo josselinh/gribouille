@@ -81,7 +81,6 @@
             "dismiss": "Stay on the {version}"
         },
         "contentIn": {
-            "all": "Groups, collections and games {inLanguage}",
             "games": "Games {inLanguage}",
             "items": "Collections and groups {inLanguage}"
         },
