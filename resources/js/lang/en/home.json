@@ -1,7 +1,9 @@
 {
     "hero": {
         "title": "Word lists for Skribbl.io, ready to play or to build together",
-        "subtitle": "Pick ready-made groups of words or create your own with your friends, then copy them into a Skribbl.io room or plan a game."
+        "subtitle": "Pick ready-made groups of words or create your own with your friends, then copy them into a Skribbl.io room or plan a game.",
+        "explore": "Browse the word lists",
+        "findGame": "Find a game"
     },
     "steps": {
         "title": "How it works",

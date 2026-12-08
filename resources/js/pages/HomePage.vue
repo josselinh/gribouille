@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { RouteLocationRaw } from 'vue-router';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type SearchParams } from '@/api/search';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
@@ -10,6 +11,7 @@ import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
@@ -19,19 +21,23 @@ import { currentStyle, styleLogoUrl } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Home page, for visitors and logged-in users alike: what the site does, how it works (from the groups to playing a
+ * Home page, for visitors and logged-in users alike: what the site does, with its two ways in (browsing the lists,
+ * finding a game), how it works, each step leading to its page (from the groups to playing a
  * prepared game), the calendar of the games, the latest collections and groups (each only when there are some), all of
  * them in the language of the version of the site (`currentSiteVersion()`), then the questions people ask before using it, also read by search engines. The header
  * already has the links to log in and register.
  */
 const PREVIEW_SIZE = 3;
-/** What can be done on the site, each with its icon: not an order to follow, several steps being optional. */
+/**
+ * What can be done on the site, each with its icon and the page doing it (guests creating a group are sent to the login
+ * page by the router): not an order to follow, several steps being optional.
+ */
 const STEPS = [
-    { key: 'find', icon: 'search' },
-    { key: 'together', icon: 'shared' },
-    { key: 'prepare', icon: 'games' },
-    { key: 'play', icon: 'copy' },
-] as const satisfies readonly { key: string; icon: IconName }[];
+    { key: 'find', icon: 'search', to: { name: 'explore' } },
+    { key: 'together', icon: 'shared', to: { name: 'word-groups.create' } },
+    { key: 'prepare', icon: 'games', to: { name: 'games.prepare' } },
+    { key: 'play', icon: 'copy', to: { name: 'games.find' } },
+] as const satisfies readonly { key: string; icon: IconName; to: RouteLocationRaw }[];
 const QUESTIONS = ['customWords', 'limits', 'account', 'together', 'games', 'free', 'languages'] as const;
 
 const { t } = useI18n();
@@ -90,6 +96,16 @@ const limits = computed(() => {
             <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-lg sm:size-32" />
             <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
             <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
+            <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                <RouterLink :to="{ name: 'explore' }" :class="primaryButtonClass">
+                    <AppIcon name="search" />
+                    {{ $t('home.hero.explore') }}
+                </RouterLink>
+                <RouterLink :to="{ name: 'games.find' }" :class="secondaryButtonClass">
+                    <AppIcon name="calendar" />
+                    {{ $t('home.hero.findGame') }}
+                </RouterLink>
+            </div>
         </section>
 
         <section aria-labelledby="how-it-works-title" class="mt-8">
@@ -98,7 +114,7 @@ const limits = computed(() => {
                 <li
                     v-for="step in STEPS"
                     :key="step.key"
-                    class="flex gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs"
+                    class="relative flex gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs transition hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-600 dark:has-[a:focus-visible]:outline-brand-400"
                 >
                     <!-- `card-strip`: tinted in turn by the "Colourful" style (app.css), like the title strips of cards. -->
                     <span
@@ -107,7 +123,12 @@ const limits = computed(() => {
                         <AppIcon :name="step.icon" class="size-5!" />
                     </span>
                     <div>
-                        <h3 class="font-semibold">{{ $t(`home.steps.${step.key}.title`) }}</h3>
+                        <!-- The title's link is stretched over the whole card, like the cards of groups. -->
+                        <h3 class="font-semibold">
+                            <RouterLink :to="step.to" class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
+                                {{ $t(`home.steps.${step.key}.title`) }}
+                            </RouterLink>
+                        </h3>
                         <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`home.steps.${step.key}.description`) }}</p>
                     </div>
                 </li>
