@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { RouterLink, useRoute } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
+import LanguageCode from '@/components/LanguageCode.vue';
 import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { menuItemClass } from '@/lib/buttons';
 import { currentSiteVersion, rememberSiteVersionChoice, SITE_VERSIONS, siteVersionLinkFrom } from '@/lib/siteVersion';
 
 /**
- * Badge of the header, after the application's name, giving the version of the site shown (its code, "FR"), whose
- * language is that of the groups, collections and games: it is not the interface's, which may differ. It opens a menu
- * offering the versions, each named in its own language and leading to its home page.
+ * Badge of the header, after the application's name, giving the version of the site shown (its language's mark,
+ * `LanguageCode`, the same as in the choice of the interface's language), whose language is that of the groups,
+ * collections and games: it is not the interface's, which may differ. It opens a menu offering the versions, each with
+ * its mark, named in its own language and leading to its home page.
  */
 const route = useRoute();
 
@@ -26,7 +28,7 @@ function onVersionChosen(): void {
         <MenuBackdrop :is-shown="isOpen" @close="close" />
         <button
             type="button"
-            class="relative z-20 inline-flex items-center gap-0.5 rounded-full border border-zinc-300 dark:border-zinc-700 py-0.5 pr-1.5 pl-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 aria-expanded:bg-white dark:aria-expanded:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+            class="relative z-20 inline-flex items-center gap-1 rounded-md p-1 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 aria-expanded:bg-white dark:aria-expanded:bg-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
             aria-haspopup="menu"
             :aria-expanded="isOpen"
             aria-controls="site-version-menu"
@@ -34,8 +36,8 @@ function onVersionChosen(): void {
             :title="$t(`layout.siteVersion.versions.${currentSiteVersion()}`)"
             @click="toggle"
         >
-            {{ $t(`languages.codes.${currentSiteVersion()}`) }}
-            <AppIcon name="arrow-down" class="size-3!" />
+            <LanguageCode :locale="currentSiteVersion()" />
+            <AppIcon name="chevron-down" class="size-3.5!" />
         </button>
 
         <div
@@ -60,7 +62,7 @@ function onVersionChosen(): void {
                 :class="[menuItemClass, currentSiteVersion() === version ? 'font-medium text-brand-700 dark:text-brand-300' : '']"
                 @click="onVersionChosen"
             >
-                <span class="w-6 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{{ $t(`languages.codes.${version}`) }}</span>
+                <span class="flex w-6 justify-center"><LanguageCode :locale="version" /></span>
                 <span class="flex-1">{{ $t(`layout.locales.${version}`) }}</span>
                 <AppIcon v-if="currentSiteVersion() === version" name="check" />
             </RouterLink>
