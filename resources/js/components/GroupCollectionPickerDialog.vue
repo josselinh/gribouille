@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { fetchCollectionTargets } from '@/api/wordGroups';
 import AppIcon from '@/components/AppIcon.vue';
+import CardGridSkeleton from '@/components/CardGridSkeleton.vue';
 import FilterPills from '@/components/FilterPills.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
@@ -198,7 +199,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                 </li>
             </ul>
 
-            <p v-if="list.isLoading.value || list.isLoadingMore.value" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+            <CardGridSkeleton v-if="list.isLoading.value || list.isLoadingMore.value" class="mt-4" />
             <p v-else-if="list.hasFailed.value || list.hasMoreFailed.value" role="alert" class="mt-4 text-red-600 dark:text-red-400">
                 {{ $t('addToCollection.picker.loadFailed') }}
                 <button type="button" class="underline" @click="list.hasFailed.value ? list.reload() : list.loadMore()">{{ $t('common.retry') }}</button>

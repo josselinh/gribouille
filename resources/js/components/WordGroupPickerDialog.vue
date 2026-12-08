@@ -5,6 +5,7 @@ import { fetchGroupCollection } from '@/api/groupCollections';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults } from '@/api/search';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
+import CardGridSkeleton from '@/components/CardGridSkeleton.vue';
 import FilterPills from '@/components/FilterPills.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
@@ -375,7 +376,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                     </template>
                 </ItemHeader>
 
-                <p v-if="collectionStatus === 'loading'" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+                <CardGridSkeleton v-if="collectionStatus === 'loading'" class="mt-4" />
                 <p v-else-if="collectionStatus === 'failed'" role="alert" class="mt-4 text-red-600 dark:text-red-400">
                     {{ $t('common.listLoadFailed') }}
                     <button type="button" class="underline" @click="openedCollectionId && loadCollection(openedCollectionId)">
@@ -503,7 +504,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                     </li>
                 </ul>
 
-                <p v-if="status === 'loading'" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+                <CardGridSkeleton v-if="status === 'loading'" class="mt-4" />
                 <p v-else-if="status === 'failed'" role="alert" class="mt-4 text-red-600 dark:text-red-400">
                     {{ $t('common.listLoadFailed') }}
                     <button type="button" class="underline" @click="retry">{{ $t('common.retry') }}</button>

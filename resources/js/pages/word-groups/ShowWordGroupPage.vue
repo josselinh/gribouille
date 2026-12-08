@@ -10,6 +10,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import DuplicateButton from '@/components/DuplicateButton.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
+import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
 import WordListItem from '@/components/WordListItem.vue';
@@ -119,7 +120,7 @@ watch(wordGroupId, loadWords, { immediate: true });
 <template>
     <AppLayout>
 
-        <p v-if="groupStatus === 'loading'" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+        <ItemHeaderSkeleton v-if="groupStatus === 'loading'" class="mt-2" />
 
         <div v-else-if="groupStatus === 'not-found'" class="mt-4">
             <h1 class="text-2xl font-semibold">{{ $t('wordGroups.show.notFound.title') }}</h1>

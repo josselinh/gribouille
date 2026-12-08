@@ -22,6 +22,7 @@ import CountBadge from '@/components/CountBadge.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
 import EditGameDialog from '@/components/EditGameDialog.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
+import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import ShareButton from '@/components/ShareButton.vue';
@@ -363,7 +364,7 @@ const inputClass =
 
 <template>
     <AppLayout>
-        <p v-if="status === 'loading'" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+        <ItemHeaderSkeleton v-if="status === 'loading'" class="mt-2" />
 
         <div v-else-if="status === 'not-found'" class="mt-4">
             <h1 class="text-2xl font-semibold">{{ $t('games.show.notFound.title') }}</h1>

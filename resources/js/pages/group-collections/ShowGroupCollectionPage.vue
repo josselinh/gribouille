@@ -10,6 +10,7 @@ import DuplicateButton from '@/components/DuplicateButton.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import FilterPills from '@/components/FilterPills.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
+import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
@@ -153,7 +154,7 @@ watch(
 <template>
     <AppLayout>
 
-        <p v-if="status === 'loading'" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+        <ItemHeaderSkeleton v-if="status === 'loading'" class="mt-2" />
 
         <div v-else-if="status === 'not-found'" class="mt-4">
             <h1 class="text-2xl font-semibold">{{ $t('groupCollections.show.notFound.title') }}</h1>
