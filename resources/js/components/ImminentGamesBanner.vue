@@ -26,8 +26,9 @@ import { useAuthStore } from '@/stores/auth';
 /**
  * Strip under the header announcing the games of this version of the site that are ongoing or start within three hours
  * (`GET /api/games/imminent`): the user's own game first, with a link to its page, where the link of the room appears,
- * followed by the number of other games, with a link to "Find a game"; otherwise the game, or the number of games, they can still take a seat in. Hidden on "Find a game", which lists them,
- * and for the game whose page is shown. Dismissing it hides the games announced, on this device, until another one comes.
+ * followed on a second line by the number of other games, with a link to "Find a game"; otherwise the game, or the
+ * number of games, they can still take a seat in. Hidden on "Find a game", which lists them, and for the game whose page
+ * is shown. Dismissing it hides the games announced, on this device, until another one comes.
  * The games are loaded again when the version of the site or the user changes, every few minutes, when the tab comes
  * back into view and on another page, once a minute old.
  */
@@ -172,8 +173,7 @@ onBeforeUnmount(() => {
                 >
                     {{ $t(announcement.link) }}
                 </RouterLink>
-                <template v-if="announcement.otherGamesCount > 0">
-                    <span aria-hidden="true" class="mx-1.5">·</span>
+                <span v-if="announcement.otherGamesCount > 0" class="block">
                     {{ $t('layout.imminentGames.otherGames', { n: announcement.otherGamesCount }, announcement.otherGamesCount) }}
                     <RouterLink
                         :to="{ name: 'games.find' }"
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
                     >
                         {{ $t('layout.imminentGames.seeGames') }}
                     </RouterLink>
-                </template>
+                </span>
             </p>
             <button
                 type="button"
