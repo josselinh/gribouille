@@ -46,7 +46,7 @@ function onVersionChosen(): void {
             class="absolute left-1/2 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-1 shadow-lg"
         >
             <div role="none" class="border-b border-zinc-100 dark:border-zinc-800 px-4 pt-2 pb-2.5">
-                <p class="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{{ $t('layout.siteVersion.title') }}</p>
+                <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ $t('layout.siteVersion.title') }}</p>
                 <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('layout.siteVersion.description') }}</p>
             </div>
             <RouterLink

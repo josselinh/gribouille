@@ -35,7 +35,7 @@ import {
 } from '@/lib/collectionGroups';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { cardSectionHeaderClass, cardSectionTitleClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
@@ -214,9 +214,9 @@ watch(
 
             <PendingAccessRequests v-if="groupCollection.can.manage_access" class="mt-4" kind="group-collections" :id="groupCollection.id" />
 
-            <section class="mt-8" :class="listPanelClass" aria-labelledby="collection-groups-title">
-                <div :class="listPanelHeaderClass">
-                    <h2 id="collection-groups-title" class="text-lg font-semibold">
+            <section class="mt-12" aria-labelledby="collection-groups-title">
+                <div :class="cardSectionHeaderClass">
+                    <h2 id="collection-groups-title" :class="cardSectionTitleClass">
                         {{ $t('groupCollections.show.content') }}
                         <span class="font-normal text-zinc-500 dark:text-zinc-400">
                             ({{ $t('games.prepare.selected', { n: shownWordGroups.length }, shownWordGroups.length) }},

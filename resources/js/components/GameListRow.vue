@@ -46,8 +46,9 @@ const isFaded = computed(() => props.game.status === 'past' || props.game.status
             <GameStatusBadge v-else :status="game.status" />
             <span
                 v-if="game.is_registered && !hideRegistered"
-                class="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-950 px-2 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300"
+                class="inline-flex items-center gap-1.5 rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
             >
+                <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-brand-600 dark:bg-brand-400" />
                 {{ $t('games.registered') }}
             </span>
             <AppIcon name="arrow-down" class="-rotate-90 text-zinc-400 dark:text-zinc-500" />

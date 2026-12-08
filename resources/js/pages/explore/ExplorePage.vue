@@ -13,7 +13,7 @@ import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useLoadMoreList } from '@/composables/useLoadMoreList';
-import { explorerPillClass, primaryButtonClass } from '@/lib/buttons';
+import { explorerPillClass, secondaryButtonClass } from '@/lib/buttons';
 import { ownerFilterLabelKey, SEARCH_DEFAULT_DIRECTIONS, SEARCH_OWNER_FILTERS, searchSortsFor } from '@/lib/search';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
@@ -211,7 +211,7 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                 </div>
                 <button
                     type="submit"
-                    :class="[primaryButtonClass, 'shrink-0']"
+                    :class="[secondaryButtonClass, 'shrink-0']"
                 >
                     {{ $t('search.submit') }}
                 </button>
@@ -263,10 +263,11 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
             />
         </div>
 
-        <div class="mt-8 space-y-10">
+        <div class="mt-12 space-y-12">
             <CardListSection
                 v-if="types.includes('group-collections')"
                 section-id="group-collections"
+                plain
                 :title="$t('search.types.groupCollections')"
                 :result="groupCollections.result.value"
                 :is-loading="groupCollections.isLoading.value"
@@ -296,6 +297,7 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
             <CardListSection
                 v-if="types.includes('word-groups')"
                 section-id="word-groups"
+                plain
                 :title="$t('search.types.wordGroups')"
                 :result="wordGroups.result.value"
                 :is-loading="wordGroups.isLoading.value"

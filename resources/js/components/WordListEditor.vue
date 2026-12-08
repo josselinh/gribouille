@@ -286,7 +286,7 @@ const checkboxClass = 'size-4 pointer-coarse:size-5 shrink-0 rounded border-zinc
                     <button
                         type="submit"
                         :disabled="isSaving || changedWords.length === 0"
-                        :class="['rounded-lg bg-brand-600 px-3 py-1.5 font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60', focusRingClass]"
+                        :class="['rounded-lg bg-brand-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60', focusRingClass]"
                     >
                         {{ isSaving ? $t('common.saving') : changedWords.length > 0 ? $t('words.editor.saveCount', { count: changedWords.length }) : $t('common.save') }}
                     </button>

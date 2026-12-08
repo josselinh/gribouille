@@ -49,7 +49,7 @@ defineEmits<{
 <template>
     <div class="relative row-span-4 grid grid-rows-subgrid">
         <article
-            class="relative row-span-4 grid grid-rows-subgrid overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs transition hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-brand-600 dark:has-[h3_a:focus-visible]:outline-brand-400 has-[h3_button:focus-visible]:outline-2 has-[h3_button:focus-visible]:outline-brand-600 dark:has-[h3_button:focus-visible]:outline-brand-400"
+            class="relative row-span-4 grid grid-rows-subgrid overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs transition-[border-color,box-shadow] hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-brand-600 dark:has-[h3_a:focus-visible]:outline-brand-400 has-[h3_button:focus-visible]:outline-2 has-[h3_button:focus-visible]:outline-brand-600 dark:has-[h3_button:focus-visible]:outline-brand-400"
             :class="isPicked && 'border-brand-500! dark:border-brand-400! ring-2 ring-brand-500 dark:ring-brand-400'"
         >
             <!-- `card-strip`: tinted in turn by the "Colourful" style (app.css). -->

@@ -134,7 +134,7 @@ const sections = computed<MenuSection[]>(() => {
                             v-if="section.title"
                             :id="`navigation-menu-${section.key}`"
                             role="presentation"
-                            class="px-4 pt-2 pb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                            class="px-4 pt-2 pb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400"
                         >
                             {{ $t(section.title) }}
                         </p>
@@ -156,7 +156,7 @@ const sections = computed<MenuSection[]>(() => {
                         <p
                             id="navigation-menu-appearance"
                             role="presentation"
-                            class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                            class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
                         >
                             <AppIcon name="brush" class="size-3.5!" />
                             {{ $t('layout.navigationMenu.sections.appearance') }}
@@ -195,7 +195,7 @@ const sections = computed<MenuSection[]>(() => {
                         <p
                             id="navigation-menu-language"
                             role="presentation"
-                            class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+                            class="flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400"
                         >
                             <AppIcon name="globe" class="size-3.5!" />
                             {{ $t('layout.navigationMenu.sections.language') }}
