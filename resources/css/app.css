@@ -23,6 +23,14 @@
     --color-brand-900: oklch(0.3 0.05 250);
     --color-brand-950: oklch(0.24 0.04 250);
 
+    /*
+     * Second colour of the interface, for an action that stands out beside a primary button (`accentButtonClass`): a
+     * light fill under dark text. Amber by default; each style takes it from its own palette.
+     */
+    --color-accent-300: oklch(0.88 0.16 92);
+    --color-accent-400: oklch(0.83 0.18 84);
+    --color-accent-500: oklch(0.77 0.18 70);
+
     /* Segment crossing the bar of `NavigationProgress` (and of its placeholder in app.blade.php). */
     --animate-navigation-progress: navigation-progress 1.2s ease-in-out infinite;
 
@@ -191,6 +199,11 @@
     --color-brand-900: oklch(0.33 0.12 300);
     --color-brand-950: oklch(0.25 0.09 300);
 
+    /* Second colour: a sunny lemon, opposite the violet. */
+    --color-accent-300: oklch(0.9 0.15 98);
+    --color-accent-400: oklch(0.85 0.17 94);
+    --color-accent-500: oklch(0.79 0.17 88);
+
     --color-zinc-50: oklch(0.982 0.012 85);
     --color-zinc-100: oklch(0.955 0.02 300);
     --color-zinc-200: oklch(0.9 0.025 300);
@@ -307,6 +320,11 @@
     --color-brand-800: oklch(0.39 0.15 25);
     --color-brand-900: oklch(0.33 0.12 24);
     --color-brand-950: oklch(0.25 0.09 24);
+
+    /* Second colour: pine, beside the cranberry. */
+    --color-accent-300: oklch(0.83 0.09 158);
+    --color-accent-400: oklch(0.76 0.11 158);
+    --color-accent-500: oklch(0.69 0.12 160);
 
     --color-zinc-50: oklch(0.982 0.014 90);
     --color-zinc-100: oklch(0.955 0.016 160);
@@ -479,6 +497,11 @@
     --color-brand-800: oklch(0.38 0.1 150);
     --color-brand-900: oklch(0.32 0.08 150);
     --color-brand-950: oklch(0.24 0.06 150);
+
+    /* Second colour: cherry blossom, beside the leaf green. */
+    --color-accent-300: oklch(0.86 0.08 355);
+    --color-accent-400: oklch(0.8 0.11 355);
+    --color-accent-500: oklch(0.73 0.13 355);
 
     --color-zinc-50: oklch(0.985 0.012 95);
     --color-zinc-100: oklch(0.96 0.014 120);
@@ -675,6 +698,11 @@
     --color-brand-900: oklch(0.33 0.085 246);
     --color-brand-950: oklch(0.25 0.065 248);
 
+    /* Second colour: sunset coral, beside the sky blue. */
+    --color-accent-300: oklch(0.84 0.1 40);
+    --color-accent-400: oklch(0.78 0.13 38);
+    --color-accent-500: oklch(0.72 0.15 36);
+
     --color-zinc-50: oklch(0.986 0.014 88);
     --color-zinc-100: oklch(0.962 0.02 85);
     --color-zinc-200: oklch(0.915 0.026 82);
@@ -846,6 +874,11 @@
     --color-brand-800: oklch(0.41 0.115 36);
     --color-brand-900: oklch(0.34 0.09 35);
     --color-brand-950: oklch(0.26 0.065 34);
+
+    /* Second colour: mustard, beside the rust. */
+    --color-accent-300: oklch(0.87 0.13 92);
+    --color-accent-400: oklch(0.81 0.14 88);
+    --color-accent-500: oklch(0.74 0.14 82);
 
     --color-zinc-50: oklch(0.982 0.012 80);
     --color-zinc-100: oklch(0.956 0.016 70);

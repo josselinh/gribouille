@@ -14,12 +14,13 @@ export const primaryButtonClass =
     'inline-flex items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /**
- * Classes of a bright yellow button for an action that stands out without competing with the primary button next to it
- * (planning a game, beside exporting its words). `sticker-button` gives it the outline of the primary buttons in the
+ * Classes of a button in the second colour of the style (`--color-accent-*`, amber by default) for an action that stands
+ * out without competing with the primary button next to it (planning a game, beside exporting its words; finding a game,
+ * beside browsing the lists). `sticker-button` gives it the outline of the primary buttons in the
  * "Colourful" style.
  */
 export const accentButtonClass =
-    'sticker-button inline-flex items-center justify-center gap-2 rounded-lg border border-amber-400 dark:border-amber-500 bg-amber-300 dark:bg-amber-400 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-950 hover:bg-amber-400 dark:hover:bg-amber-300 disabled:opacity-60 sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
+    'sticker-button inline-flex items-center justify-center gap-2 rounded-lg border border-accent-400 dark:border-accent-500 bg-accent-300 dark:bg-accent-400 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-950 hover:bg-accent-400 dark:hover:bg-accent-300 disabled:opacity-60 sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /**
  * Classes of an item of a header menu (`NavigationMenu`, `UserMenu`): the keyboard focus gets an inset ring, the light
