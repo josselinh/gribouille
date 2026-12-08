@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
 import AppFooter from '@/components/AppFooter.vue';
+import ImminentGamesBanner from '@/components/ImminentGamesBanner.vue';
 import NavigationMenu from '@/components/NavigationMenu.vue';
 import NotificationBell from '@/components/NotificationBell.vue';
 import SiteVersionSuggestion from '@/components/SiteVersionSuggestion.vue';
@@ -18,11 +19,13 @@ import { useAuthStore } from '@/stores/auth';
  * to finding a game), the application's name in the middle followed by the
  * version of the site (`SiteVersionSwitcher`), and on the right the user: the user menu, or for guests an icon leading
  * to the login page, which also links to registering. It sticks to the top of the screen
- * while scrolling, above the content but under the toasts and the navigation progress bar.
+ * while scrolling, above the content but under the toasts and the navigation progress bar. Under it, one strip at most:
+ * the suggestion of another version of the site, otherwise the games about to start.
  */
 const route = useRoute();
 const auth = useAuthStore();
 const { t } = useI18n();
+const siteVersionSuggestion = useTemplateRef('siteVersionSuggestion');
 
 /** A direct link of the header, highlighted on its page. */
 const headerLinkClass =
@@ -82,7 +85,8 @@ const loginLocation = computed<RouteLocationRaw>(() =>
                 </div>
             </div>
         </header>
-        <SiteVersionSuggestion />
+        <SiteVersionSuggestion ref="siteVersionSuggestion" />
+        <ImminentGamesBanner v-if="!siteVersionSuggestion?.isShown" />
         <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
             <AppBreadcrumb />
             <slot />

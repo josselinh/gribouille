@@ -84,5 +84,21 @@
             "wordGroup": "This group will be {inLanguage}, the language of this version of the site. It cannot be changed afterwards.",
             "groupCollection": "This collection will gather groups {inLanguage}, the language of this version of the site. It cannot be changed afterwards."
         }
+    },
+    "imminentGames": {
+        "title": "Games about to start",
+        "own": {
+            "ongoing": "Your game “{title}” is on.",
+            "upcoming": "Your game “{title}” starts at {time}."
+        },
+        "one": {
+            "ongoing": "“{title}” is on and has seats left.",
+            "upcoming": "“{title}” starts at {time} and has seats left."
+        },
+        "several": "{n} games with seats left are on or about to start.",
+        "goToGame": "Go to the game",
+        "seeGame": "See the game",
+        "seeGames": "See the games",
+        "dismiss": "Hide these games"
     }
 }

@@ -140,9 +140,11 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     Route::get('word-groups/{word_group}/words', [WordController::class, 'index'])->name('word-groups.words.index');
     Route::get('group-collections/{group_collection}', [GroupCollectionController::class, 'show'])->name('group-collections.show');
 
-    // Games: those of the Explorer, of a group or collection, or of the current user; a game and its calendar event.
+    // Games: those of the Explorer, of a group or collection, or of the current user, those about to start; a game and
+    // its calendar event.
     Route::get('games', [GameController::class, 'index'])->name('games.index');
     Route::get('games/between', [GameController::class, 'between'])->name('games.between');
+    Route::get('games/imminent', [GameController::class, 'imminent'])->name('games.imminent');
     Route::get('games/{game}', [GameController::class, 'show'])->name('games.show');
     Route::get('games/{game}/calendar.ics', GameCalendarController::class)->name('games.calendar');
 
