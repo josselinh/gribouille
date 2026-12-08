@@ -62,6 +62,26 @@ class GameBuilder extends Builder
         return $this->whereNull($this->qualifyColumn('cancelled_at'))->inPeriod(GamePeriod::Upcoming);
     }
 
+    /**
+     * Keeps the games ongoing or starting within `Game::IMMINENT_WITHIN_HOURS`, neither cancelled nor over.
+     */
+    public function imminent(): static
+    {
+        return $this->active()->where($this->qualifyColumn('scheduled_at'), '<=', now()->addHours(Game::IMMINENT_WITHIN_HOURS));
+    }
+
+    /**
+     * Keeps the games the user can still take a seat in, and those they are registered for (their organizer always is);
+     * only those with a seat left for a guest (null).
+     */
+    public function joinableOrPlayedBy(?User $user): static
+    {
+        return $this->where(fn (self $query) => $query
+            ->withSeatsLeft()
+            ->when($user, fn (self $query, User $user) => $query
+                ->orWhereHas('players', fn (Builder $query) => $query->whereKey($user->getKey()))));
+    }
+
     public function notCancelled(): static
     {
         return $this->whereNull($this->qualifyColumn('cancelled_at'));

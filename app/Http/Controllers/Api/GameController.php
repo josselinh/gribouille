@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Pages\IndexedLocales;
 use App\Http\Requests\ListGamesBetweenRequest;
 use App\Http\Requests\ListGamesRequest;
+use App\Http\Requests\ListImminentGamesRequest;
 use App\Http\Requests\PlanGameRequest;
 use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
@@ -66,6 +67,29 @@ class GameController extends Controller
             ->orderBy('scheduled_at')
             ->orderBy('id')
             ->limit(ListGamesBetweenRequest::MAX_GAMES)
+            ->get();
+
+        return GameResource::collection($games);
+    }
+
+    /**
+     * The games the current user can see that are ongoing or about to start (see `GameBuilder::imminent()`), the soonest
+     * first: those they can still take a seat in, and those they play. Announced under the header.
+     */
+    public function imminent(ListImminentGamesRequest $request): AnonymousResourceCollection
+    {
+        $user = $request->user();
+
+        $games = Game::query()
+            ->visibleTo($user)
+            ->imminent()
+            ->joinableOrPlayedBy($user)
+            ->inLanguage($request->language())
+            ->withPlayersCount()
+            ->withIsRegistered($user)
+            ->orderBy('scheduled_at')
+            ->orderBy('id')
+            ->limit(ListImminentGamesRequest::MAX_GAMES)
             ->get();
 
         return GameResource::collection($games);

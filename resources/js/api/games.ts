@@ -141,6 +141,16 @@ export async function fetchGamesBetween(from: Date, to: Date, language: Locale, 
     return data.data;
 }
 
+/**
+ * Games the current user can see that are ongoing or start within three hours, the soonest first: those with a seat
+ * left, and those they play.
+ */
+export async function fetchImminentGames(language: Locale): Promise<Game[]> {
+    const { data } = await http.get<{ data: Game[] }>('/api/games/imminent', { params: { language } });
+
+    return data.data;
+}
+
 /** Plans a prepared game; the current user organizes it and is registered for it. */
 export async function planGame(payload: PlanGamePayload): Promise<Game> {
     const { data } = await http.post<ResourceResponse<Game>>('/api/games', payload);

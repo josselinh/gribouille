@@ -86,6 +86,9 @@ class Game extends Model
     /** How long before the start the organizer can publish the link of the room. */
     public const int LINK_OPENS_MINUTES_BEFORE = 30;
 
+    /** How soon a game must start to be announced under the header (see `GameBuilder::imminent()`). */
+    public const int IMMINENT_WITHIN_HOURS = 3;
+
     /**
      * Get the attributes that should be cast.
      *
