@@ -67,7 +67,7 @@
         "gamesCount": "aucune partie | 1 partie | {n} parties",
         "more": "+{n} autres",
         "dayEmpty": "Aucune partie ce jour-là.",
-        "monthEmpty": "Aucune partie planifiée ce mois-ci pour l’instant. Préparez-en une !",
+        "monthEmpty": "Aucune partie planifiée ce mois-ci pour l’instant. Préparez-en une.",
         "planOnDay": "Planifier une partie le {day}",
         "loadFailed": "Les parties n’ont pas pu être chargées."
     }

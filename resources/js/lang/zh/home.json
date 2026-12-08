@@ -67,7 +67,7 @@
         "gamesCount": "没有游戏 | 1 场游戏 | {n} 场游戏",
         "more": "另有 {n} 场",
         "dayEmpty": "这一天没有游戏。",
-        "monthEmpty": "本月还没有安排游戏。来准备一场吧！",
+        "monthEmpty": "本月还没有安排游戏。来准备一场吧。",
         "planOnDay": "在{day}安排一场游戏",
         "loadFailed": "无法加载游戏。"
     }
