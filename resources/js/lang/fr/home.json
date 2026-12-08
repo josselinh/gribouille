@@ -1,7 +1,9 @@
 {
     "hero": {
         "title": "Des listes de mots pour Skribbl.io, prêtes à jouer ou à construire ensemble",
-        "subtitle": "Trouvez une liste toute faite et copiez-la en un clic, ou créez la vôtre avec vos amis."
+        "subtitle": "Choisissez des groupes de mots tout faits ou créez les vôtres avec vos amis, puis copiez-les dans un salon Skribbl.io ou planifiez une partie.",
+        "explore": "Parcourir les listes de mots",
+        "findGame": "Trouver une partie"
     },
     "steps": {
         "title": "Comment ça marche",
@@ -15,7 +17,7 @@
         },
         "prepare": {
             "title": "Préparez une partie",
-            "description": "Choisissez la langue de la partie, puis ajoutez des groupes un par un ou des collections entières : leurs mots forment une seule liste."
+            "description": "Partez d’un groupe ou d’une collection, puis ajoutez d’autres groupes à votre guise : leurs mots forment une seule liste."
         },
         "play": {
             "title": "Jouez maintenant ou plus tard",
@@ -23,14 +25,13 @@
         }
     },
     "latest": {
-        "groupCollections": "Dernières collections partagées",
-        "wordGroups": "Derniers groupes partagés"
+        "lists": "Dernières listes partagées"
     },
     "faq": {
         "title": "Questions fréquentes",
         "customWords": {
             "question": "Comment jouer avec mes propres mots sur Skribbl.io ?",
-            "answer": "Créez une partie privée sur Skribbl.io : ses paramètres ont un champ de mots personnalisés, séparés par des virgules. Exportez une liste ici, copiez-la et collez-la dans ce champ. Cochez l’option qui n’utilise que vos mots si vous ne voulez pas de ceux de Skribbl.io."
+            "answer": "Créez une partie privée sur Skribbl.io : ses paramètres ont un champ de mots personnalisés, séparés par des virgules. Préparez ici une partie avec les groupes de votre choix, exportez ses mots et collez-les dans ce champ. Cochez l’option qui n’utilise que vos mots si vous ne voulez pas de ceux de Skribbl.io."
         },
         "limits": {
             "question": "Combien de mots faut-il ?",
@@ -38,7 +39,7 @@
         },
         "account": {
             "question": "Faut-il un compte ?",
-            "answer": "Non pour parcourir les listes publiques et les exporter. Un compte gratuit permet de créer vos listes, de contribuer à celles des autres, de voter, de garder vos favoris et de dupliquer une liste pour la modifier à votre goût."
+            "answer": "Non pour parcourir les listes publiques et préparer une partie avec. Un compte gratuit permet de créer vos listes, de contribuer à celles des autres, de voter, de garder vos favoris et de dupliquer une liste pour la modifier à votre goût."
         },
         "together": {
             "question": "Peut-on créer une liste à plusieurs ?",

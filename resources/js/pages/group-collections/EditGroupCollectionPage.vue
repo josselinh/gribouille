@@ -8,6 +8,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import AccessManagement from '@/components/AccessManagement.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import DeleteButton from '@/components/DeleteButton.vue';
+import LoadError from '@/components/LoadError.vue';
 import NameVisibilityForm, { type NameVisibilityPayload } from '@/components/NameVisibilityForm.vue';
 import ShareButton from '@/components/ShareButton.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
@@ -223,10 +224,7 @@ const headingClass = 'text-lg font-semibold';
             <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('groupCollections.show.notFound.description') }}</p>
         </div>
 
-        <p v-else-if="status === 'failed'" class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('groupCollections.show.loadFailed') }}
-            <button type="button" class="underline" @click="loadGroupCollection">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else-if="status === 'failed'" class="mt-4" :message="$t('groupCollections.show.loadFailed')" @retry="loadGroupCollection" />
 
         <template v-else-if="groupCollection">
             <h1 class="text-2xl font-semibold">{{ title }}</h1>

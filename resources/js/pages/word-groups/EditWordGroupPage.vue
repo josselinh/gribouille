@@ -9,6 +9,7 @@ import AccessManagement from '@/components/AccessManagement.vue';
 import AddWordForm from '@/components/AddWordForm.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import DeleteButton from '@/components/DeleteButton.vue';
+import LoadError from '@/components/LoadError.vue';
 import NameVisibilityForm, { type NameVisibilityPayload } from '@/components/NameVisibilityForm.vue';
 import ShareButton from '@/components/ShareButton.vue';
 import WordListEditor from '@/components/WordListEditor.vue';
@@ -195,10 +196,7 @@ const headingClass = 'text-lg font-semibold';
             <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('wordGroups.show.notFound.description') }}</p>
         </div>
 
-        <p v-else-if="groupStatus === 'failed'" class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('wordGroups.show.loadFailed') }}
-            <button type="button" class="underline" @click="loadWordGroup">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else-if="groupStatus === 'failed'" class="mt-4" :message="$t('wordGroups.show.loadFailed')" @retry="loadWordGroup" />
 
         <template v-else-if="wordGroup">
             <h1 class="text-2xl font-semibold">{{ title }}</h1>
@@ -282,10 +280,7 @@ const headingClass = 'text-lg font-semibold';
                         />
                     </div>
 
-                    <p v-if="haveWordsFailed" class="mt-6 text-red-600 dark:text-red-400">
-                        {{ $t('exports.panel.loadFailed') }}
-                        <button type="button" class="underline" @click="loadWords">{{ $t('common.retry') }}</button>
-                    </p>
+                    <LoadError v-if="haveWordsFailed" class="mt-6" :message="$t('exports.panel.loadFailed')" @retry="loadWords" />
 
                     <p v-else-if="words && shownWords.length === 0" :class="search ? 'mt-2' : 'mt-6'" class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
                         {{ search

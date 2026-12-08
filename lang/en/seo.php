@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'site_name' => 'Skribbl-Tools',
-    'description' => 'Create your own custom word lists for Skribbl.io, alone or together, and export them in one click for your games.',
+    'description' => 'Create your own custom word lists for Skribbl.io, alone or together, then gather them into a game and copy its words into your Skribbl.io room.',
     'explore' => [
         'title' => 'Explore',
         'description' => 'Browse the word lists shared by the community and export them for your Skribbl.io games.',

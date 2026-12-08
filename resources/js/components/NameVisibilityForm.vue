@@ -6,6 +6,7 @@ import FormField from '@/components/FormField.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
 import { useToasts } from '@/composables/useToasts';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind, Visibility } from '@/types/models';
 
@@ -75,7 +76,7 @@ async function submit(): Promise<void> {
             <button
                 v-if="cancelable"
                 type="button"
-                class="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                :class="secondaryButtonClass"
                 @click="emit('cancel')"
             >
                 {{ $t('common.cancel') }}
@@ -83,7 +84,7 @@ async function submit(): Promise<void> {
             <button
                 type="submit"
                 :disabled="form.isProcessing.value"
-                class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                :class="primaryButtonClass"
             >
                 {{ $t('common.save') }}
             </button>

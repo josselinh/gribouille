@@ -177,7 +177,6 @@
             "title": "Ein Spiel nach seinem Namen suchen",
             "titlePlaceholder": "Name des Spiels…",
             "status": "Status:",
-            "seats": "Plätze:",
             "seatsLeft": "Freie Plätze",
             "mine": {
                 "legend": "Meine:",
@@ -199,9 +198,10 @@
             "dates": {
                 "legend": "Daten:",
                 "from": "Vom",
-                "to": "bis"
+                "to": "bis",
+                "since": "Ab {date}",
+                "until": "Bis {date}"
             },
-            "more": "Weitere Filter",
             "timeSlots": {
                 "legend": "Uhrzeit:",
                 "morning": "Morgens",
@@ -224,7 +224,12 @@
             },
             "organizer": "Organisator:",
             "organizerPlaceholder": "Name des Organisators…",
-            "reset": "Filter zurücksetzen"
+            "reset": "Filter zurücksetzen",
+            "button": "Filter",
+            "active": "Gewählte Filter",
+            "showGames": "Spiele anzeigen",
+            "resetDialog": "Diese Filter löschen",
+            "organizerChip": "Organisator: {name}"
         },
         "sort": {
             "legend": "Spiele sortieren nach",

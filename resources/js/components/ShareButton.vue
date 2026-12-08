@@ -129,7 +129,7 @@ async function regenerate(): Promise<void> {
                 type="button"
                 autofocus
                 :disabled="!url || isBusy"
-                class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:py-2"
+                :class="[primaryButtonClass, 'shrink-0']"
                 @click="copy"
             >
                 <AppIcon :name="isCopied ? 'check' : 'copy'" />
@@ -163,7 +163,7 @@ async function regenerate(): Promise<void> {
         <template #actions>
             <button
                 type="button"
-                class="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 sm:w-auto sm:py-2"
+                :class="[secondaryButtonClass, 'w-full sm:w-auto']"
                 @click="isOpen = false"
             >
                 {{ $t('common.close') }}

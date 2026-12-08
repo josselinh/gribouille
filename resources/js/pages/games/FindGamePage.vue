@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { useRoute, useRouter, type LocationQuery, type LocationQueryRaw } from 'vue-router';
 import { fetchWordGroupsExport } from '@/api/exports';
 import { fetchGames, type GameFilters } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GameCalendar from '@/components/GameCalendar.vue';
 import GameListRow from '@/components/GameListRow.vue';
+import LoadError from '@/components/LoadError.vue';
+import ModalDialog from '@/components/ModalDialog.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupPickerDialog from '@/components/WordGroupPickerDialog.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
-import { explorerPillClass, secondaryButtonClass } from '@/lib/buttons';
+import { explorerPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { GAME_MAX_WORD_GROUPS } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
@@ -27,9 +29,11 @@ import type { Game, GameLength, GameSize, GameSort, GameStatus, GameTimeSlot, So
  * list can be shared: the title (`q`), the groups taken (`groups=id,id`, one of them or each of them with `match=all`),
  * the days (`from`, `to`, `YYYY-MM-DD` on the device), the states (`status`, ongoing and to come by default), the games
  * with seats left (`seats=1`) and, for members, one of: the games they joined (`involvement=registered`), organized
- * (`involvement=organized`) or do not play yet (`new=1`); under "More filters", the parts
+ * (`involvement=organized`) or do not play yet (`new=1`), the parts
  * of the day and days of the week on the device's clock (`slots`, `days` from 1 for Monday), the sizes and lengths
- * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Then the sort (`sort`, `direction`). The
+ * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Only the title, the states and the seats left
+ * are always shown: the other filters are in a dialog, those chosen listed as removable chips. Then the sort (`sort`,
+ * `direction`). The
  * list grows a page at a time; the calendar under it shows the same games, whatever their state.
  */
 const { t } = useI18n();
@@ -131,12 +135,51 @@ watch(filters, (value) => {
     }
 });
 
-const moreFiltersCount = computed(() => timeSlots.value.length + weekdays.value.length + sizes.value.length + lengths.value.length + (organizer.value ? 1 : 0));
-const hasFilters = computed(
+/**
+ * The dialog of the filters other than the title, the states and the seats left. They apply as they change, the games
+ * showing behind it; only "Show the games" keeps them: cancelling, Esc or a click beside it brings back the filters the
+ * dialog was opened with.
+ */
+const areFiltersOpen = ref(false);
+/** The address when the dialog was opened, until it is closed. */
+let queryOnFiltersOpening: LocationQuery | null = null;
+
+function openFilters(): void {
+    queryOnFiltersOpening = { ...route.query };
+    areFiltersOpen.value = true;
+}
+
+function keepFilters(): void {
+    queryOnFiltersOpening = null;
+    areFiltersOpen.value = false;
+}
+
+watch(areFiltersOpen, (isOpen) => {
+    if (!isOpen && queryOnFiltersOpening !== null) {
+        void router.replace({ query: queryOnFiltersOpening });
+        queryOnFiltersOpening = null;
+    }
+});
+const dialogFiltersCount = computed(
     () =>
-        Boolean(q.value || wordGroupIds.value.length || fromDay.value || toDay.value || seatsLeft.value || mineChoice.value || moreFiltersCount.value) ||
-        statuses.value.join(',') !== DEFAULT_STATUSES.join(','),
+        (mineChoice.value ? 1 : 0) +
+        wordGroupIds.value.length +
+        (fromDay.value ? 1 : 0) +
+        (toDay.value ? 1 : 0) +
+        timeSlots.value.length +
+        weekdays.value.length +
+        sizes.value.length +
+        lengths.value.length +
+        (organizer.value ? 1 : 0),
 );
+const hasFilters = computed(
+    () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value) || statuses.value.join(',') !== DEFAULT_STATUSES.join(','),
+);
+
+/** Takes out the filters of the dialog, keeping the title, the states, the seats left and the sort. */
+function resetDialogFilters(): void {
+    replaceQuery({ involvement: undefined, new: undefined, groups: undefined, match: undefined, from: undefined, to: undefined, slots: undefined, days: undefined, sizes: undefined, lengths: undefined, organizer: undefined });
+}
 
 /** Changes the address, without adding to the history. */
 function replaceQuery(changes: LocationQueryRaw): void {
@@ -174,6 +217,32 @@ const weekdayOptions = computed(() => {
 });
 const sizeOptions = computed(() => SIZES.map((value) => ({ value, label: t(`games.find.filters.sizes.${value}`) })));
 const lengthOptions = computed(() => LENGTHS.map((value) => ({ value, label: t(`games.find.filters.lengths.${value}`) })));
+/** A day of the address (`YYYY-MM-DD`), as the interface's language writes it. */
+function formatDay(day: string): string {
+    return new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00`));
+}
+
+/** The filters chosen in the dialog, shown under the quick filters, each with what takes it out. */
+const activeFilters = computed<{ key: string; label: string; remove: () => void }[]>(() => [
+    ...(mineChoice.value ? [{ key: 'mine', label: t(`games.find.filters.mine.${mineChoice.value}`), remove: () => chooseMine(mineChoice.value!, false) }] : []),
+    ...chosenWordGroups.value.map((wordGroup) => ({ key: `group-${wordGroup.id}`, label: wordGroup.name, remove: () => toggleWordGroup(wordGroup) })),
+    ...(fromDay.value ? [{ key: 'from', label: t('games.find.filters.dates.since', { date: formatDay(fromDay.value) }), remove: () => replaceQuery({ from: undefined }) }] : []),
+    ...(toDay.value ? [{ key: 'to', label: t('games.find.filters.dates.until', { date: formatDay(toDay.value) }), remove: () => replaceQuery({ to: undefined }) }] : []),
+    ...timeSlotOptions.value
+        .filter((option) => timeSlots.value.includes(option.value))
+        .map((option) => ({ key: `slot-${option.value}`, label: option.label, remove: () => toggleInQuery('slots', timeSlots.value, option.value, false) })),
+    ...weekdayOptions.value
+        .filter((option) => weekdays.value.includes(option.value))
+        .map((option) => ({ key: `day-${option.value}`, label: option.label, remove: () => toggleInQuery('days', weekdays.value, option.value, false) })),
+    ...sizeOptions.value
+        .filter((option) => sizes.value.includes(option.value))
+        .map((option) => ({ key: `size-${option.value}`, label: option.label, remove: () => toggleInQuery('sizes', sizes.value, option.value, false) })),
+    ...lengthOptions.value
+        .filter((option) => lengths.value.includes(option.value))
+        .map((option) => ({ key: `length-${option.value}`, label: option.label, remove: () => toggleInQuery('lengths', lengths.value, option.value, false) })),
+    ...(organizer.value ? [{ key: 'organizer', label: t('games.find.filters.organizerChip', { name: organizer.value }), remove: () => replaceQuery({ organizer: undefined }) }] : []),
+]);
+
 const sortCriteria = computed<SortCriterion<GameSort>[]>(() =>
     SORTS.map((value) => ({
         value,
@@ -266,7 +335,7 @@ watch(
 
 const fieldClass =
     'block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none';
-const prefixClass = 'shrink-0 text-sm text-zinc-500 dark:text-zinc-400';
+const dialogLegendClass = 'mb-2 block text-sm font-medium';
 </script>
 
 <template>
@@ -281,151 +350,190 @@ const prefixClass = 'shrink-0 text-sm text-zinc-500 dark:text-zinc-400';
                     <AppIcon name="search" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
                     <input id="find-game-title" v-model="titleInput" type="search" maxlength="80" :placeholder="$t('games.find.filters.titlePlaceholder')" :class="[fieldClass, 'pl-9']" />
                 </div>
-                <button type="submit" class="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+                <button type="submit" :class="[primaryButtonClass, 'shrink-0']">
                     {{ $t('search.submit') }}
                 </button>
             </div>
         </form>
 
         <div class="mt-4 flex flex-col gap-3">
-            <fieldset class="flex flex-wrap items-center gap-2">
-                <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
-                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.status') }}</span>
-                <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(statuses.includes(option.value))">
-                    <input type="checkbox" class="sr-only" :checked="statuses.includes(option.value)" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
-                    {{ option.label }}
-                </label>
-            </fieldset>
-
-            <fieldset class="flex flex-wrap items-center gap-2">
-                <legend class="sr-only">{{ $t('games.find.filters.seats') }}</legend>
-                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.seats') }}</span>
+            <!-- The quick filters, always shown; the others are in the dialog opened by "Filters". -->
+            <div class="flex flex-wrap items-center gap-2">
+                <fieldset class="contents">
+                    <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
+                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(statuses.includes(option.value))">
+                        <input type="checkbox" class="sr-only" :checked="statuses.includes(option.value)" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
+                        {{ option.label }}
+                    </label>
+                </fieldset>
+                <span class="mx-1 h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true"></span>
                 <label :class="explorerPillClass(seatsLeft)">
                     <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
                     {{ $t('games.find.filters.seatsLeft') }}
                 </label>
-            </fieldset>
+                <button type="button" :class="explorerPillClass(false)" aria-haspopup="dialog" @click="openFilters">
+                    <AppIcon name="filters" />
+                    {{ $t('games.find.filters.button') }}
+                    <span v-if="dialogFiltersCount" class="rounded-full bg-brand-600 px-1.5 text-xs text-white tabular-nums">{{ dialogFiltersCount }}</span>
+                </button>
+            </div>
 
-            <fieldset v-if="isMember" class="flex flex-wrap items-center gap-2">
-                <legend class="sr-only">{{ $t('games.find.filters.mine.legend') }}</legend>
-                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.mine.legend') }}</span>
-                <label v-for="choice in MINE_CHOICES" :key="choice" :class="explorerPillClass(mineChoice === choice)">
-                    <input type="checkbox" class="sr-only" :checked="mineChoice === choice" @change="chooseMine(choice, ($event.target as HTMLInputElement).checked)" />
-                    {{ $t(`games.find.filters.mine.${choice}`) }}
-                </label>
-            </fieldset>
-
-            <fieldset class="flex flex-wrap items-center gap-2">
-                <legend class="sr-only">{{ $t('games.find.filters.groups.legend') }}</legend>
-                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.groups.legend') }}</span>
-                <span
-                    v-for="wordGroup in chosenWordGroups"
-                    :key="wordGroup.id"
+            <!-- The filters chosen in the dialog, each removable, then resetting them all. -->
+            <ul v-if="activeFilters.length || hasFilters" class="flex flex-wrap items-center gap-2" :aria-label="$t('games.find.filters.active')">
+                <li
+                    v-for="activeFilter in activeFilters"
+                    :key="activeFilter.key"
                     class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-950 py-1 pr-1 pl-3 text-sm text-brand-800 dark:text-brand-200"
                 >
-                    {{ wordGroup.name }}
+                    {{ activeFilter.label }}
                     <button
                         type="button"
-                        class="rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-brand-900"
-                        :aria-label="$t('games.find.filters.groups.remove', { name: wordGroup.name })"
-                        @click="toggleWordGroup(wordGroup)"
+                        class="touch-target rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-brand-900"
+                        :aria-label="$t('games.find.filters.groups.remove', { name: activeFilter.label })"
+                        @click="activeFilter.remove"
                     >
                         <AppIcon name="close" class="size-3.5!" />
                     </button>
-                </span>
-                <button type="button" :class="explorerPillClass(false)" @click="isPickerOpen = true">
-                    <AppIcon name="plus" />
-                    {{ $t('games.find.filters.groups.choose') }}
+                </li>
+                <li v-if="hasFilters">
+                    <button type="button" class="py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline" @click="resetFilters">
+                        {{ $t('games.find.filters.reset') }}
+                    </button>
+                </li>
+            </ul>
+
+            <SortControl
+                :criteria="sortCriteria"
+                :sort="sort"
+                :direction="direction"
+                :default-directions="defaultDirections"
+                size="large"
+                :legend="$t('games.find.sort.legend')"
+                @sort="(chosenSort, chosenDirection) => replaceQuery({ sort: chosenSort === 'date' ? undefined : chosenSort, direction: chosenDirection === defaultDirections[chosenSort] ? undefined : chosenDirection })"
+            />
+        </div>
+
+        <!-- The other filters, applied as they change: the results show under the dialog once it is closed. -->
+        <ModalDialog v-model:open="areFiltersOpen" :title="$t('games.find.filters.button')" is-wide is-dialog-focused>
+            <template v-if="dialogFiltersCount" #title-end>
+                <button type="button" class="-my-1 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline" @click="resetDialogFilters">
+                    {{ $t('games.find.filters.resetDialog') }}
                 </button>
-                <template v-if="wordGroupIds.length > 1">
-                    <label v-for="match in ['any', 'all'] as const" :key="match" :class="explorerPillClass(wordGroupsMatch === match)">
-                        <input type="radio" name="groups-match" class="sr-only" :checked="wordGroupsMatch === match" @change="replaceQuery({ match: match === 'all' ? 'all' : undefined })" />
-                        {{ $t(`games.find.filters.groups.match.${match}`) }}
-                    </label>
-                </template>
-            </fieldset>
+            </template>
+            <div class="flex flex-col gap-5 text-zinc-900 dark:text-zinc-100">
+                <fieldset v-if="isMember">
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.mine.legend') }}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label v-for="choice in MINE_CHOICES" :key="choice" :class="explorerPillClass(mineChoice === choice)">
+                            <input type="checkbox" class="sr-only" :checked="mineChoice === choice" @change="chooseMine(choice, ($event.target as HTMLInputElement).checked)" />
+                            {{ $t(`games.find.filters.mine.${choice}`) }}
+                        </label>
+                    </div>
+                </fieldset>
 
-            <fieldset class="flex flex-wrap items-center gap-2">
-                <legend class="sr-only">{{ $t('games.find.filters.dates.legend') }}</legend>
-                <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.dates.legend') }}</span>
-                <label class="flex items-center gap-2 text-sm">
-                    {{ $t('games.find.filters.dates.from') }}
-                    <input type="date" :value="fromDay" :max="toDay || undefined" :class="[fieldClass, 'w-auto py-1']" @change="replaceQuery({ from: ($event.target as HTMLInputElement).value || undefined })" />
-                </label>
-                <label class="flex items-center gap-2 text-sm">
-                    {{ $t('games.find.filters.dates.to') }}
-                    <input type="date" :value="toDay" :min="fromDay || undefined" :class="[fieldClass, 'w-auto py-1']" @change="replaceQuery({ to: ($event.target as HTMLInputElement).value || undefined })" />
-                </label>
-            </fieldset>
+                <fieldset>
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.groups.legend') }}</legend>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span
+                            v-for="wordGroup in chosenWordGroups"
+                            :key="wordGroup.id"
+                            class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-950 py-1 pr-1 pl-3 text-sm text-brand-800 dark:text-brand-200"
+                        >
+                            {{ wordGroup.name }}
+                            <button
+                                type="button"
+                                class="touch-target rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-brand-900"
+                                :aria-label="$t('games.find.filters.groups.remove', { name: wordGroup.name })"
+                                @click="toggleWordGroup(wordGroup)"
+                            >
+                                <AppIcon name="close" class="size-3.5!" />
+                            </button>
+                        </span>
+                        <button type="button" :class="explorerPillClass(false)" @click="isPickerOpen = true">
+                            <AppIcon name="plus" />
+                            {{ $t('games.find.filters.groups.choose') }}
+                        </button>
+                    </div>
+                    <div v-if="wordGroupIds.length > 1" class="mt-2 flex flex-wrap gap-2">
+                        <label v-for="match in ['any', 'all'] as const" :key="match" :class="explorerPillClass(wordGroupsMatch === match)">
+                            <input type="radio" name="groups-match" class="sr-only" :checked="wordGroupsMatch === match" @change="replaceQuery({ match: match === 'all' ? 'all' : undefined })" />
+                            {{ $t(`games.find.filters.groups.match.${match}`) }}
+                        </label>
+                    </div>
+                </fieldset>
 
-            <details class="group rounded-lg border border-zinc-200 dark:border-zinc-800" :open="moreFiltersCount > 0">
-                <summary class="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium">
-                    <AppIcon name="chevron-down" class="text-zinc-400 transition group-open:rotate-180 motion-reduce:transition-none" />
-                    {{ $t('games.find.filters.more') }}
-                    <span v-if="moreFiltersCount" class="rounded-full bg-brand-600 px-1.5 text-xs text-white">{{ moreFiltersCount }}</span>
-                </summary>
-                <div class="flex flex-col gap-3 border-t border-zinc-200 dark:border-zinc-800 p-3">
-                    <fieldset class="flex flex-wrap items-center gap-2">
-                        <legend class="sr-only">{{ $t('games.find.filters.timeSlots.legend') }}</legend>
-                        <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.timeSlots.legend') }}</span>
+                <fieldset>
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.dates.legend') }}</legend>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="flex items-center gap-2 text-sm">
+                            {{ $t('games.find.filters.dates.from') }}
+                            <input type="date" :value="fromDay" :max="toDay || undefined" :class="[fieldClass, 'w-auto py-1']" @change="replaceQuery({ from: ($event.target as HTMLInputElement).value || undefined })" />
+                        </label>
+                        <label class="flex items-center gap-2 text-sm">
+                            {{ $t('games.find.filters.dates.to') }}
+                            <input type="date" :value="toDay" :min="fromDay || undefined" :class="[fieldClass, 'w-auto py-1']" @change="replaceQuery({ to: ($event.target as HTMLInputElement).value || undefined })" />
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.timeSlots.legend') }}</legend>
+                    <div class="flex flex-wrap gap-2">
                         <label v-for="option in timeSlotOptions" :key="option.value" :class="explorerPillClass(timeSlots.includes(option.value))">
                             <input type="checkbox" class="sr-only" :checked="timeSlots.includes(option.value)" @change="toggleInQuery('slots', timeSlots, option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
-                    </fieldset>
-                    <fieldset class="flex flex-wrap items-center gap-2">
-                        <legend class="sr-only">{{ $t('games.find.filters.weekdays') }}</legend>
-                        <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.weekdays') }}</span>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.weekdays') }}</legend>
+                    <div class="flex flex-wrap gap-2">
                         <label v-for="option in weekdayOptions" :key="option.value" :class="explorerPillClass(weekdays.includes(option.value))">
                             <input type="checkbox" class="sr-only" :checked="weekdays.includes(option.value)" @change="toggleInQuery('days', weekdays, option.value, ($event.target as HTMLInputElement).checked)" />
                             <span class="first-letter:uppercase">{{ option.label }}</span>
                         </label>
-                    </fieldset>
-                    <fieldset class="flex flex-wrap items-center gap-2">
-                        <legend class="sr-only">{{ $t('games.find.filters.sizes.legend') }}</legend>
-                        <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.sizes.legend') }}</span>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.sizes.legend') }}</legend>
+                    <div class="flex flex-wrap gap-2">
                         <label v-for="option in sizeOptions" :key="option.value" :class="explorerPillClass(sizes.includes(option.value))">
                             <input type="checkbox" class="sr-only" :checked="sizes.includes(option.value)" @change="toggleInQuery('sizes', sizes, option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
-                    </fieldset>
-                    <fieldset class="flex flex-wrap items-center gap-2">
-                        <legend class="sr-only">{{ $t('games.find.filters.lengths.legend') }}</legend>
-                        <span :class="prefixClass" aria-hidden="true">{{ $t('games.find.filters.lengths.legend') }}</span>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.lengths.legend') }}</legend>
+                    <div class="flex flex-wrap gap-2">
                         <label v-for="option in lengthOptions" :key="option.value" :class="explorerPillClass(lengths.includes(option.value))">
                             <input type="checkbox" class="sr-only" :checked="lengths.includes(option.value)" @change="toggleInQuery('lengths', lengths, option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
-                    </fieldset>
-                    <label v-if="isMember" class="flex flex-wrap items-center gap-2 text-sm">
-                        <span class="text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.organizer') }}</span>
-                        <input
-                            v-model="organizerInput"
-                            type="search"
-                            maxlength="80"
-                            :placeholder="$t('games.find.filters.organizerPlaceholder')"
-                            :class="[fieldClass, 'w-auto min-w-48 py-1']"
-                            @change="replaceQuery({ organizer: organizerInput.trim() || undefined })"
-                        />
-                    </label>
-                </div>
-            </details>
+                    </div>
+                </fieldset>
 
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <SortControl
-                    :criteria="sortCriteria"
-                    :sort="sort"
-                    :direction="direction"
-                    :default-directions="defaultDirections"
-                    size="large"
-                    :legend="$t('games.find.sort.legend')"
-                    @sort="(chosenSort, chosenDirection) => replaceQuery({ sort: chosenSort === 'date' ? undefined : chosenSort, direction: chosenDirection === defaultDirections[chosenSort] ? undefined : chosenDirection })"
-                />
-                <button v-if="hasFilters" type="button" class="text-sm font-medium text-brand-700 dark:text-brand-300 underline" @click="resetFilters">
-                    {{ $t('games.find.filters.reset') }}
-                </button>
+                <label v-if="isMember" class="block">
+                    <span :class="dialogLegendClass">{{ $t('games.find.filters.organizer') }}</span>
+                    <input
+                        v-model="organizerInput"
+                        type="search"
+                        maxlength="80"
+                        :placeholder="$t('games.find.filters.organizerPlaceholder')"
+                        :class="fieldClass"
+                        @change="replaceQuery({ organizer: organizerInput.trim() || undefined })"
+                    />
+                </label>
             </div>
-        </div>
+
+            <template #actions>
+                <button type="button" :class="secondaryButtonClass" @click="areFiltersOpen = false">{{ $t('common.cancel') }}</button>
+                <button type="button" :class="primaryButtonClass" @click="keepFilters">{{ $t('games.find.filters.showGames') }}</button>
+            </template>
+        </ModalDialog>
 
         <section class="mt-6" :class="listPanelClass" aria-labelledby="find-game-list-title" :aria-busy="list.status === 'loading'">
             <div :class="listPanelHeaderClass">
@@ -442,10 +550,7 @@ const prefixClass = 'shrink-0 text-sm text-zinc-500 dark:text-zinc-400';
             </p>
 
             <p v-if="list.status === 'loading'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
-            <p v-else-if="list.status === 'failed'" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">
-                {{ $t('games.find.loadFailed') }}
-                <button type="button" class="underline" @click="loadPage(list.page + 1)">{{ $t('common.retry') }}</button>
-            </p>
+            <LoadError v-else-if="list.status === 'failed'" class="mt-4" :message="$t('games.find.loadFailed')" @retry="loadPage(list.page + 1)" />
             <button v-else-if="list.page < list.lastPage" type="button" class="mt-4" :class="secondaryButtonClass" @click="loadPage(list.page + 1)">
                 {{ $t('games.find.more') }}
             </button>

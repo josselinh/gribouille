@@ -13,7 +13,7 @@ import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useLoadMoreList } from '@/composables/useLoadMoreList';
-import { explorerPillClass } from '@/lib/buttons';
+import { explorerPillClass, primaryButtonClass } from '@/lib/buttons';
 import { ownerFilterLabelKey, SEARCH_DEFAULT_DIRECTIONS, SEARCH_OWNER_FILTERS, searchSortsFor } from '@/lib/search';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
@@ -211,7 +211,7 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                 </div>
                 <button
                     type="submit"
-                    class="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+                    :class="[primaryButtonClass, 'shrink-0']"
                 >
                     {{ $t('search.submit') }}
                 </button>

@@ -9,6 +9,7 @@ import { useForm } from '@/composables/useForm';
 import { useGoogleAuthResult } from '@/composables/useGoogleAuthResult';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
 
 const auth = useAuthStore();
@@ -53,8 +54,6 @@ async function unlinkGoogle(): Promise<void> {
     }
 }
 
-const buttonClass =
-    'rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60';
 </script>
 
 <template>
@@ -96,7 +95,7 @@ const buttonClass =
                         required
                     />
                     <div class="flex justify-end">
-                        <button type="submit" :disabled="passwordForm.isProcessing.value" :class="buttonClass">
+                        <button type="submit" :disabled="passwordForm.isProcessing.value" :class="primaryButtonClass">
                             {{ $t(hasPassword ? 'profile.password.submit' : 'profile.password.create') }}
                         </button>
                     </div>
@@ -116,7 +115,7 @@ const buttonClass =
                             <button
                                 type="button"
                                 :disabled="!hasPassword || isUnlinking"
-                                class="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                :class="secondaryButtonClass"
                                 @click="unlinkGoogle"
                             >
                                 {{ $t('profile.google.unlink') }}

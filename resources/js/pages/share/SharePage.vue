@@ -5,7 +5,9 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter, type RouteLocationNamedRaw } from 'vue-router';
 import { fetchShareInvitation, requestAccess } from '@/api/sharing';
 import AppLayout from '@/components/AppLayout.vue';
+import LoadError from '@/components/LoadError.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
+import { primaryButtonClass } from '@/lib/buttons';
 import { itemKey } from '@/lib/i18n';
 import { inSiteVersion } from '@/lib/siteVersion';
 import type { FavoriteKind, ShareInvitation } from '@/types/models';
@@ -85,10 +87,7 @@ watch([kind, token], load, { immediate: true });
                 <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('sharing.invitation.invalid.description') }}</p>
             </div>
 
-            <p v-else-if="status === 'failed'" class="text-red-600 dark:text-red-400">
-                {{ $t('sharing.invitation.loadFailed') }}
-                <button type="button" class="underline" @click="load">{{ $t('common.retry') }}</button>
-            </p>
+            <LoadError v-else-if="status === 'failed'" :message="$t('sharing.invitation.loadFailed')" @retry="load" />
 
             <div v-else-if="invitation" class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
                 <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ sharedBy }}</p>
@@ -111,7 +110,7 @@ watch([kind, token], load, { immediate: true });
                         <button
                             type="button"
                             :disabled="isRequesting"
-                            class="w-full rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                            :class="[primaryButtonClass, 'w-full']"
                             @click="sendRequest"
                         >
                             {{ $t(`sharing.invitation.send.${purpose}`) }}

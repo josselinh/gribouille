@@ -10,16 +10,19 @@ import DuplicateButton from '@/components/DuplicateButton.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import FilterPills from '@/components/FilterPills.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
+import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
+import LoadError from '@/components/LoadError.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
+import SignInCallout from '@/components/SignInCallout.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { useListOrder } from '@/composables/useListOrder';
 import { useListSearch } from '@/composables/useListSearch';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useBreadcrumb } from '@/lib/breadcrumb';
-import { secondaryButtonClass } from '@/lib/buttons';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
 import {
     COLLECTION_GROUP_FILTERS,
@@ -40,7 +43,7 @@ import type { GroupCollectionDetail } from '@/types/models';
 
 /**
  * Page of a collection, made for reading: its title, the pending access requests (creator only), the actions
- * that do not change it (duplicate, leave) and the groups the user can see (nothing tells that others are hidden), with a
+ * that do not change it (prepare a game with its groups, duplicate, leave) and the groups the user can see (nothing tells that others are hidden), with a
  * search, a filter (members only) and a sorting, applied by the page itself as the groups are not paginated.
  * Changing it happens on its edit page
  * (`EditGroupCollectionPage`), reached through "Manage" (creator) or "Contribute" (contributors).
@@ -67,6 +70,15 @@ const canEdit = computed(
 
 /** An empty collection has nothing to copy. */
 const canDuplicate = computed(() => (groupCollection.value?.can.duplicate ?? false) && (groupCollection.value?.word_groups.length ?? 0) > 0);
+
+/** A collection whose groups have no words has nothing to play. */
+const hasWords = computed(() => groupCollection.value?.word_groups.some((wordGroup) => (wordGroup.words_count ?? 0) > 0) ?? false);
+
+/** The page preparing a game, given every group of the collection the user can see. */
+const prepareGameLocation = computed(() => ({
+    name: 'games.prepare',
+    query: { groups: groupCollection.value?.word_groups.map((wordGroup) => wordGroup.id).join(',') },
+}));
 
 const { search, searchList } = useListSearch();
 const { order, sortList } = useListOrder(COLLECTION_GROUP_SORT_DEFAULT_DIRECTIONS, DEFAULT_COLLECTION_GROUP_ORDER);
@@ -144,17 +156,14 @@ watch(
 <template>
     <AppLayout>
 
-        <p v-if="status === 'loading'" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+        <ItemHeaderSkeleton v-if="status === 'loading'" class="mt-2" />
 
         <div v-else-if="status === 'not-found'" class="mt-4">
             <h1 class="text-2xl font-semibold">{{ $t('groupCollections.show.notFound.title') }}</h1>
             <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('groupCollections.show.notFound.description') }}</p>
         </div>
 
-        <p v-else-if="status === 'failed'" class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('groupCollections.show.loadFailed') }}
-            <button type="button" class="underline" @click="loadGroupCollection">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else-if="status === 'failed'" class="mt-4" :message="$t('groupCollections.show.loadFailed')" @retry="loadGroupCollection" />
 
         <template v-else-if="groupCollection">
             <ItemHeader
@@ -175,7 +184,15 @@ watch(
                         :name="groupCollection.name"
                     />
                 </template>
-                <template v-if="canEdit || canDuplicate || groupCollection.can.leave" #actions>
+                <template v-if="hasWords || canEdit || canDuplicate || groupCollection.can.leave" #actions>
+                    <RouterLink
+                        v-if="hasWords"
+                        :to="prepareGameLocation"
+                        :class="primaryButtonClass"
+                    >
+                        <AppIcon name="games" />
+                        {{ $t('groupCollections.show.prepareGame') }}
+                    </RouterLink>
                     <RouterLink
                         v-if="canEdit"
                         :to="{ name: 'group-collections.edit', params: { id: groupCollection.id } }"
@@ -238,12 +255,12 @@ watch(
                 </div>
 
                 <template v-if="!groupCollection.can.add_word_group">
-                    <!-- Plain text like the other contribution messages: the header has the links to log in and register. -->
-                    <p v-if="!isMember && groupCollection.accepts_contributions" class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ auth.isAuthenticated
-                            ? $t('guest.verifyEmail')
-                            : $t(restrictsContributionsToMembers(groupCollection) ? 'guest.contributeMembersOnly.groupCollection' : 'guest.contribute.groupCollection') }}
-                    </p>
+                    <!-- Visitors, and users whose email is not confirmed, are shown how to contribute, with the buttons to do so. -->
+                    <SignInCallout
+                        v-if="!isMember && groupCollection.accepts_contributions"
+                        class="mt-3"
+                        :message="auth.isAuthenticated ? $t('guest.verifyEmail') : $t(restrictsContributionsToMembers(groupCollection) ? 'guest.contributeMembersOnly.groupCollection' : 'guest.contribute.groupCollection')"
+                    />
                     <p v-else-if="restrictsContributionsToMembers(groupCollection)" class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
                         {{ $t('groupCollections.show.membersOnly') }}
                     </p>

@@ -25,6 +25,7 @@
         },
         "manage": "Gérer",
         "contribute": "Contribuer",
+        "prepareGame": "Préparer une partie",
         "groups": {
             "search": {
                 "label": "Rechercher un groupe",

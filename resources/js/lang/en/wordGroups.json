@@ -21,7 +21,8 @@
         "closed": "This group is not open to contributions: only its creator can change its words.",
         "empty": "This group does not contain any word yet.",
         "manage": "Manage",
-        "contribute": "Contribute"
+        "contribute": "Contribute",
+        "prepareGame": "Prepare a game"
     },
     "edit": {
         "title": {

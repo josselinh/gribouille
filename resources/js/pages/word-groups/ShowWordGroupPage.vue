@@ -10,8 +10,11 @@ import AppLayout from '@/components/AppLayout.vue';
 import DuplicateButton from '@/components/DuplicateButton.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
+import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LeaveButton from '@/components/LeaveButton.vue';
+import LoadError from '@/components/LoadError.vue';
 import PendingAccessRequests from '@/components/PendingAccessRequests.vue';
+import SignInCallout from '@/components/SignInCallout.vue';
 import WordListItem from '@/components/WordListItem.vue';
 import ListSearchField from '@/components/ListSearchField.vue';
 import WordSortControl from '@/components/WordSortControl.vue';
@@ -19,7 +22,7 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useWordOrder, WORD_SORT_DEFAULT_DIRECTIONS } from '@/composables/useWordOrder';
 import { useListSearch } from '@/composables/useListSearch';
 import { useBreadcrumb } from '@/lib/breadcrumb';
-import { secondaryButtonClass } from '@/lib/buttons';
+import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
@@ -31,8 +34,8 @@ import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup } from '@/types/models';
 
 /**
- * Page of a group, made for reading: its title, the pending access requests (creator only), the actions that do not change it (duplicate, add to a
- * collection, leave), its words with their votes. Changing it happens on its edit page (`EditWordGroupPage`),
+ * Page of a group, made for reading: its title, the pending access requests (creator only), the actions that do not change it (prepare
+ * a game with it, duplicate, add to a collection, leave), its words with their votes. Changing it happens on its edit page (`EditWordGroupPage`),
  * reached through "Manage" (creator) or "Contribute" (contributors).
  */
 const route = useRoute();
@@ -103,6 +106,9 @@ async function loadWords(): Promise<void> {
     }
 }
 
+/** A group without words has nothing to play. */
+const hasWords = computed(() => (words.value?.data.length ?? 0) > 0);
+
 function onWordUpdated(updatedWord: Word): void {
     if (words.value) {
         words.value.data = words.value.data.map((word) => (word.id === updatedWord.id ? updatedWord : word));
@@ -116,17 +122,14 @@ watch(wordGroupId, loadWords, { immediate: true });
 <template>
     <AppLayout>
 
-        <p v-if="groupStatus === 'loading'" class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+        <ItemHeaderSkeleton v-if="groupStatus === 'loading'" class="mt-2" />
 
         <div v-else-if="groupStatus === 'not-found'" class="mt-4">
             <h1 class="text-2xl font-semibold">{{ $t('wordGroups.show.notFound.title') }}</h1>
             <p class="mt-2 text-zinc-500 dark:text-zinc-400">{{ $t('wordGroups.show.notFound.description') }}</p>
         </div>
 
-        <p v-else-if="groupStatus === 'failed'" class="mt-4 text-red-600 dark:text-red-400">
-            {{ $t('wordGroups.show.loadFailed') }}
-            <button type="button" class="underline" @click="loadWordGroup">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-else-if="groupStatus === 'failed'" class="mt-4" :message="$t('wordGroups.show.loadFailed')" @retry="loadWordGroup" />
 
         <template v-else-if="wordGroup">
             <ItemHeader
@@ -147,7 +150,15 @@ watch(wordGroupId, loadWords, { immediate: true });
                         :name="wordGroup.name"
                     />
                 </template>
-                <template v-if="canEdit || wordGroup.can.duplicate || isMember || wordGroup.can.leave" #actions>
+                <template v-if="hasWords || canEdit || wordGroup.can.duplicate || isMember || wordGroup.can.leave" #actions>
+                    <RouterLink
+                        v-if="hasWords"
+                        :to="{ name: 'games.prepare', query: { groups: wordGroup.id } }"
+                        :class="primaryButtonClass"
+                    >
+                        <AppIcon name="games" />
+                        {{ $t('wordGroups.show.prepareGame') }}
+                    </RouterLink>
                     <RouterLink
                         v-if="canEdit"
                         :to="{ name: 'word-groups.edit', params: { id: wordGroup.id } }"
@@ -199,12 +210,12 @@ watch(wordGroupId, loadWords, { immediate: true });
                 </div>
 
                 <template v-if="!wordGroup.can.add_word">
-                    <!-- Plain text like the other contribution messages: the header has the links to log in and register. -->
-                    <p v-if="!isMember && wordGroup.accepts_contributions" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ auth.isAuthenticated
-                                ? $t('guest.verifyEmail')
-                                : $t(restrictsContributionsToMembers(wordGroup) ? 'guest.contributeMembersOnly.wordGroup' : 'guest.contribute.wordGroup') }}
-                    </p>
+                    <!-- Visitors, and users whose email is not confirmed, are shown how to contribute, with the buttons to do so. -->
+                    <SignInCallout
+                        v-if="!isMember && wordGroup.accepts_contributions"
+                        class="mt-4"
+                        :message="auth.isAuthenticated ? $t('guest.verifyEmail') : $t(restrictsContributionsToMembers(wordGroup) ? 'guest.contributeMembersOnly.wordGroup' : 'guest.contribute.wordGroup')"
+                    />
                     <p v-else-if="restrictsContributionsToMembers(wordGroup)" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
                         {{ $t('wordGroups.show.membersOnly') }}
                     </p>
@@ -213,10 +224,7 @@ watch(wordGroupId, loadWords, { immediate: true });
                     </p>
                 </template>
 
-                <p v-if="haveWordsFailed" class="mt-4 text-red-600 dark:text-red-400">
-                    {{ $t('exports.panel.loadFailed') }}
-                    <button type="button" class="underline" @click="loadWords">{{ $t('common.retry') }}</button>
-                </p>
+                <LoadError v-if="haveWordsFailed" class="mt-4" :message="$t('exports.panel.loadFailed')" @retry="loadWords" />
 
                 <p v-else-if="words && shownWords.length === 0" class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
                     {{ search ? $t('words.search.noResult', { q: search }) : $t('wordGroups.show.empty') }}

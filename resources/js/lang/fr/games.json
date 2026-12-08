@@ -177,7 +177,6 @@
             "title": "Rechercher une partie par son nom",
             "titlePlaceholder": "Nom de la partie…",
             "status": "État :",
-            "seats": "Places :",
             "seatsLeft": "Places libres",
             "mine": {
                 "legend": "Les miennes :",
@@ -199,9 +198,10 @@
             "dates": {
                 "legend": "Dates :",
                 "from": "Du",
-                "to": "au"
+                "to": "au",
+                "since": "À partir du {date}",
+                "until": "Jusqu’au {date}"
             },
-            "more": "Plus de filtres",
             "timeSlots": {
                 "legend": "Moment :",
                 "morning": "Matin",
@@ -224,7 +224,12 @@
             },
             "organizer": "Organisateur :",
             "organizerPlaceholder": "Nom de l’organisateur…",
-            "reset": "Réinitialiser les filtres"
+            "reset": "Réinitialiser les filtres",
+            "button": "Filtres",
+            "active": "Filtres choisis",
+            "showGames": "Voir les parties",
+            "resetDialog": "Effacer ces filtres",
+            "organizerChip": "Organisateur : {name}"
         },
         "sort": {
             "legend": "Trier les parties par",

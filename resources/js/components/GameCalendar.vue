@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import { fetchGames, fetchGamesBetween, type GameFilters } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import GameListRow from '@/components/GameListRow.vue';
+import LoadError from '@/components/LoadError.vue';
 import { useNow } from '@/composables/useNow';
 import { GAME_MAX_MONTHS_AHEAD } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
@@ -274,10 +275,7 @@ const navButtonClass =
 
             <!-- The games of the selected day. -->
             <div class="border-t border-zinc-200 dark:border-zinc-800 pt-4" aria-live="polite">
-                <p v-if="status === 'failed'" role="alert" class="text-sm text-red-600 dark:text-red-400">
-                    {{ $t('home.calendar.loadFailed') }}
-                    <button type="button" class="underline" @click="load">{{ $t('common.retry') }}</button>
-                </p>
+                <LoadError v-if="status === 'failed'" :message="$t('home.calendar.loadFailed')" @retry="load" />
                 <template v-else-if="status === 'loaded'">
                     <h4 class="text-sm font-semibold first-letter:uppercase">{{ dayLabelFormat.format(selectedDay) }}</h4>
                     <ul v-if="selectedGames.length" class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">

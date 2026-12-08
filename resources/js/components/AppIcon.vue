@@ -20,6 +20,7 @@ export type IconName =
     | 'duplicate'
     | 'export'
     | 'favorites'
+    | 'filters'
     | 'flower'
     | 'games'
     | 'globe'
@@ -157,6 +158,11 @@ defineProps<{
         </template>
         <template v-else-if="name === 'favorites'">
             <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z" />
+        </template>
+        <template v-else-if="name === 'filters'">
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+            <circle cx="15" cy="7" r="2" />
+            <circle cx="9" cy="17" r="2" />
         </template>
         <template v-else-if="name === 'calendar'">
             <rect x="3" y="5" width="18" height="16" rx="2" />

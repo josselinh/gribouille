@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import type { ExportedWord } from '@/api/exports';
 import AppIcon from '@/components/AppIcon.vue';
+import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import WordListExport from '@/components/WordListExport.vue';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
@@ -40,10 +41,7 @@ function open(): void {
     </button>
 
     <ModalDialog v-model:open="isOpen" :title="$t('games.prepare.export')" is-wide>
-        <p v-if="hasFailed" role="alert" class="text-red-600 dark:text-red-400">
-            {{ $t('exports.panel.loadFailed') }}
-            <button type="button" class="underline" @click="$emit('retry')">{{ $t('common.retry') }}</button>
-        </p>
+        <LoadError v-if="hasFailed" :message="$t('exports.panel.loadFailed')" @retry="$emit('retry')" />
         <p v-else-if="isLoading && words.length === 0" class="text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
         <WordListExport v-else class="mt-2 text-zinc-900 dark:text-zinc-100" :words="words" :is-loading="isLoading" :may-contain-duplicates="mayContainDuplicates" is-copy-autofocused />
 

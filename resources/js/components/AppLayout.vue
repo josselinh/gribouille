@@ -14,7 +14,8 @@ import { headerIconButtonClass } from '@/lib/buttons';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * The same header at every width: the burger menu on the left, the application's name in the middle followed by the
+ * The same header at every width: the burger menu on the left (followed from `lg` by direct links to the Explorer and
+ * to finding a game), the application's name in the middle followed by the
  * version of the site (`SiteVersionSwitcher`), and on the right the user: the user menu, or for guests an icon leading
  * to the login page, which also links to registering. It sticks to the top of the screen
  * while scrolling, above the content but under the toasts and the navigation progress bar.
@@ -22,6 +23,10 @@ import { useAuthStore } from '@/stores/auth';
 const route = useRoute();
 const auth = useAuthStore();
 const { t } = useI18n();
+
+/** A direct link of the header, highlighted on its page. */
+const headerLinkClass =
+    'rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 aria-[current=page]:bg-brand-50 dark:aria-[current=page]:bg-brand-950 aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-300 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /** The application's name, "Skribbl-Tools", split around its hyphen to show the second part as an exponent. */
 const appNameParts = computed(() => t('common.appName').split('-'));
@@ -42,6 +47,11 @@ const loginLocation = computed<RouteLocationRaw>(() =>
             <div class="mx-auto grid max-w-5xl grid-cols-[auto_1fr_auto] items-center gap-x-2 px-4 py-2.5 sm:grid-cols-[1fr_auto_1fr] sm:gap-x-3">
                 <nav class="flex items-center" :aria-label="$t('layout.header.mainNavigation')">
                     <NavigationMenu />
+                    <!-- From `lg`, the two ways in of the home page beside the burger menu, which keeps every link. -->
+                    <div class="ml-2 hidden items-center gap-1 lg:flex">
+                        <RouterLink :to="{ name: 'explore' }" :class="headerLinkClass">{{ $t('layout.navigationMenu.explore') }}</RouterLink>
+                        <RouterLink :to="{ name: 'games.find' }" :class="headerLinkClass">{{ $t('layout.navigationMenu.findGame') }}</RouterLink>
+                    </div>
                 </nav>
                 <div class="flex min-w-0 items-center gap-2 justify-self-center">
                     <RouterLink

@@ -177,7 +177,6 @@
             "title": "按名称搜索游戏",
             "titlePlaceholder": "游戏名称…",
             "status": "状态：",
-            "seats": "名额：",
             "seatsLeft": "尚有名额",
             "mine": {
                 "legend": "我的：",
@@ -199,9 +198,10 @@
             "dates": {
                 "legend": "日期：",
                 "from": "从",
-                "to": "到"
+                "to": "到",
+                "since": "从 {date} 起",
+                "until": "到 {date} 为止"
             },
-            "more": "更多筛选",
             "timeSlots": {
                 "legend": "时段：",
                 "morning": "上午",
@@ -224,7 +224,12 @@
             },
             "organizer": "组织者：",
             "organizerPlaceholder": "组织者名称…",
-            "reset": "重置筛选"
+            "reset": "重置筛选",
+            "button": "筛选",
+            "active": "已选筛选",
+            "showGames": "查看游戏",
+            "resetDialog": "清除这些筛选",
+            "organizerChip": "组织者：{name}"
         },
         "sort": {
             "legend": "游戏排序方式",

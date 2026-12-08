@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
+import { focusRingClass } from '@/lib/buttons';
 import { currentLocale } from '@/lib/i18n';
 import { consumePendingRedirect } from '@/lib/pendingRedirect';
 import { useAuthStore } from '@/stores/auth';
@@ -29,7 +30,7 @@ function continueWithGoogle(): void {
 <template>
     <button
         type="button"
-        class="flex w-full items-center justify-center gap-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 sm:py-2"
+        :class="['flex w-full items-center justify-center gap-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 sm:py-2', focusRingClass]"
         @click="continueWithGoogle"
     >
         <!-- Google's "G" logo, in its brand colours. -->

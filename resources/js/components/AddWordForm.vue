@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { createWords } from '@/api/words';
 import { useForm } from '@/composables/useForm';
 import { useToasts } from '@/composables/useToasts';
+import { primaryButtonClass } from '@/lib/buttons';
 import { parseWordList, SKRIBBL_SEPARATOR } from '@/lib/skribbl';
 import type { CreateWordsResponse } from '@/types/api';
 import type { Word } from '@/types/models';
@@ -102,7 +103,7 @@ async function submit(): Promise<void> {
             <button
                 type="submit"
                 :disabled="form.isProcessing.value"
-                class="ml-auto shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                :class="[primaryButtonClass, 'ml-auto shrink-0']"
             >
                 {{ $t('words.add.submit') }}
             </button>

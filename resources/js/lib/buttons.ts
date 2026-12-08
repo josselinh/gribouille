@@ -1,14 +1,17 @@
+/** Keyboard focus ring of a button, also given to the buttons whose look is their own (sizes, Google). */
+export const focusRingClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
+
 /** Classes of a secondary button (the actions row of the title of a page, those of an edit page). */
 export const secondaryButtonClass =
-    'inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 sm:py-2';
+    'inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60 sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /** Classes of a destructive secondary button (deletion, leaving). */
 export const dangerButtonClass =
-    'inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 dark:border-red-900 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-60 sm:py-2';
+    'inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 dark:border-red-900 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-60 sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /** Classes of a primary button placed among secondary ones (e.g. "Invite" while nobody was invited yet). */
 export const primaryButtonClass =
-    'inline-flex items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:py-2';
+    'inline-flex items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60 sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /**
  * Classes of a bright yellow button for an action that stands out without competing with the primary button next to it
@@ -16,7 +19,7 @@ export const primaryButtonClass =
  * "Colourful" style.
  */
 export const accentButtonClass =
-    'sticker-button inline-flex items-center justify-center gap-2 rounded-lg border border-amber-400 dark:border-amber-500 bg-amber-300 dark:bg-amber-400 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-950 hover:bg-amber-400 dark:hover:bg-amber-300 disabled:opacity-60 sm:py-2';
+    'sticker-button inline-flex items-center justify-center gap-2 rounded-lg border border-amber-400 dark:border-amber-500 bg-amber-300 dark:bg-amber-400 px-4 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-950 hover:bg-amber-400 dark:hover:bg-amber-300 disabled:opacity-60 sm:py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 /**
  * Classes of an item of a header menu (`NavigationMenu`, `UserMenu`): the keyboard focus gets an inset ring, the light

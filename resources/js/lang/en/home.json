@@ -1,7 +1,9 @@
 {
     "hero": {
         "title": "Word lists for Skribbl.io, ready to play or to build together",
-        "subtitle": "Find a ready-made list and copy it in one click, or create your own with your friends."
+        "subtitle": "Pick ready-made groups of words or create your own with your friends, then copy them into a Skribbl.io room or plan a game.",
+        "explore": "Browse the word lists",
+        "findGame": "Find a game"
     },
     "steps": {
         "title": "How it works",
@@ -15,7 +17,7 @@
         },
         "prepare": {
             "title": "Prepare a game",
-            "description": "Choose the language of the game, then add groups one by one or whole collections: their words make a single list."
+            "description": "Start from a group or a collection, then add other groups as you like: their words make a single list."
         },
         "play": {
             "title": "Play now or later",
@@ -23,14 +25,13 @@
         }
     },
     "latest": {
-        "groupCollections": "Latest shared collections",
-        "wordGroups": "Latest shared groups"
+        "lists": "Latest shared lists"
     },
     "faq": {
         "title": "Frequently asked questions",
         "customWords": {
             "question": "How do I play with my own words on Skribbl.io?",
-            "answer": "Create a private room on Skribbl.io: its settings have a custom words field, separated by commas. Export a list here, copy it and paste it into that field. Tick the option that only uses your words if you do not want Skribbl.io's."
+            "answer": "Create a private room on Skribbl.io: its settings have a custom words field, separated by commas. Prepare a game here with the groups you like, export its words and paste them into that field. Tick the option that only uses your words if you do not want Skribbl.io's."
         },
         "limits": {
             "question": "How many words do I need?",
@@ -38,7 +39,7 @@
         },
         "account": {
             "question": "Do I need an account?",
-            "answer": "Not to browse the public lists and export them. A free account lets you create your lists, contribute to other people's, vote, keep your favorites and duplicate a list to change it as you like."
+            "answer": "Not to browse the public lists and prepare a game with them. A free account lets you create your lists, contribute to other people's, vote, keep your favorites and duplicate a list to change it as you like."
         },
         "together": {
             "question": "Can several people build a list together?",

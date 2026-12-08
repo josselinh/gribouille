@@ -8,6 +8,7 @@ import RelativeTime from '@/components/RelativeTime.vue';
 import ShareTypeField from '@/components/ShareTypeField.vue';
 import UserLink from '@/components/UserLink.vue';
 import { useToasts } from '@/composables/useToasts';
+import { focusRingClass } from '@/lib/buttons';
 import { itemKey } from '@/lib/i18n';
 import { useNotificationsStore } from '@/stores/notifications';
 import type { ValidationErrorResponse } from '@/types/api';
@@ -100,7 +101,7 @@ async function decide(accept: boolean): Promise<void> {
             <button
                 type="button"
                 :disabled="isDeciding"
-                class="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                :class="['rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60', focusRingClass]"
                 aria-haspopup="dialog"
                 @click="openAcceptance"
             >

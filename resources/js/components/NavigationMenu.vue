@@ -12,10 +12,10 @@ import { useAuthStore } from '@/stores/auth';
 import type { Style, Theme } from '@/types/models';
 
 /**
- * Burger button of the header, opening the main menu in titled sections: the games (finding one, creating one), the
- * contents (the Explorer, creating a collection or a group; guests are sent to the login page by the router) and, once
- * logged in, the user's contents ("Find a game" showing the games they joined or organized, then shortcuts to the Explorer showing their
- * collections, groups, favorites or what is shared with them). Then come the appearance (colour theme and style) and the
+ * Burger button of the header, opening the main menu in titled sections: the contents (the Explorer, creating a
+ * collection or a group; guests are sent to the login page by the router), the games (finding one, creating one) and,
+ * once logged in, the user's contents (shortcuts to the Explorer showing their collections, groups, favorites or what is
+ * shared with them, then "Find a game" showing the games they joined or organized). Then come the appearance (colour theme and style) and the
  * interface's language (not the version of the site, the language of the content, chosen with the header's
  * `SiteVersionSwitcher`), offered to everyone (the menu stays open to compare those choices). From `sm`, the menu has
  * two columns: the pages on the left, those preferences on the right; on phones, it fills the screen under the header,
@@ -49,20 +49,20 @@ interface MenuSection {
 const sections = computed<MenuSection[]>(() => {
     const everyone: MenuSection[] = [
         {
-            key: 'games',
-            title: 'layout.navigationMenu.sections.games',
-            links: [
-                { to: { name: 'games.find' }, label: 'layout.navigationMenu.findGame', icon: 'calendar' },
-                { to: { name: 'games.prepare' }, label: 'layout.navigationMenu.createGame', icon: 'games' },
-            ],
-        },
-        {
             key: 'contents',
             title: 'layout.navigationMenu.sections.contents',
             links: [
                 { to: { name: 'explore' }, label: 'layout.navigationMenu.explore', icon: 'search' },
                 { to: { name: 'group-collections.create' }, label: 'layout.navigationMenu.groupCollection', icon: 'group-collections' },
                 { to: { name: 'word-groups.create' }, label: 'layout.navigationMenu.wordGroup', icon: 'word-groups' },
+            ],
+        },
+        {
+            key: 'games',
+            title: 'layout.navigationMenu.sections.games',
+            links: [
+                { to: { name: 'games.find' }, label: 'layout.navigationMenu.findGame', icon: 'calendar' },
+                { to: { name: 'games.prepare' }, label: 'layout.navigationMenu.createGame', icon: 'games' },
             ],
         },
     ];
@@ -77,12 +77,12 @@ const sections = computed<MenuSection[]>(() => {
             key: 'my-contents',
             title: 'layout.navigationMenu.sections.myContents',
             links: [
-                { to: { name: 'games.find', query: { involvement: 'registered' } }, label: 'layout.navigationMenu.registeredGames', icon: 'check' },
-                { to: { name: 'games.find', query: { involvement: 'organized' } }, label: 'layout.navigationMenu.organizedGames', icon: 'manage' },
                 { to: { name: 'explore', query: { type: 'group-collections', owner: 'mine' } }, label: 'layout.navigationMenu.myGroupCollections', icon: 'group-collections' },
                 { to: { name: 'explore', query: { type: 'word-groups', owner: 'mine' } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
                 { to: { name: 'explore', query: { owner: 'favorites' } }, label: 'layout.navigationMenu.favorites', icon: 'favorites' },
                 { to: { name: 'explore', query: { type: 'word-groups,group-collections', owner: 'shared' } }, label: 'layout.navigationMenu.shared', icon: 'shared' },
+                { to: { name: 'games.find', query: { involvement: 'registered' } }, label: 'layout.navigationMenu.registeredGames', icon: 'check' },
+                { to: { name: 'games.find', query: { involvement: 'organized' } }, label: 'layout.navigationMenu.organizedGames', icon: 'manage' },
             ],
         },
     ];
