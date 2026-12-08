@@ -429,23 +429,6 @@
     background-color: oklch(0.34 0.06 85);
 }
 
-/* The icons of the home page's steps take the colour of their strip, rather than cranberry on all three. */
-.style-christmas li:nth-child(3n + 2) .step-icon {
-    color: oklch(0.45 0.1 158);
-}
-
-.style-christmas li:nth-child(3n + 3) .step-icon {
-    color: oklch(0.48 0.1 70);
-}
-
-.dark.style-christmas li:nth-child(3n + 2) .step-icon {
-    color: oklch(0.85 0.08 155);
-}
-
-.dark.style-christmas li:nth-child(3n + 3) .step-icon {
-    color: oklch(0.87 0.09 88);
-}
-
 /*
  * Falling snow: two fixed layers of flakes behind the page, small far flakes and larger near ones, each a tile of a few
  * irregularly placed flakes. Each layer is one tile taller than the screen and slides down by one tile, so that the

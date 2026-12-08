@@ -135,10 +135,10 @@ const limits = computed(() => {
                     :key="step.key"
                     class="relative flex gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs transition-[border-color,box-shadow] hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-600 dark:has-[a:focus-visible]:outline-brand-400"
                 >
-                    <!-- `card-strip`: tinted in turn by the "Colourful" style (app.css), like the title strips of cards; `step-icon`: the
-                         Christmas style gives the icon the colour of its strip. -->
+                    <!-- `card-strip`: tinted in turn by the styles (app.css), like the title strips of cards; the icon stays in the ink
+                         of the text, which goes with every tint. -->
                     <span
-                        class="card-strip step-icon flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300"
+                        class="card-strip flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950 text-zinc-700 dark:text-zinc-200"
                     >
                         <AppIcon :name="step.icon" class="size-5!" />
                     </span>
