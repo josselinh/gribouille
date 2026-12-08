@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
     >
         <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2">
             <AppIcon name="games" class="shrink-0 text-brand-700 dark:text-brand-300" />
-            <p class="flex-1">
+            <p class="flex-1 text-center">
                 {{ $t(announcement.text, announcement.textParams) }}
                 <RouterLink
                     :to="announcement.to"
