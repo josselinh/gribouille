@@ -3,13 +3,7 @@
         "title": "Word lists for Skribbl.io, ready to play or to build together",
         "subtitle": "Pick ready-made groups of words or create your own with your friends, then copy them into a Skribbl.io room or plan a game.",
         "explore": "Browse the word lists",
-        "findGame": "Find a game",
-        "preview": {
-            "title": "Animals",
-            "words": "Giraffe, Penguin, Octopus, Hedgehog, Flamingo, Kangaroo, Snail, Peacock, Walrus, Chameleon, Beaver, Jellyfish",
-            "more": "and {n} more word | and {n} more words",
-            "pasteLabel": "Ready to paste into a Skribbl.io room"
-        }
+        "findGame": "Find a game"
     },
     "steps": {
         "title": "How it works",

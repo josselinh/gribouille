@@ -7,7 +7,6 @@ import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
-import HomeHeroPreview from '@/components/HomeHeroPreview.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
@@ -23,7 +22,7 @@ import type { GroupCollection, WordGroup } from '@/types/models';
 
 /**
  * Home page, for visitors and logged-in users alike: what the site does, with its two ways in (browsing the lists,
- * finding a game) beside a group of words as the site shows it (`HomeHeroPreview`, under them on phones), how it works, each step leading to its page (from the groups to playing a
+ * finding a game), how it works, each step leading to its page (from the groups to playing a
  * prepared game), the latest collections and groups mixed (only when there are some), in the language of the version
  * of the site (`currentSiteVersion()`), then the questions people ask before using it, also read by search engines. The header
  * already has the links to log in and register.
@@ -112,23 +111,20 @@ const limits = computed(() => {
 
 <template>
     <AppLayout>
-        <section class="grid items-center gap-12 py-6 sm:py-12 lg:grid-cols-[1fr_minmax(0,26rem)]">
-            <div class="text-center lg:text-left">
-                <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-sm lg:mx-0 lg:size-20" />
-                <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
-                <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400 lg:mx-0">{{ $t('home.hero.subtitle') }}</p>
-                <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
-                    <RouterLink :to="{ name: 'explore' }" :class="primaryButtonClass">
-                        <AppIcon name="search" />
-                        {{ $t('home.hero.explore') }}
-                    </RouterLink>
-                    <RouterLink :to="{ name: 'games.find' }" :class="accentButtonClass">
-                        <AppIcon name="calendar" />
-                        {{ $t('home.hero.findGame') }}
-                    </RouterLink>
-                </div>
+        <section class="py-6 text-center sm:py-12">
+            <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-sm sm:size-32" />
+            <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
+            <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
+            <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                <RouterLink :to="{ name: 'explore' }" :class="primaryButtonClass">
+                    <AppIcon name="search" />
+                    {{ $t('home.hero.explore') }}
+                </RouterLink>
+                <RouterLink :to="{ name: 'games.find' }" :class="accentButtonClass">
+                    <AppIcon name="calendar" />
+                    {{ $t('home.hero.findGame') }}
+                </RouterLink>
             </div>
-            <HomeHeroPreview class="mx-auto w-full max-w-md lg:max-w-none" />
         </section>
 
         <section aria-labelledby="how-it-works-title" class="mt-12">
