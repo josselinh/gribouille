@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { useRoute, useRouter, type LocationQuery, type LocationQueryRaw } from 'vue-router';
 import { fetchWordGroupsExport } from '@/api/exports';
 import { fetchGames, type GameFilters } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
@@ -134,8 +134,31 @@ watch(filters, (value) => {
     }
 });
 
-/** The dialog of the filters other than the title, the states and the seats left. */
+/**
+ * The dialog of the filters other than the title, the states and the seats left. They apply as they change, the games
+ * showing behind it; only "Show the games" keeps them: cancelling, Esc or a click beside it brings back the filters the
+ * dialog was opened with.
+ */
 const areFiltersOpen = ref(false);
+/** The address when the dialog was opened, until it is closed. */
+let queryOnFiltersOpening: LocationQuery | null = null;
+
+function openFilters(): void {
+    queryOnFiltersOpening = { ...route.query };
+    areFiltersOpen.value = true;
+}
+
+function keepFilters(): void {
+    queryOnFiltersOpening = null;
+    areFiltersOpen.value = false;
+}
+
+watch(areFiltersOpen, (isOpen) => {
+    if (!isOpen && queryOnFiltersOpening !== null) {
+        void router.replace({ query: queryOnFiltersOpening });
+        queryOnFiltersOpening = null;
+    }
+});
 const dialogFiltersCount = computed(
     () =>
         (mineChoice.value ? 1 : 0) +
@@ -347,7 +370,7 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
                     <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
                     {{ $t('games.find.filters.seatsLeft') }}
                 </label>
-                <button type="button" :class="explorerPillClass(false)" aria-haspopup="dialog" @click="areFiltersOpen = true">
+                <button type="button" :class="explorerPillClass(false)" aria-haspopup="dialog" @click="openFilters">
                     <AppIcon name="filters" />
                     {{ $t('games.find.filters.button') }}
                     <span v-if="dialogFiltersCount" class="rounded-full bg-brand-600 px-1.5 text-xs text-white tabular-nums">{{ dialogFiltersCount }}</span>
@@ -391,6 +414,11 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
 
         <!-- The other filters, applied as they change: the results show under the dialog once it is closed. -->
         <ModalDialog v-model:open="areFiltersOpen" :title="$t('games.find.filters.button')" is-wide is-dialog-focused>
+            <template v-if="dialogFiltersCount" #title-end>
+                <button type="button" class="-my-1 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline" @click="resetDialogFilters">
+                    {{ $t('games.find.filters.resetDialog') }}
+                </button>
+            </template>
             <div class="flex flex-col gap-5 text-zinc-900 dark:text-zinc-100">
                 <fieldset v-if="isMember">
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.mine.legend') }}</legend>
@@ -501,8 +529,8 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
             </div>
 
             <template #actions>
-                <button v-if="dialogFiltersCount" type="button" :class="secondaryButtonClass" @click="resetDialogFilters">{{ $t('games.find.filters.resetDialog') }}</button>
-                <button type="button" :class="primaryButtonClass" @click="areFiltersOpen = false">{{ $t('games.find.filters.showGames') }}</button>
+                <button type="button" :class="secondaryButtonClass" @click="areFiltersOpen = false">{{ $t('common.cancel') }}</button>
+                <button type="button" :class="primaryButtonClass" @click="keepFilters">{{ $t('games.find.filters.showGames') }}</button>
             </template>
         </ModalDialog>
 
