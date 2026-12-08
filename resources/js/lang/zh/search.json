@@ -64,6 +64,7 @@
     "emptyGroupCollections": "未找到合集。",
     "seeAll": {
         "wordGroups": "查看全部 {count} 个词组 →",
-        "groupCollections": "查看全部 {count} 个合集 →"
+        "groupCollections": "查看全部 {count} 个合集 →",
+        "lists": "查看全部 {count} 个列表 →"
     }
 }

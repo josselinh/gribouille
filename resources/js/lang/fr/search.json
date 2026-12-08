@@ -64,6 +64,7 @@
     "emptyGroupCollections": "Aucune collection trouvée.",
     "seeAll": {
         "wordGroups": "Voir les {count} groupes →",
-        "groupCollections": "Voir les {count} collections →"
+        "groupCollections": "Voir les {count} collections →",
+        "lists": "Voir les {count} listes →"
     }
 }

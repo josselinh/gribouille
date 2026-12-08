@@ -24,6 +24,9 @@
             "description": "Kopiere die Liste in die eigenen Wörter eines Skribbl.io-Raums oder plane das Spiel: Die Spieler melden sich an, erhalten eine Erinnerung und vor Beginn den Link zum Raum."
         }
     },
+    "latest": {
+        "lists": "Zuletzt geteilte Listen"
+    },
     "faq": {
         "title": "Häufige Fragen",
         "customWords": {
