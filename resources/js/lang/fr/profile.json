@@ -54,6 +54,12 @@
             },
             "spring": {
                 "label": "Printemps"
+            },
+            "summer": {
+                "label": "Été"
+            },
+            "autumn": {
+                "label": "Automne"
             }
         },
         "emails": {
