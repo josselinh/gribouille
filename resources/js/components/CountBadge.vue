@@ -2,8 +2,8 @@
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 
 /**
- * Count of a card's content ("42 words", "8 groups"), next to its badges: a figure rather than a status, so it is
- * squared off and neutral where the status badges are coloured pills. An optional icon tells what is counted, such as
+ * Count of a card's content ("42 words", "8 groups"), next to its badges: a figure rather than a status, so it has
+ * no coloured dot, unlike the status badges of the same shape. An optional icon tells what is counted, such as
  * the type of a card in a list mixing groups and collections.
  */
 withDefaults(

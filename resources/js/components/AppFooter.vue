@@ -5,7 +5,7 @@ import { currentSiteVersion, rememberSiteVersionChoice, SITE_VERSIONS, siteVersi
 
 /**
  * Footer of every page: the project's links and the privacy policy, then the versions of the site (`@/lib/siteVersion`), each leading to its
- * home page, named in its own language. The interface's language is chosen in the navigation menu.
+ * home page, named in its own language. The interface’s language is chosen in the appearance menu (`AppearanceMenu`).
  */
 const route = useRoute();
 </script>

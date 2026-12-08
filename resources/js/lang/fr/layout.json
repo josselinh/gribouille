@@ -45,9 +45,7 @@
         "sections": {
             "games": "Parties",
             "contents": "Contenus",
-            "myContents": "Mes contenus",
-            "appearance": "Apparence",
-            "language": "Langue de l’interface"
+            "myContents": "Mes contenus"
         },
         "findGame": "Trouver une partie",
         "createGame": "Créer une partie",
@@ -61,10 +59,17 @@
         "favorites": "Favoris",
         "shared": "Partagés avec moi"
     },
+    "appearanceMenu": {
+        "label": "Apparence et langue",
+        "appearance": "Apparence",
+        "language": "Langue de l’interface"
+    },
     "siteVersion": {
         "title": "Version du site",
         "description": "Détermine la langue des groupes, collections et parties affichés et créés, quelle que soit la langue de l’interface.",
         "switcherLabel": "{version} du site, changer de version",
+        "wordGroupsCount": "0 groupe | 1 groupe | {n} groupes",
+        "wordsCount": "0 mot | 1 mot | {n} mots",
         "versions": {
             "en": "version anglaise",
             "fr": "version française",

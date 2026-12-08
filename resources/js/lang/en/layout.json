@@ -45,9 +45,7 @@
         "sections": {
             "games": "Games",
             "contents": "Contents",
-            "myContents": "My contents",
-            "appearance": "Appearance",
-            "language": "Interface language"
+            "myContents": "My contents"
         },
         "findGame": "Find a game",
         "createGame": "Create a game",
@@ -61,10 +59,17 @@
         "favorites": "Favorites",
         "shared": "Shared with me"
     },
+    "appearanceMenu": {
+        "label": "Appearance and language",
+        "appearance": "Appearance",
+        "language": "Interface language"
+    },
     "siteVersion": {
         "title": "Version of the site",
         "description": "Sets the language of the groups, collections and games shown and created, whatever the language of the interface.",
         "switcherLabel": "{version} of the site, change the version",
+        "wordGroupsCount": "{n} group | {n} groups",
+        "wordsCount": "{n} word | {n} words",
         "versions": {
             "en": "English version",
             "fr": "French version",

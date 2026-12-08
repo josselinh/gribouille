@@ -7,6 +7,15 @@ export const listPanelClass =
     '-mx-4 border-y border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-5 shadow-xs sm:mx-0 sm:rounded-xl sm:border sm:p-6';
 
 /**
+ * Header of a section holding a grid of cards, which goes without a panel, the cards being boxes of their own: the
+ * title with its total on the left, an optional button at the end, like `listPanelHeaderClass` but without its line.
+ */
+export const cardSectionHeaderClass = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2';
+
+/** Title of such a section, the size of the other titles of a page's sections. */
+export const cardSectionTitleClass = 'text-xl font-semibold';
+
+/**
  * Panel holding a creation form (a group, a collection, a game): a card set apart from the edges of the screen at every
  * width, unlike a list panel.
  */

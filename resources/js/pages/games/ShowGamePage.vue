@@ -40,7 +40,7 @@ import { dangerButtonClass, labelHiddenOnPhonesClass, primaryButtonClass, second
 import { cardGridItemClass } from '@/lib/cards';
 import { canStillRemind, deviceTimeZone, formatDuration, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, googleCalendarUrl } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { cardSectionHeaderClass, cardSectionTitleClass, listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { Game } from '@/types/models';
@@ -403,8 +403,9 @@ const inputClass =
                         <GameStatusBadge :status="game.status" />
                         <span
                             v-if="isRegistered"
-                            class="inline-flex shrink-0 items-center rounded-full bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 text-xs font-medium text-brand-700 dark:text-brand-300"
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
                         >
+                            <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-brand-600 dark:bg-brand-400" />
                             {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registered') }}
                         </span>
                     </div>
@@ -534,9 +535,9 @@ const inputClass =
             </section>
 
             <!-- The groups the words come from; the organizer also gets the words to paste into the Skribbl.io room. -->
-            <section v-if="game.word_groups?.length" class="mt-8" :class="listPanelClass" aria-labelledby="game-words-title">
-                <div :class="listPanelHeaderClass">
-                    <h2 id="game-words-title" class="text-lg font-semibold">
+            <section v-if="game.word_groups?.length" class="mt-12" aria-labelledby="game-words-title">
+                <div :class="cardSectionHeaderClass">
+                    <h2 id="game-words-title" :class="cardSectionTitleClass">
                         {{ $t('games.words.title') }}
                         <span class="font-normal text-zinc-500 dark:text-zinc-400">
                             ({{ $t('games.prepare.selected', { n: game.word_groups.length }, game.word_groups.length) }},

@@ -350,7 +350,7 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
                     <AppIcon name="search" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
                     <input id="find-game-title" v-model="titleInput" type="search" maxlength="80" :placeholder="$t('games.find.filters.titlePlaceholder')" :class="[fieldClass, 'pl-9']" />
                 </div>
-                <button type="submit" :class="[primaryButtonClass, 'shrink-0']">
+                <button type="submit" :class="[secondaryButtonClass, 'shrink-0']">
                     {{ $t('search.submit') }}
                 </button>
             </div>

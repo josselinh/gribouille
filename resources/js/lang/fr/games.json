@@ -168,7 +168,7 @@
     "find": {
         "title": "Trouver une partie",
         "list": "Parties",
-        "empty": "Aucune partie n’est encore prévue. Préparez-en une et invitez d’autres joueurs !",
+        "empty": "Aucune partie n’est encore prévue. Préparez-en une et invitez d’autres joueurs.",
         "emptyFiltered": "Aucune partie ne correspond à ces filtres.",
         "calendar": "Calendrier",
         "more": "Afficher plus",

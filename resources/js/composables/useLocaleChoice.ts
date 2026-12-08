@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/auth';
 import type { InterfaceLocale } from '@/types/models';
 
 /**
- * Changing the interface's language, from the navigation menu: applied at once on every version of the site (the
+ * Changing the interface's language, from the appearance menu (`AppearanceMenu`): applied at once on every version of the site (the
  * address does not change) and remembered on this device; a verified user's choice is also saved on their account
  * (optimistic, reverted on failure), which sets the language of their emails.
  */

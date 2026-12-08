@@ -61,7 +61,7 @@ const choices = computed(() => [
 <template>
     <div>
         <label
-            class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 has-checked:border-brand-500 dark:has-checked:border-brand-400 has-checked:bg-brand-50 dark:has-checked:bg-brand-950"
+            class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 has-checked:border-zinc-700 dark:has-checked:border-zinc-300 has-checked:bg-zinc-50 dark:has-checked:bg-zinc-800"
         >
             <input v-model="model" type="checkbox" class="mt-1" />
             <span>
@@ -86,7 +86,7 @@ const choices = computed(() => [
             <label
                 v-for="choice in choices"
                 :key="String(choice.value)"
-                class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 has-checked:border-brand-500 dark:has-checked:border-brand-400 has-checked:bg-brand-50 dark:has-checked:bg-brand-950"
+                class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-3 has-checked:border-zinc-700 dark:has-checked:border-zinc-300 has-checked:bg-zinc-50 dark:has-checked:bg-zinc-800"
             >
                 <input v-model="membersOnly" type="radio" :value="choice.value" class="mt-1" />
                 <span>

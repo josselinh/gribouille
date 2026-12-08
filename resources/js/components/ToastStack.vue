@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef, watch } from 'vue';
+import AppIcon from '@/components/AppIcon.vue';
 import { useToasts } from '@/composables/useToasts';
 
 /**
@@ -58,8 +59,8 @@ const toneClasses: Record<string, string> = {
             class="flex flex-col gap-2"
             enter-from-class="translate-y-2 opacity-0 motion-reduce:translate-y-0"
             leave-to-class="opacity-0"
-            enter-active-class="transition duration-200"
-            leave-active-class="transition duration-200"
+            enter-active-class="transition-[opacity,transform] duration-200"
+            leave-active-class="transition-opacity duration-200"
         >
             <li
                 v-for="toast in toasts"
@@ -74,7 +75,7 @@ const toneClasses: Record<string, string> = {
                     :aria-label="$t('layout.toasts.close')"
                     @click="dismissToast(toast.id)"
                 >
-                    <span aria-hidden="true">✕</span>
+                    <AppIcon name="close" />
                 </button>
             </li>
         </TransitionGroup>

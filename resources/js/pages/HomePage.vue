@@ -112,7 +112,7 @@ const limits = computed(() => {
 <template>
     <AppLayout>
         <section class="py-6 text-center sm:py-12">
-            <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-lg sm:size-32" />
+            <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-sm sm:size-32" />
             <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
             <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
             <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -127,17 +127,18 @@ const limits = computed(() => {
             </div>
         </section>
 
-        <section aria-labelledby="how-it-works-title" class="mt-8">
+        <section aria-labelledby="how-it-works-title" class="mt-12">
             <h2 id="how-it-works-title" class="text-xl font-semibold">{{ $t('home.steps.title') }}</h2>
             <ul class="mt-4 grid gap-4 sm:grid-cols-2">
                 <li
                     v-for="step in STEPS"
                     :key="step.key"
-                    class="relative flex gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs transition hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-600 dark:has-[a:focus-visible]:outline-brand-400"
+                    class="relative flex gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs transition-[border-color,box-shadow] hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-600 dark:has-[a:focus-visible]:outline-brand-400"
                 >
-                    <!-- `card-strip`: tinted in turn by the "Colourful" style (app.css), like the title strips of cards. -->
+                    <!-- `card-strip`: tinted in turn by the styles (app.css), like the title strips of cards; the icon stays in the ink
+                         of the text, which goes with every tint. -->
                     <span
-                        class="card-strip flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300"
+                        class="card-strip flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950 text-zinc-700 dark:text-zinc-200"
                     >
                         <AppIcon :name="step.icon" class="size-5!" />
                     </span>
@@ -158,6 +159,7 @@ const limits = computed(() => {
             v-if="latestItems.result.value?.data.length"
             class="mt-12"
             section-id="latest-items"
+            plain
             :title="$t('home.latest.lists')"
             :result="latestItems.result.value"
             :is-loading="latestItems.isLoading.value"
@@ -180,7 +182,7 @@ const limits = computed(() => {
                 <details v-for="question in QUESTIONS" :key="question" class="group px-4 py-4 sm:px-6">
                     <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
                         {{ $t(`home.faq.${question}.question`) }}
-                        <AppIcon name="arrow-down" class="shrink-0 text-zinc-400 dark:text-zinc-500 transition group-open:rotate-180 motion-reduce:transition-none" />
+                        <AppIcon name="arrow-down" class="shrink-0 text-zinc-400 dark:text-zinc-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
                     </summary>
                     <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`home.faq.${question}.answer`, limits) }}</p>
                 </details>

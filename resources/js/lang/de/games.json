@@ -168,7 +168,7 @@
     "find": {
         "title": "Ein Spiel finden",
         "list": "Spiele",
-        "empty": "Noch ist kein Spiel geplant. Bereite eines vor und lade andere Spieler ein!",
+        "empty": "Noch ist kein Spiel geplant. Bereite eines vor und lade andere Spieler ein.",
         "emptyFiltered": "Kein Spiel passt zu diesen Filtern.",
         "calendar": "Kalender",
         "more": "Mehr anzeigen",

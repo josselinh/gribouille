@@ -23,9 +23,9 @@ function rememberThisPage(): void {
 
 <template>
     <div
-        class="flex flex-col gap-3 rounded-lg border border-brand-200 dark:border-brand-900 bg-brand-50 dark:bg-brand-950/60 p-4 sm:flex-row sm:items-center sm:justify-between"
+        class="flex flex-col gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/40 p-4 sm:flex-row sm:items-center sm:justify-between"
     >
-        <p class="text-sm font-medium text-brand-900 dark:text-brand-100">{{ message }}</p>
+        <p class="text-sm text-zinc-700 dark:text-zinc-300">{{ message }}</p>
         <div class="flex shrink-0 flex-wrap gap-2">
             <RouterLink v-if="auth.isAuthenticated" :to="{ name: 'verify-email' }" :class="primaryButtonClass" @click="rememberThisPage">
                 {{ $t('auth.verifyEmail.title') }}

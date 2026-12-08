@@ -67,7 +67,7 @@
         "gamesCount": "no game | 1 game | {n} games",
         "more": "+{n} more",
         "dayEmpty": "No game on this day.",
-        "monthEmpty": "No game planned this month yet. Prepare one!",
+        "monthEmpty": "No game planned this month yet. Prepare one.",
         "planOnDay": "Plan a game on {day}",
         "loadFailed": "The games could not be loaded."
     }

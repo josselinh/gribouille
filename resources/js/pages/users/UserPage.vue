@@ -73,6 +73,7 @@ watch(userId, loadUser, { immediate: true });
             <div class="mt-8 space-y-12">
                 <CardListSection
                     section-id="user-group-collections"
+                    plain
                     :title="$t('common.groupCollections')"
                     :result="groupCollections.result.value"
                     :is-loading="groupCollections.isLoading.value"
@@ -89,6 +90,7 @@ watch(userId, loadUser, { immediate: true });
 
                 <CardListSection
                     section-id="user-word-groups"
+                    plain
                     :title="$t('common.wordGroups')"
                     :result="wordGroups.result.value"
                     :is-loading="wordGroups.isLoading.value"

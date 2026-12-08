@@ -25,7 +25,7 @@ function isLocale(value: unknown): value is InterfaceLocale {
     return LOCALES.includes(value as InterfaceLocale);
 }
 
-/** The language chosen in the navigation menu on this device, or the logged-in user's; storage may be unavailable (private browsing). */
+/** The language chosen in the appearance menu on this device, or the logged-in user's; storage may be unavailable (private browsing). */
 export function chosenLocale(): InterfaceLocale | null {
     try {
         const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
@@ -37,7 +37,7 @@ export function chosenLocale(): InterfaceLocale | null {
 }
 
 /**
- * The language of the interface on a version of the site: the one chosen (navigation menu, account), whatever the
+ * The language of the interface on a version of the site: the one chosen (appearance menu, account), whatever the
  * version; otherwise the version's own when it has a prefix (`/fr`, `/de`: what search engines see); otherwise, at the
  * plain addresses, the first English, French, German or Chinese one of the browser, otherwise English.
  */
