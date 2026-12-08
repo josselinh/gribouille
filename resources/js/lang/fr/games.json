@@ -198,7 +198,9 @@
             "dates": {
                 "legend": "Dates :",
                 "from": "Du",
-                "to": "au"
+                "to": "au",
+                "since": "À partir du {date}",
+                "until": "Jusqu’au {date}"
             },
             "timeSlots": {
                 "legend": "Moment :",
@@ -222,7 +224,12 @@
             },
             "organizer": "Organisateur :",
             "organizerPlaceholder": "Nom de l’organisateur…",
-            "reset": "Réinitialiser les filtres"
+            "reset": "Réinitialiser les filtres",
+            "button": "Filtres",
+            "active": "Filtres choisis",
+            "showGames": "Voir les parties",
+            "resetDialog": "Effacer ces filtres",
+            "organizerChip": "Organisateur : {name}"
         },
         "sort": {
             "legend": "Trier les parties par",

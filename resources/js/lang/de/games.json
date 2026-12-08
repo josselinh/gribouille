@@ -198,7 +198,9 @@
             "dates": {
                 "legend": "Daten:",
                 "from": "Vom",
-                "to": "bis"
+                "to": "bis",
+                "since": "Ab {date}",
+                "until": "Bis {date}"
             },
             "timeSlots": {
                 "legend": "Uhrzeit:",
@@ -222,7 +224,12 @@
             },
             "organizer": "Organisator:",
             "organizerPlaceholder": "Name des Organisators…",
-            "reset": "Filter zurücksetzen"
+            "reset": "Filter zurücksetzen",
+            "button": "Filter",
+            "active": "Gewählte Filter",
+            "showGames": "Spiele anzeigen",
+            "resetDialog": "Diese Filter löschen",
+            "organizerChip": "Organisator: {name}"
         },
         "sort": {
             "legend": "Spiele sortieren nach",
