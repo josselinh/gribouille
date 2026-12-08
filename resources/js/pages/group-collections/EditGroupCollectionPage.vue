@@ -20,7 +20,7 @@ import { secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
 import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { cardSectionHeaderClass, cardSectionTitleClass, listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { ValidationErrorResponse } from '@/types/api';
@@ -278,9 +278,10 @@ const headingClass = 'text-lg font-semibold';
                     />
                 </section>
 
-                <section :class="sectionClass" aria-labelledby="groups-heading">
-                    <div :class="[listPanelHeaderClass, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2']">
-                        <h2 id="groups-heading" :class="headingClass">
+                <!-- Without a panel, the groups being cards, boxes of their own. -->
+                <section class="mt-12" aria-labelledby="groups-heading">
+                    <div :class="cardSectionHeaderClass">
+                        <h2 id="groups-heading" :class="cardSectionTitleClass">
                             {{ managesEveryGroup ? $t('groupCollections.edit.sections.groups') : $t('groupCollections.edit.sections.ownGroups') }}
                             <span class="font-normal text-zinc-500 dark:text-zinc-400">({{ listedWordGroups.length }})</span>
                         </h2>
@@ -329,7 +330,8 @@ const headingClass = 'text-lg font-semibold';
                     </ul>
                 </section>
 
-                <section v-if="groupCollection.can.delete" :class="sectionClass" aria-labelledby="deletion-heading">
+                <!-- Set apart from the cards of the groups above, which have no panel. -->
+                <section v-if="groupCollection.can.delete" :class="['mt-12', listPanelClass]" aria-labelledby="deletion-heading">
                     <div :class="listPanelHeaderClass">
                         <h2 id="deletion-heading" :class="headingClass">{{ $t('groupCollections.edit.sections.deletion') }}</h2>
                     </div>

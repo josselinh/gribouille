@@ -25,7 +25,7 @@ import { useBreadcrumb } from '@/lib/breadcrumb';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { cardSectionHeaderClass, cardSectionTitleClass } from '@/lib/sections';
 import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
@@ -181,9 +181,10 @@ watch(wordGroupId, loadWords, { immediate: true });
 
             <PendingAccessRequests v-if="wordGroup.can.manage_access" class="mt-4" kind="word-groups" :id="wordGroup.id" />
 
-            <section class="mt-8" :class="listPanelClass" aria-labelledby="group-words-title">
-                <div :class="listPanelHeaderClass">
-                    <h2 id="group-words-title" class="text-lg font-semibold">
+            <!-- Without a panel, like the groups of a collection: the list of words is already a box of its own. -->
+            <section class="mt-12" aria-labelledby="group-words-title">
+                <div :class="cardSectionHeaderClass">
+                    <h2 id="group-words-title" :class="cardSectionTitleClass">
                         {{ $t('wordGroups.show.content') }}
                         <span v-if="words" class="font-normal text-zinc-500 dark:text-zinc-400">
                             ({{ $t('words.count', { n: new Intl.NumberFormat(intlLocale()).format(shownWords.length) }, shownWords.length) }})

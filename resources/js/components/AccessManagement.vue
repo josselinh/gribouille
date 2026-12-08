@@ -152,7 +152,7 @@ watch(() => props.id, load, { immediate: true });
                     {{ $t(`sharing.management.requests.${purpose}`) }}
                     <span class="font-normal text-zinc-500 dark:text-zinc-400">({{ access.pending_requests.length }})</span>
                 </h2>
-                <ul class="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                <ul class="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-800">
                     <AccessRequestItem
                         v-for="accessRequest in access.pending_requests"
                         :key="accessRequest.id"
@@ -173,7 +173,7 @@ watch(() => props.id, load, { immediate: true });
                 <p v-if="access.members.length === 0" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                     {{ $t('sharing.management.noMembers') }}
                 </p>
-                <ul v-else class="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                <ul v-else class="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-800">
                     <li v-for="member in access.members" :key="member.id" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                         <div>
                             <p class="font-medium">{{ member.name }}</p>

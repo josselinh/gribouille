@@ -210,7 +210,7 @@ const checkboxClass = 'size-4 pointer-coarse:size-5 shrink-0 rounded border-zinc
     
             <ul
                 :class="{ 'mt-2': deletableWords.length > 0 }"
-                class="overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs"
+                class="overflow-hidden divide-y divide-zinc-100 dark:divide-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-800"
             >
                 <li
                     v-for="word in words"
