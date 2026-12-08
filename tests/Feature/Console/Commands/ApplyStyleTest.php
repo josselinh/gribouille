@@ -22,6 +22,8 @@ class ApplyStyleTest extends TestCase
                 ['colorful', 0],
                 ['christmas', 0],
                 ['spring', 2],
+                ['summer', 0],
+                ['autumn', 0],
             ])
             ->assertSuccessful();
 
@@ -72,7 +74,7 @@ class ApplyStyleTest extends TestCase
         $soberUser = User::factory()->create(['style' => Style::Sober]);
 
         $this->artisan('app:apply-style', ['style' => 'halloween', '--force' => true])
-            ->expectsOutput('Unknown style “halloween”. Possible styles: sober, colorful, christmas, spring.')
+            ->expectsOutput('Unknown style “halloween”. Possible styles: sober, colorful, christmas, spring, summer, autumn.')
             ->assertFailed();
 
         $this->assertSame(Style::Sober, $soberUser->fresh()->style);

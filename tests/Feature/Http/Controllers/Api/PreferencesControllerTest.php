@@ -104,6 +104,8 @@ class PreferencesControllerTest extends TestCase
         return [
             'christmas' => [Style::Christmas],
             'spring' => [Style::Spring],
+            'summer' => [Style::Summer],
+            'autumn' => [Style::Autumn],
         ];
     }
 

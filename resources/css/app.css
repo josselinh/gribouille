@@ -651,3 +651,372 @@
         will-change: transform;
     }
 }
+
+/*
+ * "Summer" style, a seasonal look chosen in the navigation menu (class `style-summer` on the root element, set like
+ * `style-colorful`): a seaside postcard, with a sea-blue accent, neutrals tinted with sand on sunny paper (a warm
+ * summer night by the sea in the dark theme), titles in a friendly rounded grotesque, little waves across the top of
+ * the header, soft cards whose title strips take turns between coral, lagoon and sunflower, and sun glints slowly
+ * rising behind the page. Like the other styles, it redefines the theme variables and combines with the light and
+ * dark themes.
+ */
+.style-summer {
+    --font-display: 'Rubik', ui-sans-serif, system-ui, sans-serif;
+
+    --color-brand-50: oklch(0.975 0.018 225);
+    --color-brand-100: oklch(0.945 0.04 225);
+    --color-brand-200: oklch(0.89 0.075 226);
+    --color-brand-300: oklch(0.81 0.11 228);
+    --color-brand-400: oklch(0.71 0.14 232);
+    --color-brand-500: oklch(0.62 0.15 236);
+    --color-brand-600: oklch(0.54 0.14 240);
+    --color-brand-700: oklch(0.47 0.125 242);
+    --color-brand-800: oklch(0.4 0.105 244);
+    --color-brand-900: oklch(0.33 0.085 246);
+    --color-brand-950: oklch(0.25 0.065 248);
+
+    --color-zinc-50: oklch(0.986 0.014 88);
+    --color-zinc-100: oklch(0.962 0.02 85);
+    --color-zinc-200: oklch(0.915 0.026 82);
+    --color-zinc-300: oklch(0.845 0.03 80);
+    --color-zinc-400: oklch(0.715 0.032 78);
+    --color-zinc-500: oklch(0.575 0.032 75);
+    --color-zinc-600: oklch(0.475 0.03 72);
+    --color-zinc-700: oklch(0.385 0.028 70);
+    --color-zinc-800: oklch(0.295 0.026 245);
+    --color-zinc-900: oklch(0.225 0.026 245);
+    --color-zinc-950: oklch(0.17 0.024 248);
+
+    --radius-md: 0.625rem;
+    --radius-lg: 0.875rem;
+    --radius-xl: 1.25rem;
+
+    /* Sun glints rising (a golden and a paler one), and the colour of the header's waves. */
+    --glint: oklch(0.88 0.13 85 / 0.55);
+    --glint-pale: oklch(0.94 0.06 90 / 0.6);
+    --wave: var(--color-brand-500);
+
+    /* Shadow of the cards: a short contact shadow under a soft, offset one, both tinted with the deep sea. */
+    --card-shadow: 0 1px 2px oklch(0.25 0.06 245 / 0.06), 0 8px 20px -10px oklch(0.25 0.06 245 / 0.22);
+}
+
+.dark.style-summer {
+    --glint: oklch(0.85 0.12 85 / 0.3);
+    --glint-pale: oklch(0.92 0.05 90 / 0.25);
+    --wave: var(--color-brand-400);
+    --card-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 24px -10px oklch(0 0 0 / 0.6);
+}
+
+.style-summer ::selection {
+    background-color: oklch(0.9 0.1 85 / 0.6);
+}
+
+.dark.style-summer ::selection {
+    background-color: oklch(0.55 0.1 240 / 0.6);
+}
+
+.style-summer :is(h1, h2, h3) {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* The top border of the header becomes a row of little waves, painted behind the transparent border. */
+.style-summer .app-header {
+    border-top-color: transparent;
+    background-image: radial-gradient(circle at 8px -1px, transparent 5px, var(--wave) 5.5px 7px, transparent 7.5px);
+    background-size: 16px 6px;
+    background-repeat: repeat-x;
+    background-origin: border-box;
+}
+
+.style-summer :is(.shadow-xs, .shadow-sm) {
+    --tw-shadow: var(--card-shadow);
+}
+
+.style-summer :is(button, a).bg-brand-600 {
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.2),
+        0 4px 10px -4px color-mix(in oklch, var(--color-brand-700) 65%, transparent);
+}
+
+/* The title strips of the cards of a grid take turns between coral, lagoon and sunflower. */
+.style-summer li:nth-child(3n + 1) .card-strip {
+    background-color: oklch(0.94 0.045 35);
+}
+
+.style-summer li:nth-child(3n + 2) .card-strip {
+    background-color: oklch(0.95 0.04 200);
+}
+
+.style-summer li:nth-child(3n + 3) .card-strip {
+    background-color: oklch(0.96 0.065 95);
+}
+
+.dark.style-summer li:nth-child(3n + 1) .card-strip {
+    background-color: oklch(0.34 0.07 35);
+}
+
+.dark.style-summer li:nth-child(3n + 2) .card-strip {
+    background-color: oklch(0.33 0.06 205);
+}
+
+.dark.style-summer li:nth-child(3n + 3) .card-strip {
+    background-color: oklch(0.35 0.06 90);
+}
+
+/*
+ * Rising sun glints: two fixed layers behind the page, small far glints and larger near ones, each a tile of a few
+ * irregularly placed soft dots. Each layer is one tile taller than the screen and slides up by one tile, so that the
+ * loop is seamless; only `transform` moves, which stays on the compositor. Still when motion is reduced.
+ */
+.style-summer body::before,
+.style-summer body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.style-summer body::before {
+    bottom: -220px;
+    background-image:
+        radial-gradient(circle at 15% 24%, var(--glint) 1.2px, transparent 2.6px),
+        radial-gradient(circle at 63% 12%, var(--glint-pale) 1.4px, transparent 2.8px),
+        radial-gradient(circle at 41% 58%, var(--glint) 1px, transparent 2.4px),
+        radial-gradient(circle at 88% 44%, var(--glint-pale) 1.3px, transparent 2.7px),
+        radial-gradient(circle at 26% 88%, var(--glint) 1.1px, transparent 2.5px),
+        radial-gradient(circle at 74% 79%, var(--glint-pale) 1.2px, transparent 2.6px);
+    background-size: 220px 220px;
+}
+
+.style-summer body::after {
+    bottom: -380px;
+    background-image:
+        radial-gradient(circle at 22% 30%, var(--glint) 2.2px, transparent 4.5px),
+        radial-gradient(circle at 78% 66%, var(--glint-pale) 2.6px, transparent 5px),
+        radial-gradient(circle at 52% 92%, var(--glint) 2px, transparent 4.2px);
+    background-size: 380px 380px;
+}
+
+@keyframes glints-rise-far {
+    to {
+        transform: translateY(-220px);
+    }
+}
+
+@keyframes glints-rise-near {
+    to {
+        transform: translateY(-380px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .style-summer body::before {
+        animation: glints-rise-far 45s linear infinite;
+        will-change: transform;
+    }
+
+    .style-summer body::after {
+        animation: glints-rise-near 32s linear infinite;
+        will-change: transform;
+    }
+}
+
+/*
+ * "Autumn" style, a seasonal look chosen in the navigation menu (class `style-autumn` on the root element, set like
+ * `style-colorful`): an orchard after the harvest, with a rust accent, neutrals tinted with walnut on warm paper (a
+ * cosy autumn evening in the dark theme), titles in a soft serif, a twig strewn with leaves across the top of the
+ * header, soft cards whose title strips take turns between pumpkin, mustard and plum, and leaves falling and swaying
+ * behind the page. Like the other styles, it redefines the theme variables and combines with the light and dark themes.
+ */
+.style-autumn {
+    --font-display: 'Young Serif', ui-serif, Georgia, serif;
+
+    --color-brand-50: oklch(0.975 0.018 50);
+    --color-brand-100: oklch(0.945 0.04 50);
+    --color-brand-200: oklch(0.89 0.075 48);
+    --color-brand-300: oklch(0.81 0.12 46);
+    --color-brand-400: oklch(0.72 0.155 44);
+    --color-brand-500: oklch(0.63 0.17 42);
+    --color-brand-600: oklch(0.55 0.16 40);
+    --color-brand-700: oklch(0.48 0.14 38);
+    --color-brand-800: oklch(0.41 0.115 36);
+    --color-brand-900: oklch(0.34 0.09 35);
+    --color-brand-950: oklch(0.26 0.065 34);
+
+    --color-zinc-50: oklch(0.982 0.012 80);
+    --color-zinc-100: oklch(0.956 0.016 70);
+    --color-zinc-200: oklch(0.905 0.02 65);
+    --color-zinc-300: oklch(0.835 0.025 62);
+    --color-zinc-400: oklch(0.705 0.03 60);
+    --color-zinc-500: oklch(0.565 0.032 58);
+    --color-zinc-600: oklch(0.465 0.032 55);
+    --color-zinc-700: oklch(0.375 0.03 52);
+    --color-zinc-800: oklch(0.29 0.026 50);
+    --color-zinc-900: oklch(0.22 0.022 48);
+    --color-zinc-950: oklch(0.165 0.018 45);
+
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+
+    /* Falling leaves (red, amber and gold, translucent), and the colours of the header's twig and its leaves. */
+    --leaf-red: oklch(0.62 0.17 32 / 0.55);
+    --leaf-amber: oklch(0.72 0.15 55 / 0.55);
+    --leaf-gold: oklch(0.82 0.14 85 / 0.55);
+    --twig: oklch(0.5 0.06 55);
+    --twig-red: oklch(0.6 0.17 32);
+    --twig-amber: oklch(0.72 0.15 55);
+    --twig-gold: oklch(0.82 0.14 85);
+
+    /* Shadow of the cards: a short contact shadow under a soft, offset one, both tinted with walnut. */
+    --card-shadow: 0 1px 2px oklch(0.22 0.022 48 / 0.07), 0 8px 20px -10px oklch(0.22 0.022 48 / 0.24);
+}
+
+.dark.style-autumn {
+    --leaf-red: oklch(0.6 0.15 32 / 0.3);
+    --leaf-amber: oklch(0.7 0.13 55 / 0.3);
+    --leaf-gold: oklch(0.8 0.12 85 / 0.28);
+    --twig: oklch(0.6 0.06 55);
+    --card-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 24px -10px oklch(0 0 0 / 0.6);
+}
+
+.style-autumn ::selection {
+    background-color: oklch(0.88 0.09 60 / 0.6);
+}
+
+.dark.style-autumn ::selection {
+    background-color: oklch(0.5 0.12 40 / 0.6);
+}
+
+.style-autumn :is(h1, h2, h3) {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.005em;
+}
+
+/*
+ * The top border of the header becomes a twig strewn with red, amber and gold leaves, painted behind the transparent
+ * border.
+ */
+.style-autumn .app-header {
+    border-top-color: transparent;
+    background-image:
+        radial-gradient(ellipse 3.2px 2px at 7px 50%, var(--twig-red) 75%, transparent 100%),
+        radial-gradient(ellipse 3.2px 2px at 21px 50%, var(--twig-amber) 75%, transparent 100%),
+        radial-gradient(ellipse 3.2px 2px at 35px 50%, var(--twig-gold) 75%, transparent 100%),
+        linear-gradient(var(--twig), var(--twig));
+    background-size:
+        42px 5px,
+        42px 5px,
+        42px 5px,
+        100% 1.5px;
+    background-position:
+        0 0,
+        0 0,
+        0 0,
+        0 1.75px;
+    background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+    background-origin: border-box;
+}
+
+.style-autumn :is(.shadow-xs, .shadow-sm) {
+    --tw-shadow: var(--card-shadow);
+}
+
+.style-autumn :is(button, a).bg-brand-600 {
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.18),
+        0 4px 10px -4px color-mix(in oklch, var(--color-brand-700) 70%, transparent);
+}
+
+/* The title strips of the cards of a grid take turns between pumpkin, mustard and plum. */
+.style-autumn li:nth-child(3n + 1) .card-strip {
+    background-color: oklch(0.94 0.045 50);
+}
+
+.style-autumn li:nth-child(3n + 2) .card-strip {
+    background-color: oklch(0.95 0.06 88);
+}
+
+.style-autumn li:nth-child(3n + 3) .card-strip {
+    background-color: oklch(0.94 0.03 345);
+}
+
+.dark.style-autumn li:nth-child(3n + 1) .card-strip {
+    background-color: oklch(0.34 0.07 45);
+}
+
+.dark.style-autumn li:nth-child(3n + 2) .card-strip {
+    background-color: oklch(0.35 0.06 85);
+}
+
+.dark.style-autumn li:nth-child(3n + 3) .card-strip {
+    background-color: oklch(0.32 0.05 345);
+}
+
+/*
+ * Falling leaves: two fixed layers behind the page, small far leaves and larger near ones, each a tile of a few
+ * irregularly placed oval leaves. Each layer is one tile wider and taller than the screen and slides by one tile down
+ * and to the left, so that the loop is seamless and the leaves drift with the wind; only `transform` moves, which
+ * stays on the compositor. Still when motion is reduced.
+ */
+.style-autumn body::before,
+.style-autumn body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.style-autumn body::before {
+    top: -220px;
+    right: -220px;
+    background-image:
+        radial-gradient(ellipse 4px 2.4px at 13% 22%, var(--leaf-red) 70%, transparent 100%),
+        radial-gradient(ellipse 2.6px 4px at 60% 10%, var(--leaf-gold) 70%, transparent 100%),
+        radial-gradient(ellipse 3.6px 2.2px at 38% 56%, var(--leaf-amber) 70%, transparent 100%),
+        radial-gradient(ellipse 2.4px 3.8px at 87% 45%, var(--leaf-red) 70%, transparent 100%),
+        radial-gradient(ellipse 4px 2.5px at 24% 87%, var(--leaf-gold) 70%, transparent 100%),
+        radial-gradient(ellipse 2.8px 4.2px at 73% 80%, var(--leaf-amber) 70%, transparent 100%);
+    background-size: 220px 220px;
+}
+
+.style-autumn body::after {
+    top: -380px;
+    right: -380px;
+    background-image:
+        radial-gradient(ellipse 7px 4.2px at 28% 25%, var(--leaf-amber) 70%, transparent 100%),
+        radial-gradient(ellipse 4.6px 7.4px at 77% 62%, var(--leaf-red) 70%, transparent 100%),
+        radial-gradient(ellipse 6.4px 4px at 50% 91%, var(--leaf-gold) 70%, transparent 100%);
+    background-size: 380px 380px;
+}
+
+@keyframes leaves-fall-far {
+    to {
+        transform: translate(-220px, 220px);
+    }
+}
+
+@keyframes leaves-fall-near {
+    to {
+        transform: translate(-380px, 380px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .style-autumn body::before {
+        animation: leaves-fall-far 36s linear infinite;
+        will-change: transform;
+    }
+
+    .style-autumn body::after {
+        animation: leaves-fall-near 26s linear infinite;
+        will-change: transform;
+    }
+}

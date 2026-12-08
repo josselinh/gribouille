@@ -28,7 +28,7 @@ const { theme, changeTheme, style, changeStyle } = useAppearanceChoice();
 const { locale, changeLocale } = useLocaleChoice();
 
 const themeIcons: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' };
-const styleIcons: Record<Style, IconName> = { colorful: 'palette', sober: 'square', christmas: 'tree', spring: 'flower' };
+const styleIcons: Record<Style, IconName> = { colorful: 'palette', sober: 'square', christmas: 'tree', spring: 'flower', summer: 'umbrella', autumn: 'leaf' };
 
 /** Classes of a choice of the appearance and language sections, a segment of a pill whose checked choice is raised. */
 const appearanceChoiceClass =

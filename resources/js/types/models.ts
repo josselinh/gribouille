@@ -1,8 +1,8 @@
 /** Colour theme of the interface: the system's one, or forced light or dark. */
 export type Theme = 'system' | 'light' | 'dark';
 
-/** Visual style of the interface, combined with the theme: colourful by default (rounded font, vivid colours), or sober. */
-export type Style = 'sober' | 'colorful' | 'christmas' | 'spring';
+/** Visual style of the interface, combined with the theme: Christmas by default, spring, summer, autumn, colourful (rounded font, vivid colours) or sober. */
+export type Style = 'sober' | 'colorful' | 'christmas' | 'spring' | 'summer' | 'autumn';
 
 /** A language of the content (the words of a group, the groups of a collection). */
 export type Locale = 'en' | 'fr' | 'de';
