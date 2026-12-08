@@ -84,5 +84,22 @@
             "wordGroup": "Diese Gruppe wird {inLanguage} sein, der Sprache dieser Version der Website. Das lässt sich später nicht mehr ändern.",
             "groupCollection": "Diese Sammlung wird Gruppen {inLanguage} enthalten, der Sprache dieser Version der Website. Das lässt sich später nicht mehr ändern."
         }
+    },
+    "imminentGames": {
+        "title": "Spiele, die gleich beginnen",
+        "own": {
+            "ongoing": "Dein Spiel „{title}“ läuft gerade.",
+            "upcoming": "Dein Spiel „{title}“ beginnt um {time}."
+        },
+        "one": {
+            "ongoing": "„{title}“ läuft gerade und hat noch freie Plätze.",
+            "upcoming": "„{title}“ beginnt um {time} und hat noch freie Plätze."
+        },
+        "several": "{n} Spiele mit freien Plätzen laufen gerade oder beginnen gleich.",
+        "otherGames": "1 weiteres Spiel läuft gerade oder beginnt gleich. | {n} weitere Spiele laufen gerade oder beginnen gleich.",
+        "goToGame": "Zum Spiel",
+        "seeGame": "Spiel ansehen",
+        "seeGames": "Spiele ansehen",
+        "dismiss": "Diese Spiele ausblenden"
     }
 }

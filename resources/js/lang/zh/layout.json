@@ -84,5 +84,22 @@
             "wordGroup": "该词组将使用{inLanguage}，即此网站版本的语言，之后无法更改。",
             "groupCollection": "该合集将汇集{inLanguage}的词组，即此网站版本的语言，之后无法更改。"
         }
+    },
+    "imminentGames": {
+        "title": "即将开始的游戏",
+        "own": {
+            "ongoing": "你的游戏“{title}”正在进行。",
+            "upcoming": "你的游戏“{title}”将于 {time} 开始。"
+        },
+        "one": {
+            "ongoing": "“{title}”正在进行，还有空位。",
+            "upcoming": "“{title}”将于 {time} 开始，还有空位。"
+        },
+        "several": "有 {n} 场还有空位的游戏正在进行或即将开始。",
+        "otherGames": "另有 1 场游戏正在进行或即将开始。 | 另有 {n} 场游戏正在进行或即将开始。",
+        "goToGame": "前往游戏",
+        "seeGame": "查看游戏",
+        "seeGames": "查看游戏列表",
+        "dismiss": "隐藏这些游戏"
     }
 }
