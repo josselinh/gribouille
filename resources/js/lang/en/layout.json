@@ -96,6 +96,7 @@
             "upcoming": "“{title}” starts at {time} and has seats left."
         },
         "several": "{n} games with seats left are on or about to start.",
+        "otherGames": "1 other game is on or about to start. | {n} other games are on or about to start.",
         "goToGame": "Go to the game",
         "seeGame": "See the game",
         "seeGames": "See the games",

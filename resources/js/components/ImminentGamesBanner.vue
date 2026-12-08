@@ -25,8 +25,8 @@ import { useAuthStore } from '@/stores/auth';
 
 /**
  * Strip under the header announcing the games of this version of the site that are ongoing or start within three hours
- * (`GET /api/games/imminent`): the user's own game first, with a link to its page, where the link of the room appears;
- * otherwise the game, or the number of games, they can still take a seat in. Hidden on "Find a game", which lists them,
+ * (`GET /api/games/imminent`): the user's own game first, with a link to its page, where the link of the room appears,
+ * followed by the number of other games, with a link to "Find a game"; otherwise the game, or the number of games, they can still take a seat in. Hidden on "Find a game", which lists them,
  * and for the game whose page is shown. Dismissing it hides the games announced, on this device, until another one comes.
  * The games are loaded again when the version of the site or the user changes, every few minutes, when the tab comes
  * back into view and on another page, once a minute old.
@@ -91,7 +91,16 @@ function startTime(game: Game): string {
     return new Intl.DateTimeFormat(intlLocale(), { hour: 'numeric', minute: '2-digit' }).format(new Date(game.scheduled_at));
 }
 
-const announcement = computed<{ text: string; textParams: Record<string, unknown>; link: string; to: RouteLocationRaw } | null>(() => {
+interface Announcement {
+    text: string;
+    textParams: Record<string, unknown>;
+    link: string;
+    to: RouteLocationRaw;
+    /** The number of other games, after the user's own game. */
+    otherGamesCount: number;
+}
+
+const announcement = computed<Announcement | null>(() => {
     if (route.name === 'games.find' || announcedGames.value.length === 0) {
         return null;
     }
@@ -102,6 +111,7 @@ const announcement = computed<{ text: string; textParams: Record<string, unknown
             textParams: { n: announcedGames.value.length },
             link: 'layout.imminentGames.seeGames',
             to: { name: 'games.find' },
+            otherGamesCount: 0,
         };
     }
 
@@ -110,6 +120,7 @@ const announcement = computed<{ text: string; textParams: Record<string, unknown
         textParams: { title: game.title, time: startTime(game) },
         link: ownGame.value ? 'layout.imminentGames.goToGame' : 'layout.imminentGames.seeGame',
         to: { name: 'games.show', params: { id: game.id } },
+        otherGamesCount: announcedGames.value.length - 1,
     };
 });
 
@@ -161,6 +172,16 @@ onBeforeUnmount(() => {
                 >
                     {{ $t(announcement.link) }}
                 </RouterLink>
+                <template v-if="announcement.otherGamesCount > 0">
+                    <span aria-hidden="true" class="mx-1.5">·</span>
+                    {{ $t('layout.imminentGames.otherGames', { n: announcement.otherGamesCount }, announcement.otherGamesCount) }}
+                    <RouterLink
+                        :to="{ name: 'games.find' }"
+                        class="font-medium whitespace-nowrap text-brand-700 dark:text-brand-300 underline underline-offset-2 hover:no-underline"
+                    >
+                        {{ $t('layout.imminentGames.seeGames') }}
+                    </RouterLink>
+                </template>
             </p>
             <button
                 type="button"
