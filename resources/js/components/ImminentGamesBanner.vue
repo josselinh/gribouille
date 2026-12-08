@@ -88,7 +88,7 @@ function hasStarted(game: Game): boolean {
 
 /** When the game starts, on the device's clock: "20:30". */
 function startTime(game: Game): string {
-    return new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' }).format(new Date(game.scheduled_at));
+    return new Intl.DateTimeFormat(intlLocale(), { hour: 'numeric', minute: '2-digit' }).format(new Date(game.scheduled_at));
 }
 
 const announcement = computed<{ text: string; textParams: Record<string, unknown>; link: string; to: RouteLocationRaw } | null>(() => {
