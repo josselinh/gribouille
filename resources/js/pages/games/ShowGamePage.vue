@@ -319,10 +319,43 @@ const replanLink = computed(() => {
     return { name: 'games.prepare', query: { groups: current.word_groups.map((wordGroup) => wordGroup.id).join(','), from: current.id } };
 });
 
+/*
+ * What a player does first, at the start of the title card's actions: registering, unregistering, opening the room once
+ * registered. The organizer, told so next to the badges and publishing the link further down, does none of them.
+ */
+const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && !isOrganizer.value && Boolean(game.value?.skribbl_url));
+const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unregister ?? false));
+
+/**
+ * Message of the title card about joining the game while it is still to be played: how visitors register, when the
+ * link of the room comes for a registered player, or why one can no longer register.
+ */
+const playerNotice = computed<'sign-in' | 'link-not-yet' | 'closed' | null>(() => {
+    if (game.value === null || isOrganizer.value || !isStillToBePlayed.value) {
+        return null;
+    }
+    if (!isMember.value) {
+        return 'sign-in';
+    }
+    if (isRegistered.value) {
+        return game.value.skribbl_url ? null : 'link-not-yet';
+    }
+
+    return game.value.can.register ? null : 'closed';
+});
+
 const hasActions = computed(
     () =>
         game.value !== null &&
-        (hasRemindersButton.value || game.value.can.share || game.value.can.update || game.value.can.cancel || game.value.can.delete || replanLink.value !== null),
+        (canOpenRoom.value ||
+            game.value.can.register ||
+            canUnregister.value ||
+            hasRemindersButton.value ||
+            game.value.can.share ||
+            game.value.can.update ||
+            game.value.can.cancel ||
+            game.value.can.delete ||
+            replanLink.value !== null),
 );
 const inputClass =
     'block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none aria-invalid:border-red-500';
@@ -383,12 +416,47 @@ const inputClass =
                     </p>
                     <p v-if="game.description" class="text-sm whitespace-pre-line break-words">{{ game.description }}</p>
                 </div>
+                <!-- How to join the game: how visitors register, when the link comes, or why registering is closed. -->
+                <div v-if="playerNotice" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
+                    <SignInCallout
+                        v-if="playerNotice === 'sign-in'"
+                        :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
+                    />
+                    <p v-else-if="playerNotice === 'link-not-yet'" class="text-sm">
+                        <span class="font-medium">{{ $t('games.join.notYet') }}</span>
+                        <span v-if="!isLinkTime" class="text-zinc-500 dark:text-zinc-400">
+                            · {{ $t('games.join.opensAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
+                        </span>
+                    </p>
+                    <p v-else class="text-sm text-zinc-500 dark:text-zinc-400">
+                        {{ game.players_count >= game.capacity ? $t('games.registration.full') : $t('games.registration.closed') }}
+                    </p>
+                </div>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
+                        <a v-if="canOpenRoom" :href="game.skribbl_url!" target="_blank" rel="noopener noreferrer" :class="primaryButtonClass">
+                            <AppIcon name="link" />
+                            {{ $t('games.join.open') }}
+                        </a>
+                        <button
+                            v-if="game.can.register"
+                            type="button"
+                            :disabled="isRegistering"
+                            :class="primaryButtonClass"
+                            :aria-haspopup="canRemind ? 'dialog' : undefined"
+                            @click="startRegistration"
+                        >
+                            <AppIcon name="check" />
+                            {{ $t('games.registration.register') }}
+                        </button>
                         <ShareButton v-if="game.can.share" kind="games" :id="game.id" />
                         <button v-if="hasRemindersButton" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="editReminders">
                             <AppIcon name="bell" />
                             {{ $t('games.reminders.button') }}
+                        </button>
+                        <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
+                            <AppIcon name="leave" />
+                            {{ $t('games.registration.unregister') }}
                         </button>
                         <button v-if="game.can.update" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isEditing = true">
                             <AppIcon name="manage" />
@@ -421,7 +489,7 @@ const inputClass =
                 </RouterLink>
             </p>
 
-            <!-- Joining the game: how it works, the link, registering and the reminders. -->
+            <!-- Joining the game: how it works, and the link of the room published by the organizer. -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-join-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="game-join-title" class="text-lg font-semibold">{{ $t('games.join.title') }}</h2>
@@ -432,27 +500,14 @@ const inputClass =
                     <li>{{ $t('games.join.howWords') }}</li>
                 </ul>
 
-                <!-- The link, for the players. -->
-                <div v-if="isRegistered && isStillToBePlayed" class="mt-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4">
-                    <!-- Not for the organizer, who created the room and has it open already. -->
-                    <a
-                        v-if="game.skribbl_url && !isOrganizer"
-                        :href="game.skribbl_url"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        :class="primaryButtonClass"
-                    >
-                        <AppIcon name="link" />
-                        {{ $t('games.join.open') }}
-                    </a>
-                    <p v-else-if="!game.skribbl_url" class="text-sm">
+                <!-- Publishing the link of the room, for the organizer (the players open it from the title card). -->
+                <div v-if="isOrganizer && isStillToBePlayed" class="mt-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4">
+                    <p v-if="!game.skribbl_url" class="text-sm">
                         <span class="font-medium">{{ $t('games.join.notYet') }}</span>
                         <span v-if="!isLinkTime" class="text-zinc-500 dark:text-zinc-400">
                             · {{ $t('games.join.opensAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
                         </span>
                     </p>
-
-                    <!-- Publishing it, for the organizer. -->
                     <form v-if="game.can.publish_link" :class="{ 'mt-4': !game.skribbl_url }" novalidate @submit.prevent="publishLink">
                         <label for="game-link" class="block text-sm font-medium">{{ $t('games.publish.label') }}</label>
                         <p id="game-link-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.publish.hint') }}</p>
@@ -473,42 +528,10 @@ const inputClass =
                         </div>
                         <p v-if="linkError" id="game-link-error" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ linkError }}</p>
                     </form>
-                    <p v-else-if="isOrganizer && !isLinkTime" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                    <p v-else-if="!isLinkTime" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
                         {{ $t('games.publish.later', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}
                     </p>
                 </div>
-
-                <!-- Registering. -->
-                <!-- Visitors and unverified users are shown, at a glance, how to register: the page comes back afterwards. -->
-                <template v-if="!isMember">
-                    <SignInCallout
-                        v-if="isStillToBePlayed"
-                        class="mt-4"
-                        :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
-                    />
-                </template>
-                <!-- The organizer, told so next to the badges of the game, neither registers nor leaves. -->
-                <template v-else-if="isOrganizer"></template>
-                <div v-else-if="isRegistered || game.can.register" class="mt-4">
-                    <div class="flex flex-wrap gap-2">
-                        <button
-                            v-if="game.can.register"
-                            type="button"
-                            :disabled="isRegistering"
-                            :class="primaryButtonClass"
-                            :aria-haspopup="canRemind ? 'dialog' : undefined"
-                            @click="startRegistration"
-                        >
-                            {{ $t('games.registration.register') }}
-                        </button>
-                        <button v-if="game.can.unregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
-                            {{ $t('games.registration.unregister') }}
-                        </button>
-                    </div>
-                </div>
-                <p v-else-if="isStillToBePlayed" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-                    {{ game.players_count >= game.capacity ? $t('games.registration.full') : $t('games.registration.closed') }}
-                </p>
             </section>
 
             <!-- The groups the words come from; the organizer also gets the words to paste into the Skribbl.io room. -->
