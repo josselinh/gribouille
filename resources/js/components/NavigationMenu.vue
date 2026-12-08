@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import { RouterLink, useRoute, useRouter, type LocationQuery, type RouteLocationRaw } from 'vue-router';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import { useDropdownMenu } from '@/composables/useDropdownMenu';
@@ -8,8 +8,9 @@ import { STYLES, THEMES, useAppearanceChoice } from '@/composables/useAppearance
 import { useLocaleChoice } from '@/composables/useLocaleChoice';
 import { headerIconButtonClass, menuItemClass } from '@/lib/buttons';
 import { LOCALES } from '@/lib/i18n';
+import { styleLogoUrl } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
-import type { Style, Theme } from '@/types/models';
+import type { Theme } from '@/types/models';
 
 /**
  * Burger button of the header, opening the main menu in titled sections: the contents (the Explorer, creating a
@@ -17,7 +18,8 @@ import type { Style, Theme } from '@/types/models';
  * once logged in, the user's contents (shortcuts to the Explorer showing their collections, groups, favorites or what is
  * shared with them, then "Find a game" showing the games they joined or organized). Then come the appearance (colour theme and style) and the
  * interface's language (not the version of the site, the language of the content, chosen with the header's
- * `SiteVersionSwitcher`), offered to everyone (the menu stays open to compare those choices). From `sm`, the menu has
+ * `SiteVersionSwitcher`), offered to everyone (the menu stays open to compare those choices). Each style shows its own
+ * logo in colour, so that it can be seen before being chosen; the link of the page shown is highlighted as in the header. From `sm`, the menu has
  * two columns: the pages on the left, those preferences on the right; on phones, it fills the screen under the header,
  * in one column, the burger button (then a cross) closing it. The account stays in the user menu.
  */
@@ -28,7 +30,12 @@ const { theme, changeTheme, style, changeStyle } = useAppearanceChoice();
 const { locale, changeLocale } = useLocaleChoice();
 
 const themeIcons: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' };
-const styleIcons: Record<Style, IconName> = { colorful: 'palette', sober: 'square', christmas: 'tree', spring: 'flower', summer: 'umbrella', autumn: 'leaf' };
+
+/**
+ * A link of the menu, highlighted on its page (`aria-current`, see `isCurrent`) like the header's direct links; its icon
+ * (`group`) takes the colour too.
+ */
+const menuLinkClass = `${menuItemClass} group aria-[current=page]:bg-brand-50 dark:aria-[current=page]:bg-brand-950 aria-[current=page]:font-medium aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-300`;
 
 /** Classes of a choice of the appearance and language sections, a segment of a pill whose checked choice is raised. */
 const appearanceChoiceClass =
@@ -44,6 +51,25 @@ interface MenuSection {
     key: string;
     title?: string;
     links: MenuLink[];
+}
+
+const route = useRoute();
+const router = useRouter();
+
+function haveSameQuery(first: LocationQuery, second: LocationQuery): boolean {
+    const firstKeys = Object.keys(first);
+
+    return firstKeys.length === Object.keys(second).length && firstKeys.every((key) => String(first[key]) === String(second[key]));
+}
+
+/**
+ * Whether a link leads to the page shown, query included: the router's own exact match ignores the query, which would
+ * highlight every shortcut to the Explorer at once.
+ */
+function isCurrent(to: RouteLocationRaw): boolean {
+    const target = router.resolve(to);
+
+    return target.path === route.path && haveSameQuery(target.query, route.query);
 }
 
 const sections = computed<MenuSection[]>(() => {
@@ -143,10 +169,14 @@ const sections = computed<MenuSection[]>(() => {
                             :key="link.label"
                             :to="link.to"
                             role="menuitem"
-                            :class="menuItemClass"
+                            :class="menuLinkClass"
+                            :aria-current="isCurrent(link.to) ? 'page' : undefined"
                             @click="close"
                         >
-                            <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
+                            <AppIcon
+                                :name="link.icon"
+                                class="text-zinc-500 dark:text-zinc-400 group-aria-[current=page]:text-brand-700 dark:group-aria-[current=page]:text-brand-300"
+                            />
                             {{ $t(link.label) }}
                         </RouterLink>
                     </div>
@@ -185,7 +215,8 @@ const sections = computed<MenuSection[]>(() => {
                                 :class="appearanceChoiceClass"
                                 @click="changeStyle(choice)"
                             >
-                                <AppIcon :name="styleIcons[choice]" />
+                                <!-- The style's own logo in colour; the sober style shares the default one, in grey. -->
+                                <img :src="styleLogoUrl(choice)" alt="" class="size-7 rounded-md" :class="{ grayscale: choice === 'sober' }" />
                                 {{ $t(`profile.preferences.style.${choice}.label`) }}
                             </button>
                         </div>
