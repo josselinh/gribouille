@@ -177,7 +177,6 @@
             "title": "Ein Spiel nach seinem Namen suchen",
             "titlePlaceholder": "Name des Spiels…",
             "status": "Status:",
-            "seats": "Plätze:",
             "seatsLeft": "Freie Plätze",
             "mine": {
                 "legend": "Meine:",
@@ -201,7 +200,6 @@
                 "from": "Vom",
                 "to": "bis"
             },
-            "more": "Weitere Filter",
             "timeSlots": {
                 "legend": "Uhrzeit:",
                 "morning": "Morgens",

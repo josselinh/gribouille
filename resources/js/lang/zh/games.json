@@ -177,7 +177,6 @@
             "title": "按名称搜索游戏",
             "titlePlaceholder": "游戏名称…",
             "status": "状态：",
-            "seats": "名额：",
             "seatsLeft": "尚有名额",
             "mine": {
                 "legend": "我的：",
@@ -201,7 +200,6 @@
                 "from": "从",
                 "to": "到"
             },
-            "more": "更多筛选",
             "timeSlots": {
                 "legend": "时段：",
                 "morning": "上午",

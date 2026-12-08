@@ -177,7 +177,6 @@
             "title": "Rechercher une partie par son nom",
             "titlePlaceholder": "Nom de la partie…",
             "status": "État :",
-            "seats": "Places :",
             "seatsLeft": "Places libres",
             "mine": {
                 "legend": "Les miennes :",
@@ -201,7 +200,6 @@
                 "from": "Du",
                 "to": "au"
             },
-            "more": "Plus de filtres",
             "timeSlots": {
                 "legend": "Moment :",
                 "morning": "Matin",

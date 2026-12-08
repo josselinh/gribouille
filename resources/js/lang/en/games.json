@@ -177,7 +177,6 @@
             "title": "Search a game by its name",
             "titlePlaceholder": "Name of the game…",
             "status": "State:",
-            "seats": "Seats:",
             "seatsLeft": "Seats left",
             "mine": {
                 "legend": "Mine:",
@@ -199,9 +198,10 @@
             "dates": {
                 "legend": "Dates:",
                 "from": "From",
-                "to": "to"
+                "to": "to",
+                "since": "From {date}",
+                "until": "Until {date}"
             },
-            "more": "More filters",
             "timeSlots": {
                 "legend": "Time:",
                 "morning": "Morning",
@@ -224,7 +224,12 @@
             },
             "organizer": "Organizer:",
             "organizerPlaceholder": "Name of the organizer…",
-            "reset": "Reset the filters"
+            "reset": "Reset the filters",
+            "button": "Filters",
+            "active": "Filters chosen",
+            "showGames": "Show the games",
+            "resetDialog": "Clear these filters",
+            "organizerChip": "Organizer: {name}"
         },
         "sort": {
             "legend": "Sort the games by",
