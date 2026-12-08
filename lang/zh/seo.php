@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'site_name' => 'Skribbl-Tools',
-    'description' => '独自或与他人一起为 Skribbl.io 创建自定义词语列表，一键导出用于你的游戏。',
+    'description' => '独自或与他人一起为 Skribbl.io 创建自定义词语列表，然后将它们组合成一场游戏，并把词语复制到你的 Skribbl.io 房间。',
     'explore' => [
         'title' => '探索',
         'description' => '浏览社区分享的词语列表，并导出用于你的 Skribbl.io 游戏。',

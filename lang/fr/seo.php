@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'site_name' => 'Skribbl-Tools',
-    'description' => 'Créez vos listes de mots personnalisés pour Skribbl.io, seul ou à plusieurs, et exportez-les en un clic pour vos parties.',
+    'description' => 'Créez vos listes de mots personnalisés pour Skribbl.io, seul ou à plusieurs, puis réunissez-les dans une partie et copiez ses mots dans votre salon Skribbl.io.',
     'explore' => [
         'title' => 'Explorer',
         'description' => 'Parcourez les listes de mots partagées par la communauté et exportez-les pour vos parties de Skribbl.io.',

@@ -1,7 +1,7 @@
 {
     "hero": {
         "title": "Wortlisten für Skribbl.io, bereit zum Spielen oder gemeinsamen Erstellen",
-        "subtitle": "Finde eine fertige Liste und kopiere sie mit einem Klick, oder erstelle deine eigene mit deinen Freunden."
+        "subtitle": "Wähle fertige Wortgruppen oder erstelle deine eigenen mit deinen Freunden, und kopiere sie dann in einen Skribbl.io-Raum oder plane ein Spiel."
     },
     "steps": {
         "title": "So funktioniert es",
@@ -15,7 +15,7 @@
         },
         "prepare": {
             "title": "Ein Spiel vorbereiten",
-            "description": "Wähle die Sprache des Spiels und füge dann einzelne Gruppen oder ganze Sammlungen hinzu: Ihre Wörter ergeben eine einzige Liste."
+            "description": "Starte mit einer Gruppe oder einer Sammlung und füge dann nach Belieben weitere Gruppen hinzu: Ihre Wörter ergeben eine einzige Liste."
         },
         "play": {
             "title": "Jetzt oder später spielen",
@@ -30,7 +30,7 @@
         "title": "Häufige Fragen",
         "customWords": {
             "question": "Wie spiele ich mit meinen eigenen Wörtern auf Skribbl.io?",
-            "answer": "Erstelle einen privaten Raum auf Skribbl.io: Seine Einstellungen haben ein Feld für eigene Wörter, durch Kommas getrennt. Exportiere hier eine Liste, kopiere sie und füge sie in dieses Feld ein. Aktiviere die Option, nur deine Wörter zu verwenden, wenn du die von Skribbl.io nicht möchtest."
+            "answer": "Erstelle einen privaten Raum auf Skribbl.io: Seine Einstellungen haben ein Feld für eigene Wörter, durch Kommas getrennt. Bereite hier ein Spiel mit den Gruppen deiner Wahl vor, exportiere seine Wörter und füge sie in dieses Feld ein. Aktiviere die Option, nur deine Wörter zu verwenden, wenn du die von Skribbl.io nicht möchtest."
         },
         "limits": {
             "question": "Wie viele Wörter brauche ich?",
@@ -38,7 +38,7 @@
         },
         "account": {
             "question": "Brauche ich ein Konto?",
-            "answer": "Nicht, um die öffentlichen Listen zu durchstöbern und zu exportieren. Mit einem kostenlosen Konto kannst du deine eigenen Listen erstellen, zu denen anderer beitragen, abstimmen, deine Favoriten speichern und eine Liste duplizieren, um sie nach Belieben zu ändern."
+            "answer": "Nicht, um die öffentlichen Listen zu durchstöbern und damit ein Spiel vorzubereiten. Mit einem kostenlosen Konto kannst du deine eigenen Listen erstellen, zu denen anderer beitragen, abstimmen, deine Favoriten speichern und eine Liste duplizieren, um sie nach Belieben zu ändern."
         },
         "together": {
             "question": "Können mehrere Personen gemeinsam eine Liste erstellen?",

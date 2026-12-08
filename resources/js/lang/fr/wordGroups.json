@@ -21,7 +21,8 @@
         "closed": "Ce groupe n’est pas ouvert aux contributions : seul son créateur peut modifier ses mots.",
         "empty": "Ce groupe ne contient encore aucun mot.",
         "manage": "Gérer",
-        "contribute": "Contribuer"
+        "contribute": "Contribuer",
+        "prepareGame": "Préparer une partie"
     },
     "edit": {
         "title": {
