@@ -81,7 +81,6 @@
             "dismiss": "Die {version} behalten"
         },
         "contentIn": {
-            "all": "Gruppen, Sammlungen und Spiele {inLanguage}",
             "games": "Spiele {inLanguage}",
             "items": "Sammlungen und Gruppen {inLanguage}"
         },

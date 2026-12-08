@@ -81,7 +81,6 @@
             "dismiss": "留在{version}"
         },
         "contentIn": {
-            "all": "{inLanguage}的词组、合集和游戏",
             "games": "{inLanguage}的游戏",
             "items": "{inLanguage}的合集和词组"
         },

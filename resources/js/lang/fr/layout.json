@@ -81,7 +81,6 @@
             "dismiss": "Rester sur la {version}"
         },
         "contentIn": {
-            "all": "Groupes, collections et parties {inLanguage}",
             "games": "Parties {inLanguage}",
             "items": "Collections et groupes {inLanguage}"
         },

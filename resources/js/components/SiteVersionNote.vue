@@ -8,7 +8,7 @@ import { currentSiteVersion } from '@/lib/siteVersion';
  * a collection), as there is no language field and the interface's language may differ.
  */
 defineProps<{
-    message: 'contentIn.all' | 'contentIn.games' | 'contentIn.items' | 'createdIn.wordGroup' | 'createdIn.groupCollection';
+    message: 'contentIn.games' | 'contentIn.items' | 'createdIn.wordGroup' | 'createdIn.groupCollection';
 }>();
 </script>
 
