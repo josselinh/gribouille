@@ -321,10 +321,10 @@
     --color-brand-900: oklch(0.33 0.12 24);
     --color-brand-950: oklch(0.25 0.09 24);
 
-    /* Second colour: pine, beside the cranberry. */
-    --color-accent-300: oklch(0.83 0.09 158);
-    --color-accent-400: oklch(0.76 0.11 158);
-    --color-accent-500: oklch(0.69 0.12 160);
+    /* Second colour: the gold of the star, beside the cranberry. */
+    --color-accent-300: oklch(0.86 0.16 88);
+    --color-accent-400: oklch(0.81 0.17 80);
+    --color-accent-500: oklch(0.74 0.17 70);
 
     --color-zinc-50: oklch(0.982 0.014 90);
     --color-zinc-100: oklch(0.955 0.016 160);
@@ -389,6 +389,14 @@
     box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.18),
         0 4px 10px -4px color-mix(in oklch, var(--color-brand-700) 70%, transparent);
+}
+
+/* The accent buttons (`sticker-button`) get the same relief, with a shadow of their own colour. */
+.style-christmas :is(button, a).sticker-button {
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.35),
+        0 4px 10px -4px color-mix(in oklch, var(--color-accent-500) 80%, transparent);
 }
 
 /* The title strips of the cards of a grid take turns between cranberry, pine and gold. */
@@ -499,9 +507,9 @@
     --color-brand-950: oklch(0.24 0.06 150);
 
     /* Second colour: cherry blossom, beside the leaf green. */
-    --color-accent-300: oklch(0.86 0.08 355);
-    --color-accent-400: oklch(0.8 0.11 355);
-    --color-accent-500: oklch(0.73 0.13 355);
+    --color-accent-300: oklch(0.75 0.18 355);
+    --color-accent-400: oklch(0.69 0.2 355);
+    --color-accent-500: oklch(0.63 0.21 355);
 
     --color-zinc-50: oklch(0.985 0.012 95);
     --color-zinc-100: oklch(0.96 0.014 120);
@@ -586,6 +594,14 @@
     box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.2),
         0 4px 10px -4px color-mix(in oklch, var(--color-brand-700) 65%, transparent);
+}
+
+/* The accent buttons (`sticker-button`) get the same relief, with a shadow of their own colour. */
+.style-spring :is(button, a).sticker-button {
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.35),
+        0 4px 10px -4px color-mix(in oklch, var(--color-accent-500) 80%, transparent);
 }
 
 /* The title strips of the cards of a grid take turns between blossom pink, buttercup and lilac. */
@@ -699,9 +715,9 @@
     --color-brand-950: oklch(0.25 0.065 248);
 
     /* Second colour: sunset coral, beside the sky blue. */
-    --color-accent-300: oklch(0.84 0.1 40);
-    --color-accent-400: oklch(0.78 0.13 38);
-    --color-accent-500: oklch(0.72 0.15 36);
+    --color-accent-300: oklch(0.8 0.15 48);
+    --color-accent-400: oklch(0.74 0.17 44);
+    --color-accent-500: oklch(0.68 0.18 40);
 
     --color-zinc-50: oklch(0.986 0.014 88);
     --color-zinc-100: oklch(0.962 0.02 85);
@@ -767,6 +783,14 @@
     box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.2),
         0 4px 10px -4px color-mix(in oklch, var(--color-brand-700) 65%, transparent);
+}
+
+/* The accent buttons (`sticker-button`) get the same relief, with a shadow of their own colour. */
+.style-summer :is(button, a).sticker-button {
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.35),
+        0 4px 10px -4px color-mix(in oklch, var(--color-accent-500) 80%, transparent);
 }
 
 /* The title strips of the cards of a grid take turns between coral, lagoon and sunflower. */
@@ -876,9 +900,9 @@
     --color-brand-950: oklch(0.26 0.065 34);
 
     /* Second colour: mustard, beside the rust. */
-    --color-accent-300: oklch(0.87 0.13 92);
-    --color-accent-400: oklch(0.81 0.14 88);
-    --color-accent-500: oklch(0.74 0.14 82);
+    --color-accent-300: oklch(0.85 0.16 95);
+    --color-accent-400: oklch(0.79 0.17 88);
+    --color-accent-500: oklch(0.72 0.16 80);
 
     --color-zinc-50: oklch(0.982 0.012 80);
     --color-zinc-100: oklch(0.956 0.016 70);
@@ -965,6 +989,14 @@
     box-shadow:
         inset 0 1px 0 oklch(1 0 0 / 0.18),
         0 4px 10px -4px color-mix(in oklch, var(--color-brand-700) 70%, transparent);
+}
+
+/* The accent buttons (`sticker-button`) get the same relief, with a shadow of their own colour. */
+.style-autumn :is(button, a).sticker-button {
+    font-weight: 600;
+    box-shadow:
+        inset 0 1px 0 oklch(1 0 0 / 0.35),
+        0 4px 10px -4px color-mix(in oklch, var(--color-accent-500) 80%, transparent);
 }
 
 /* The title strips of the cards of a grid take turns between pumpkin, mustard and plum. */
