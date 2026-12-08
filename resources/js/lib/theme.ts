@@ -11,7 +11,7 @@ export const THEME_STORAGE_KEY = 'theme';
 
 const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-/** Reactive, so that the theme choice of the navigation menu shows the one in use. */
+/** Reactive, so that the theme choice of the appearance menu shows the one in use. */
 const activeTheme = ref<Theme>(readStoredTheme());
 
 function readStoredTheme(): Theme {
@@ -77,7 +77,7 @@ render();
  */
 export const STYLE_STORAGE_KEY = 'style';
 
-/** Reactive, so that the style choice of the navigation menu shows the one in use. */
+/** Reactive, so that the style choice of the appearance menu shows the one in use. */
 const activeStyle = ref<Style>(readStoredStyle());
 
 function readStoredStyle(): Style {

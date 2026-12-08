@@ -45,9 +45,7 @@
         "sections": {
             "games": "游戏",
             "contents": "内容",
-            "myContents": "我的内容",
-            "appearance": "外观",
-            "language": "界面语言"
+            "myContents": "我的内容"
         },
         "findGame": "寻找游戏",
         "createGame": "创建游戏",
@@ -60,6 +58,10 @@
         "myGroupCollections": "我创建的合集",
         "favorites": "收藏",
         "shared": "与我共享"
+    },
+    "appearanceMenu": {
+        "appearance": "外观",
+        "language": "界面语言"
     },
     "siteVersion": {
         "title": "网站版本",

@@ -45,9 +45,7 @@
         "sections": {
             "games": "Games",
             "contents": "Contents",
-            "myContents": "My contents",
-            "appearance": "Appearance",
-            "language": "Interface language"
+            "myContents": "My contents"
         },
         "findGame": "Find a game",
         "createGame": "Create a game",
@@ -60,6 +58,11 @@
         "myGroupCollections": "Collections I made",
         "favorites": "Favorites",
         "shared": "Shared with me"
+    },
+    "appearanceMenu": {
+        "label": "Appearance and language",
+        "appearance": "Appearance",
+        "language": "Interface language"
     },
     "siteVersion": {
         "title": "Version of the site",

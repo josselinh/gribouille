@@ -12,7 +12,7 @@ export const THEMES: Theme[] = ['system', 'light', 'dark'];
 export const STYLES: Style[] = ['colorful', 'sober', 'spring', 'summer', 'autumn', 'christmas'];
 
 /**
- * Changing the colour theme and the style, from the navigation menu: applied at once and remembered on this device;
+ * Changing the colour theme and the style, from the appearance menu (`AppearanceMenu`): applied at once and remembered on this device;
  * a logged-in user's choice is also saved on their account (optimistic, reverted on failure), so that it follows
  * them on their other devices.
  */

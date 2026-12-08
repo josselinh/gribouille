@@ -2,7 +2,7 @@
 import type { Theme } from '@/types/models';
 
 /**
- * Small picture of a colour theme, for its choice in the navigation menu, the size of the logos of the styles: a page
+ * Small picture of a colour theme, for its choice in the appearance menu, the size of the logos of the styles: a page
  * with a title bar in the style's colour and two lines of text, light or dark; the system theme shows both halves side
  * by side. Drawn with the colours of the style in use, without `dark:` variants, so that it looks the same in either
  * theme.

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
+import AppearanceMenu from '@/components/AppearanceMenu.vue';
 import AppFooter from '@/components/AppFooter.vue';
 import ImminentGamesBanner from '@/components/ImminentGamesBanner.vue';
 import NavigationMenu from '@/components/NavigationMenu.vue';
@@ -17,8 +18,8 @@ import { useAuthStore } from '@/stores/auth';
 /**
  * The same header at every width: the burger menu on the left (followed from `lg` by direct links to the Explorer and
  * to finding a game), the application's name in the middle followed by the
- * version of the site (`SiteVersionSwitcher`), and on the right the user: the user menu, or for guests an icon leading
- * to the login page, which also links to registering. It sticks to the top of the screen
+ * version of the site (`SiteVersionSwitcher`), and on the right the appearance and language (`AppearanceMenu`), then the
+ * user: the user menu, or for guests an icon leading to the login page, which also links to registering. It sticks to the top of the screen
  * while scrolling, above the content but under the toasts and the navigation progress bar. Under it, one strip at most:
  * the suggestion of another version of the site, otherwise the games about to start.
  */
@@ -70,6 +71,7 @@ const loginLocation = computed<RouteLocationRaw>(() =>
                     <SiteVersionSwitcher />
                 </div>
                 <div class="flex items-center justify-end gap-1 sm:gap-2">
+                    <AppearanceMenu />
                     <template v-if="auth.isAuthenticated">
                         <NotificationBell v-if="auth.isVerified" />
                         <UserMenu />

@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import type { InterfaceLocale } from '@/types/models';
 
 /**
- * Content of a language's choice in the navigation menu, the height of the themes' and styles' pictures: a word to draw
+ * Content of a language's choice in the appearance menu, the height of the themes' and styles' pictures: a word to draw
  * in that language, in the style's display font, then the language's code over a bar in colours taken from flags
  * associated with it, and its name (slot). Not a flag, a language not being a country; the words and codes are not
  * translated, each staying in its own language.
@@ -23,7 +23,7 @@ const mark = computed(() => MARKS[props.locale]);
 </script>
 
 <template>
-    <span class="font-(family-name:--font-display) text-base leading-7 font-semibold text-zinc-900 dark:text-zinc-100">{{ mark.word }}</span>
+    <span aria-hidden="true" class="font-(family-name:--font-display) text-base leading-7 font-semibold text-zinc-900 dark:text-zinc-100">{{ mark.word }}</span>
     <span class="flex items-center gap-1.5">
         <span aria-hidden="true" class="flex flex-col overflow-hidden rounded-sm bg-white ring-1 ring-zinc-300 dark:ring-zinc-600">
             <span class="px-1 text-[11px] leading-4 font-semibold text-zinc-700">{{ mark.code }}</span>

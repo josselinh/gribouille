@@ -45,9 +45,7 @@
         "sections": {
             "games": "Parties",
             "contents": "Contenus",
-            "myContents": "Mes contenus",
-            "appearance": "Apparence",
-            "language": "Langue de l’interface"
+            "myContents": "Mes contenus"
         },
         "findGame": "Trouver une partie",
         "createGame": "Créer une partie",
@@ -60,6 +58,10 @@
         "myGroupCollections": "Collections que j’ai créées",
         "favorites": "Favoris",
         "shared": "Partagés avec moi"
+    },
+    "appearanceMenu": {
+        "appearance": "Apparence",
+        "language": "Langue de l’interface"
     },
     "siteVersion": {
         "title": "Version du site",

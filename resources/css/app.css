@@ -177,7 +177,7 @@
 }
 
 /*
- * "Colourful" style, an original playful look chosen in the navigation menu (class `style-colorful` on the root element,
+ * "Colourful" style, an original playful look chosen in the appearance menu (class `style-colorful` on the root element,
  * set by `@/lib/theme` and, before the first paint, by `app.blade.php`):
  * a rounded font, neutrals tinted with plum, a vivid violet accent, rounder corners, and panels, cards and buttons
  * outlined like stickers with an offset shadow, on a dotted paper background. It redefines the theme variables, so
@@ -300,7 +300,7 @@
 }
 
 /*
- * "Christmas" style, a seasonal look chosen in the navigation menu (class `style-christmas` on the root element, set
+ * "Christmas" style, a seasonal look chosen in the appearance menu (class `style-christmas` on the root element, set
  * like `style-colorful`): a winter greeting card, with a cranberry accent, neutrals tinted with pine on cream paper
  * (a pine night in the dark theme), titles in a storybook serif, a candy-cane ribbon across the top of the header,
  * soft cards whose title strips take turns between cranberry, pine and gold, and snow slowly falling behind the page.
@@ -489,7 +489,7 @@
 }
 
 /*
- * "Spring" style, a seasonal look for after Christmas, chosen in the navigation menu (class `style-spring` on the root
+ * "Spring" style, a seasonal look for after Christmas, chosen in the appearance menu (class `style-spring` on the root
  * element, set like `style-colorful`): an orchard in bloom, with a fresh leaf-green accent, neutrals tinted with sage
  * on warm paper (a mild spring night in the dark theme), titles in a lively grotesque, a garland of little flowers
  * across the top of the header, soft cards whose title strips take turns between blossom pink, buttercup and lilac,
@@ -697,7 +697,7 @@
 }
 
 /*
- * "Summer" style, a seasonal look chosen in the navigation menu (class `style-summer` on the root element, set like
+ * "Summer" style, a seasonal look chosen in the appearance menu (class `style-summer` on the root element, set like
  * `style-colorful`): a seaside postcard, with a sea-blue accent, neutrals tinted with sand on sunny paper (a warm
  * summer night by the sea in the dark theme), titles in a friendly rounded grotesque, little waves across the top of
  * the header, soft cards whose title strips take turns between coral, lagoon and sunflower, and sun glints slowly
@@ -883,7 +883,7 @@
 }
 
 /*
- * "Autumn" style, a seasonal look chosen in the navigation menu (class `style-autumn` on the root element, set like
+ * "Autumn" style, a seasonal look chosen in the appearance menu (class `style-autumn` on the root element, set like
  * `style-colorful`): an orchard after the harvest, with a rust accent, neutrals tinted with walnut on warm paper (a
  * cosy autumn evening in the dark theme), titles in a soft serif, a twig strewn with leaves across the top of the
  * header, soft cards whose title strips take turns between pumpkin, mustard and plum, and leaves falling and swaying
