@@ -10,4 +10,4 @@ You will get an answer as soon as possible. Once the problem is fixed and deploy
 
 ## Supported versions
 
-Only the version running on <https://skribbl-tools.josselinh.fr/>, the latest release, receives security fixes.
+Only the version running on <https://gribouille.josselinh.fr/>, the latest release, receives security fixes.

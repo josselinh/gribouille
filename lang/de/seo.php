@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'site_name' => 'Skribbl-Tools',
+    'site_name' => 'Gribouille',
     'description' => 'Erstelle deine eigenen Wortlisten für Skribbl.io, allein oder gemeinsam, stelle sie dann zu einem Spiel zusammen und kopiere seine Wörter in deinen Skribbl.io-Raum.',
     'explore' => [
         'title' => 'Entdecken',
@@ -11,7 +11,7 @@ return [
     ],
     'privacy' => [
         'title' => 'Datenschutzerklärung',
-        'description' => 'Welche Daten Skribbl-Tools über dich speichert, warum und wie du sie löschst.',
+        'description' => 'Welche Daten Gribouille über dich speichert, warum und wie du sie löschst.',
     ],
     'word_group' => [
         'description' => 'Eine Liste mit einem Wort für Skribbl.io: :words|Eine Liste mit :count Wörtern für Skribbl.io: :words',

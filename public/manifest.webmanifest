@@ -1,7 +1,7 @@
 {
     "id": "/",
-    "name": "Skribbl-Tools",
-    "short_name": "Skribbl-Tools",
+    "name": "Gribouille",
+    "short_name": "Gribouille",
     "start_url": "/?source=app",
     "scope": "/",
     "display": "standalone",

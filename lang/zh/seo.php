@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'site_name' => 'Skribbl-Tools',
+    'site_name' => 'Gribouille',
     'description' => '独自或与他人一起为 Skribbl.io 创建自定义词语列表，然后将它们组合成一场游戏，并把词语复制到你的 Skribbl.io 房间。',
     'explore' => [
         'title' => '探索',
@@ -11,7 +11,7 @@ return [
     ],
     'privacy' => [
         'title' => '隐私政策',
-        'description' => 'Skribbl-Tools 会保存你的哪些数据、原因以及如何删除。',
+        'description' => 'Gribouille 会保存你的哪些数据、原因以及如何删除。',
     ],
     'word_group' => [
         'description' => '可导出到 Skribbl.io 的 :count 个词语：:words',

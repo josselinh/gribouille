@@ -51,7 +51,7 @@
         },
         "free": {
             "question": "Is it free?",
-            "answer": "Yes, completely free and open source. Skribbl-Tools is an independent project, not affiliated with Skribbl.io."
+            "answer": "Yes, completely free and open source. Gribouille is an independent project, not affiliated with Skribbl.io."
         },
         "languages": {
             "question": "What languages are the lists in?",

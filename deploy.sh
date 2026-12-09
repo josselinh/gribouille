@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploys Skribbl-Tools on the server: a release of main in production, the latest push of the staging branch in staging.
+# Deploys Gribouille on the server: a release of main in production, the latest push of the staging branch in staging.
 #
 # Each copy of the application (projects/gribouille, projects/gribouille-staging) has its own deploy key, used by the
 # Deploy or the Deploy staging workflow, whose forced command in ~/.ssh/authorized_keys is that copy's script:

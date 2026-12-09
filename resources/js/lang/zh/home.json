@@ -51,7 +51,7 @@
         },
         "free": {
             "question": "免费吗？",
-            "answer": "是的，完全免费且开源。Skribbl-Tools 是一个独立项目，与 Skribbl.io 无关。"
+            "answer": "是的，完全免费且开源。Gribouille 是一个独立项目，与 Skribbl.io 无关。"
         },
         "languages": {
             "question": "列表使用哪些语言？",

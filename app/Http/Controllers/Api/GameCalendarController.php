@@ -29,7 +29,7 @@ class GameCalendarController extends Controller
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
-            'PRODID:-//Skribbl-Tools//Games//EN',
+            'PRODID:-//Gribouille//Games//EN',
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
             'BEGIN:VEVENT',
@@ -47,7 +47,7 @@ class GameCalendarController extends Controller
 
         return response(implode("\r\n", array_map($this->fold(...), $lines))."\r\n", 200, [
             'Content-Type' => 'text/calendar; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="skribbl-game.ics"',
+            'Content-Disposition' => 'attachment; filename="gribouille-game.ics"',
         ]);
     }
 

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
@@ -25,15 +24,11 @@ import { useAuthStore } from '@/stores/auth';
  */
 const route = useRoute();
 const auth = useAuthStore();
-const { t } = useI18n();
 const siteVersionSuggestion = useTemplateRef('siteVersionSuggestion');
 
 /** A direct link of the header, highlighted on its page. */
 const headerLinkClass =
     'rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 aria-[current=page]:bg-brand-50 dark:aria-[current=page]:bg-brand-950 aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-300 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
-
-/** The application's name, "Skribbl-Tools", split around its hyphen to show the second part as an exponent. */
-const appNameParts = computed(() => t('common.appName').split('-'));
 
 /**
  * The user icon of guests logs in and comes back to the current page; from another authentication page (registering, a
@@ -62,11 +57,7 @@ const loginLocation = computed<RouteLocationRaw>(() =>
                         :to="{ name: 'home' }"
                         class="flex items-center rounded-lg py-1 font-semibold tracking-tight whitespace-nowrap text-brand-700 dark:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
                     >
-                        <!-- "Skribbl-Tools" shown as "Skribbl" with "Tools" as its exponent; screen readers get the name. -->
-                        <span>
-                            <span class="sr-only">{{ $t('common.appName') }}</span>
-                            <span aria-hidden="true">{{ appNameParts[0] }}<sup class="ml-px text-[0.6em] font-medium tracking-normal">{{ appNameParts[1] }}</sup></span>
-                        </span>
+                        {{ $t('common.appName') }}
                     </RouterLink>
                     <SiteVersionSwitcher />
                 </div>
