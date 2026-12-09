@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Gate;
  * A game, with the groups its words come from that the current user can see (`word_groups`, when loaded, as
  * `WordGroupResource`: the others are not named to them) and the seats taken (`players_count`). `can` tells the SPA which
  * actions the current user may perform. The names of the users (`organizer`, `players`, only on the detail endpoint)
- * are never given to guests. On the detail endpoint, `registration` holds the current user's reminders (null when they
+ * are never given to guests, who are not told either whether they organize the game (`is_organizer`). On the detail endpoint, `registration` holds the current user's reminders (null when they
  * are not registered) and `skribbl_url` the link of the room, given to the players only, while the game is on.
  *
  * @mixin Game
@@ -53,6 +53,7 @@ class GameResource extends JsonResource
             'players' => $this->when($user !== null && $isDetail, fn (): array => $this->players
                 ->map(fn (User $player): array => ['id' => $player->id, 'name' => $player->name])
                 ->all()),
+            'is_organizer' => $this->when($user !== null, fn (): bool => $this->isOrganizedBy($user)),
             'is_registered' => $this->whenHas('is_registered', fn (mixed $isRegistered): bool => (bool) $isRegistered),
             'registration' => $this->when($user !== null && $isDetail, fn (): ?array => $registration === null ? null : [
                 'remind_day_before' => $registration->remind_day_before,

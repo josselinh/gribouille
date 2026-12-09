@@ -65,8 +65,8 @@ const status = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
 
 /** Visitors (and unverified users, treated the same way by the API) see no names and cannot register. */
 const isMember = computed(() => auth.isVerified);
-/** Visitors get no `organizer`: both sides must be known, or a visitor would pass for the organizer. */
-const isOrganizer = computed(() => auth.user !== null && game.value?.organizer !== undefined && game.value.organizer.id === auth.user.id);
+/** Left out for visitors, who never organize. */
+const isOrganizer = computed(() => game.value?.is_organizer === true);
 const isRegistered = computed(() => game.value?.registration != null);
 const isShowingPlayers = ref(false);
 /** Words of the groups the user can see, duplicates included. */

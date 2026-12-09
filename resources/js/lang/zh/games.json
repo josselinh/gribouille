@@ -15,6 +15,7 @@
     },
     "seats": "{taken} / {capacity} 名玩家",
     "registered": "已报名",
+    "organizer": "组织者",
     "moved": "已改期",
     "organizedBy": "由 {user} 组织",
     "form": {

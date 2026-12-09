@@ -718,4 +718,26 @@ class GameControllerTest extends TestCase
         $this->getJson("/api/games/between?{$query}")->assertOk()->assertJsonPath('data.*.id', [$party->id]);
         $this->actingAs($party->organizer)->getJson("/api/games/between?{$query}&q=&involvement=organized")->assertOk()->assertJsonPath('data.*.id', [$party->id]);
     }
+
+    public function test_tells_logged_in_users_whether_they_organize_each_game_and_hides_it_from_guests(): void
+    {
+        $user = User::factory()->create();
+        $organized = Game::factory()->organizedBy($user)->startingAt(now()->addDay())->create();
+        $played = Game::factory()->startingAt(now()->addDays(2))->create();
+        $played->players()->attach($user);
+
+        $this->getJson('/api/games')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$organized->id, $played->id])
+            ->assertJsonMissingPath('data.0.is_organizer')
+            ->assertJsonMissingPath('data.1.is_organizer');
+
+        $this->actingAs($user)
+            ->getJson('/api/games')
+            ->assertOk()
+            ->assertJsonPath('data.0.is_organizer', true)
+            ->assertJsonPath('data.0.is_registered', true)
+            ->assertJsonPath('data.1.is_organizer', false)
+            ->assertJsonPath('data.1.is_registered', true);
+    }
 }

@@ -13,11 +13,12 @@ import type { Game } from '@/types/models';
 
 /**
  * Calendar of the games the user can see (public ones, and the private ones they organize, play or opened the link of),
- * in the language of the version of the site, from the current month to the last one a game can be planned in. The ongoing games sit in a strip
- * above it. Days and times are the device's, so that each game falls on the viewer's day. A day cell shows its first
- * games (dots on phones); the games of the selected day are listed under the grid, with a link to each. The selected
- * day's cell ends with a "+" preparing a game on that day when one can still be planned then (`?date=` of the page
- * preparing it). The games can be filtered (`filters`, those of "Find a game").
+ * in the language of the version of the site, from the current month to the last one a game can be planned in. The ongoing
+ * games sit in a strip above it. Days and times are the device's, so that each game falls on the viewer's day. A day cell
+ * shows its first games (dots on phones), those the user plays in brand colour, outlined from `sm` when they organize
+ * them; the games of the selected day are listed under the grid, with a link to each. The selected day's cell ends with
+ * a "+" preparing a game on that day when one can still be planned then (`?date=` of the page preparing it). The games
+ * can be filtered (`filters`, those of "Find a game").
  */
 const props = defineProps<{
     filters?: GameFilters;
@@ -193,11 +194,11 @@ const navButtonClass =
         <div>
             <div class="flex items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
                 <button type="button" :class="navButtonClass" :disabled="!canGoBack" :aria-label="$t('home.calendar.previousMonth')" @click="moveMonth(-1)">
-                    <span aria-hidden="true">‹</span>
+                    <AppIcon name="chevron-down" class="rotate-90" />
                 </button>
                 <h3 class="font-semibold first-letter:uppercase" aria-live="polite">{{ monthLabel }}</h3>
                 <button type="button" :class="navButtonClass" :disabled="!canGoForward" :aria-label="$t('home.calendar.nextMonth')" @click="moveMonth(1)">
-                    <span aria-hidden="true">›</span>
+                    <AppIcon name="chevron-down" class="-rotate-90" />
                 </button>
             </div>
 
@@ -250,6 +251,7 @@ const navButtonClass =
                                         game.is_registered
                                             ? 'bg-brand-100 dark:bg-brand-900/60 text-brand-800 dark:text-brand-200'
                                             : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300',
+                                        { 'ring-1 ring-inset ring-brand-500 dark:ring-brand-400': game.is_organizer },
                                         { 'opacity-60': game.status === 'past' },
                                     ]"
                                 >
