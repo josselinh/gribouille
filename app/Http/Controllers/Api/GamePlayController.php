@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\GamePlayEndReason;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\ChooseGameWordRequest;
+use App\Http\Requests\SendGameMessageRequest;
+use App\Http\Resources\GamePlayResource;
+use App\Models\Game;
+use App\Models\GamePlay;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The room of a game played on Gribouille and its play (see `GamePlay`): opened, launched and ended by the organizer;
+ * its players tell it they are there, pick their word, guess and chat. Each answer is the state of the room as the
+ * user sees it.
+ */
+class GamePlayController extends Controller
+{
+    /**
+     * The state of the room: for its players while it is open, for whoever sees the game once its play is over.
+     */
+    public function show(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('viewPlay', $game);
+
+        return new GamePlayResource($this->playOf($game));
+    }
+
+    /**
+     * The organizer opens the room, from shortly before the start.
+     */
+    public function store(Request $request, Game $game): JsonResponse
+    {
+        Gate::authorize('openPlay', $game);
+
+        return (new GamePlayResource(GamePlay::open($game)))->response()->setStatusCode(201);
+    }
+
+    /**
+     * The organizer launches the play, once two players are in the room.
+     */
+    public function start(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->playOf($game);
+        if (! $play->launchByOrganizer()) {
+            throw ValidationException::withMessages([
+                'play' => $play->words()->exists() ? __('games.play.cannot_launch') : __('games.play.no_words'),
+            ]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * The organizer ends the play, closing the room.
+     */
+    public function end(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->playOf($game);
+        $play->finish(GamePlayEndReason::Organizer);
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * The player's device tells the room they are there, on arrival and then every few seconds.
+     */
+    public function markPresent(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        $play->markPresent($request->user());
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * The player left the room.
+     */
+    public function markAbsent(Request $request, Game $game): Response
+    {
+        Gate::authorize('play', $game);
+
+        $game->play?->markAbsent($request->user());
+
+        return response()->noContent();
+    }
+
+    /**
+     * A device saw a deadline pass: whatever is due is applied.
+     */
+    public function progress(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->playOf($game);
+        $play->progress();
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * The drawer picks the word of their turn.
+     */
+    public function choose(ChooseGameWordRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->choose($request->user(), $request->validated('word_id'))) {
+            throw ValidationException::withMessages(['word_id' => __('games.play.not_choosing')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * A guess, or a message of the chat: the answer tells which (`outcome`), with the points scored and the word when
+     * it was found.
+     */
+    public function say(SendGameMessageRequest $request, Game $game): JsonResponse
+    {
+        $play = $this->openPlayOf($game);
+        $result = $play->say($request->user(), $request->validated('text'));
+
+        return response()->json([
+            ...$result,
+            'outcome' => $result['outcome']->value,
+            'play' => (new GamePlayResource($play))->resolve($request),
+        ]);
+    }
+
+    private function playOf(Game $game): GamePlay
+    {
+        return $game->play ?? abort(404, __('games.play.not_open'));
+    }
+
+    /**
+     * The play of the room, still open (409 once over).
+     */
+    private function openPlayOf(Game $game): GamePlay
+    {
+        $play = $this->playOf($game);
+        abort_if($play->isEnded(), 409, __('games.play.not_open'));
+
+        return $play;
+    }
+}

@@ -13,6 +13,15 @@ return [
     'organizer_only' => 'Only the organizer of the game can do this.',
     'share_public' => 'A public game needs no share link: everyone can see it.',
     'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
+    'play' => [
+        'too_early' => 'The room opens :minutes minutes before the start of the game.',
+        'already_open' => 'The room of this game is already open.',
+        'not_open' => 'The room of this game is not open.',
+        'cannot_launch' => 'The game starts once two players are in the room.',
+        'no_words' => 'The groups of this game have no word to draw.',
+        'not_choosing' => 'This word can no longer be chosen.',
+        'drawing_refused' => 'This drawing can no longer be sent.',
+    ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',
         'in_the_past' => 'The game must start in the future.',

@@ -32,4 +32,6 @@ return [
     'score_threshold' => '排除阈值',
     'remind_day_before' => '提前一天提醒',
     'remind_hour_before' => '提前一小时提醒',
+    'message' => '消息',
+    'drawing' => '画作',
 ];

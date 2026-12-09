@@ -13,6 +13,15 @@ return [
     'organizer_only' => 'Seul l’organisateur de la partie peut faire cela.',
     'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'link_not_yet' => 'Le lien peut être publié de :minutes minutes avant le début de la partie jusqu’à sa fin.',
+    'play' => [
+        'too_early' => 'Le salon ouvre :minutes minutes avant le début de la partie.',
+        'already_open' => 'Le salon de cette partie est déjà ouvert.',
+        'not_open' => 'Le salon de cette partie n’est pas ouvert.',
+        'cannot_launch' => 'La partie commence dès que deux joueurs sont dans le salon.',
+        'no_words' => 'Les groupes de cette partie n’ont aucun mot à dessiner.',
+        'not_choosing' => 'Ce mot ne peut plus être choisi.',
+        'drawing_refused' => 'Ce dessin ne peut plus être envoyé.',
+    ],
     'validation' => [
         'period_too_long' => 'La période ne peut pas dépasser :days jours.',
         'in_the_past' => 'La partie doit commencer dans le futur.',

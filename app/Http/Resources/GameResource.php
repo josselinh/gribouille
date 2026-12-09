@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\GameLocation;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\Gate;
  * actions the current user may perform. The names of the users (`organizer`, `players`, only on the detail endpoint)
  * are never given to guests, who are not told either whether they organize the game (`is_organizer`). On the detail endpoint, `registration` holds the current user's reminders (null when they
  * are not registered) and `room_url` the link of the room, given to the organizer as soon as it is published and to the
- * players while the game is on. `location` tells where it is played and `export` how its words are exported.
+ * players while the game is on. `location` tells where it is played and `export` how its words are exported; a game played
+ * on Gribouille also tells, on the detail endpoint, where its room stands (`play`, null until it opens).
  *
  * @mixin Game
  */
@@ -71,6 +73,9 @@ class GameResource extends JsonResource
             ]),
             'room_url' => $this->when($isDetail, fn (): ?string => $this->showsLinkTo($user, $registration !== null) ? $this->room_url : null),
             'link_opens_at' => $this->linkOpensAt()->toIso8601String(),
+            'play' => $this->when($isDetail && $this->location === GameLocation::Gribouille, fn (): ?array => $this->play === null ? null : [
+                'status' => $this->play->status->value,
+            ]),
             'rescheduled_to_id' => $this->rescheduled_to_id,
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
@@ -84,6 +89,9 @@ class GameResource extends JsonResource
                 'reschedule' => Gate::allows('reschedule', $this->resource),
                 'delete' => Gate::allows('delete', $this->resource),
                 'share' => Gate::allows('share', $this->resource),
+                'open_play' => Gate::allows('openPlay', $this->resource),
+                'play' => Gate::allows('play', $this->resource),
+                'manage_play' => Gate::allows('managePlay', $this->resource),
             ],
         ];
     }

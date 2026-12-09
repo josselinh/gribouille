@@ -32,4 +32,6 @@ return [
     'score_threshold' => 'seuil d’exclusion',
     'remind_day_before' => 'rappel la veille',
     'remind_hour_before' => 'rappel une heure avant',
+    'message' => 'message',
+    'drawing' => 'dessin',
 ];

@@ -32,4 +32,6 @@ return [
     'score_threshold' => 'exclusion threshold',
     'remind_day_before' => 'reminder the day before',
     'remind_hour_before' => 'reminder the hour before',
+    'message' => 'message',
+    'drawing' => 'drawing',
 ];

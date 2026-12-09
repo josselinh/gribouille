@@ -13,6 +13,15 @@ return [
     'organizer_only' => '只有游戏的组织者可以这样做。',
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
+    'play' => [
+        'too_early' => '房间在游戏开始前 :minutes 分钟开放。',
+        'already_open' => '这场游戏的房间已经开放。',
+        'not_open' => '这场游戏的房间尚未开放。',
+        'cannot_launch' => '房间里有两名玩家后游戏即可开始。',
+        'no_words' => '这场游戏的词组中没有可画的词。',
+        'not_choosing' => '这个词已无法选择。',
+        'drawing_refused' => '这幅画已无法发送。',
+    ],
     'validation' => [
         'period_too_long' => '时间段不能超过 :days 天。',
         'in_the_past' => '游戏的开始时间必须在未来。',

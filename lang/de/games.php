@@ -13,6 +13,15 @@ return [
     'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
     'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
+    'play' => [
+        'too_early' => 'Der Raum öffnet :minutes Minuten vor Beginn des Spiels.',
+        'already_open' => 'Der Raum dieses Spiels ist bereits geöffnet.',
+        'not_open' => 'Der Raum dieses Spiels ist nicht geöffnet.',
+        'cannot_launch' => 'Das Spiel beginnt, sobald zwei Spieler im Raum sind.',
+        'no_words' => 'Die Gruppen dieses Spiels haben kein Wort zum Zeichnen.',
+        'not_choosing' => 'Dieses Wort kann nicht mehr gewählt werden.',
+        'drawing_refused' => 'Diese Zeichnung kann nicht mehr gesendet werden.',
+    ],
     'validation' => [
         'period_too_long' => 'Der Zeitraum darf nicht länger als :days Tage sein.',
         'in_the_past' => 'Das Spiel muss in der Zukunft beginnen.',

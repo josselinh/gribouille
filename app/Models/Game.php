@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\GameLocation;
+use App\Enums\GamePlayEndReason;
 use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\Visibility;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -186,6 +188,16 @@ class Game extends Model
     }
 
     /**
+     * The room of a game played on Gribouille, once opened, and its play.
+     *
+     * @return HasOne<GamePlay, $this>
+     */
+    public function play(): HasOne
+    {
+        return $this->hasOne(GamePlay::class);
+    }
+
+    /**
      * The game replacing this one, when it was rescheduled.
      *
      * @return BelongsTo<Game, $this>
@@ -267,11 +279,12 @@ class Game extends Model
     }
 
     /**
-     * Cancels the game, replaced by the given one when rescheduled, and tells its players.
+     * Cancels the game, replaced by the given one when rescheduled, and tells its players; its room, if open, closes.
      */
     public function cancel(?self $rescheduledTo = null): void
     {
         $this->forceFill(['cancelled_at' => now(), 'rescheduled_to_id' => $rescheduledTo?->getKey()])->save();
+        $this->play?->finish(GamePlayEndReason::Organizer);
         Notification::send($this->playersToNotify(), new GameCancelled($this));
     }
 

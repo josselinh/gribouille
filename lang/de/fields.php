@@ -32,4 +32,6 @@ return [
     'score_threshold' => 'Ausschlussgrenze',
     'remind_day_before' => 'Erinnerung am Vortag',
     'remind_hour_before' => 'Erinnerung eine Stunde vorher',
+    'message' => 'Nachricht',
+    'drawing' => 'Zeichnung',
 ];

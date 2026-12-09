@@ -4,6 +4,7 @@ namespace App\Models\Builders;
 
 use App\Enums\GameInvolvement;
 use App\Enums\GameLength;
+use App\Enums\GameLocation;
 use App\Enums\GamePeriod;
 use App\Enums\GameSize;
 use App\Enums\GameSort;
@@ -14,6 +15,7 @@ use App\Enums\SortDirection;
 use App\Enums\Visibility;
 use App\Enums\WordGroupsMatch;
 use App\Models\Game;
+use App\Models\GamePlay;
 use App\Models\User;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,6 +82,18 @@ class GameBuilder extends Builder
             ->withSeatsLeft()
             ->when($user, fn (self $query, User $user) => $query
                 ->orWhereHas('players', fn (Builder $query) => $query->whereKey($user->getKey()))));
+    }
+
+    /**
+     * Keeps the games played on Gribouille whose room should have opened by itself (see
+     * `GamePlay::AUTOMATIC_START_MINUTES_AFTER`) and did not, while they are on.
+     */
+    public function awaitingTheirRoom(): static
+    {
+        return $this->active()
+            ->where($this->qualifyColumn('location'), GameLocation::Gribouille->value)
+            ->where($this->qualifyColumn('scheduled_at'), '<=', now()->subMinutes(GamePlay::AUTOMATIC_START_MINUTES_AFTER))
+            ->whereDoesntHave('play');
     }
 
     public function notCancelled(): static

@@ -1,0 +1,737 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\GamePlayEndReason;
+use App\Enums\GamePlayStatus;
+use App\Enums\GameTurnEndReason;
+use App\Enums\GameTurnStatus;
+use App\Enums\GuessOutcome;
+use App\Events\GameChatMessageSent;
+use App\Events\GamePlayUpdated;
+use App\Jobs\AdvanceGamePlay;
+use App\Models\Builders\GamePlayBuilder;
+use Closure;
+use Database\Factories\GamePlayFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * The room of a game played on Gribouille and its single play. The organizer opens the room from shortly before the
+ * start (otherwise it opens by itself a little after, see `ManageGameRooms`) and launches the play once two players are
+ * there; not launched a little after the start, it launches by itself as soon as two players are connected. The players
+ * then take turns drawing, in order of arrival (the absent ones skipped), and guessing, until the organizer ends the play;
+ * it also ends by itself when the organizer is absent a while after the end of the game, in any case some hours after,
+ * and when a single player has been left for some minutes. Its ranking and the drawings of its turns are kept; the words
+ * it could offer and its chat are not.
+ *
+ * The server decides everything (`progress()`, under a lock): the drawings travel between the players through the
+ * WebSocket, but the word, the guesses and the points never leave it but to whom they belong. Every change is broadcast
+ * to the room (`GamePlayUpdated`) without anything a guesser must not know; each player asks for their own view
+ * (`GamePlayResource`). Deadlines are kept by delayed jobs (`AdvanceGamePlay`), the devices of the players also asking
+ * for progress when one passes, and the scheduler every minute.
+ *
+ * @property string $game_id
+ * @property GamePlayStatus $status
+ * @property int $turn_seconds
+ * @property int $word_choices
+ * @property int $revealed_letters
+ * @property bool $shows_word_group
+ * @property ?Carbon $started_at
+ * @property ?Carbon $ended_at
+ * @property ?GamePlayEndReason $end_reason
+ * @property ?Carbon $alone_since
+ */
+#[Fillable(['turn_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'])]
+#[UseEloquentBuilder(GamePlayBuilder::class)]
+class GamePlay extends Model
+{
+    /** @use HasFactory<GamePlayFactory> */
+    use HasFactory, HasUuids;
+
+    /** Players needed to launch the play, and to go on taking turns. */
+    public const int MIN_PLAYERS = 2;
+
+    /** How long after the start of the game the room opens, and the play launches, by themselves. */
+    public const int AUTOMATIC_START_MINUTES_AFTER = 5;
+
+    /** How long a player stays connected after their device last told the room (it does every 15 seconds). */
+    public const int CONNECTED_SECONDS = 45;
+
+    /** How long without news of the organizer's device before they count as absent. */
+    public const int ORGANIZER_ABSENT_SECONDS = 120;
+
+    /** How long after the end of the game the play ends by itself when the organizer is absent. */
+    public const int ENDS_WITHOUT_ORGANIZER_HOURS_AFTER = 2;
+
+    /** How long after the end of the game the play ends in any case. */
+    public const int MAX_HOURS_AFTER = 6;
+
+    /** How long a single player (or none) may be left connected before the play ends. */
+    public const int ALONE_MINUTES = 10;
+
+    /** How long the drawer has to pick the word; past it, one is picked for them. */
+    public const int CHOOSING_SECONDS = 15;
+
+    /** How long the word stays shown to everyone between two turns. */
+    public const int PAUSE_SECONDS = 5;
+
+    public const int MIN_TURN_SECONDS = 30;
+
+    public const int MAX_TURN_SECONDS = 240;
+
+    public const int MAX_WORD_CHOICES = 5;
+
+    public const int MAX_REVEALED_LETTERS = 5;
+
+    /** Points of the fastest and of the slowest guess. */
+    public const int MAX_GUESS_POINTS = 500;
+
+    public const int MIN_GUESS_POINTS = 100;
+
+    public const int MESSAGE_MAX_LENGTH = 100;
+
+    /** How many of the last messages of the chat a player gets when entering the room. */
+    public const int KEPT_MESSAGES = 30;
+
+    /**
+     * The defaults of the database: a room waiting for its play, with the default settings.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'lobby',
+        'turn_seconds' => 80,
+        'word_choices' => 3,
+        'revealed_letters' => 2,
+        'shows_word_group' => false,
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => GamePlayStatus::class,
+            'turn_seconds' => 'integer',
+            'word_choices' => 'integer',
+            'revealed_letters' => 'integer',
+            'shows_word_group' => 'boolean',
+            'started_at' => 'datetime',
+            'ended_at' => 'datetime',
+            'end_reason' => GamePlayEndReason::class,
+            'alone_since' => 'datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Game, $this>
+     */
+    public function game(): BelongsTo
+    {
+        return $this->belongsTo(Game::class);
+    }
+
+    /**
+     * The players who entered the room, with their points and place in the order of the turns.
+     *
+     * @return BelongsToMany<User, $this, GamePlayParticipant, 'participation'>
+     */
+    public function participants(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'game_play_participants')
+            ->using(GamePlayParticipant::class)
+            ->as('participation')
+            ->withPivot(['score', 'turn_order', 'last_seen_at'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<GamePlayWord, $this>
+     */
+    public function words(): HasMany
+    {
+        return $this->hasMany(GamePlayWord::class);
+    }
+
+    /**
+     * @return HasMany<GameTurn, $this>
+     */
+    public function turns(): HasMany
+    {
+        return $this->hasMany(GameTurn::class);
+    }
+
+    /**
+     * Opens the room of the game, unless it already is, with the words its groups the organizer sees offer as its rules
+     * export them: those scored too low left out, duplicates removed (regardless of case), and a number of them drawn at
+     * random when asked; the separator and the limit of characters, made for other sites, do not apply.
+     */
+    public static function open(Game $game): self
+    {
+        $play = DB::transaction(function () use ($game): self {
+            Game::query()->whereKey($game->getKey())->lockForUpdate()->first();
+            $play = self::query()->where('game_id', $game->getKey())->first();
+            if ($play !== null) {
+                return $play;
+            }
+
+            $play = new self;
+            $play->game()->associate($game)->save();
+            $words = $play->wordsOf($game)->map(fn (array $word): array => [
+                'id' => (string) Str::uuid7(),
+                'game_play_id' => $play->getKey(),
+                ...$word,
+            ]);
+            foreach ($words->chunk(500) as $chunk) {
+                GamePlayWord::query()->insert($chunk->values()->all());
+            }
+
+            return $play;
+        });
+        GamePlayUpdated::dispatch($play);
+
+        return $play;
+    }
+
+    /**
+     * Tells the room the player is there (their device does every few seconds): they enter it on their first visit,
+     * last in the order of the turns.
+     */
+    public function markPresent(User $user): void
+    {
+        $this->withLock(function () use ($user): void {
+            $participation = $this->participationOf($user);
+            $wasConnected = $participation !== null && $this->isConnected($participation);
+            if ($participation === null) {
+                $this->participants()->attach($user->getKey(), [
+                    'turn_order' => ((int) $this->participants()->max('turn_order')) + 1,
+                    'last_seen_at' => now(),
+                ]);
+            } else {
+                $this->participants()->updateExistingPivot($user->getKey(), ['last_seen_at' => now()]);
+            }
+            if ($this->applyRules() || ! $wasConnected) {
+                GamePlayUpdated::dispatch($this);
+            }
+        });
+    }
+
+    /**
+     * The player left the room (closed its page): their turn ends if they were drawing.
+     */
+    public function markAbsent(User $user): void
+    {
+        $this->withLock(function () use ($user): void {
+            if ($this->participationOf($user) === null) {
+                return;
+            }
+            $this->participants()->updateExistingPivot($user->getKey(), ['last_seen_at' => null]);
+            $this->applyRules();
+            GamePlayUpdated::dispatch($this);
+        });
+    }
+
+    /**
+     * Applies whatever is due: launching or ending the play, ending a turn, picking the word of a drawer who did not,
+     * revealing a letter, starting the next turn. Called by the jobs waiting for a deadline, by the devices of the
+     * players when they see one pass, and by the scheduler; does nothing when nothing is due.
+     */
+    public function progress(): void
+    {
+        $this->withLock(function (): void {
+            if ($this->applyRules()) {
+                GamePlayUpdated::dispatch($this);
+            }
+        });
+    }
+
+    /**
+     * Whether the organizer can launch the play: the room is waiting, with words to offer and enough players connected.
+     */
+    public function canLaunch(): bool
+    {
+        return $this->status === GamePlayStatus::Lobby
+            && $this->connectedParticipants()->count() >= self::MIN_PLAYERS
+            && $this->words()->exists();
+    }
+
+    /**
+     * The organizer launches the play; returns false when it cannot be (see `canLaunch()`).
+     */
+    public function launchByOrganizer(): bool
+    {
+        return $this->withLock(function (): bool {
+            if (! $this->canLaunch()) {
+                return false;
+            }
+            $this->launch();
+            GamePlayUpdated::dispatch($this);
+
+            return true;
+        });
+    }
+
+    /**
+     * Ends the play, closing the room; does nothing when it already is.
+     */
+    public function finish(GamePlayEndReason $reason): void
+    {
+        $this->withLock(function () use ($reason): void {
+            if ($this->isEnded()) {
+                return;
+            }
+            $this->end($reason);
+            GamePlayUpdated::dispatch($this);
+        });
+    }
+
+    /**
+     * The drawer picks the word of their turn among those offered; returns false when they cannot (any more).
+     */
+    public function choose(User $user, string $wordId): bool
+    {
+        return $this->withLock(function () use ($user, $wordId): bool {
+            $turn = $this->currentTurn();
+            if ($turn === null || ! $turn->isChoosing() || ! $turn->isDrawnBy($user) || ! in_array($wordId, $turn->choices ?? [], true)) {
+                return false;
+            }
+            $this->startDrawing($turn, $this->words()->findOrFail($wordId));
+            GamePlayUpdated::dispatch($this);
+
+            return true;
+        });
+    }
+
+    /**
+     * A message of a player in the room: a guess while someone draws, else a message of the chat. The right word scores
+     * (the fastest the most) and ends the turn once every connected player found it; a word one letter off is only told
+     * to its author; a message that would give the word away (from the drawer or a player who found it) is withheld.
+     *
+     * @return array{outcome: GuessOutcome, points?: int, word?: string}
+     */
+    public function say(User $user, string $text): array
+    {
+        return $this->withLock(function () use ($user, $text): array {
+            $turn = $this->status === GamePlayStatus::Playing ? $this->currentTurn() : null;
+            $guess = self::normalize($text);
+            if ($turn !== null && $turn->isDrawing() && ! $turn->isDrawnBy($user) && ! $turn->wasGuessedBy($user)) {
+                $word = self::normalize((string) $turn->word);
+                if ($guess === $word) {
+                    $points = $this->recordGuess($turn, $user);
+                    GamePlayUpdated::dispatch($this);
+
+                    return ['outcome' => GuessOutcome::Correct, 'points' => $points, 'word' => (string) $turn->word];
+                }
+                if (mb_strlen($word) >= 3 && levenshtein($guess, $word) === 1) {
+                    return ['outcome' => GuessOutcome::Close];
+                }
+            }
+            if ($turn !== null && $turn->isDrawing() && ($turn->isDrawnBy($user) || $turn->wasGuessedBy($user))
+                && str_contains($guess, self::normalize((string) $turn->word))) {
+                return ['outcome' => GuessOutcome::Withheld];
+            }
+            $this->postMessage($user, $text);
+
+            return ['outcome' => GuessOutcome::Sent];
+        });
+    }
+
+    /**
+     * The last messages of the chat, oldest first.
+     *
+     * @return list<array{id: string, user_id: string, text: string, sent_at: string}>
+     */
+    public function recentMessages(): array
+    {
+        return Cache::get($this->messagesKey(), []);
+    }
+
+    /**
+     * The turn being played, or the last one.
+     */
+    public function currentTurn(): ?GameTurn
+    {
+        return $this->turns()->with('guessers')->orderByDesc('number')->first();
+    }
+
+    /**
+     * The players connected now, in the order of the turns.
+     *
+     * @return EloquentCollection<int, User>
+     */
+    public function connectedParticipants(): EloquentCollection
+    {
+        return $this->participants()
+            ->wherePivot('last_seen_at', '>=', now()->subSeconds(self::CONNECTED_SECONDS))
+            ->orderByPivot('turn_order')
+            ->get();
+    }
+
+    public function isConnected(GamePlayParticipant $participation): bool
+    {
+        return $participation->last_seen_at !== null && $participation->last_seen_at->gte(now()->subSeconds(self::CONNECTED_SECONDS));
+    }
+
+    public function participationOf(User $user): ?GamePlayParticipant
+    {
+        return $this->participants()->whereKey($user->getKey())->first()?->participation;
+    }
+
+    public function isEnded(): bool
+    {
+        return $this->status === GamePlayStatus::Ended;
+    }
+
+    /**
+     * A text as guesses are compared: case, accents and everything but letters and digits ignored.
+     */
+    public static function normalize(string $text): string
+    {
+        $normalized = preg_replace('/[^a-z0-9]/', '', Str::lower(Str::ascii($text))) ?? '';
+
+        return $normalized !== '' ? $normalized : Str::lower(trim($text));
+    }
+
+    /**
+     * Runs the callback on the play locked, refreshed from the database, so that its players' requests, the jobs and
+     * the scheduler never act on it at the same time.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $callback
+     * @return TResult
+     */
+    private function withLock(Closure $callback): mixed
+    {
+        return DB::transaction(function () use ($callback): mixed {
+            $fresh = self::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
+            $this->setRawAttributes($fresh->getAttributes(), sync: true);
+            $this->unsetRelations();
+
+            return $callback();
+        });
+    }
+
+    /**
+     * Launches or ends the play, then moves its turns on, as due; returns whether anything changed.
+     */
+    private function applyRules(): bool
+    {
+        if ($this->isEnded()) {
+            return false;
+        }
+        $hasChanged = $this->applyLifecycle();
+
+        return $this->status === GamePlayStatus::Playing ? $this->advanceTurns() || $hasChanged : $hasChanged;
+    }
+
+    /**
+     * Ends the play some hours after the end of the game, sooner without the organizer or with a single player left,
+     * and launches it once the start is past and two players are connected; returns whether it changed.
+     */
+    private function applyLifecycle(): bool
+    {
+        $game = $this->game;
+        if (now()->gte($game->ends_at->copy()->addHours(self::MAX_HOURS_AFTER))) {
+            $this->end(GamePlayEndReason::TimeLimit);
+
+            return true;
+        }
+        if (now()->gte($game->ends_at->copy()->addHours(self::ENDS_WITHOUT_ORGANIZER_HOURS_AFTER)) && $this->isOrganizerAbsent()) {
+            $this->end(GamePlayEndReason::OrganizerAbsent);
+
+            return true;
+        }
+
+        $connectedCount = $this->connectedParticipants()->count();
+        if ($this->status === GamePlayStatus::Lobby) {
+            if (now()->gte($game->scheduled_at->copy()->addMinutes(self::AUTOMATIC_START_MINUTES_AFTER)) && $this->canLaunch()) {
+                $this->launch();
+
+                return true;
+            }
+
+            return false;
+        }
+
+        if ($connectedCount >= self::MIN_PLAYERS) {
+            if ($this->alone_since !== null) {
+                $this->forceFill(['alone_since' => null])->save();
+            }
+
+            return false;
+        }
+        if ($this->alone_since === null) {
+            $this->forceFill(['alone_since' => now()])->save();
+
+            return false;
+        }
+        if ($this->alone_since->lte(now()->subMinutes(self::ALONE_MINUTES))) {
+            $this->end(GamePlayEndReason::Alone);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private function isOrganizerAbsent(): bool
+    {
+        $participation = $this->participants()->whereKey($this->game->organizer_id)->first()?->participation;
+
+        return $participation?->last_seen_at === null || $participation->last_seen_at->lt(now()->subSeconds(self::ORGANIZER_ABSENT_SECONDS));
+    }
+
+    private function launch(): void
+    {
+        $this->forceFill(['status' => GamePlayStatus::Playing, 'started_at' => now()])->save();
+        $this->startTurn();
+    }
+
+    /**
+     * Ends the current turn when due, picks the word of a drawer who did not, reveals the letters due, and starts the
+     * next turn once the word was shown; returns whether anything changed.
+     */
+    private function advanceTurns(): bool
+    {
+        $turn = $this->currentTurn();
+        if ($turn === null || ($turn->isEnded() && now()->gte($turn->ended_at->copy()->addSeconds(self::PAUSE_SECONDS)))) {
+            return $this->startTurn();
+        }
+        if ($turn->isEnded()) {
+            return false;
+        }
+        if (! $this->isDrawerConnected($turn)) {
+            $this->endTurn($turn, GameTurnEndReason::DrawerLeft);
+
+            return true;
+        }
+        if ($turn->isChoosing()) {
+            if (now()->lt($turn->choosing_ends_at)) {
+                return false;
+            }
+            $this->startDrawing($turn, $this->words()->whereKey($turn->choices ?? [])->inRandomOrder()->firstOrFail());
+
+            return true;
+        }
+        if (now()->gte($turn->ends_at)) {
+            $this->endTurn($turn, GameTurnEndReason::TimeUp);
+
+            return true;
+        }
+        $dueRevealCount = $turn->dueRevealCount();
+        if ($dueRevealCount > $turn->revealed_count) {
+            $turn->update(['revealed_count' => $dueRevealCount]);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private function isDrawerConnected(GameTurn $turn): bool
+    {
+        return $turn->drawer_id !== null && $this->connectedParticipants()->contains('id', $turn->drawer_id);
+    }
+
+    /**
+     * Gives the next turn to the connected player after the last drawer in the order of the turns, offering them the
+     * words not offered yet (at random) or, once all were, those offered the longest ago; waits while fewer than two
+     * players are connected. Returns whether a turn started.
+     */
+    private function startTurn(): bool
+    {
+        $connected = $this->connectedParticipants();
+        if ($connected->count() < self::MIN_PLAYERS) {
+            return false;
+        }
+        $lastTurn = $this->turns()->orderByDesc('number')->first();
+        $lastOrder = $lastTurn?->drawer_id === null ? 0 : ($this->participants()->whereKey($lastTurn->drawer_id)->first()?->participation->turn_order ?? 0);
+        $drawer = $connected->first(fn (User $user): bool => $user->participation->turn_order > $lastOrder) ?? $connected->first();
+
+        $choices = $this->words()
+            ->orderByRaw('offered_at is not null')
+            ->orderBy('offered_at')
+            ->inRandomOrder()
+            ->limit($this->word_choices)
+            ->pluck('id');
+        if ($choices->isEmpty()) {
+            return false;
+        }
+        $this->words()->whereKey($choices)->update(['offered_at' => now()]);
+
+        $turn = $this->turns()->create([
+            'number' => ($lastTurn->number ?? 0) + 1,
+            'drawer_id' => $drawer->getKey(),
+            'status' => GameTurnStatus::Choosing,
+            'choices' => $choices->all(),
+            'choosing_ends_at' => now()->addSeconds(self::CHOOSING_SECONDS),
+        ]);
+        AdvanceGamePlay::dispatch($this)->delay($turn->choosing_ends_at);
+
+        return true;
+    }
+
+    /**
+     * The drawer draws the word: some of its letters are chosen to be revealed as time goes by, always leaving one hidden.
+     */
+    private function startDrawing(GameTurn $turn, GamePlayWord $word): void
+    {
+        $positions = collect(mb_str_split($word->name))
+            ->filter(fn (string $character): bool => GameTurn::isGuessedCharacter($character))
+            ->keys();
+        $turn->update([
+            'status' => GameTurnStatus::Drawing,
+            'word' => $word->name,
+            'word_group_name' => $word->word_group_name,
+            'revealed_positions' => $positions->shuffle()->take(min($this->revealed_letters, max(0, $positions->count() - 1)))->values()->all(),
+            'started_at' => now(),
+            'ends_at' => now()->addSeconds($this->turn_seconds),
+        ]);
+        foreach ([...$turn->revealTimes(), $turn->ends_at] as $deadline) {
+            AdvanceGamePlay::dispatch($this)->delay($deadline);
+        }
+    }
+
+    /**
+     * Gives the guesser their points, from the most at the start of the turn to the fewest at its end, and ends the turn
+     * once every connected player found the word.
+     */
+    private function recordGuess(GameTurn $turn, User $user): int
+    {
+        $duration = max(1, $turn->ends_at->getTimestamp() - $turn->started_at->getTimestamp());
+        $left = min($duration, max(0, $turn->ends_at->getTimestamp() - now()->getTimestamp()));
+        $points = self::MIN_GUESS_POINTS + (int) round((self::MAX_GUESS_POINTS - self::MIN_GUESS_POINTS) * $left / $duration);
+
+        $turn->guessers()->attach($user->getKey(), ['points' => $points]);
+        $this->addPoints($user->getKey(), $points);
+        $turn->load('guessers');
+
+        $guesserIds = $turn->guessers->modelKeys();
+        $stillGuessing = $this->connectedParticipants()
+            ->reject(fn (User $player): bool => $turn->isDrawnBy($player) || in_array($player->getKey(), $guesserIds, true));
+        if ($stillGuessing->isEmpty()) {
+            $this->endTurn($turn, GameTurnEndReason::AllGuessed);
+        }
+
+        return $points;
+    }
+
+    /**
+     * Ends the turn, showing its word to everyone; the drawer scores the average of the points of the players who could
+     * guess (the connected ones and those who found it), so that a drawing found by everyone fast is worth the most.
+     */
+    private function endTurn(GameTurn $turn, GameTurnEndReason $reason): void
+    {
+        $guessers = $turn->guessers;
+        $guessingIds = $this->connectedParticipants()->modelKeys();
+        $eligibleCount = collect($guessingIds)->merge($guessers->modelKeys())->unique()
+            ->reject(fn (string $userId): bool => $userId === $turn->drawer_id)
+            ->count();
+        $drawerPoints = $guessers->isEmpty() || $eligibleCount === 0
+            ? 0
+            : (int) round($guessers->sum(fn (User $guesser): int => $guesser->guess->points) / $eligibleCount);
+
+        $turn->update([
+            'status' => GameTurnStatus::Ended,
+            'ended_at' => now(),
+            'end_reason' => $reason,
+            'drawer_points' => $drawerPoints,
+        ]);
+        if ($drawerPoints > 0 && $turn->drawer_id !== null) {
+            $this->addPoints($turn->drawer_id, $drawerPoints);
+        }
+        if ($reason !== GameTurnEndReason::PlayEnded) {
+            AdvanceGamePlay::dispatch($this)->delay($turn->ended_at->copy()->addSeconds(self::PAUSE_SECONDS));
+        }
+    }
+
+    /**
+     * Ends the play and its current turn, and forgets its words and chat.
+     */
+    private function end(GamePlayEndReason $reason): void
+    {
+        $turn = $this->currentTurn();
+        if ($turn !== null && ! $turn->isEnded()) {
+            $this->endTurn($turn, GameTurnEndReason::PlayEnded);
+        }
+        $this->forceFill([
+            'status' => GamePlayStatus::Ended,
+            'ended_at' => now(),
+            'end_reason' => $reason,
+            'alone_since' => null,
+        ])->save();
+        $this->words()->delete();
+        Cache::forget($this->messagesKey());
+    }
+
+    private function addPoints(string $userId, int $points): void
+    {
+        DB::table('game_play_participants')
+            ->where('game_play_id', $this->getKey())
+            ->where('user_id', $userId)
+            ->increment('score', $points);
+    }
+
+    /**
+     * Shows the message to the room and keeps it among the last ones, for the players entering it.
+     */
+    private function postMessage(User $user, string $text): void
+    {
+        $message = [
+            'id' => (string) Str::uuid7(),
+            'user_id' => $user->getKey(),
+            'text' => $text,
+            'sent_at' => now()->toIso8601String(),
+        ];
+        $messages = [...$this->recentMessages(), $message];
+        Cache::put($this->messagesKey(), array_slice($messages, -self::KEPT_MESSAGES), now()->addHours(self::MAX_HOURS_AFTER + 1));
+        GameChatMessageSent::dispatch($this, $message);
+    }
+
+    private function messagesKey(): string
+    {
+        return "game-plays.{$this->getKey()}.messages";
+    }
+
+    /**
+     * The words the play may offer, from the game's groups the organizer sees, with the name of their group.
+     *
+     * @return Collection<int, array{name: string, word_group_name: string}>
+     */
+    private function wordsOf(Game $game): Collection
+    {
+        $wordGroups = $game->wordGroupsVisibleTo($game->organizer)->keyBy('id');
+        $words = Word::query()
+            ->forExport()
+            ->whereIn('words.word_group_id', $wordGroups->keys())
+            ->get()
+            ->when($game->score_threshold !== null, fn (EloquentCollection $words) => $words->filter(fn (Word $word): bool => $word->score > $game->score_threshold))
+            ->map(fn (Word $word): array => ['name' => $word->name, 'word_group_name' => $wordGroups[$word->word_group_id]->name])
+            ->values();
+        if ($game->removes_duplicates) {
+            $words = $words->unique(fn (array $word): string => mb_strtolower($word['name']))->values();
+        }
+        if ($game->draw_count !== null && $game->draw_count < $words->count()) {
+            $words = $words->shuffle()->take($game->draw_count)->values();
+        }
+
+        return collect($words->all());
+    }
+}

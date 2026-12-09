@@ -14,3 +14,10 @@ Artisan::command('inspire', function () {
  */
 Schedule::command('games:send-reminders')->everyMinute()->withoutOverlapping();
 Schedule::command('games:send-registration-digests')->everyFifteenMinutes()->withoutOverlapping();
+
+/*
+ * Rooms of the games played on Gribouille: opened a little after the start when their organizer did not, their plays
+ * moved on (the delayed jobs and the players' devices usually do it first); the drawings of deleted games removed.
+ */
+Schedule::command('games:manage-rooms')->everyMinute()->withoutOverlapping();
+Schedule::command('games:prune-drawings')->daily();
