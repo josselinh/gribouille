@@ -37,14 +37,13 @@
         "failed": "The game could not be saved. Try again.",
         "scheduled": "Your game is created.",
         "rescheduled": "The game was moved. Its players were told.",
-        "gameTitle": "Title",
-        "gameTitleHint": "Shown to everyone who sees the game, e.g. “Animals evening”.",
+        "gameTitle": "Title (optional)",
+        "gameTitleHint": "Shown to everyone who sees the game. Left empty, it is made when saving from the time of day and the groups, e.g. “Evening: Animals and Jobs”.",
         "visibility": {
             "public": "Listed for every user, who can register.",
             "private": "Seen only by you, its players and those you send its link to."
         },
         "edited": "The game was updated.",
-        "now": "Now",
         "location": {
             "legend": "Where is the game played?",
             "help": "They can change until the game starts.",
@@ -81,7 +80,9 @@
             "location": "Place of the game",
             "rules": "Rules of the game"
         },
-        "inMinutes": "In {n} minutes"
+        "inMinutes": "In {n} minutes",
+        "inAnHour": "In 1 hour",
+        "thisEvening": "This evening"
     },
     "show": {
         "pageTitle": "Skribbl.io game: {name}",

@@ -15,7 +15,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * Rescheduling a game (planning the one that replaces it, its details changed at the same time), and the base of
- * planning one (see PlanGameRequest): its title and visibility, when it starts (in the next months, or right now: a
+ * planning one (see PlanGameRequest): its title (generated when left empty) and visibility, when it starts (in the next months, or right now: a
  * start a few minutes ago is still accepted, the time to fill the form), how long it lasts,
  * how many players it takes, the organizer's time zone, in which it is presented, a short text, where it is played and
  * how its words are exported (see ValidatesGamePlace; a rescheduled game does not keep the link of its room). A user
@@ -43,7 +43,7 @@ class ScheduleGameRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
+            'title' => ['nullable', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
             'visibility' => ['required', Rule::enum(Visibility::class)],
             'scheduled_at' => ['required', 'date', 'after:'.now()->subMinutes(Game::START_GRACE_MINUTES)->toIso8601String(), 'before_or_equal:'.now()->addMonths(Game::MAX_MONTHS_AHEAD)->toIso8601String()],
             'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
@@ -115,7 +115,7 @@ class ScheduleGameRequest extends FormRequest
         $description = trim((string) $this->validated('description'));
 
         return [
-            'title' => trim((string) $this->validated('title')),
+            'title' => trim((string) $this->validated('title')) ?: null,
             'visibility' => Visibility::from($this->validated('visibility')),
             'scheduled_at' => $scheduledAt,
             'ends_at' => $scheduledAt->copy()->addMinutes((int) $this->validated('duration_minutes')),

@@ -25,6 +25,19 @@ return [
         'word_group_not_found' => 'Eine der Gruppen existiert nicht oder du kannst sie nicht sehen.',
         'word_group_wrong_language' => 'Die Gruppe „:name“ ist auf :group_language, das Spiel aber auf :language.',
     ],
+    'generated_title' => [
+        'title' => ':when: :groups',
+        'moments' => [
+            'morning' => 'Vormittag',
+            'noon' => 'Mittagspause',
+            'afternoon' => 'Nachmittag',
+            'evening' => 'Abend',
+            'night' => 'Nachtschicht',
+        ],
+        'two' => ':first und :second',
+        'two_and_others' => '{1} :first, :second und :n weiteres|[2,*] :first, :second und :n weitere',
+        'one_and_others' => '{1} :first und :n weiteres|[2,*] :first und :n weitere',
+    ],
     'calendar' => [
         'title' => 'Skribbl.io-Spiel: :name',
         'description' => 'Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: :url',

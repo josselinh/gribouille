@@ -25,6 +25,19 @@ return [
         'word_group_not_found' => 'L’un des groupes n’existe pas ou vous ne pouvez pas le voir.',
         'word_group_wrong_language' => 'Le groupe « :name » est en :group_language, alors que la partie est en :language.',
     ],
+    'generated_title' => [
+        'title' => ':when :groups',
+        'moments' => [
+            'morning' => 'Matinée',
+            'noon' => 'Pause de midi',
+            'afternoon' => 'Après-midi',
+            'evening' => 'Soirée',
+            'night' => 'Nuit blanche',
+        ],
+        'two' => ':first et :second',
+        'two_and_others' => '{1} :first, :second et :n autre|[2,*] :first, :second et :n autres',
+        'one_and_others' => '{1} :first et :n autre|[2,*] :first et :n autres',
+    ],
     'calendar' => [
         'title' => 'Partie de Skribbl.io : :name',
         'description' => 'Le lien vers la partie sera disponible sur sa page peu avant son début : :url',

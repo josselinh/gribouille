@@ -37,14 +37,13 @@
         "failed": "La partie n’a pas pu être enregistrée. Réessayez.",
         "scheduled": "Votre partie est créée.",
         "rescheduled": "La partie a été déplacée. Ses joueurs ont été prévenus.",
-        "gameTitle": "Titre",
-        "gameTitleHint": "Affiché à tous ceux qui voient la partie, par exemple « Soirée animaux ».",
+        "gameTitle": "Titre (facultatif)",
+        "gameTitleHint": "Affiché à tous ceux qui voient la partie. Laissé vide, il est composé à l’enregistrement avec le moment de la journée et les groupes, par exemple « Soirée Animaux et Métiers ».",
         "visibility": {
             "public": "Visible par tous les utilisateurs, qui peuvent s’inscrire.",
             "private": "Vue seulement par vous, ses joueurs et ceux à qui vous envoyez son lien."
         },
         "edited": "La partie a été modifiée.",
-        "now": "Maintenant",
         "location": {
             "legend": "Où se joue la partie ?",
             "help": "Modifiables jusqu’au début de la partie.",
@@ -81,7 +80,9 @@
             "location": "Lieu de la partie",
             "rules": "Règles de la partie"
         },
-        "inMinutes": "Dans {n} minutes"
+        "inMinutes": "Dans {n} minutes",
+        "inAnHour": "Dans 1 h",
+        "thisEvening": "En soirée"
     },
     "show": {
         "pageTitle": "Partie de Skribbl.io : {name}",

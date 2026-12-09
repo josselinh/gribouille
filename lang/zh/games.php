@@ -25,6 +25,19 @@ return [
         'word_group_not_found' => '其中一个词组不存在，或你无法查看它。',
         'word_group_wrong_language' => '词组“:name”的语言是:group_language，而游戏的语言是:language。',
     ],
+    'generated_title' => [
+        'title' => ':when：:groups',
+        'moments' => [
+            'morning' => '上午',
+            'noon' => '午间',
+            'afternoon' => '下午',
+            'evening' => '晚上',
+            'night' => '深夜',
+        ],
+        'two' => ':first和:second',
+        'two_and_others' => ':first、:second等 :n 个',
+        'one_and_others' => ':first等 :n 个',
+    ],
     'calendar' => [
         'title' => 'Skribbl.io 游戏：:name',
         'description' => '游戏链接将在游戏开始前不久显示在其页面上：:url',

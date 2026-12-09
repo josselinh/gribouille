@@ -37,14 +37,13 @@
         "failed": "Das Spiel konnte nicht gespeichert werden. Versuche es erneut.",
         "scheduled": "Dein Spiel ist erstellt.",
         "rescheduled": "Das Spiel wurde verschoben. Seine Spieler wurden benachrichtigt.",
-        "gameTitle": "Titel",
-        "gameTitleHint": "Wird allen angezeigt, die das Spiel sehen, z. B. „Tierabend“.",
+        "gameTitle": "Titel (optional)",
+        "gameTitleHint": "Wird allen angezeigt, die das Spiel sehen. Bleibt er leer, wird er beim Speichern aus der Tageszeit und den Gruppen gebildet, z. B. „Abend: Tiere und Berufe“.",
         "visibility": {
             "public": "Für alle Nutzer aufgelistet, die sich anmelden können.",
             "private": "Nur für dich, seine Spieler und alle sichtbar, denen du den Link schickst."
         },
         "edited": "Das Spiel wurde aktualisiert.",
-        "now": "Jetzt",
         "location": {
             "legend": "Wo wird gespielt?",
             "help": "Bis zum Beginn des Spiels änderbar.",
@@ -81,7 +80,9 @@
             "location": "Ort des Spiels",
             "rules": "Regeln des Spiels"
         },
-        "inMinutes": "In {n} Minuten"
+        "inMinutes": "In {n} Minuten",
+        "inAnHour": "In 1 Stunde",
+        "thisEvening": "Am Abend"
     },
     "show": {
         "pageTitle": "Skribbl.io-Spiel: {name}",

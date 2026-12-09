@@ -111,6 +111,41 @@ class GameControllerTest extends TestCase
         $this->assertEqualsCanonicalizing([$animals->id, $jobs->id], $game->wordGroups()->pluck('word_groups.id')->all());
     }
 
+    public function test_a_game_without_a_title_is_named_after_the_moment_it_starts_and_its_largest_groups_in_its_language(): void
+    {
+        $organizer = User::factory()->create(['locale' => 'en']);
+        $wordGroups = collect(['Animaux' => 5, 'Métiers' => 3, 'Fruits' => 1, 'Sports' => 1])->map(
+            fn (int $wordsCount, string $name): WordGroup => WordGroup::factory()->public()->inLanguage(Locale::Fr)
+                ->has(Word::factory()->count($wordsCount))
+                ->create(['name' => $name]),
+        );
+
+        $this->actingAs($organizer)->postJson('/api/games', $this->planPayload($wordGroups->values()->all(), [
+            'title' => '   ',
+            // 18:30 for the organizer, in Paris, when it is still the afternoon in UTC.
+            'scheduled_at' => Carbon::parse('2027-01-15 17:30:00', 'UTC')->toIso8601String(),
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.title', 'Soirée Animaux, Métiers et 2 autres');
+    }
+
+    public function test_a_title_emptied_when_editing_a_game_is_generated_again(): void
+    {
+        $wordGroup = WordGroup::factory()->public()->create(['name' => 'Animals']);
+        $game = Game::factory()->on($wordGroup)->organizedBy($wordGroup->creator)
+            ->startingAt(Carbon::parse('2027-01-15 09:00:00', 'Europe/Paris'))
+            ->create(['title' => 'Animal night']);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            'title' => '',
+            'visibility' => 'public',
+            'capacity' => 8,
+            ...$this->placePayload(),
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Morning: Animals');
+    }
+
     public function test_a_group_hidden_from_the_organizer_or_in_another_language_is_refused(): void
     {
         $organizer = User::factory()->create();

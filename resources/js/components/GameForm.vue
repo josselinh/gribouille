@@ -8,7 +8,7 @@ import GameLocationFields from '@/components/GameLocationFields.vue';
 import GameRulesFields from '@/components/GameRulesFields.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
-import { secondaryButtonClass } from '@/lib/buttons';
+import { listPillClass } from '@/lib/buttons';
 import {
     deviceTimeZone,
     formatDuration,
@@ -128,14 +128,30 @@ const isPlanning = computed(() => props.game === undefined);
 const isLocked = computed(() => props.game !== undefined && !props.game.can.reschedule);
 const place = reactive(props.game ? placeSettingsOf(props.game, true) : placeSettingsOf(props.template));
 
-/** Minutes from now offered as a quick start, besides now. */
+/** Minutes from now offered as quick starts. */
 const SOON_MINUTES = 10;
+const IN_AN_HOUR_MINUTES = 60;
+/** Hour of the quick start "This evening", on the device's clock. */
+const EVENING_HOUR = 20;
 
-/** Sets the start to now, or `minutesFromNow` later, on the device's clock. */
-function startIn(minutesFromNow = 0): void {
-    const start = new Date(Date.now() + minutesFromNow * 60_000);
+function setStart(start: Date): void {
     form.data.date = dateValue(start);
     form.data.time = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Sets the start `minutesFromNow` later, on the device's clock. */
+function startIn(minutesFromNow: number): void {
+    setStart(new Date(Date.now() + minutesFromNow * 60_000));
+}
+
+/** Sets the start to this evening at 20:00, or tomorrow evening once that time is past. */
+function startThisEvening(): void {
+    const start = new Date();
+    start.setHours(EVENING_HOUR, 0, 0, 0);
+    if (start.getTime() <= Date.now()) {
+        start.setDate(start.getDate() + 1);
+    }
+    setStart(start);
 }
 
 const scheduledAt = computed(() => new Date(`${form.data.date}T${form.data.time}`));
@@ -220,7 +236,6 @@ const inputClass =
                     id="game-title"
                     v-model="form.data.title"
                     type="text"
-                    required
                     :maxlength="GAME_TITLE_MAX_LENGTH"
                     :class="inputClass"
                     :aria-invalid="form.errors.value.title ? true : undefined"
@@ -285,12 +300,15 @@ const inputClass =
                 <p id="game-timezone" class="text-sm text-zinc-500 dark:text-zinc-400">
                     {{ $t('games.form.timezone', { zone: timeZoneCity(timezone) }) }}
                 </p>
-                <div v-if="isPlanning" class="ml-auto flex gap-2">
-                    <button type="button" :class="secondaryButtonClass" @click="startIn()">
-                        {{ $t('games.form.now') }}
-                    </button>
-                    <button type="button" :class="secondaryButtonClass" @click="startIn(SOON_MINUTES)">
+                <div v-if="isPlanning" class="ml-auto flex flex-wrap justify-end gap-1.5">
+                    <button type="button" :class="listPillClass(false)" @click="startIn(SOON_MINUTES)">
                         {{ $t('games.form.inMinutes', { n: SOON_MINUTES }) }}
+                    </button>
+                    <button type="button" :class="listPillClass(false)" @click="startIn(IN_AN_HOUR_MINUTES)">
+                        {{ $t('games.form.inAnHour') }}
+                    </button>
+                    <button type="button" :class="listPillClass(false)" @click="startThisEvening">
+                        {{ $t('games.form.thisEvening') }}
                     </button>
                 </div>
             </div>

@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Editing a game until it ends, without changing its start (see ScheduleGameRequest to reschedule it): its title, its
+ * Editing a game until it ends, without changing its start (see ScheduleGameRequest to reschedule it): its title (generated again when emptied), its
  * visibility, how many players it takes, never fewer than the players already registered, a short text and the link of
  * its room; before it starts, where it is played and how its words are exported too (see ValidatesGamePlace); once
  * started, how long it lasts, as long as it does not end before now (before, changing it reschedules the game).
@@ -39,7 +39,7 @@ class UpdateGameRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
+            'title' => ['nullable', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
             'visibility' => ['required', Rule::enum(Visibility::class)],
             'capacity' => ['required', 'integer', 'min:'.max(Game::MIN_CAPACITY, $this->playersCount()), 'max:'.Game::MAX_CAPACITY],
             'description' => ['nullable', 'string', 'max:'.Game::DESCRIPTION_MAX_LENGTH],
@@ -109,7 +109,7 @@ class UpdateGameRequest extends FormRequest
         $description = trim((string) $this->validated('description'));
 
         return [
-            'title' => trim((string) $this->validated('title')),
+            'title' => trim((string) $this->validated('title')) ?: null,
             'visibility' => Visibility::from($this->validated('visibility')),
             'capacity' => (int) $this->validated('capacity'),
             'description' => $description === '' ? null : $description,

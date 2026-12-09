@@ -37,14 +37,13 @@
         "failed": "无法保存游戏，请重试。",
         "scheduled": "你的游戏已创建。",
         "rescheduled": "游戏已改期，已通知其玩家。",
-        "gameTitle": "标题",
-        "gameTitleHint": "所有能看到这场游戏的人都会看到，例如“动物之夜”。",
+        "gameTitle": "标题（可选）",
+        "gameTitleHint": "所有能看到这场游戏的人都会看到。留空时，保存时会根据时段和词组自动生成，例如“晚上：动物和职业”。",
         "visibility": {
             "public": "所有用户都能看到并报名。",
             "private": "只有你、游戏的玩家和你发送链接的人能看到。"
         },
         "edited": "游戏已更新。",
-        "now": "现在",
         "location": {
             "legend": "游戏在哪里进行？",
             "help": "在游戏开始前都可以修改。",
@@ -81,7 +80,9 @@
             "location": "游戏地点",
             "rules": "游戏规则"
         },
-        "inMinutes": "{n} 分钟后"
+        "inMinutes": "{n} 分钟后",
+        "inAnHour": "1 小时后",
+        "thisEvening": "今晚"
     },
     "show": {
         "pageTitle": "Skribbl.io 游戏：{name}",

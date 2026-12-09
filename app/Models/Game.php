@@ -8,6 +8,7 @@ use App\Enums\Locale;
 use App\Enums\Visibility;
 use App\Enums\WordSeparator;
 use App\Models\Builders\GameBuilder;
+use App\Models\Concerns\HasGeneratedTitle;
 use App\Models\Concerns\HasLanguage;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
@@ -69,7 +70,7 @@ use Illuminate\Support\Str;
 class Game extends Model
 {
     /** @use HasFactory<GameFactory> */
-    use HasFactory, HasLanguage, HasUuids;
+    use HasFactory, HasGeneratedTitle, HasLanguage, HasUuids;
 
     public const int MIN_CAPACITY = 2;
 
@@ -210,7 +211,8 @@ class Game extends Model
 
     /**
      * Plans a game on these groups, in their language, organized by the user, who is registered for it with both
-     * reminders on (they can turn them off like any player).
+     * reminders on (they can turn them off like any player). Without a title, it gets a generated one
+     * (generatedTitle()).
      *
      * @param  array<string, mixed>  $attributes  its details (see ScheduleGameRequest), place, link and export settings
      * @param  iterable<string>  $wordGroupIds
@@ -218,9 +220,14 @@ class Game extends Model
     public static function plan(User $organizer, Locale $language, iterable $wordGroupIds, array $attributes): self
     {
         return DB::transaction(function () use ($organizer, $language, $wordGroupIds, $attributes): self {
+            $wordGroupIds = collect($wordGroupIds)->unique()->values()->all();
             $game = (new self)->fill($attributes);
+            if (blank($game->title)) {
+                $wordGroups = WordGroup::query()->whereKey($wordGroupIds)->withCount('words')->get();
+                $game->title = self::generatedTitle($language, $game->scheduled_at, $game->timezone, $wordGroups);
+            }
             $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $language])->save();
-            $game->wordGroups()->attach(collect($wordGroupIds)->unique()->values()->all());
+            $game->wordGroups()->attach($wordGroupIds);
             $game->players()->attach($organizer->getKey(), ['remind_day_before' => true, 'remind_hour_before' => true]);
 
             return $game;
@@ -241,7 +248,8 @@ class Game extends Model
 
     /**
      * Edits the details, place, link and export settings of a game before it starts, without telling its players,
-     * except of a link published while they can see it (see publishLink()).
+     * except of a link published while they can see it (see publishLink()). An empty title is generated again
+     * (generatedTitle()).
      *
      * @param  array<string, mixed>  $attributes  see UpdateGameRequest
      */
@@ -249,6 +257,9 @@ class Game extends Model
     {
         $roomUrl = $attributes['room_url'] ?? null;
         unset($attributes['room_url']);
+        if (blank($attributes['title'] ?? null)) {
+            $attributes['title'] = self::generatedTitle($this->language, $this->scheduled_at, $this->timezone, $this->wordGroups()->withCount('words')->get());
+        }
         DB::transaction(function () use ($attributes, $roomUrl): void {
             $this->update($attributes);
             $this->publishLink($roomUrl);
