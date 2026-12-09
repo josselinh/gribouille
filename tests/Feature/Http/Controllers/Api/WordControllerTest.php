@@ -190,7 +190,7 @@ class WordControllerTest extends TestCase
             ->assertJsonPath('data.*.name', ['cat', 'tour '.str_repeat('e', 27)])
             ->assertJsonPath('invalid', [
                 ['name' => $tooLongName, 'message' => 'A word cannot be longer than 32 characters.'],
-                ['name' => 'mouse, dog', 'message' => 'A word cannot contain a comma: Skribbl.io uses it as a separator.'],
+                ['name' => 'mouse, dog', 'message' => 'A word cannot contain a comma: commas separate the words of an export.'],
             ]);
     }
 
@@ -520,7 +520,7 @@ class WordControllerTest extends TestCase
             ->patchJson("/api/word-groups/{$wordGroup->id}/words", ['words' => [['id' => $word->id, 'name' => 'cat, dog']]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
-                'words.0.name' => 'A word cannot contain a comma: Skribbl.io uses it as a separator.',
+                'words.0.name' => 'A word cannot contain a comma: commas separate the words of an export.',
             ]);
     }
 

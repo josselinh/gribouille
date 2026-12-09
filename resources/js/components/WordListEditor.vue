@@ -9,7 +9,7 @@ import WordInfoButton from '@/components/WordInfoButton.vue';
 import WordVoteButtons from '@/components/WordVoteButtons.vue';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass } from '@/lib/buttons';
-import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
+import { WORD_MAX_LENGTH } from '@/lib/wordExport';
 import type { ValidationErrorResponse } from '@/types/api';
 import type { Word } from '@/types/models';
 
@@ -236,7 +236,7 @@ const checkboxClass = 'size-4 pointer-coarse:size-5 shrink-0 rounded border-zinc
                                 :id="`word-${word.id}`"
                                 v-model="draftNames[word.id]"
                                 type="text"
-                                :maxlength="SKRIBBL_MAX_WORD_LENGTH"
+                                :maxlength="WORD_MAX_LENGTH"
                                 autocomplete="off"
                                 :aria-invalid="nameErrors[word.id] ? true : undefined"
                                 :aria-describedby="nameErrors[word.id] ? `word-${word.id}-error` : undefined"

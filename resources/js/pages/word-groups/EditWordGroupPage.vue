@@ -21,9 +21,9 @@ import { useListSearch } from '@/composables/useListSearch';
 import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } from '@/lib/contributions';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
-import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { intlLocale } from '@/lib/i18n';
+import { WORD_MAX_LENGTH } from '@/lib/wordExport';
 import { listWords } from '@/lib/wordList';
 import type { WordsResponse } from '@/types/api';
 import type { AccessPurpose, WordGroup } from '@/types/models';
@@ -268,7 +268,7 @@ const headingClass = 'text-lg font-semibold';
                             :search="search"
                             :label="$t('words.search.label')"
                             :placeholder="$t('words.search.placeholder')"
-                            :maxlength="SKRIBBL_MAX_WORD_LENGTH"
+                            :maxlength="WORD_MAX_LENGTH"
                             @search="searchList"
                         />
                         <WordSortControl

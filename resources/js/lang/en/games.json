@@ -147,7 +147,7 @@
     },
     "prepare": {
         "title": "Prepare a game",
-        "description": "Gather the groups whose words you want to play with, then copy them into Skribbl.io or plan the game.",
+        "description": "Gather the groups whose words you want to play with, then export them for your game or plan the game.",
         "content": "Words of the game",
         "addGroups": "Add groups",
         "manageGroups": "Manage groups",
@@ -159,7 +159,7 @@
         "empty": "No group yet. Find groups to play with, alone or within collections.",
         "selected": "No group | 1 group | {n} groups",
         "wordsCount": "no word | 1 word | {n} words",
-        "export": "Export for Skribbl.io",
+        "export": "Export the words",
         "plan": "Plan this game",
         "planDescription": "Choose when you play the words you gathered: the game gets its own page, where players register.",
         "planEmpty": "Add at least one group to plan the game.",

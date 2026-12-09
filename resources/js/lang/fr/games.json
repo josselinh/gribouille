@@ -147,7 +147,7 @@
     },
     "prepare": {
         "title": "Préparer une partie",
-        "description": "Réunissez les groupes dont vous voulez jouer les mots, puis copiez-les dans Skribbl.io ou planifiez la partie.",
+        "description": "Réunissez les groupes dont vous voulez jouer les mots, puis exportez-les pour votre jeu ou planifiez la partie.",
         "content": "Mots de la partie",
         "addGroups": "Ajouter des groupes",
         "manageGroups": "Gérer les groupes",
@@ -159,7 +159,7 @@
         "empty": "Aucun groupe pour l’instant. Trouvez des groupes à jouer, seuls ou dans des collections.",
         "selected": "Aucun groupe | 1 groupe | {n} groupes",
         "wordsCount": "aucun mot | 1 mot | {n} mots",
-        "export": "Exporter pour Skribbl.io",
+        "export": "Exporter les mots",
         "plan": "Planifier cette partie",
         "planDescription": "Choisissez quand jouer les mots que vous avez réunis : la partie aura sa propre page, où les joueurs s’inscrivent.",
         "planEmpty": "Ajoutez au moins un groupe pour planifier la partie.",

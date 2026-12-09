@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'name_contains_comma' => 'A word cannot contain a comma: Skribbl.io uses it as a separator.',
+    'name_contains_comma' => 'A word cannot contain a comma: commas separate the words of an export.',
     'name_too_long' => 'A word cannot be longer than :max characters.',
     'name_taken' => 'This word is already in the group.',
     'name_required' => 'Enter a word.',

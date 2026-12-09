@@ -1,16 +1,42 @@
 import { intlLocale } from '@/lib/i18n';
 
-/** Limits of the "Custom words" field of a private Skribbl.io room. */
-export const SKRIBBL_MIN_WORDS = 10;
-export const SKRIBBL_MAX_WORD_LENGTH = 32;
-export const SKRIBBL_MAX_CHARACTERS = 20000;
+/** Longest name of a word (Word::NAME_MAX_LENGTH). */
+export const WORD_MAX_LENGTH = 32;
 
-/** Separator between words in the exported list. */
-export const SKRIBBL_SEPARATOR = ', ';
+/** How the words of an export are separated: by commas, or one per line. */
+export type ExportSeparator = 'comma' | 'line';
 
-/** Formats words as Skribbl.io expects them: separated by commas. */
-export function formatSkribblList(words: readonly string[]): string {
-    return words.join(SKRIBBL_SEPARATOR);
+export const EXPORT_SEPARATORS: readonly ExportSeparator[] = ['comma', 'line'];
+
+const SEPARATORS: Record<ExportSeparator, string> = { comma: ', ', line: '\n' };
+
+/** Formats words as a list, separated by commas or one per line. */
+export function formatWordList(words: readonly string[], separator: ExportSeparator): string {
+    return words.join(SEPARATORS[separator]);
+}
+
+/** Separator of the exports remembered on this device: the user's last choice, commas otherwise. */
+const SEPARATOR_STORAGE_KEY = 'exportSeparator';
+
+export function rememberedExportSeparator(): ExportSeparator {
+    try {
+        const stored = localStorage.getItem(SEPARATOR_STORAGE_KEY);
+        if (stored === 'comma' || stored === 'line') {
+            return stored;
+        }
+    } catch {
+        // Storage unavailable.
+    }
+
+    return 'comma';
+}
+
+export function rememberExportSeparator(separator: ExportSeparator): void {
+    try {
+        localStorage.setItem(SEPARATOR_STORAGE_KEY, separator);
+    } catch {
+        // Storage unavailable.
+    }
 }
 
 /** Splits a typed or pasted list into words: separated by commas or line breaks, trimmed, empty ones dropped. */
@@ -55,17 +81,7 @@ export function shuffleWords(words: readonly string[]): string[] {
     return shuffled;
 }
 
-/** Random selection of words whose formatted list fits in Skribbl.io's character limit. */
-export function drawWordsWithinLimit(words: readonly string[]): string[] {
-    const drawn: string[] = [];
-    let length = 0;
-    for (const word of shuffleWords(words)) {
-        const addedLength = word.length + (drawn.length > 0 ? SKRIBBL_SEPARATOR.length : 0);
-        if (length + addedLength <= SKRIBBL_MAX_CHARACTERS) {
-            drawn.push(word);
-            length += addedLength;
-        }
-    }
-
-    return drawn;
+/** Random selection of at most `count` words. */
+export function drawWords(words: readonly string[], count: number): string[] {
+    return shuffleWords(words).slice(0, Math.max(0, count));
 }

@@ -8,20 +8,22 @@ import { useToasts } from '@/composables/useToasts';
 import { primaryButtonClass } from '@/lib/buttons';
 import { intlLocale } from '@/lib/i18n';
 import {
+    EXPORT_SEPARATORS,
+    type ExportSeparator,
     SCORE_THRESHOLD_MAX,
-    SKRIBBL_MAX_CHARACTERS,
-    SKRIBBL_MIN_WORDS,
     deduplicateWords,
-    drawWordsWithinLimit,
+    drawWords,
     excludeLowScoredWords,
-    formatSkribblList,
+    formatWordList,
+    rememberExportSeparator,
+    rememberedExportSeparator,
     shuffleWords,
-} from '@/lib/skribbl';
+} from '@/lib/wordExport';
 
 /**
- * Words formatted for the "Custom words" field of a private Skribbl.io room, with copy, counters,
- * limit warnings and list options (words scored too low, duplicates, shuffle, random selection within
- * the limit). Each occurrence of a word is judged on its own score before duplicates are removed.
+ * Words formatted as a list to paste into a game, separated by commas or one per line (the choice is remembered on the
+ * device), with copy, counters and list options (words scored too low, duplicates, shuffle, random selection of a
+ * number of words). Each occurrence of a word is judged on its own score before duplicates are removed.
  */
 const props = withDefaults(
     defineProps<{
@@ -39,6 +41,9 @@ const props = withDefaults(
     { note: null, isLoading: false, mayContainDuplicates: true, isCopyAutofocused: false },
 );
 
+/** Number of words offered to draw at first. */
+const DEFAULT_DRAW_COUNT = 50;
+
 const { showToast } = useToasts();
 const { t } = useI18n();
 
@@ -48,8 +53,13 @@ const scoreThreshold = ref(SCORE_THRESHOLD_MAX);
 const shouldDeduplicate = ref(true);
 const shouldShuffle = ref(true);
 const shuffledWords = ref<string[]>([]);
-/** Random selection fitting in the character limit, when the user asked for one. */
+/** Number of words to draw at random. */
+const drawCount = ref(DEFAULT_DRAW_COUNT);
+/** Random selection of `drawCount` words, when the user asked for one. */
 const drawnWords = ref<string[] | null>(null);
+const separator = ref<ExportSeparator>(rememberedExportSeparator());
+
+watch(separator, rememberExportSeparator);
 
 const keptNames = computed(() =>
     (shouldExcludeLowScored.value ? excludeLowScoredWords(props.words, scoreThreshold.value) : props.words).map((word) => word.name),
@@ -59,11 +69,8 @@ const availableWords = computed(() => (shouldDeduplicate.value ? deduplicateWord
 const exportedWords = computed(
     () => drawnWords.value ?? (shouldShuffle.value ? shuffledWords.value : availableWords.value),
 );
-const exportedList = computed(() => formatSkribblList(exportedWords.value));
+const exportedList = computed(() => formatWordList(exportedWords.value, separator.value));
 const duplicatesCount = computed(() => keptNames.value.length - deduplicateWords(keptNames.value).length);
-
-const hasTooFewWords = computed(() => exportedWords.value.length < SKRIBBL_MIN_WORDS);
-const isOverCharacterLimit = computed(() => exportedList.value.length > SKRIBBL_MAX_CHARACTERS);
 
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 
@@ -71,8 +78,11 @@ function reshuffle(): void {
     shuffledWords.value = shuffleWords(availableWords.value);
 }
 
+/** Draws the number of words asked for, at least one and at most every available word. */
 function draw(): void {
-    drawnWords.value = drawWordsWithinLimit(availableWords.value);
+    const count = Math.min(Math.max(Math.floor(drawCount.value) || 1, 1), availableWords.value.length);
+    drawCount.value = count;
+    drawnWords.value = drawWords(availableWords.value, count);
 }
 
 /** Any change of the source list cancels the random selection and refreshes the shuffled order. */
@@ -101,7 +111,7 @@ const checkboxClass = 'size-4 pointer-coarse:size-5 rounded border-zinc-300 dark
 const stepButtonClass =
     'inline-flex size-6 items-center justify-center rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm leading-none hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 const secondaryButtonClass =
-    'rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60';
+    'inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-60';
 </script>
 
 <template>
@@ -111,6 +121,14 @@ const secondaryButtonClass =
             {{ $t('exports.list.help') }}
         </p>
         <p v-if="note" class="mt-1 text-sm text-amber-700 dark:text-amber-400">{{ note }}</p>
+
+        <fieldset class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <legend class="float-left mr-1 text-zinc-600 dark:text-zinc-400">{{ $t('exports.list.separator.label') }}</legend>
+            <label v-for="option in EXPORT_SEPARATORS" :key="option" class="inline-flex items-center gap-2">
+                <input v-model="separator" type="radio" name="export-separator" :value="option" class="size-4 pointer-coarse:size-5 border-zinc-300 dark:border-zinc-700" />
+                {{ $t(`exports.list.separator.${option}`) }}
+            </label>
+        </fieldset>
 
         <!-- As tall as the list, from 2 lines to about 12 (then it scrolls); browsers without field-sizing keep 6 rows. -->
         <textarea
@@ -126,14 +144,7 @@ const secondaryButtonClass =
         <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
             <p class="text-sm text-zinc-500 dark:text-zinc-400">
                 {{ $t('exports.list.wordCount', { count: numberFormat.format(exportedWords.length) }, exportedWords.length) }} ·
-                <span :class="{ 'font-medium text-red-600 dark:text-red-400': isOverCharacterLimit }">
-                    {{
-                        $t('exports.list.characterCount', {
-                            count: numberFormat.format(exportedList.length),
-                            max: numberFormat.format(SKRIBBL_MAX_CHARACTERS),
-                        })
-                    }}
-                </span>
+                {{ $t('exports.list.characterCount', { count: numberFormat.format(exportedList.length) }, exportedList.length) }}
             </p>
             <button
                 type="button"
@@ -144,26 +155,6 @@ const secondaryButtonClass =
             >
                 <AppIcon :name="isCopied ? 'check' : 'copy'" />
                 {{ $t('common.copy') }}
-            </button>
-        </div>
-
-        <div v-if="hasTooFewWords" role="note" class="mt-3 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
-            {{ $t('exports.list.tooFewWords', { min: SKRIBBL_MIN_WORDS }) }}
-        </div>
-
-        <div
-            v-if="isOverCharacterLimit"
-            role="note"
-            class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
-        >
-            <p>{{ $t('exports.list.tooManyCharacters', { max: numberFormat.format(SKRIBBL_MAX_CHARACTERS) }) }}</p>
-            <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-sm font-medium hover:bg-amber-100 dark:hover:bg-amber-900/40"
-                @click="draw"
-            >
-                <AppIcon name="shuffle" />
-                {{ $t('exports.list.draw') }}
             </button>
         </div>
 
@@ -239,6 +230,22 @@ const secondaryButtonClass =
                 <AppIcon name="shuffle" />
                 {{ $t('exports.list.reshuffle') }}
             </button>
+            <div v-if="!drawnWords" class="inline-flex items-center gap-2">
+                <label for="export-draw-count">{{ $t('exports.list.drawLabel') }}</label>
+                <input
+                    id="export-draw-count"
+                    v-model.number="drawCount"
+                    type="number"
+                    min="1"
+                    :max="availableWords.length"
+                    class="w-20 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-sm tabular-nums"
+                    @keydown.enter.prevent="draw"
+                />
+                <button type="button" :class="secondaryButtonClass" :disabled="availableWords.length === 0" @click="draw">
+                    <AppIcon name="shuffle" />
+                    {{ $t('exports.list.draw') }}
+                </button>
+            </div>
         </fieldset>
     </div>
 </template>

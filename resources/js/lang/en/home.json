@@ -1,7 +1,7 @@
 {
     "hero": {
-        "title": "Word lists for Skribbl.io, ready to play or to build together",
-        "subtitle": "Pick ready-made groups of words or create your own with your friends, then copy them into a Skribbl.io room or plan a game.",
+        "title": "Word lists for your drawing and guessing games, ready to play or to build together",
+        "subtitle": "Pick ready-made groups of words or create your own with your friends, then export them for your game or plan one.",
         "explore": "Browse the word lists",
         "findGame": "Find a game"
     },
@@ -21,7 +21,7 @@
         },
         "play": {
             "title": "Play now or later",
-            "description": "Copy the list into the custom words of a Skribbl.io room, or plan the game: players register, get a reminder and receive the link of the room before it starts."
+            "description": "Export the list for the game of your choice, such as Skribbl.io, or plan the game: players register, get a reminder and receive the link of the room before it starts."
         }
     },
     "latest": {
@@ -30,12 +30,12 @@
     "faq": {
         "title": "Frequently asked questions",
         "customWords": {
-            "question": "How do I play with my own words on Skribbl.io?",
-            "answer": "Create a private room on Skribbl.io: its settings have a custom words field, separated by commas. Prepare a game here with the groups you like, export its words and paste them into that field. Tick the option that only uses your words if you do not want Skribbl.io's."
+            "question": "How do I play with my own words?",
+            "answer": "Prepare a game here with the groups you like, then export its words, separated by commas or one per line, as your game expects. On Skribbl.io for example, paste them into the custom words field of a private room, and tick the option that only uses your words."
         },
         "limits": {
             "question": "How many words do I need?",
-            "answer": "Skribbl.io asks for at least {min} words, {length} characters long at most, and a list of {max} characters at most. The export warns you when a list does not fit these limits, and can pick a random selection that does."
+            "answer": "It depends on your game. Here, a word has {length} characters at most and no comma. The export counts the words and characters of the list, and can keep a random selection of the number of words you want."
         },
         "account": {
             "question": "Do I need an account?",

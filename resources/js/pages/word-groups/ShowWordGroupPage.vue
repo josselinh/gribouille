@@ -26,9 +26,9 @@ import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass } from '@/lib/sections';
-import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
+import { WORD_MAX_LENGTH } from '@/lib/wordExport';
 import { listWords } from '@/lib/wordList';
 import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup } from '@/types/models';
@@ -198,7 +198,7 @@ watch(wordGroupId, loadWords, { immediate: true });
                             :search="search"
                             :label="$t('words.search.label')"
                             :placeholder="$t('words.search.placeholder')"
-                            :maxlength="SKRIBBL_MAX_WORD_LENGTH"
+                            :maxlength="WORD_MAX_LENGTH"
                             @search="searchList"
                         />
                     <WordSortControl

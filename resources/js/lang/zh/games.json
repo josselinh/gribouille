@@ -147,7 +147,7 @@
     },
     "prepare": {
         "title": "准备游戏",
-        "description": "汇集你想用来玩的词组，然后将词语复制到 Skribbl.io，或安排这场游戏。",
+        "description": "汇集你想用来玩的词组，然后为你的游戏导出词语，或安排这场游戏。",
         "content": "游戏的词语",
         "addGroups": "添加词组",
         "manageGroups": "管理词组",
@@ -159,7 +159,7 @@
         "empty": "还没有词组。去找些词组来玩吧，可以单独添加，也可以从合集中添加。",
         "selected": "没有词组 | 1 个词组 | {n} 个词组",
         "wordsCount": "没有词语 | 1 个词语 | {n} 个词语",
-        "export": "导出到 Skribbl.io",
+        "export": "导出词语",
         "plan": "安排这场游戏",
         "planDescription": "选择何时玩你汇集的词语：这场游戏会有自己的页面，玩家在那里报名。",
         "planEmpty": "至少添加一个词组，才能安排这场游戏。",

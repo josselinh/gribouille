@@ -147,7 +147,7 @@
     },
     "prepare": {
         "title": "Ein Spiel vorbereiten",
-        "description": "Stelle die Gruppen zusammen, mit deren Wörtern du spielen möchtest, und kopiere sie dann in Skribbl.io oder plane das Spiel.",
+        "description": "Stelle die Gruppen zusammen, mit deren Wörtern du spielen möchtest, und exportiere sie dann für dein Spiel oder plane das Spiel.",
         "content": "Wörter des Spiels",
         "addGroups": "Gruppen hinzufügen",
         "manageGroups": "Gruppen verwalten",
@@ -159,7 +159,7 @@
         "empty": "Noch keine Gruppe. Finde Gruppen zum Spielen, einzeln oder in Sammlungen.",
         "selected": "Keine Gruppe | 1 Gruppe | {n} Gruppen",
         "wordsCount": "kein Wort | 1 Wort | {n} Wörter",
-        "export": "Für Skribbl.io exportieren",
+        "export": "Wörter exportieren",
         "plan": "Dieses Spiel planen",
         "planDescription": "Wähle, wann du die gesammelten Wörter spielst: Das Spiel erhält eine eigene Seite, auf der sich die Spieler anmelden.",
         "planEmpty": "Füge mindestens eine Gruppe hinzu, um das Spiel zu planen.",

@@ -28,7 +28,7 @@ class PageControllerTest extends TestCase
 
         $response->assertOk()
             ->assertSee('<title>Farm animals · Gribouille</title>', false)
-            ->assertSee('<meta name="description" content="A list of 9 words to export to Skribbl.io: zebu, cow, duck, goat, hen, horse, lamb, pig…">', false)
+            ->assertSee('<meta name="description" content="A list of 9 words to export for your games: zebu, cow, duck, goat, hen, horse, lamb, pig…">', false)
             ->assertSee('<link rel="canonical" href="'.url("/groups/{$wordGroup->id}").'">', false)
             ->assertDontSee('noindex');
     }
