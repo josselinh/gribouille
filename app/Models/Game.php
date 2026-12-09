@@ -15,7 +15,6 @@ use App\Notifications\Games\GameLinkPublished;
 use App\Notifications\Games\GameRegistered;
 use Carbon\CarbonImmutable;
 use Database\Factories\GameFactory;
-use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -229,14 +228,31 @@ class Game extends Model
     }
 
     /**
-     * Publishes (or replaces) the link of the room; the players are told when it changes while they can see it.
+     * Publishes (or replaces, or removes) the link of the room; the players are told when a link is published while
+     * they can see it.
      */
-    public function publishLink(string $url): void
+    public function publishLink(?string $url): void
     {
         $this->forceFill(['room_url' => $url])->save();
-        if ($this->wasChanged('room_url') && $this->isLinkTime()) {
+        if ($url !== null && $this->wasChanged('room_url') && $this->isLinkTime()) {
             Notification::send($this->playersToNotify(), new GameLinkPublished($this));
         }
+    }
+
+    /**
+     * Edits the details, place, link and export settings of a game before it starts, without telling its players,
+     * except of a link published while they can see it (see publishLink()).
+     *
+     * @param  array<string, mixed>  $attributes  see UpdateGameRequest
+     */
+    public function edit(array $attributes): void
+    {
+        $roomUrl = $attributes['room_url'] ?? null;
+        unset($attributes['room_url']);
+        DB::transaction(function () use ($attributes, $roomUrl): void {
+            $this->update($attributes);
+            $this->publishLink($roomUrl);
+        });
     }
 
     /**
@@ -249,21 +265,20 @@ class Game extends Model
     }
 
     /**
-     * Plans the game replacing this one, with the same language, groups, place and export settings (not the link of its
-     * room) and by the same organizer, its title and visibility given again as they may change at the same time, and
-     * cancels this one: its players are not registered
+     * Plans the game replacing this one, with the same language and groups and by the same organizer, its details, place
+     * and export settings given again as they may change at the same time (not the link of its room), and cancels this
+     * one: its players are not registered
      * for the new game, but told where it is, and they and its viewers see it even when it is private. The organizer
      * keeps the reminders they chose for this one.
      *
-     * @param  array{title: string, visibility: Visibility, scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
+     * @param  array<string, mixed>  $attributes  see ScheduleGameRequest
      */
     public function reschedule(array $attributes): self
     {
         $newGame = DB::transaction(function () use ($attributes): self {
             $newGame = self::plan($this->organizer, $this->language, $this->wordGroups()->pluck('word_groups.id'), [
                 ...$attributes,
-                'location' => $this->location,
-                ...$this->only(self::EXPORT_SETTINGS),
+                'room_url' => null,
             ]);
             $viewerIds = $this->players()->pluck('users.id')
                 ->merge($this->viewers()->pluck('users.id'))
@@ -346,6 +361,11 @@ class Game extends Model
     /**
      * Whether the game is still to be played (upcoming or ongoing), as opposed to over or cancelled.
      */
+    public function hasStarted(): bool
+    {
+        return ! $this->scheduled_at->isFuture();
+    }
+
     public function isActive(): bool
     {
         return ! $this->isCancelled() && ! $this->isOver();

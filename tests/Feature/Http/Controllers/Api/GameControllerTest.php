@@ -32,6 +32,24 @@ class GameControllerTest extends TestCase
             'capacity' => 10,
             'timezone' => 'Europe/Paris',
             'description' => '  Bring your friends!  ',
+            ...$this->placePayload(),
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * A game on Skribbl.io, within its limit of characters, without its link.
+     *
+     * @return array<string, mixed>
+     */
+    private function placePayload(array $overrides = []): array
+    {
+        return [
+            'location' => 'skribbl',
+            'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
+            'removes_duplicates' => true,
+            'shuffles_words' => true,
+            'score_threshold' => -1,
             ...$overrides,
         ];
     }
@@ -47,10 +65,6 @@ class GameControllerTest extends TestCase
         return $this->payload([
             'language' => $wordGroups[0]->language->value,
             'word_group_ids' => array_map(fn (WordGroup $wordGroup): string => $wordGroup->id, $wordGroups),
-            'location' => 'skribbl',
-            'removes_duplicates' => true,
-            'shuffles_words' => true,
-            'score_threshold' => -1,
             ...$overrides,
         ]);
     }
@@ -373,30 +387,34 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234');
     }
 
-    public function test_a_game_on_skribbl_keeps_its_commas_and_limit_whatever_is_sent(): void
+    public function test_a_game_on_skribbl_keeps_commas_and_a_limit_within_its_own(): void
     {
         $wordGroup = WordGroup::factory()->public()->create();
 
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
-            'word_separator' => 'line',
-            'max_characters' => 50,
-            'draw_count' => 10,
+            'max_characters' => null,
             'room_url' => 'https://example.com/room',
-        ]))->assertJsonValidationErrors(['room_url' => __('games.validation.skribbl_url')]);
+        ]))->assertJsonValidationErrors(['max_characters', 'room_url' => __('games.validation.skribbl_url')]);
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            'max_characters' => Game::SKRIBBL_MAX_CHARACTERS + 1,
+        ]))->assertJsonValidationErrors(['max_characters']);
 
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
             'word_separator' => 'line',
-            'max_characters' => 50,
+            'max_characters' => 500,
             'draw_count' => 10,
             'removes_duplicates' => false,
             'score_threshold' => null,
         ]))
             ->assertCreated()
-            ->assertJsonPath('data.export.word_separator', 'comma')
-            ->assertJsonPath('data.export.max_characters', Game::SKRIBBL_MAX_CHARACTERS)
-            ->assertJsonPath('data.export.draw_count', null)
-            ->assertJsonPath('data.export.removes_duplicates', false)
-            ->assertJsonPath('data.export.score_threshold', null);
+            ->assertJsonPath('data.export', [
+                'word_separator' => 'comma',
+                'max_characters' => 500,
+                'draw_count' => 10,
+                'score_threshold' => null,
+                'removes_duplicates' => false,
+                'shuffles_words' => true,
+            ]);
     }
 
     public function test_plans_a_game_played_elsewhere_with_its_own_export_settings(): void
@@ -459,6 +477,7 @@ class GameControllerTest extends TestCase
             'visibility' => 'public',
             'capacity' => 2,
             'description' => '   ',
+            ...$this->placePayload(),
         ])
             ->assertOk()
             ->assertJsonPath('data.id', $game->id)
@@ -480,7 +499,94 @@ class GameControllerTest extends TestCase
             'title' => $game->title,
             'visibility' => 'public',
             'capacity' => 2,
+            ...$this->placePayload(),
         ])->assertJsonValidationErrors(['capacity' => __('games.validation.fewer_seats_than_players', ['min' => 3])]);
+    }
+
+    public function test_the_organizer_changes_the_place_rules_and_link_of_a_game_before_it_starts(): void
+    {
+        Notification::fake();
+        $game = Game::factory()->startingAt(now()->addDay())->create(['room_url' => 'https://skribbl.io/?AbCd1234']);
+        $game->players()->attach(User::factory()->create());
+        $details = ['title' => $game->title, 'visibility' => 'public', 'capacity' => 8];
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            ...$details,
+            ...$this->placePayload(['location' => 'other', 'word_separator' => 'line', 'room_url' => 'http://example.com/room']),
+        ])->assertJsonValidationErrors(['room_url' => __('games.validation.room_url')]);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            ...$details,
+            ...$this->placePayload([
+                'location' => 'other',
+                'word_separator' => 'line',
+                'max_characters' => null,
+                'draw_count' => 30,
+                'removes_duplicates' => false,
+                'room_url' => 'https://example.com/room/42',
+            ]),
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.location', 'other')
+            ->assertJsonPath('data.room_url', 'https://example.com/room/42')
+            ->assertJsonPath('data.export', [
+                'word_separator' => 'line',
+                'max_characters' => null,
+                'draw_count' => 30,
+                'score_threshold' => -1,
+                'removes_duplicates' => false,
+                'shuffles_words' => true,
+            ]);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [...$details, ...$this->placePayload()])
+            ->assertOk()
+            ->assertJsonPath('data.location', 'skribbl')
+            ->assertJsonPath('data.room_url', null);
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_link_edited_shortly_before_the_start_is_announced_to_the_players(): void
+    {
+        Notification::fake();
+        $game = Game::factory()->startingAt(now()->addMinutes(10))->create();
+        $game->players()->attach($player = User::factory()->create());
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            'title' => $game->title,
+            'visibility' => 'public',
+            'capacity' => 8,
+            ...$this->placePayload(['room_url' => 'https://skribbl.io/?AbCd1234']),
+        ])->assertOk();
+
+        Notification::assertSentTo($player, GameLinkPublished::class);
+    }
+
+    public function test_once_started_a_game_changes_its_details_and_duration_but_keeps_its_place_and_rules(): void
+    {
+        $game = Game::factory()->ongoing()->create(['title' => 'Animal night', 'max_characters' => 5000]);
+        $start = $game->scheduled_at;
+        $details = ['title' => 'Food night', 'visibility' => 'public', 'capacity' => 10];
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [...$details, 'duration_minutes' => 15])
+            ->assertJsonValidationErrors(['duration_minutes' => __('games.validation.ends_in_past')]);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            ...$details,
+            'duration_minutes' => 180,
+            'room_url' => 'https://skribbl.io/?AbCd1234',
+            ...$this->placePayload(['location' => 'other', 'max_characters' => null]),
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Food night')
+            ->assertJsonPath('data.capacity', 10)
+            ->assertJsonPath('data.duration_minutes', 180)
+            ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234')
+            ->assertJsonPath('data.location', 'skribbl')
+            ->assertJsonPath('data.export.max_characters', 5000);
+        $this->assertTrue($start->equalTo($game->fresh()->scheduled_at));
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload())
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.started'));
     }
 
     public function test_only_the_organizer_edits_a_game(): void
@@ -503,6 +609,7 @@ class GameControllerTest extends TestCase
         $response = $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload([
             'title' => 'Food night',
             'visibility' => 'private',
+            'room_url' => 'https://skribbl.io/?AbCd1234',
         ]));
 
         $response->assertCreated()
@@ -510,8 +617,8 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.visibility', 'private')
             ->assertJsonPath('data.word_groups.*.id', $game->wordGroups()->pluck('word_groups.id')->all())
             ->assertJsonPath('data.players_count', 1)
-            ->assertJsonPath('data.location', $game->location->value)
-            ->assertJsonPath('data.export.word_separator', $game->word_separator->value)
+            ->assertJsonPath('data.location', 'skribbl')
+            ->assertJsonPath('data.export.word_separator', 'comma')
             ->assertJsonPath('data.room_url', null);
         $this->assertNotNull($game->fresh()->cancelled_at);
         $this->assertSame($response->json('data.id'), $game->fresh()->rescheduled_to_id);

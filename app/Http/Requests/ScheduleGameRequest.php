@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Visibility;
+use App\Http\Requests\Concerns\ValidatesGamePlace;
 use App\Models\Game;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -16,11 +17,14 @@ use Illuminate\Validation\Validator;
  * Rescheduling a game (planning the one that replaces it, its details changed at the same time), and the base of
  * planning one (see PlanGameRequest): its title and visibility, when it starts (in the next months, or right now: a
  * start a few minutes ago is still accepted, the time to fill the form), how long it lasts,
- * how many players it takes, the organizer's time zone, in which it is presented, and a short text. A user organizes a
- * limited number of games to come at once.
+ * how many players it takes, the organizer's time zone, in which it is presented, a short text, where it is played and
+ * how its words are exported (see ValidatesGamePlace; a rescheduled game does not keep the link of its room). A user
+ * organizes a limited number of games to come at once.
  */
 class ScheduleGameRequest extends FormRequest
 {
+    use ValidatesGamePlace;
+
     /**
      * The policy response is returned as is, so that a game the user cannot see yields a 404.
      */
@@ -46,6 +50,7 @@ class ScheduleGameRequest extends FormRequest
             'capacity' => ['required', 'integer', 'min:'.Game::MIN_CAPACITY, 'max:'.Game::MAX_CAPACITY],
             'timezone' => ['required', 'string', 'timezone:all'],
             'description' => ['nullable', 'string', 'max:'.Game::DESCRIPTION_MAX_LENGTH],
+            ...$this->placeRules(),
         ];
     }
 
@@ -57,6 +62,7 @@ class ScheduleGameRequest extends FormRequest
         return [
             'scheduled_at.after' => __('games.validation.in_the_past'),
             'scheduled_at.before_or_equal' => __('games.validation.too_far', ['months' => Game::MAX_MONTHS_AHEAD]),
+            ...$this->placeMessages(),
         ];
     }
 
@@ -73,6 +79,7 @@ class ScheduleGameRequest extends FormRequest
             'capacity' => __('fields.capacity'),
             'timezone' => __('fields.timezone'),
             'description' => __('fields.description'),
+            ...$this->placeFieldNames(),
         ];
     }
 
@@ -98,9 +105,9 @@ class ScheduleGameRequest extends FormRequest
     }
 
     /**
-     * The attributes of the game, its dates in UTC.
+     * The attributes of the game, its dates in UTC, its place, the link of its room and its export settings.
      *
-     * @return array{title: string, visibility: Visibility, scheduled_at: Carbon, ends_at: Carbon, timezone: string, capacity: int, description: ?string}
+     * @return array<string, mixed>
      */
     public function gameAttributes(): array
     {
@@ -115,6 +122,7 @@ class ScheduleGameRequest extends FormRequest
             'timezone' => $this->validated('timezone'),
             'capacity' => (int) $this->validated('capacity'),
             'description' => $description === '' ? null : $description,
+            ...$this->placeAttributes(),
         ];
     }
 

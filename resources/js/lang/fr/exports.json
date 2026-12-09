@@ -31,10 +31,6 @@
             "other": "Collez cette liste dans les mots personnalisés de votre partie."
         },
         "tooFewWords": "Skribbl.io demande au moins {min} mots personnalisés.",
-        "drawnOutOf": "tirés parmi {total}",
-        "excluded": "Sans les mots notés {threshold} ou moins",
-        "drawCount": "{n} mots tirés",
-        "maxCharacters": "{n} caractères au plus",
-        "settings": "Réglages de la partie : {settings}."
+        "drawnOutOf": "tirés parmi {total}"
     }
 }

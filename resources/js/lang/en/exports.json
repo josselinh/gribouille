@@ -31,10 +31,6 @@
             "other": "Paste this list into the custom words of your game."
         },
         "tooFewWords": "Skribbl.io asks for at least {min} custom words.",
-        "drawnOutOf": "drawn out of {total}",
-        "excluded": "Without the words scored {threshold} or less",
-        "drawCount": "{n} words drawn",
-        "maxCharacters": "{n} characters at most",
-        "settings": "Settings of the game: {settings}."
+        "drawnOutOf": "drawn out of {total}"
     }
 }

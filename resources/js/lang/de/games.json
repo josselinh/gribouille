@@ -19,27 +19,23 @@
     "moved": "Verschoben",
     "organizedBy": "Organisiert von {user}",
     "form": {
-        "title": {
-            "schedule": "Ein Spiel planen",
-            "edit": "Spiel bearbeiten"
-        },
         "rescheduleNotice": "Das Datum ändert sich: Dieses Spiel wird abgesagt und seine Spieler werden benachrichtigt, mit einem Link zum neuen Spiel. Sie müssen sich erneut anmelden.",
         "date": "Datum",
         "time": "Uhrzeit",
         "timezone": "In deiner Zeitzone ({zone}), wird beim Spiel angezeigt.",
         "duration": "Dauer",
         "capacity": "Spieler",
-        "capacityHint": "Dich eingeschlossen, höchstens {max} (die Grenze von Skribbl.io).",
+        "capacityHint": "Dich eingeschlossen, höchstens {max}.",
         "description": "Ein paar Worte (optional)",
         "descriptionPlaceholder": "Thema, Regeln, wer willkommen ist…",
         "processing": "Wird gespeichert…",
         "submit": {
-            "schedule": "Spiel planen",
+            "schedule": "Spiel erstellen",
             "reschedule": "Spiel verschieben",
             "edit": "Speichern"
         },
         "failed": "Das Spiel konnte nicht gespeichert werden. Versuche es erneut.",
-        "scheduled": "Dein Spiel ist geplant.",
+        "scheduled": "Dein Spiel ist erstellt.",
         "rescheduled": "Das Spiel wurde verschoben. Seine Spieler wurden benachrichtigt.",
         "gameTitle": "Titel",
         "gameTitleHint": "Wird allen angezeigt, die das Spiel sehen, z. B. „Tierabend“.",
@@ -58,7 +54,7 @@
         "now": "Jetzt",
         "location": {
             "legend": "Wo wird gespielt?",
-            "help": "Ein für alle Mal gewählt: Ort und Exporteinstellungen ändern sich nicht mehr, sobald das Spiel geplant ist.",
+            "help": "Bis zum Beginn des Spiels änderbar.",
             "soon": "Bald",
             "gribouille": {
                 "label": "Hier, auf Gribouille",
@@ -70,7 +66,7 @@
             },
             "other": {
                 "label": "Woanders",
-                "description": "Auf einer anderen Website oder App: Du wählst, wie seine Wörter exportiert werden."
+                "description": "Auf einer anderen Website oder App: Du wählst, wie seine Wörter getrennt werden."
             }
         },
         "roomUrl": {
@@ -85,6 +81,12 @@
             "charactersUnit": "Zeichen",
             "drawWords": "Zufällig",
             "wordsUnit": "Wörter ziehen"
+        },
+        "sections": {
+            "details": "Vorstellung",
+            "schedule": "Datum und Spieler",
+            "location": "Ort des Spiels",
+            "rules": "Regeln des Spiels"
         }
     },
     "show": {
@@ -97,7 +99,12 @@
         "duration": "Dauert {duration}",
         "cancelled": "Dieses Spiel wurde von seinem Organisator abgesagt.",
         "rescheduled": "Dieses Spiel wurde auf ein anderes Datum verschoben.",
-        "seeNewGame": "Neues Spiel ansehen"
+        "seeNewGame": "Neues Spiel ansehen",
+        "location": {
+            "gribouille": "Wird hier auf Gribouille gespielt",
+            "skribbl": "Wird auf Skribbl.io gespielt",
+            "other": "Wird auf einer anderen Website gespielt"
+        }
     },
     "join": {
         "title": "Am Spiel teilnehmen",
@@ -109,25 +116,12 @@
             "other": "Spiel öffnen"
         },
         "notYet": "Link noch nicht verfügbar",
-        "opensAt": "erwartet ab {time}"
-    },
-    "publish": {
-        "label": {
-            "gribouille": "Link deines Raums",
-            "skribbl": "Link deines Skribbl.io-Raums",
-            "other": "Link deines Raums"
-        },
-        "hint": {
-            "gribouille": "Füge hier den Link des Raums ein: Die Spieler sehen ihn {minutes} Minuten vor Beginn.",
-            "skribbl": "Erstelle einen privaten Raum auf Skribbl.io und füge dann seinen Link hier ein: Die Spieler sehen ihn {minutes} Minuten vor Beginn.",
-            "other": "Erstelle den Raum des Spiels und füge dann seinen Link hier ein: Die Spieler sehen ihn {minutes} Minuten vor Beginn."
-        },
-        "submit": "Link veröffentlichen",
-        "update": "Link ändern",
-        "published": "Der Link ist veröffentlicht. Die Spieler wurden benachrichtigt.",
-        "failed": "Der Link konnte nicht veröffentlicht werden. Versuche es erneut.",
-        "saved": "Der Link ist gespeichert. Die Spieler sehen ihn {minutes} Minuten vor Beginn.",
-        "shownAt": "Die Spieler sehen den Link ab {time}."
+        "opensAt": "erwartet ab {time}",
+        "organizer": {
+            "published": "Link zum Raum veröffentlicht: {link}",
+            "shownAt": "Die Spieler sehen ihn ab {time}.",
+            "missing": "Der Link zum Raum ist noch nicht veröffentlicht: Füge ihn über „Verwalten“ hinzu."
+        }
     },
     "registration": {
         "guest": "Registriere dich oder melde dich an, um an diesem Spiel teilzunehmen.",
@@ -191,8 +185,8 @@
         "link": "Link zum Spiel"
     },
     "prepare": {
-        "title": "Ein Spiel vorbereiten",
-        "description": "Sammle die Gruppen, deren Wörter du spielen willst, und plane dann das Spiel: Seine Wörter kopierst du auf seiner Seite.",
+        "title": "Spiel erstellen",
+        "description": "Wähle die Gruppen, deren Wörter du spielen willst, dann wann und wo das Spiel stattfindet. Es bekommt eine eigene Seite, auf der sich Spieler anmelden und auf der du seine Wörter kopierst.",
         "content": "Wörter des Spiels",
         "addGroups": "Gruppen hinzufügen",
         "manageGroups": "Gruppen verwalten",
@@ -205,7 +199,6 @@
         "selected": "Keine Gruppe | 1 Gruppe | {n} Gruppen",
         "wordsCount": "kein Wort | 1 Wort | {n} Wörter",
         "export": "Wörter exportieren",
-        "planDescription": "Wähle, wann und wo du die gesammelten Wörter spielst: Das Spiel bekommt eine eigene Seite, auf der sich Spieler anmelden.",
         "planEmpty": "Füge mindestens eine Gruppe hinzu, um das Spiel zu planen.",
         "planGuest": "Melde dich an, um dieses Spiel zu planen.",
         "planVerify": "Bestätige deine E-Mail-Adresse, um dieses Spiel zu planen."
@@ -296,9 +289,27 @@
         }
     },
     "edit": {
-        "button": "Bearbeiten"
+        "button": "Verwalten",
+        "title": "Spiel verwalten",
+        "pageTitle": "{title} · {name}",
+        "forbidden": "Nur der Organisator kann dieses Spiel verwalten.",
+        "started": "Das Spiel hat begonnen: Datum, Ort und Regeln ändern sich nicht mehr. Seine Dauer kann noch angepasst werden.",
+        "closed": "Dieses Spiel ist vorbei oder abgesagt: Es kann nicht mehr geändert werden.",
+        "sections": {
+            "ending": "Spiel absagen oder löschen"
+        },
+        "cancelHelp": "Wenn du das Spiel absagst, werden seine Spieler benachrichtigt. Es bleibt als abgesagt sichtbar.",
+        "deleteHelp": "Wenn du das Spiel löschst, ist es endgültig weg, ohne dass seine Spieler benachrichtigt werden."
     },
     "replan": {
         "button": "Erneut planen"
+    },
+    "rules": {
+        "title": "Regeln des Spiels",
+        "maxCharacters": "Höchstens {n} Zeichen insgesamt",
+        "drawCount": "{n} Wort zufällig aus den Gruppen gezogen | {n} Wörter zufällig aus den Gruppen gezogen",
+        "lowScored": "Wörter mit {threshold} oder weniger ausgeschlossen",
+        "deduplicated": "Doppelte Wörter entfernt",
+        "none": "Alle Wörter der Gruppen werden gespielt."
     }
 }

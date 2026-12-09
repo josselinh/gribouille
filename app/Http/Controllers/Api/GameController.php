@@ -113,12 +113,12 @@ class GameController extends Controller
     }
 
     /**
-     * Edits the title, visibility, seats and text of a game still to be played, without telling its players; its dates
-     * only change by rescheduling it.
+     * Edits the title, visibility, seats, text, place, link and export settings of a game before it starts, without
+     * telling its players (but of a link they can already see); its dates only change by rescheduling it.
      */
     public function update(UpdateGameRequest $request, Game $game): GameResource
     {
-        $game->update($request->gameAttributes());
+        $game->edit($request->gameAttributes());
 
         return new GameResource($this->loadDetail($game, $request->user()));
     }

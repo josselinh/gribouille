@@ -19,27 +19,23 @@
     "moved": "Moved",
     "organizedBy": "Organized by {user}",
     "form": {
-        "title": {
-            "schedule": "Plan a game",
-            "edit": "Edit the game"
-        },
         "rescheduleNotice": "The date changes: this game will be cancelled and its players told, with a link to the new one. They will have to register again.",
         "date": "Date",
         "time": "Time",
         "timezone": "In your time zone ({zone}), shown with the game.",
         "duration": "Duration",
         "capacity": "Players",
-        "capacityHint": "You included, {max} at most (the limit of Skribbl.io).",
+        "capacityHint": "You included, {max} at most.",
         "description": "A few words (optional)",
         "descriptionPlaceholder": "Theme, rules, who is welcome…",
         "processing": "Saving…",
         "submit": {
-            "schedule": "Plan the game",
+            "schedule": "Create the game",
             "reschedule": "Move the game",
             "edit": "Save"
         },
         "failed": "The game could not be saved. Try again.",
-        "scheduled": "Your game is planned.",
+        "scheduled": "Your game is created.",
         "rescheduled": "The game was moved. Its players were told.",
         "gameTitle": "Title",
         "gameTitleHint": "Shown to everyone who sees the game, e.g. “Animals evening”.",
@@ -58,7 +54,7 @@
         "now": "Now",
         "location": {
             "legend": "Where is the game played?",
-            "help": "Chosen once and for all: the place and the export settings cannot change once the game is planned.",
+            "help": "They can change until the game starts.",
             "soon": "Soon",
             "gribouille": {
                 "label": "Here, on Gribouille",
@@ -70,7 +66,7 @@
             },
             "other": {
                 "label": "Elsewhere",
-                "description": "On another site or app: you choose how its words are exported."
+                "description": "On another site or app: you choose how its words are separated."
             }
         },
         "roomUrl": {
@@ -85,6 +81,12 @@
             "charactersUnit": "characters",
             "drawWords": "Draw",
             "wordsUnit": "words at random"
+        },
+        "sections": {
+            "details": "Presentation",
+            "schedule": "Date and players",
+            "location": "Place of the game",
+            "rules": "Rules of the game"
         }
     },
     "show": {
@@ -97,7 +99,12 @@
         "duration": "Lasts {duration}",
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
-        "seeNewGame": "See the new game"
+        "seeNewGame": "See the new game",
+        "location": {
+            "gribouille": "Played here, on Gribouille",
+            "skribbl": "Played on Skribbl.io",
+            "other": "Played on another site"
+        }
     },
     "join": {
         "title": "Join the game",
@@ -109,25 +116,12 @@
             "other": "Open the game"
         },
         "notYet": "Link not available yet",
-        "opensAt": "expected from {time}"
-    },
-    "publish": {
-        "label": {
-            "gribouille": "Link of your room",
-            "skribbl": "Link of your Skribbl.io room",
-            "other": "Link of your room"
-        },
-        "hint": {
-            "gribouille": "Paste the link of the room here: the players see it {minutes} minutes before the start.",
-            "skribbl": "Create a private room on Skribbl.io, then paste its link here: the players see it {minutes} minutes before the start.",
-            "other": "Create the room of the game, then paste its link here: the players see it {minutes} minutes before the start."
-        },
-        "submit": "Publish the link",
-        "update": "Change the link",
-        "published": "The link is published. The players were told.",
-        "failed": "The link could not be published. Try again.",
-        "saved": "The link is saved. The players will see it {minutes} minutes before the start.",
-        "shownAt": "The players will see the link from {time}."
+        "opensAt": "expected from {time}",
+        "organizer": {
+            "published": "Link of the room published: {link}",
+            "shownAt": "The players will see it from {time}.",
+            "missing": "The link of the room is not published yet: add it from “Manage”."
+        }
     },
     "registration": {
         "guest": "Sign up or log in to register for this game.",
@@ -191,8 +185,8 @@
         "link": "Link to the game"
     },
     "prepare": {
-        "title": "Prepare a game",
-        "description": "Gather the groups whose words you want to play with, then plan the game: you will copy its words on its page.",
+        "title": "Create a game",
+        "description": "Choose the groups whose words you want to play with, then when and where the game is played. It will have its own page, where players register and where you will copy its words.",
         "content": "Words of the game",
         "addGroups": "Add groups",
         "manageGroups": "Manage groups",
@@ -205,7 +199,6 @@
         "selected": "No group | 1 group | {n} groups",
         "wordsCount": "no word | 1 word | {n} words",
         "export": "Export the words",
-        "planDescription": "Choose when and where you play the words you gathered: the game gets its own page, where players register.",
         "planEmpty": "Add at least one group to plan the game.",
         "planGuest": "Log in to plan this game.",
         "planVerify": "Verify your email address to plan this game."
@@ -296,9 +289,27 @@
         }
     },
     "edit": {
-        "button": "Edit"
+        "button": "Manage",
+        "title": "Manage the game",
+        "pageTitle": "{title} · {name}",
+        "forbidden": "Only the organizer can manage this game.",
+        "started": "The game has started: its date, place and rules no longer change. Its duration can still be adjusted.",
+        "closed": "This game is over or cancelled: it can no longer be changed.",
+        "sections": {
+            "ending": "Cancel or delete the game"
+        },
+        "cancelHelp": "Cancelling the game tells its players. It stays listed as cancelled.",
+        "deleteHelp": "Deleting the game removes it for good, without telling its players."
     },
     "replan": {
         "button": "Plan again"
+    },
+    "rules": {
+        "title": "Rules of the game",
+        "maxCharacters": "{n} characters at most in all",
+        "drawCount": "{n} word drawn at random from the groups | {n} words drawn at random from the groups",
+        "lowScored": "Words scored {threshold} or less left out",
+        "deduplicated": "Duplicates removed",
+        "none": "Every word of the groups is played."
     }
 }

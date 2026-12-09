@@ -73,7 +73,7 @@ const sections = computed<MenuSection[]>(() => {
             title: 'layout.navigationMenu.sections.games',
             links: [
                 { to: { name: 'games.find' }, label: 'layout.navigationMenu.findGame', icon: 'calendar' },
-                { to: { name: 'games.prepare' }, label: 'layout.navigationMenu.createGame', icon: 'games' },
+                { to: { name: 'games.create' }, label: 'layout.navigationMenu.createGame', icon: 'games' },
             ],
         },
     ];

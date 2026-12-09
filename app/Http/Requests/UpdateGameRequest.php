@@ -3,19 +3,26 @@
 namespace App\Http\Requests;
 
 use App\Enums\Visibility;
+use App\Http\Requests\Concerns\ValidatesGamePlace;
 use App\Models\Game;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
- * Editing a game still to be played, without changing its dates (see ScheduleGameRequest to reschedule it): its title,
- * its visibility, how many players it takes, never fewer than the players already registered, and a short text.
+ * Editing a game until it ends, without changing its start (see ScheduleGameRequest to reschedule it): its title, its
+ * visibility, how many players it takes, never fewer than the players already registered, a short text and the link of
+ * its room; before it starts, where it is played and how its words are exported too (see ValidatesGamePlace); once
+ * started, how long it lasts, as long as it does not end before now (before, changing it reschedules the game).
  */
 class UpdateGameRequest extends FormRequest
 {
+    use ValidatesGamePlace;
+
     /**
      * The policy response is returned as is, so that a game the user cannot see yields a 404.
      */
@@ -36,6 +43,28 @@ class UpdateGameRequest extends FormRequest
             'visibility' => ['required', Rule::enum(Visibility::class)],
             'capacity' => ['required', 'integer', 'min:'.max(Game::MIN_CAPACITY, $this->playersCount()), 'max:'.Game::MAX_CAPACITY],
             'description' => ['nullable', 'string', 'max:'.Game::DESCRIPTION_MAX_LENGTH],
+            ...($this->game()->hasStarted()
+                ? [
+                    'room_url' => ['nullable', ...$this->game()->location->roomUrlRules()],
+                    'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
+                ]
+                : $this->placeRules()),
+        ];
+    }
+
+    /**
+     * A game started cannot end before now.
+     *
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($this->game()->hasStarted() && ! $validator->errors()->has('duration_minutes') && ! $this->endsAt()->isFuture()) {
+                    $validator->errors()->add('duration_minutes', __('games.validation.ends_in_past'));
+                }
+            },
         ];
     }
 
@@ -46,9 +75,12 @@ class UpdateGameRequest extends FormRequest
      */
     public function messages(): array
     {
-        return $this->playersCount() > Game::MIN_CAPACITY
-            ? ['capacity.min' => __('games.validation.fewer_seats_than_players')]
-            : [];
+        $roomUrlMessage = $this->game()->location->invalidRoomUrlMessage();
+
+        return [
+            ...($this->game()->hasStarted() ? ['room_url.regex' => $roomUrlMessage, 'room_url.url' => $roomUrlMessage] : $this->placeMessages()),
+            ...($this->playersCount() > Game::MIN_CAPACITY ? ['capacity.min' => __('games.validation.fewer_seats_than_players')] : []),
+        ];
     }
 
     /**
@@ -61,13 +93,16 @@ class UpdateGameRequest extends FormRequest
             'visibility' => __('fields.visibility'),
             'capacity' => __('fields.capacity'),
             'description' => __('fields.description'),
+            'duration_minutes' => __('fields.duration_minutes'),
+            ...$this->placeFieldNames(),
         ];
     }
 
     /**
-     * The attributes of the game.
+     * The attributes of the game and the link of its room; before it starts, its place and export settings, once
+     * started, its end.
      *
-     * @return array{title: string, visibility: Visibility, capacity: int, description: ?string}
+     * @return array<string, mixed>
      */
     public function gameAttributes(): array
     {
@@ -78,12 +113,23 @@ class UpdateGameRequest extends FormRequest
             'visibility' => Visibility::from($this->validated('visibility')),
             'capacity' => (int) $this->validated('capacity'),
             'description' => $description === '' ? null : $description,
+            ...($this->game()->hasStarted()
+                ? ['room_url' => $this->validated('room_url'), 'ends_at' => $this->endsAt()]
+                : $this->placeAttributes()),
         ];
     }
 
     public function game(): Game
     {
         return $this->route('game');
+    }
+
+    /**
+     * The end of a game started, with the duration asked for.
+     */
+    private function endsAt(): Carbon
+    {
+        return $this->game()->scheduled_at->copy()->addMinutes((int) $this->input('duration_minutes'));
     }
 
     /**

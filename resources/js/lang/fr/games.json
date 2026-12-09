@@ -19,27 +19,23 @@
     "moved": "Déplacée",
     "organizedBy": "Organisée par {user}",
     "form": {
-        "title": {
-            "schedule": "Planifier une partie",
-            "edit": "Modifier la partie"
-        },
         "rescheduleNotice": "La date change : cette partie sera annulée et ses joueurs prévenus, avec un lien vers la nouvelle. Ils devront s’y inscrire à nouveau.",
         "date": "Date",
         "time": "Heure",
         "timezone": "Dans votre fuseau horaire ({zone}), indiqué avec la partie.",
         "duration": "Durée",
         "capacity": "Joueurs",
-        "capacityHint": "Vous compris, {max} au maximum (la limite de Skribbl.io).",
+        "capacityHint": "Vous compris, {max} au maximum.",
         "description": "Quelques mots (facultatif)",
         "descriptionPlaceholder": "Thème, règles, qui est bienvenu…",
         "processing": "Enregistrement…",
         "submit": {
-            "schedule": "Planifier la partie",
+            "schedule": "Créer la partie",
             "reschedule": "Déplacer la partie",
             "edit": "Enregistrer"
         },
         "failed": "La partie n’a pas pu être enregistrée. Réessayez.",
-        "scheduled": "Votre partie est planifiée.",
+        "scheduled": "Votre partie est créée.",
         "rescheduled": "La partie a été déplacée. Ses joueurs ont été prévenus.",
         "gameTitle": "Titre",
         "gameTitleHint": "Affiché à tous ceux qui voient la partie, par exemple « Soirée animaux ».",
@@ -58,7 +54,7 @@
         "now": "Maintenant",
         "location": {
             "legend": "Où se joue la partie ?",
-            "help": "Choisi une fois pour toutes : le lieu et les réglages d’export ne changent plus une fois la partie planifiée.",
+            "help": "Modifiables jusqu’au début de la partie.",
             "soon": "Bientôt",
             "gribouille": {
                 "label": "Ici, sur Gribouille",
@@ -70,7 +66,7 @@
             },
             "other": {
                 "label": "Ailleurs",
-                "description": "Sur un autre site ou une autre application : vous choisissez comment ses mots sont exportés."
+                "description": "Sur un autre site ou une autre application : vous choisissez comment séparer ses mots."
             }
         },
         "roomUrl": {
@@ -85,6 +81,12 @@
             "charactersUnit": "caractères",
             "drawWords": "Tirer",
             "wordsUnit": "mots au hasard"
+        },
+        "sections": {
+            "details": "Présentation",
+            "schedule": "Date et joueurs",
+            "location": "Lieu de la partie",
+            "rules": "Règles de la partie"
         }
     },
     "show": {
@@ -97,7 +99,12 @@
         "duration": "Dure {duration}",
         "cancelled": "Cette partie a été annulée par son organisateur.",
         "rescheduled": "Cette partie a été déplacée à une autre date.",
-        "seeNewGame": "Voir la nouvelle partie"
+        "seeNewGame": "Voir la nouvelle partie",
+        "location": {
+            "gribouille": "Se joue ici, sur Gribouille",
+            "skribbl": "Se joue sur Skribbl.io",
+            "other": "Se joue sur un autre site"
+        }
     },
     "join": {
         "title": "Rejoindre la partie",
@@ -109,25 +116,12 @@
             "other": "Ouvrir la partie"
         },
         "notYet": "Lien pas encore disponible",
-        "opensAt": "prévu à partir du {time}"
-    },
-    "publish": {
-        "label": {
-            "gribouille": "Lien de votre salon",
-            "skribbl": "Lien de votre salon Skribbl.io",
-            "other": "Lien de votre salon"
-        },
-        "hint": {
-            "gribouille": "Collez ici le lien du salon : les joueurs le voient {minutes} minutes avant le début.",
-            "skribbl": "Créez un salon privé sur Skribbl.io, puis collez son lien ici : les joueurs le voient {minutes} minutes avant le début.",
-            "other": "Créez le salon de la partie, puis collez son lien ici : les joueurs le voient {minutes} minutes avant le début."
-        },
-        "submit": "Publier le lien",
-        "update": "Changer le lien",
-        "published": "Le lien est publié. Les joueurs ont été prévenus.",
-        "failed": "Le lien n’a pas pu être publié. Réessayez.",
-        "saved": "Le lien est enregistré. Les joueurs le verront {minutes} minutes avant le début.",
-        "shownAt": "Les joueurs verront le lien à partir de {time}."
+        "opensAt": "prévu à partir du {time}",
+        "organizer": {
+            "published": "Lien du salon publié : {link}",
+            "shownAt": "Les joueurs le verront à partir de {time}.",
+            "missing": "Le lien du salon n’est pas encore publié : ajoutez-le depuis « Gérer »."
+        }
     },
     "registration": {
         "guest": "Inscrivez-vous sur le site ou connectez-vous pour participer à cette partie.",
@@ -191,8 +185,8 @@
         "link": "Lien vers la partie"
     },
     "prepare": {
-        "title": "Préparer une partie",
-        "description": "Rassemblez les groupes dont vous voulez jouer les mots, puis planifiez la partie : vous copierez ses mots sur sa page.",
+        "title": "Créer une partie",
+        "description": "Choisissez les groupes dont vous voulez jouer les mots, puis quand et où se joue la partie. Elle aura sa propre page, où les joueurs s’inscrivent et où vous copierez ses mots.",
         "content": "Mots de la partie",
         "addGroups": "Ajouter des groupes",
         "manageGroups": "Gérer les groupes",
@@ -205,7 +199,6 @@
         "selected": "Aucun groupe | 1 groupe | {n} groupes",
         "wordsCount": "aucun mot | 1 mot | {n} mots",
         "export": "Exporter les mots",
-        "planDescription": "Choisissez quand et où vous jouez les mots rassemblés : la partie a sa propre page, où les joueurs s’inscrivent.",
         "planEmpty": "Ajoutez au moins un groupe pour planifier la partie.",
         "planGuest": "Connectez-vous pour planifier cette partie.",
         "planVerify": "Confirmez votre adresse e-mail pour planifier cette partie."
@@ -296,9 +289,27 @@
         }
     },
     "edit": {
-        "button": "Modifier"
+        "button": "Gérer",
+        "title": "Gérer la partie",
+        "pageTitle": "{title} · {name}",
+        "forbidden": "Seul l’organisateur peut gérer cette partie.",
+        "started": "La partie a commencé : sa date, son lieu et ses règles ne changent plus. Sa durée peut encore être ajustée.",
+        "closed": "Cette partie est terminée ou annulée : elle ne peut plus être modifiée.",
+        "sections": {
+            "ending": "Annuler ou supprimer la partie"
+        },
+        "cancelHelp": "Annuler la partie prévient ses joueurs. Elle reste affichée comme annulée.",
+        "deleteHelp": "Supprimer la partie l’efface définitivement, sans prévenir ses joueurs."
     },
     "replan": {
         "button": "Replanifier"
+    },
+    "rules": {
+        "title": "Règles de la partie",
+        "maxCharacters": "Au plus {n} caractères au total",
+        "drawCount": "{n} mot tiré au hasard parmi ceux des groupes | {n} mots tirés au hasard parmi ceux des groupes",
+        "lowScored": "Mots notés {threshold} ou moins exclus",
+        "deduplicated": "Doublons retirés",
+        "none": "Tous les mots des groupes sont joués."
     }
 }

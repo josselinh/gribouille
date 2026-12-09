@@ -16,7 +16,7 @@
             "description": "Öffne eine Gruppe für Beiträge: Deine Freunde fügen Wörter hinzu und stimmen für die besten ab. Fasse Gruppen in Sammlungen zusammen, um sie wiederzufinden."
         },
         "prepare": {
-            "title": "Ein Spiel vorbereiten",
+            "title": "Erstelle ein Spiel",
             "description": "Starte mit einer Gruppe oder einer Sammlung und füge dann nach Belieben weitere Gruppen hinzu: Ihre Wörter ergeben eine einzige Liste."
         },
         "play": {
@@ -68,7 +68,7 @@
         "more": "+{n} weitere",
         "dayEmpty": "Kein Spiel an diesem Tag.",
         "monthEmpty": "Diesen Monat ist noch kein Spiel geplant. Bereite eines vor.",
-        "planOnDay": "Ein Spiel am {day} planen",
+        "planOnDay": "Spiel am {day} erstellen",
         "loadFailed": "Die Spiele konnten nicht geladen werden."
     }
 }

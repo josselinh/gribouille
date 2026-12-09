@@ -14,7 +14,7 @@ import type { GameExportSettings, GameLocation } from '@/types/models';
  * The words of a game formatted as its settings say (chosen when it was planned, never changed): separator, words
  * scored too low left out, duplicates removed, order shuffled, a number of words and a limit of characters, within
  * which words are drawn at random. Copying draws again (and shuffles again) for the next copy, so that each copy is a
- * new selection; "Draw again" does it on demand. On Skribbl.io, a list of fewer than its minimum of words is flagged.
+ * new selection; "Draw again" does it on demand (the page of the game lists the settings). On Skribbl.io, a list of fewer than its minimum of words is flagged.
  */
 const props = withDefaults(
     defineProps<{
@@ -48,21 +48,6 @@ const isRandom = computed(() => exported.value.isDrawn || props.settings.shuffle
 const hasTooFewWords = computed(() => props.location === 'skribbl' && !props.isLoading && exported.value.words.length < SKRIBBL_MIN_WORDS);
 
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
-
-/** What the settings do, listed under the list. */
-const appliedSettings = computed(() => {
-    const settings = props.settings;
-    const format = numberFormat.value;
-
-    return [
-        t(`exports.list.separator.${settings.word_separator}`),
-        settings.score_threshold !== null ? t('exports.game.excluded', { threshold: format.format(settings.score_threshold) }) : null,
-        settings.removes_duplicates ? t('exports.list.deduplicate') : null,
-        settings.shuffles_words ? t('exports.list.shuffle') : null,
-        settings.draw_count !== null ? t('exports.game.drawCount', { n: format.format(settings.draw_count) }) : null,
-        settings.max_characters !== null ? t('exports.game.maxCharacters', { n: format.format(settings.max_characters) }) : null,
-    ].filter((label): label is string => label !== null);
-});
 
 const { isCopied, showCopied } = useCopiedFeedback();
 
@@ -121,9 +106,5 @@ async function copy(): Promise<void> {
                 </button>
             </div>
         </div>
-
-        <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-            {{ $t('exports.game.settings', { settings: appliedSettings.join(' · ') }) }}
-        </p>
     </div>
 </template>

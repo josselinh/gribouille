@@ -8,6 +8,7 @@ return [
     'registrations_closed' => 'Registrations for this game are closed.',
     'full' => 'This game is full.',
     'not_active' => 'This game is over or cancelled.',
+    'started' => 'The game has started: its date, place and rules no longer change.',
     'organizer_stays' => 'The organizer of a game cannot leave it. Cancel it instead.',
     'organizer_only' => 'Only the organizer of the game can do this.',
     'delete_when_over' => 'A game can only be deleted once it is over. Cancel it instead.',
@@ -16,6 +17,7 @@ return [
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',
         'in_the_past' => 'The game must start in the future.',
+        'ends_in_past' => 'The game would already be over: choose a longer duration.',
         'too_far' => 'A game can be planned at most :months months ahead.',
         'too_many' => 'You already organize :max games to come. Wait for one of them to end, or cancel one.',
         'fewer_seats_than_players' => ':min players are already registered: the game needs at least as many seats.',

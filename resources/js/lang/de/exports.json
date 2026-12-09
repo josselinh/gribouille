@@ -31,10 +31,6 @@
             "other": "Füge diese Liste in die eigenen Wörter deines Spiels ein."
         },
         "tooFewWords": "Skribbl.io verlangt mindestens {min} eigene Wörter.",
-        "drawnOutOf": "gezogen aus {total}",
-        "excluded": "Ohne die Wörter mit {threshold} oder weniger",
-        "drawCount": "{n} Wörter gezogen",
-        "maxCharacters": "höchstens {n} Zeichen",
-        "settings": "Einstellungen des Spiels: {settings}."
+        "drawnOutOf": "gezogen aus {total}"
     }
 }

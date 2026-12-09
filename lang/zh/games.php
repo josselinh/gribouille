@@ -8,6 +8,7 @@ return [
     'registrations_closed' => '这场游戏的报名已结束。',
     'full' => '这场游戏已满员。',
     'not_active' => '这场游戏已结束或已取消。',
+    'started' => '游戏已经开始：日期、地点和规则不再更改。',
     'organizer_stays' => '游戏的组织者不能退出游戏，请改为取消游戏。',
     'organizer_only' => '只有游戏的组织者可以这样做。',
     'delete_when_over' => '游戏结束后才能删除。请改为取消它。',
@@ -16,6 +17,7 @@ return [
     'validation' => [
         'period_too_long' => '时间段不能超过 :days 天。',
         'in_the_past' => '游戏的开始时间必须在未来。',
+        'ends_in_past' => '游戏将已经结束：请选择更长的时长。',
         'too_far' => '游戏最多只能提前 :months 个月安排。',
         'too_many' => '你已经在组织 :max 场即将进行的游戏。请等待其中一场结束，或取消一场。',
         'fewer_seats_than_players' => '已有 :min 名玩家报名：游戏的名额不能少于这个数。',

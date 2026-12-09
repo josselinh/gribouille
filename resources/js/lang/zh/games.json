@@ -19,27 +19,23 @@
     "moved": "已改期",
     "organizedBy": "由 {user} 组织",
     "form": {
-        "title": {
-            "schedule": "安排游戏",
-            "edit": "编辑游戏"
-        },
         "rescheduleNotice": "日期已更改：这场游戏将被取消，并通知其玩家，附上新游戏的链接。他们需要重新报名。",
         "date": "日期",
         "time": "时间",
         "timezone": "使用你的时区（{zone}），并随游戏一起显示。",
         "duration": "时长",
         "capacity": "玩家人数",
-        "capacityHint": "包括你在内，最多 {max} 人（Skribbl.io 的上限）。",
+        "capacityHint": "包括你在内，最多 {max} 人。",
         "description": "简短说明（可选）",
         "descriptionPlaceholder": "主题、规则、欢迎谁参加……",
         "processing": "正在保存……",
         "submit": {
-            "schedule": "安排游戏",
+            "schedule": "创建游戏",
             "reschedule": "改期",
             "edit": "保存"
         },
         "failed": "无法保存游戏，请重试。",
-        "scheduled": "你的游戏已安排。",
+        "scheduled": "你的游戏已创建。",
         "rescheduled": "游戏已改期，已通知其玩家。",
         "gameTitle": "标题",
         "gameTitleHint": "所有能看到这场游戏的人都会看到，例如“动物之夜”。",
@@ -58,7 +54,7 @@
         "now": "现在",
         "location": {
             "legend": "游戏在哪里进行？",
-            "help": "一经选择即不可更改：游戏计划后，地点和导出设置都不能再修改。",
+            "help": "在游戏开始前都可以修改。",
             "soon": "即将推出",
             "gribouille": {
                 "label": "这里，在 Gribouille 上",
@@ -70,7 +66,7 @@
             },
             "other": {
                 "label": "其他地方",
-                "description": "在其他网站或应用上：由你选择词语的导出方式。"
+                "description": "在其他网站或应用上：由你选择词语的分隔方式。"
             }
         },
         "roomUrl": {
@@ -85,6 +81,12 @@
             "charactersUnit": "个字符",
             "drawWords": "随机抽取",
             "wordsUnit": "个词语"
+        },
+        "sections": {
+            "details": "介绍",
+            "schedule": "日期和玩家",
+            "location": "游戏地点",
+            "rules": "游戏规则"
         }
     },
     "show": {
@@ -97,7 +99,12 @@
         "duration": "时长 {duration}",
         "cancelled": "这场游戏已被组织者取消。",
         "rescheduled": "这场游戏已改到其他日期。",
-        "seeNewGame": "查看新的游戏"
+        "seeNewGame": "查看新的游戏",
+        "location": {
+            "gribouille": "在这里，在 Gribouille 上进行",
+            "skribbl": "在 Skribbl.io 上进行",
+            "other": "在其他网站上进行"
+        }
     },
     "join": {
         "title": "加入游戏",
@@ -109,25 +116,12 @@
             "other": "打开游戏"
         },
         "notYet": "链接暂不可用",
-        "opensAt": "预计 {time} 起可用"
-    },
-    "publish": {
-        "label": {
-            "gribouille": "你的房间链接",
-            "skribbl": "你的 Skribbl.io 房间链接",
-            "other": "你的房间链接"
-        },
-        "hint": {
-            "gribouille": "在此粘贴房间链接：玩家会在开始前 {minutes} 分钟看到它。",
-            "skribbl": "在 Skribbl.io 上创建私人房间，然后在此粘贴其链接：玩家会在开始前 {minutes} 分钟看到它。",
-            "other": "创建游戏房间，然后在此粘贴其链接：玩家会在开始前 {minutes} 分钟看到它。"
-        },
-        "submit": "发布链接",
-        "update": "更改链接",
-        "published": "链接已发布，已通知玩家。",
-        "failed": "无法发布链接，请重试。",
-        "saved": "链接已保存。玩家会在开始前 {minutes} 分钟看到它。",
-        "shownAt": "玩家将从 {time} 起看到链接。"
+        "opensAt": "预计 {time} 起可用",
+        "organizer": {
+            "published": "房间链接已发布：{link}",
+            "shownAt": "玩家将从 {time} 起看到它。",
+            "missing": "房间链接尚未发布：请在“管理”中添加。"
+        }
     },
     "registration": {
         "guest": "注册或登录后即可报名参加这场游戏。",
@@ -191,8 +185,8 @@
         "link": "游戏链接"
     },
     "prepare": {
-        "title": "准备游戏",
-        "description": "收集你想用来游戏的词组，然后计划游戏：你将在游戏页面上复制它的词语。",
+        "title": "创建游戏",
+        "description": "选择你想用来游戏的词组，再选择游戏的时间和地点。游戏会有自己的页面，玩家在那里报名，你也将在那里复制它的词语。",
         "content": "游戏的词语",
         "addGroups": "添加词组",
         "manageGroups": "管理词组",
@@ -205,7 +199,6 @@
         "selected": "没有词组 | 1 个词组 | {n} 个词组",
         "wordsCount": "没有词语 | 1 个词语 | {n} 个词语",
         "export": "导出词语",
-        "planDescription": "选择何时何地使用收集到的词语进行游戏：游戏会有自己的页面，玩家在那里报名。",
         "planEmpty": "至少添加一个词组，才能安排这场游戏。",
         "planGuest": "登录后即可安排这场游戏。",
         "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
@@ -296,9 +289,27 @@
         }
     },
     "edit": {
-        "button": "编辑"
+        "button": "管理",
+        "title": "管理游戏",
+        "pageTitle": "{title} · {name}",
+        "forbidden": "只有组织者可以管理这场游戏。",
+        "started": "游戏已经开始：日期、地点和规则不再更改。时长仍可调整。",
+        "closed": "这场游戏已结束或已取消：无法再修改。",
+        "sections": {
+            "ending": "取消或删除游戏"
+        },
+        "cancelHelp": "取消游戏会通知它的玩家。它仍会显示为已取消。",
+        "deleteHelp": "删除游戏会将其永久移除，且不会通知它的玩家。"
     },
     "replan": {
         "button": "再次安排"
+    },
+    "rules": {
+        "title": "游戏规则",
+        "maxCharacters": "总共最多 {n} 个字符",
+        "drawCount": "从词组中随机抽取 {n} 个词语",
+        "lowScored": "排除评分为 {threshold} 或更低的词语",
+        "deduplicated": "已去除重复词语",
+        "none": "词组中的所有词语都会被使用。"
     }
 }

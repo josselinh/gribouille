@@ -16,7 +16,7 @@
             "description": "Open a group to contributions: your friends add words and vote for the best ones. Gather groups in collections to find them again."
         },
         "prepare": {
-            "title": "Prepare a game",
+            "title": "Create a game",
             "description": "Start from a group or a collection, then add other groups as you like: their words make a single list."
         },
         "play": {
@@ -68,7 +68,7 @@
         "more": "+{n} more",
         "dayEmpty": "No game on this day.",
         "monthEmpty": "No game planned this month yet. Prepare one.",
-        "planOnDay": "Plan a game on {day}",
+        "planOnDay": "Create a game on {day}",
         "loadFailed": "The games could not be loaded."
     }
 }

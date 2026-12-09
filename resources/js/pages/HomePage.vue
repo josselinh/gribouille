@@ -35,7 +35,7 @@ const PREVIEW_SIZE = 3;
 const STEPS = [
     { key: 'find', icon: 'search', to: { name: 'explore' } },
     { key: 'together', icon: 'shared', to: { name: 'word-groups.create' } },
-    { key: 'prepare', icon: 'games', to: { name: 'games.prepare' } },
+    { key: 'prepare', icon: 'games', to: { name: 'games.create' } },
     { key: 'play', icon: 'copy', to: { name: 'games.find' } },
 ] as const satisfies readonly { key: string; icon: IconName; to: RouteLocationRaw }[];
 const QUESTIONS = ['customWords', 'limits', 'account', 'together', 'games', 'free', 'languages'] as const;

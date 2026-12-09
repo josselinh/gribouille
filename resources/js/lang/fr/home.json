@@ -16,7 +16,7 @@
             "description": "Ouvrez un groupe aux contributions : vos amis ajoutent des mots et votent pour les meilleurs. Réunissez des groupes en collections pour les retrouver."
         },
         "prepare": {
-            "title": "Préparez une partie",
+            "title": "Créez une partie",
             "description": "Partez d’un groupe ou d’une collection, puis ajoutez d’autres groupes à votre guise : leurs mots forment une seule liste."
         },
         "play": {
@@ -68,7 +68,7 @@
         "more": "+{n} autres",
         "dayEmpty": "Aucune partie ce jour-là.",
         "monthEmpty": "Aucune partie planifiée ce mois-ci pour l’instant. Préparez-en une.",
-        "planOnDay": "Planifier une partie le {day}",
+        "planOnDay": "Créer une partie le {day}",
         "loadFailed": "Les parties n’ont pas pu être chargées."
     }
 }

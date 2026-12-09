@@ -8,6 +8,7 @@ return [
     'registrations_closed' => 'Die Anmeldungen für dieses Spiel sind geschlossen.',
     'full' => 'Dieses Spiel ist voll.',
     'not_active' => 'Dieses Spiel ist vorbei oder abgesagt.',
+    'started' => 'Das Spiel hat begonnen: Datum, Ort und Regeln ändern sich nicht mehr.',
     'organizer_stays' => 'Der Organisator eines Spiels kann es nicht verlassen. Sage es stattdessen ab.',
     'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
     'delete_when_over' => 'Ein Spiel kann erst gelöscht werden, wenn es vorbei ist. Sage es stattdessen ab.',
@@ -16,6 +17,7 @@ return [
     'validation' => [
         'period_too_long' => 'Der Zeitraum darf nicht länger als :days Tage sein.',
         'in_the_past' => 'Das Spiel muss in der Zukunft beginnen.',
+        'ends_in_past' => 'Das Spiel wäre schon vorbei: Wähle eine längere Dauer.',
         'too_far' => 'Ein Spiel kann höchstens :months Monate im Voraus geplant werden.',
         'too_many' => 'Du organisierst bereits :max bevorstehende Spiele. Warte, bis eines endet, oder sage eines ab.',
         'fewer_seats_than_players' => 'Es sind bereits :min Spieler angemeldet: Das Spiel braucht mindestens so viele Plätze.',

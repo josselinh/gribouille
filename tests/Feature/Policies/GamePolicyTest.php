@@ -96,6 +96,14 @@ class GamePolicyTest extends TestCase
         $this->assertFalse($cancelled->organizer->can($ability, $cancelled));
     }
 
+    public function test_a_game_started_is_still_edited_but_no_longer_rescheduled(): void
+    {
+        $ongoing = Game::factory()->ongoing()->create();
+
+        $this->assertTrue($ongoing->organizer->can('update', $ongoing));
+        $this->assertFalse($ongoing->organizer->can('reschedule', $ongoing));
+    }
+
     public function test_only_the_organizer_deletes_a_game_once_it_is_over(): void
     {
         $organizer = User::factory()->create();

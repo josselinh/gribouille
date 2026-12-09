@@ -251,8 +251,11 @@ class PageControllerTest extends TestCase
         $this->get('/games/not-a-uuid')->assertNotFound()->assertViewIs('app');
     }
 
-    public function test_the_page_planning_a_game_is_not_taken_for_a_game(): void
+    public function test_the_page_creating_a_game_is_not_taken_for_a_game_and_its_former_addresses_are_gone(): void
     {
-        $this->get('/games/plan?lang=en&groups=a,b')->assertOk()->assertViewIs('app');
+        $this->get('/games/new?groups=a,b')->assertOk()->assertViewIs('app');
+        $this->get('/fr/games/new')->assertOk()->assertViewIs('app');
+        $this->get('/games/prepare?groups=a,b')->assertNotFound();
+        $this->get('/games/plan?groups=a,b')->assertNotFound();
     }
 }

@@ -76,7 +76,7 @@ const hasWords = computed(() => groupCollection.value?.word_groups.some((wordGro
 
 /** The page preparing a game, given every group of the collection the user can see. */
 const prepareGameLocation = computed(() => ({
-    name: 'games.prepare',
+    name: 'games.create',
     query: { groups: groupCollection.value?.word_groups.map((wordGroup) => wordGroup.id).join(',') },
 }));
 

@@ -31,10 +31,6 @@
             "other": "将此列表粘贴到你的游戏的自定义词语中。"
         },
         "tooFewWords": "Skribbl.io 要求至少 {min} 个自定义词语。",
-        "drawnOutOf": "从 {total} 个中抽取",
-        "excluded": "不含评分为 {threshold} 或更低的词语",
-        "drawCount": "抽取 {n} 个词语",
-        "maxCharacters": "最多 {n} 个字符",
-        "settings": "游戏设置：{settings}。"
+        "drawnOutOf": "从 {total} 个中抽取"
     }
 }

@@ -265,7 +265,7 @@ const navButtonClass =
                     </button>
                     <RouterLink
                         v-if="dayKey(day) === dayKey(selectedDay) && canPlanOnSelectedDay"
-                        :to="{ name: 'games.prepare', query: { date: dayKey(day) } }"
+                        :to="{ name: 'games.create', query: { date: dayKey(day) } }"
                         class="absolute bottom-1.5 left-1/2 flex size-6 -translate-x-1/2 items-center justify-center rounded-full bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:bg-brand-500 dark:hover:bg-brand-400 dark:focus-visible:outline-brand-400"
                         :aria-label="$t('home.calendar.planOnDay', { day: dayLabelFormat.format(day) })"
                         :title="$t('home.calendar.planOnDay', { day: dayLabelFormat.format(day) })"

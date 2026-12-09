@@ -153,7 +153,7 @@ watch(wordGroupId, loadWords, { immediate: true });
                 <template v-if="hasWords || canEdit || wordGroup.can.duplicate || isMember || wordGroup.can.leave" #actions>
                     <RouterLink
                         v-if="hasWords"
-                        :to="{ name: 'games.prepare', query: { groups: wordGroup.id } }"
+                        :to="{ name: 'games.create', query: { groups: wordGroup.id } }"
                         :class="primaryButtonClass"
                     >
                         <AppIcon name="games" />

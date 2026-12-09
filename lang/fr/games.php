@@ -8,6 +8,7 @@ return [
     'registrations_closed' => 'Les inscriptions à cette partie sont closes.',
     'full' => 'Cette partie est complète.',
     'not_active' => 'Cette partie est terminée ou annulée.',
+    'started' => 'La partie a commencé : sa date, son lieu et ses règles ne changent plus.',
     'organizer_stays' => 'L’organisateur d’une partie ne peut pas s’en désinscrire. Annulez-la plutôt.',
     'organizer_only' => 'Seul l’organisateur de la partie peut faire cela.',
     'delete_when_over' => 'Une partie ne peut être supprimée qu’une fois terminée. Annulez-la plutôt.',
@@ -16,6 +17,7 @@ return [
     'validation' => [
         'period_too_long' => 'La période ne peut pas dépasser :days jours.',
         'in_the_past' => 'La partie doit commencer dans le futur.',
+        'ends_in_past' => 'La partie serait déjà terminée : choisissez une durée plus longue.',
         'too_far' => 'Une partie se planifie au plus :months mois à l’avance.',
         'too_many' => 'Vous organisez déjà :max parties à venir. Attendez que l’une d’elles se termine, ou annulez-en une.',
         'fewer_seats_than_players' => ':min joueurs sont déjà inscrits : la partie doit avoir au moins autant de places.',

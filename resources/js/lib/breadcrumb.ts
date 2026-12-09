@@ -71,8 +71,8 @@ export function useBreadcrumb(label: () => string | null | undefined, parent?: (
     });
 }
 
-/** Crumb of the page of a group or a collection, for the `parent` of its edit page. */
-export function itemCrumb(name: 'word-groups.show' | 'group-collections.show', id: string, label: string): Crumb {
+/** Crumb of the page of a group, a collection or a game, for the `parent` of its edit page. */
+export function itemCrumb(name: 'word-groups.show' | 'group-collections.show' | 'games.show', id: string, label: string): Crumb {
     return { to: { name, params: { id }, query: {} }, label };
 }
 

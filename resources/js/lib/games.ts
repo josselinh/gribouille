@@ -1,7 +1,7 @@
-import type { PlanGamePayload } from '@/api/games';
+import type { GamePlacePayload } from '@/api/games';
 import { i18n, intlLocale } from '@/lib/i18n';
-import { SCORE_THRESHOLD_MAX } from '@/lib/wordExport';
-import type { Game, GameExportSettings, GameLocation, WordSeparator } from '@/types/models';
+import { SCORE_THRESHOLD_MAX, SKRIBBL_MAX_CHARACTERS } from '@/lib/wordExport';
+import type { Game, GameLocation, WordSeparator } from '@/types/models';
 
 /** Limits of a game, matching `App\Models\Game`. */
 export const GAME_MIN_CAPACITY = 2;
@@ -162,22 +162,25 @@ export interface GamePlaceSettings {
     shuffles_words: boolean;
 }
 
-/** Limit of characters and number of words to draw offered when the organizer turns them on for another site. */
+/** Limit of characters (elsewhere) and number of words to draw offered when the organizer turns them on. */
 export const DEFAULT_MAX_CHARACTERS = 5000;
 export const DEFAULT_DRAW_COUNT = 50;
 
-/** The settings of a new game (Skribbl.io, every option on), or those of a former game planned again, without its link. */
-export function placeSettingsOf(game?: Game): GamePlaceSettings {
+/**
+ * The settings of a new game (Skribbl.io within its limit of characters, the options on, no drawing), those of a former
+ * game planned again, without its link, or those of a game edited, with its link (`withLink`).
+ */
+export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSettings {
     const settings = game?.export;
-    const isOther = game?.location === 'other';
+    const location = game?.location === 'other' ? 'other' : 'skribbl';
 
     return {
-        location: game?.location === 'other' ? 'other' : 'skribbl',
-        room_url: '',
-        word_separator: isOther ? (settings?.word_separator ?? 'comma') : 'comma',
-        limits_characters: isOther && settings?.max_characters != null,
-        max_characters: (isOther ? settings?.max_characters : null) ?? DEFAULT_MAX_CHARACTERS,
-        draws_words: isOther && settings?.draw_count != null,
+        location,
+        room_url: withLink ? (game?.room_url ?? '') : '',
+        word_separator: location === 'other' ? (settings?.word_separator ?? 'comma') : 'comma',
+        limits_characters: location === 'skribbl' || settings?.max_characters != null,
+        max_characters: settings?.max_characters ?? (location === 'skribbl' ? SKRIBBL_MAX_CHARACTERS : DEFAULT_MAX_CHARACTERS),
+        draws_words: settings?.draw_count != null,
         draw_count: settings?.draw_count ?? DEFAULT_DRAW_COUNT,
         excludes_low_scored: settings ? settings.score_threshold !== null : true,
         score_threshold: settings?.score_threshold ?? SCORE_THRESHOLD_MAX,
@@ -186,16 +189,16 @@ export function placeSettingsOf(game?: Game): GamePlaceSettings {
     };
 }
 
-/** What planning sends of the place and export settings: those of Skribbl.io are fixed by the server. */
-export function placePayload(settings: GamePlaceSettings): Pick<PlanGamePayload, 'location' | 'room_url' | keyof GameExportSettings> {
-    const isOther = settings.location === 'other';
+/** What planning sends of the place and export settings: Skribbl.io always takes commas and a limit of characters. */
+export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
+    const isSkribbl = settings.location === 'skribbl';
 
     return {
         location: settings.location,
         room_url: settings.room_url.trim() || null,
-        word_separator: isOther ? settings.word_separator : 'comma',
-        max_characters: isOther && settings.limits_characters ? Number(settings.max_characters) : null,
-        draw_count: isOther && settings.draws_words ? Number(settings.draw_count) : null,
+        word_separator: isSkribbl ? 'comma' : settings.word_separator,
+        max_characters: isSkribbl || settings.limits_characters ? Number(settings.max_characters) : null,
+        draw_count: settings.draws_words ? Number(settings.draw_count) : null,
         score_threshold: settings.excludes_low_scored ? settings.score_threshold : null,
         removes_duplicates: settings.removes_duplicates,
         shuffles_words: settings.shuffles_words,

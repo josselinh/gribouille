@@ -5,7 +5,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import WordListExport from '@/components/WordListExport.vue';
-import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { primaryButtonClass } from '@/lib/buttons';
 import type { GameExportSettings, GameLocation } from '@/types/models';
 
 /**
@@ -43,20 +43,29 @@ function open(): void {
         {{ $t('games.prepare.export') }}
     </button>
 
+    <!-- Closed by its cross, Esc or a click on the backdrop. -->
     <ModalDialog v-model:open="isOpen" :title="$t('games.prepare.export')" is-wide>
+        <template #title-end>
+            <button
+                type="button"
+                class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                :aria-label="$t('common.close')"
+                :title="$t('common.close')"
+                @click="isOpen = false"
+            >
+                <AppIcon name="close" />
+            </button>
+        </template>
         <LoadError v-if="hasFailed" :message="$t('exports.panel.loadFailed')" @retry="$emit('retry')" />
         <p v-else-if="isLoading && words.length === 0" class="text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
         <WordListExport
             v-else
-            class="mt-2 text-zinc-900 dark:text-zinc-100" :words="words"
+            class="mt-2 text-zinc-900 dark:text-zinc-100"
+            :words="words"
             :settings="settings"
             :location="location"
             :is-loading="isLoading"
             is-copy-autofocused
         />
-
-        <template #actions>
-            <button type="button" :class="secondaryButtonClass" @click="isOpen = false">{{ $t('common.close') }}</button>
-        </template>
     </ModalDialog>
 </template>

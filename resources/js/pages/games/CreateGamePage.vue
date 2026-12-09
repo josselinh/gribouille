@@ -24,7 +24,7 @@ import { useAuthStore } from '@/stores/auth';
 import type { Game, WordGroup } from '@/types/models';
 
 /**
- * Page preparing a game in the language of the version of the site: the groups its words come from, chosen in a
+ * Page creating a game in the language of the version of the site: the groups its words come from, chosen in a
  * dialog like the Explorer (`WordGroupPickerDialog`), one by one or from a collection, and taken out there too. The selection lives in the
  * address (`?groups=id,id`), so that it survives a reload and can be shared; nothing is saved. Members plan the game
  * in the form under the groups, which can still change meanwhile: its date, details, place and export settings (the
@@ -222,17 +222,11 @@ async function onPlanned(game: Game): Promise<void> {
         </section>
 
         <template v-if="status === 'loaded'">
-            <section v-if="auth.isVerified" class="mt-6" :class="formPanelClass" aria-labelledby="plan-form-title">
-                <div :class="listPanelHeaderClass">
-                    <div>
-                        <h2 id="plan-form-title" class="text-lg font-semibold">{{ $t('games.form.title.schedule') }}</h2>
-                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.prepare.planDescription') }}</p>
-                    </div>
-                </div>
+            <div v-if="auth.isVerified" class="mt-6">
                 <GameForm
                     :key="formKey"
                     v-model:processing="isProcessing"
-                    class="mt-4 text-sm"
+                    class="text-sm"
                     form-id="plan-game-form"
                     :preparation="{ language, wordGroups: plannedWordGroups }"
                     :template="templateGame ?? undefined"
@@ -250,7 +244,7 @@ async function onPlanned(game: Game): Promise<void> {
                         {{ isProcessing ? $t('games.form.processing') : $t('games.form.submit.schedule') }}
                     </button>
                 </div>
-            </section>
+            </div>
             <SignInCallout v-else class="mt-6" :message="auth.isAuthenticated ? $t('games.prepare.planVerify') : $t('games.prepare.planGuest')" />
         </template>
 

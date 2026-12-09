@@ -115,14 +115,22 @@ class GamePolicy
         };
     }
 
+    /**
+     * The organizer edits the game until it ends (once started, its date, place and rules stay as they are).
+     */
     public function update(User $user, Game $game): Response
     {
         return $this->cancel($user, $game);
     }
 
+    /**
+     * The organizer reschedules the game until it starts.
+     */
     public function reschedule(User $user, Game $game): Response
     {
-        return $this->cancel($user, $game);
+        $response = $this->cancel($user, $game);
+
+        return $response->allowed() && $game->hasStarted() ? Response::deny(__('games.started')) : $response;
     }
 
     /**
