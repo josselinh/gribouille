@@ -53,6 +53,38 @@
             "two": "{first} und {second}",
             "twoAndOthers": "{first}, {second} und {n} weiteres | {first}, {second} und {n} weitere",
             "oneAndOthers": "{first} und {n} weiteres | {first} und {n} weitere"
+        },
+        "generateTitle": "Titel erzeugen",
+        "now": "Jetzt",
+        "location": {
+            "legend": "Wo wird gespielt?",
+            "help": "Ein für alle Mal gewählt: Ort und Exporteinstellungen ändern sich nicht mehr, sobald das Spiel geplant ist.",
+            "soon": "Bald",
+            "gribouille": {
+                "label": "Hier, auf Gribouille",
+                "description": "Zeichnet und ratet direkt auf der Website."
+            },
+            "skribbl": {
+                "label": "Skribbl.io",
+                "description": "In einem privaten Skribbl.io-Raum: die Wörter durch Kommas getrennt, höchstens {max} Zeichen."
+            },
+            "other": {
+                "label": "Woanders",
+                "description": "Auf einer anderen Website oder App: Du wählst, wie seine Wörter exportiert werden."
+            }
+        },
+        "roomUrl": {
+            "label": "Link zum Raum (optional)",
+            "hint": "Füge ihn jetzt oder später auf der Seite des Spiels ein. Die Spieler sehen ihn {minutes} Minuten vor Beginn."
+        },
+        "export": {
+            "legend": "Wörter des Spiels",
+            "help": "Auf der Seite des Spiels kopierst du seine Wörter mit diesen Einstellungen.",
+            "limitCharacters": "Begrenzen auf",
+            "maxCharacters": "Zeichengrenze",
+            "charactersUnit": "Zeichen",
+            "drawWords": "Zufällig",
+            "wordsUnit": "Wörter ziehen"
         }
     },
     "show": {
@@ -69,20 +101,33 @@
     },
     "join": {
         "title": "Am Spiel teilnehmen",
-        "howLink": "Der Link zum Spiel ist hier verfügbar, sobald es öffnet, {minutes} Minuten vor Beginn, nur für die angemeldeten Spieler: Der Organisator erstellt dann den Skribbl.io-Raum und veröffentlicht seinen Link.",
+        "howLink": "Der Link zum Spiel ist hier {minutes} Minuten vor Beginn verfügbar, nur für die angemeldeten Spieler.",
         "howWords": "Die Wörter der Gruppen können sich bis zum Spielbeginn ändern.",
-        "open": "Spiel auf Skribbl.io öffnen",
+        "open": {
+            "gribouille": "Spiel öffnen",
+            "skribbl": "Spiel auf Skribbl.io öffnen",
+            "other": "Spiel öffnen"
+        },
         "notYet": "Link noch nicht verfügbar",
         "opensAt": "erwartet ab {time}"
     },
     "publish": {
-        "label": "Link deines Skribbl.io-Raums",
-        "hint": "Erstelle einen privaten Raum auf Skribbl.io und füge seinen Link hier ein: Die Spieler werden benachrichtigt.",
+        "label": {
+            "gribouille": "Link deines Raums",
+            "skribbl": "Link deines Skribbl.io-Raums",
+            "other": "Link deines Raums"
+        },
+        "hint": {
+            "gribouille": "Füge hier den Link des Raums ein: Die Spieler sehen ihn {minutes} Minuten vor Beginn.",
+            "skribbl": "Erstelle einen privaten Raum auf Skribbl.io und füge dann seinen Link hier ein: Die Spieler sehen ihn {minutes} Minuten vor Beginn.",
+            "other": "Erstelle den Raum des Spiels und füge dann seinen Link hier ein: Die Spieler sehen ihn {minutes} Minuten vor Beginn."
+        },
         "submit": "Link veröffentlichen",
         "update": "Link ändern",
         "published": "Der Link ist veröffentlicht. Die Spieler wurden benachrichtigt.",
         "failed": "Der Link konnte nicht veröffentlicht werden. Versuche es erneut.",
-        "later": "Du kannst den Link deines Raums {minutes} Minuten vor Beginn veröffentlichen."
+        "saved": "Der Link ist gespeichert. Die Spieler sehen ihn {minutes} Minuten vor Beginn.",
+        "shownAt": "Die Spieler sehen den Link ab {time}."
     },
     "registration": {
         "guest": "Registriere dich oder melde dich an, um an diesem Spiel teilzunehmen.",
@@ -147,7 +192,7 @@
     },
     "prepare": {
         "title": "Ein Spiel vorbereiten",
-        "description": "Stelle die Gruppen zusammen, mit deren Wörtern du spielen möchtest, und exportiere sie dann für dein Spiel oder plane das Spiel.",
+        "description": "Sammle die Gruppen, deren Wörter du spielen willst, und plane dann das Spiel: Seine Wörter kopierst du auf seiner Seite.",
         "content": "Wörter des Spiels",
         "addGroups": "Gruppen hinzufügen",
         "manageGroups": "Gruppen verwalten",
@@ -160,8 +205,7 @@
         "selected": "Keine Gruppe | 1 Gruppe | {n} Gruppen",
         "wordsCount": "kein Wort | 1 Wort | {n} Wörter",
         "export": "Wörter exportieren",
-        "plan": "Dieses Spiel planen",
-        "planDescription": "Wähle, wann du die gesammelten Wörter spielst: Das Spiel erhält eine eigene Seite, auf der sich die Spieler anmelden.",
+        "planDescription": "Wähle, wann und wo du die gesammelten Wörter spielst: Das Spiel bekommt eine eigene Seite, auf der sich Spieler anmelden.",
         "planEmpty": "Füge mindestens eine Gruppe hinzu, um das Spiel zu planen.",
         "planGuest": "Melde dich an, um dieses Spiel zu planen.",
         "planVerify": "Bestätige deine E-Mail-Adresse, um dieses Spiel zu planen."

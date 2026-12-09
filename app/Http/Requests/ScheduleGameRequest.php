@@ -14,7 +14,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * Rescheduling a game (planning the one that replaces it, its details changed at the same time), and the base of
- * planning one (see PlanGameRequest): its title and visibility, when it starts (in the next months), how long it lasts,
+ * planning one (see PlanGameRequest): its title and visibility, when it starts (in the next months, or right now: a
+ * start a few minutes ago is still accepted, the time to fill the form), how long it lasts,
  * how many players it takes, the organizer's time zone, in which it is presented, and a short text. A user organizes a
  * limited number of games to come at once.
  */
@@ -40,7 +41,7 @@ class ScheduleGameRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
             'visibility' => ['required', Rule::enum(Visibility::class)],
-            'scheduled_at' => ['required', 'date', 'after:now', 'before_or_equal:'.now()->addMonths(Game::MAX_MONTHS_AHEAD)->toIso8601String()],
+            'scheduled_at' => ['required', 'date', 'after:'.now()->subMinutes(Game::START_GRACE_MINUTES)->toIso8601String(), 'before_or_equal:'.now()->addMonths(Game::MAX_MONTHS_AHEAD)->toIso8601String()],
             'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
             'capacity' => ['required', 'integer', 'min:'.Game::MIN_CAPACITY, 'max:'.Game::MAX_CAPACITY],
             'timezone' => ['required', 'string', 'timezone:all'],

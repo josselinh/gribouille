@@ -1,5 +1,7 @@
+import type { PlanGamePayload } from '@/api/games';
 import { i18n, intlLocale } from '@/lib/i18n';
-import type { Game } from '@/types/models';
+import { SCORE_THRESHOLD_MAX } from '@/lib/wordExport';
+import type { Game, GameExportSettings, GameLocation, WordSeparator } from '@/types/models';
 
 /** Limits of a game, matching `App\Models\Game`. */
 export const GAME_MIN_CAPACITY = 2;
@@ -143,4 +145,59 @@ export function googleCalendarUrl(game: Game, pageUrl: string): string {
     });
 
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+/** The place of a game and its export settings as the planning form edits them. */
+export interface GamePlaceSettings {
+    location: GameLocation;
+    room_url: string;
+    word_separator: WordSeparator;
+    limits_characters: boolean;
+    max_characters: number;
+    draws_words: boolean;
+    draw_count: number;
+    excludes_low_scored: boolean;
+    score_threshold: number;
+    removes_duplicates: boolean;
+    shuffles_words: boolean;
+}
+
+/** Limit of characters and number of words to draw offered when the organizer turns them on for another site. */
+export const DEFAULT_MAX_CHARACTERS = 5000;
+export const DEFAULT_DRAW_COUNT = 50;
+
+/** The settings of a new game (Skribbl.io, every option on), or those of a former game planned again, without its link. */
+export function placeSettingsOf(game?: Game): GamePlaceSettings {
+    const settings = game?.export;
+    const isOther = game?.location === 'other';
+
+    return {
+        location: game?.location === 'other' ? 'other' : 'skribbl',
+        room_url: '',
+        word_separator: isOther ? (settings?.word_separator ?? 'comma') : 'comma',
+        limits_characters: isOther && settings?.max_characters != null,
+        max_characters: (isOther ? settings?.max_characters : null) ?? DEFAULT_MAX_CHARACTERS,
+        draws_words: isOther && settings?.draw_count != null,
+        draw_count: settings?.draw_count ?? DEFAULT_DRAW_COUNT,
+        excludes_low_scored: settings ? settings.score_threshold !== null : true,
+        score_threshold: settings?.score_threshold ?? SCORE_THRESHOLD_MAX,
+        removes_duplicates: settings?.removes_duplicates ?? true,
+        shuffles_words: settings?.shuffles_words ?? true,
+    };
+}
+
+/** What planning sends of the place and export settings: those of Skribbl.io are fixed by the server. */
+export function placePayload(settings: GamePlaceSettings): Pick<PlanGamePayload, 'location' | 'room_url' | keyof GameExportSettings> {
+    const isOther = settings.location === 'other';
+
+    return {
+        location: settings.location,
+        room_url: settings.room_url.trim() || null,
+        word_separator: isOther ? settings.word_separator : 'comma',
+        max_characters: isOther && settings.limits_characters ? Number(settings.max_characters) : null,
+        draw_count: isOther && settings.draws_words ? Number(settings.draw_count) : null,
+        score_threshold: settings.excludes_low_scored ? settings.score_threshold : null,
+        removes_duplicates: settings.removes_duplicates,
+        shuffles_words: settings.shuffles_words,
+    };
 }

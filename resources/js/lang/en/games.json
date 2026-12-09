@@ -53,6 +53,38 @@
             "two": "{first} and {second}",
             "twoAndOthers": "{first}, {second} and {n} other | {first}, {second} and {n} others",
             "oneAndOthers": "{first} and {n} other | {first} and {n} others"
+        },
+        "generateTitle": "Generate the title",
+        "now": "Now",
+        "location": {
+            "legend": "Where is the game played?",
+            "help": "Chosen once and for all: the place and the export settings cannot change once the game is planned.",
+            "soon": "Soon",
+            "gribouille": {
+                "label": "Here, on Gribouille",
+                "description": "Draw and guess right on the site."
+            },
+            "skribbl": {
+                "label": "Skribbl.io",
+                "description": "In a private Skribbl.io room: the words separated by commas, {max} characters at most."
+            },
+            "other": {
+                "label": "Elsewhere",
+                "description": "On another site or app: you choose how its words are exported."
+            }
+        },
+        "roomUrl": {
+            "label": "Link of the room (optional)",
+            "hint": "Paste it now or later on the page of the game. The players see it {minutes} minutes before the start."
+        },
+        "export": {
+            "legend": "Words of the game",
+            "help": "On the page of the game, you will copy its words with these settings.",
+            "limitCharacters": "Limit to",
+            "maxCharacters": "Limit of characters",
+            "charactersUnit": "characters",
+            "drawWords": "Draw",
+            "wordsUnit": "words at random"
         }
     },
     "show": {
@@ -69,20 +101,33 @@
     },
     "join": {
         "title": "Join the game",
-        "howLink": "The link to the game will be available here when it opens, {minutes} minutes before it starts, for the registered players only: the organizer creates the Skribbl.io room then and publishes its link.",
+        "howLink": "The link to the game will be available here {minutes} minutes before it starts, for the registered players only.",
         "howWords": "The words of the groups may change until the game starts.",
-        "open": "Open the game on Skribbl.io",
+        "open": {
+            "gribouille": "Open the game",
+            "skribbl": "Open the game on Skribbl.io",
+            "other": "Open the game"
+        },
         "notYet": "Link not available yet",
         "opensAt": "expected from {time}"
     },
     "publish": {
-        "label": "Link of your Skribbl.io room",
-        "hint": "Create a private room on Skribbl.io, then paste its link here: the players will be told.",
+        "label": {
+            "gribouille": "Link of your room",
+            "skribbl": "Link of your Skribbl.io room",
+            "other": "Link of your room"
+        },
+        "hint": {
+            "gribouille": "Paste the link of the room here: the players see it {minutes} minutes before the start.",
+            "skribbl": "Create a private room on Skribbl.io, then paste its link here: the players see it {minutes} minutes before the start.",
+            "other": "Create the room of the game, then paste its link here: the players see it {minutes} minutes before the start."
+        },
         "submit": "Publish the link",
         "update": "Change the link",
         "published": "The link is published. The players were told.",
         "failed": "The link could not be published. Try again.",
-        "later": "You will be able to publish the link of your room {minutes} minutes before the start."
+        "saved": "The link is saved. The players will see it {minutes} minutes before the start.",
+        "shownAt": "The players will see the link from {time}."
     },
     "registration": {
         "guest": "Sign up or log in to register for this game.",
@@ -147,7 +192,7 @@
     },
     "prepare": {
         "title": "Prepare a game",
-        "description": "Gather the groups whose words you want to play with, then export them for your game or plan the game.",
+        "description": "Gather the groups whose words you want to play with, then plan the game: you will copy its words on its page.",
         "content": "Words of the game",
         "addGroups": "Add groups",
         "manageGroups": "Manage groups",
@@ -160,8 +205,7 @@
         "selected": "No group | 1 group | {n} groups",
         "wordsCount": "no word | 1 word | {n} words",
         "export": "Export the words",
-        "plan": "Plan this game",
-        "planDescription": "Choose when you play the words you gathered: the game gets its own page, where players register.",
+        "planDescription": "Choose when and where you play the words you gathered: the game gets its own page, where players register.",
         "planEmpty": "Add at least one group to plan the game.",
         "planGuest": "Log in to plan this game.",
         "planVerify": "Verify your email address to plan this game."

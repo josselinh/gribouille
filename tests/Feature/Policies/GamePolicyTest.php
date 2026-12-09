@@ -64,19 +64,19 @@ class GamePolicyTest extends TestCase
         $this->assertTrue($game->organizer->can('updateRegistration', $game));
     }
 
-    public function test_the_organizer_publishes_the_link_from_shortly_before_the_start_until_the_end(): void
+    public function test_the_organizer_publishes_the_link_from_the_planning_until_the_end(): void
     {
-        $soon = Game::factory()->startingAt(now()->addMinutes(Game::LINK_OPENS_MINUTES_BEFORE - 1))->create();
-        $later = Game::factory()->startingAt(now()->addMinutes(Game::LINK_OPENS_MINUTES_BEFORE + 1))->create();
+        $later = Game::factory()->startingAt(now()->addWeek())->create();
         $ongoing = Game::factory()->ongoing()->create();
         $ongoing->players()->attach($player = User::factory()->create());
-
-        $this->assertTrue($soon->organizer->can('publishLink', $soon));
-        $this->assertTrue($ongoing->organizer->can('publishLink', $ongoing));
-        $this->assertFalse($later->organizer->can('publishLink', $later));
-        $this->assertFalse($player->can('publishLink', $ongoing));
         $past = Game::factory()->past()->create();
+        $cancelled = Game::factory()->cancelled()->create();
+
+        $this->assertTrue($later->organizer->can('publishLink', $later));
+        $this->assertTrue($ongoing->organizer->can('publishLink', $ongoing));
+        $this->assertFalse($player->can('publishLink', $ongoing));
         $this->assertFalse($past->organizer->can('publishLink', $past));
+        $this->assertFalse($cancelled->organizer->can('publishLink', $cancelled));
     }
 
     #[TestWith(['cancel'])]

@@ -20,6 +20,7 @@ return [
         'too_many' => '你已经在组织 :max 场即将进行的游戏。请等待其中一场结束，或取消一场。',
         'fewer_seats_than_players' => '已有 :min 名玩家报名：游戏的名额不能少于这个数。',
         'skribbl_url' => '请粘贴你的 Skribbl.io 房间链接，例如 https://skribbl.io/?AbCd1234。',
+        'room_url' => '请粘贴房间的完整地址，以 https:// 开头。',
         'word_group_not_found' => '其中一个词组不存在，或你无法查看它。',
         'word_group_wrong_language' => '词组“:name”的语言是:group_language，而游戏的语言是:language。',
     ],

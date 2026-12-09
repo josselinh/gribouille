@@ -53,6 +53,38 @@
             "two": "{first} et {second}",
             "twoAndOthers": "{first}, {second} et {n} autre | {first}, {second} et {n} autres",
             "oneAndOthers": "{first} et {n} autre | {first} et {n} autres"
+        },
+        "generateTitle": "Générer le titre",
+        "now": "Maintenant",
+        "location": {
+            "legend": "Où se joue la partie ?",
+            "help": "Choisi une fois pour toutes : le lieu et les réglages d’export ne changent plus une fois la partie planifiée.",
+            "soon": "Bientôt",
+            "gribouille": {
+                "label": "Ici, sur Gribouille",
+                "description": "Dessinez et devinez directement sur le site."
+            },
+            "skribbl": {
+                "label": "Skribbl.io",
+                "description": "Dans un salon privé de Skribbl.io : les mots séparés par des virgules, {max} caractères au plus."
+            },
+            "other": {
+                "label": "Ailleurs",
+                "description": "Sur un autre site ou une autre application : vous choisissez comment ses mots sont exportés."
+            }
+        },
+        "roomUrl": {
+            "label": "Lien du salon (facultatif)",
+            "hint": "Collez-le maintenant ou plus tard sur la page de la partie. Les joueurs le voient {minutes} minutes avant le début."
+        },
+        "export": {
+            "legend": "Mots de la partie",
+            "help": "Sur la page de la partie, vous copierez ses mots avec ces réglages.",
+            "limitCharacters": "Limiter à",
+            "maxCharacters": "Limite de caractères",
+            "charactersUnit": "caractères",
+            "drawWords": "Tirer",
+            "wordsUnit": "mots au hasard"
         }
     },
     "show": {
@@ -69,20 +101,33 @@
     },
     "join": {
         "title": "Rejoindre la partie",
-        "howLink": "Le lien vers la partie sera disponible ici à son ouverture, {minutes} minutes avant son début, pour les joueurs inscrits uniquement : l’organisateur crée alors le salon Skribbl.io et publie son lien.",
+        "howLink": "Le lien vers la partie sera disponible ici {minutes} minutes avant son début, pour les joueurs inscrits uniquement.",
         "howWords": "Les mots des groupes peuvent varier d’ici le début de la partie.",
-        "open": "Ouvrir la partie sur Skribbl.io",
+        "open": {
+            "gribouille": "Ouvrir la partie",
+            "skribbl": "Ouvrir la partie sur Skribbl.io",
+            "other": "Ouvrir la partie"
+        },
         "notYet": "Lien pas encore disponible",
         "opensAt": "prévu à partir du {time}"
     },
     "publish": {
-        "label": "Lien de votre salon Skribbl.io",
-        "hint": "Créez un salon privé sur Skribbl.io, puis collez son lien ici : les joueurs seront prévenus.",
+        "label": {
+            "gribouille": "Lien de votre salon",
+            "skribbl": "Lien de votre salon Skribbl.io",
+            "other": "Lien de votre salon"
+        },
+        "hint": {
+            "gribouille": "Collez ici le lien du salon : les joueurs le voient {minutes} minutes avant le début.",
+            "skribbl": "Créez un salon privé sur Skribbl.io, puis collez son lien ici : les joueurs le voient {minutes} minutes avant le début.",
+            "other": "Créez le salon de la partie, puis collez son lien ici : les joueurs le voient {minutes} minutes avant le début."
+        },
         "submit": "Publier le lien",
         "update": "Changer le lien",
         "published": "Le lien est publié. Les joueurs ont été prévenus.",
         "failed": "Le lien n’a pas pu être publié. Réessayez.",
-        "later": "Vous pourrez publier le lien de votre salon {minutes} minutes avant le début."
+        "saved": "Le lien est enregistré. Les joueurs le verront {minutes} minutes avant le début.",
+        "shownAt": "Les joueurs verront le lien à partir de {time}."
     },
     "registration": {
         "guest": "Inscrivez-vous sur le site ou connectez-vous pour participer à cette partie.",
@@ -147,7 +192,7 @@
     },
     "prepare": {
         "title": "Préparer une partie",
-        "description": "Réunissez les groupes dont vous voulez jouer les mots, puis exportez-les pour votre jeu ou planifiez la partie.",
+        "description": "Rassemblez les groupes dont vous voulez jouer les mots, puis planifiez la partie : vous copierez ses mots sur sa page.",
         "content": "Mots de la partie",
         "addGroups": "Ajouter des groupes",
         "manageGroups": "Gérer les groupes",
@@ -160,8 +205,7 @@
         "selected": "Aucun groupe | 1 groupe | {n} groupes",
         "wordsCount": "aucun mot | 1 mot | {n} mots",
         "export": "Exporter les mots",
-        "plan": "Planifier cette partie",
-        "planDescription": "Choisissez quand jouer les mots que vous avez réunis : la partie aura sa propre page, où les joueurs s’inscrivent.",
+        "planDescription": "Choisissez quand et où vous jouez les mots rassemblés : la partie a sa propre page, où les joueurs s’inscrivent.",
         "planEmpty": "Ajoutez au moins un groupe pour planifier la partie.",
         "planGuest": "Connectez-vous pour planifier cette partie.",
         "planVerify": "Confirmez votre adresse e-mail pour planifier cette partie."

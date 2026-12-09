@@ -9,17 +9,12 @@
             "comma": "Commas",
             "line": "Line breaks"
         },
-        "help": "Copy this list into the custom words of your game, for example those of a private Skribbl.io room.",
         "copied": "List copied. Paste it into the custom words of your game.",
         "copyFailed": "Could not copy: select the list and copy it.",
         "wordCount": "{count} word | {count} words",
         "characterCount": "{count} character | {count} characters",
         "drawLabel": "Number of words to keep",
-        "draw": "Draw at random",
-        "drawn": "Random selection of {count} words out of {total}.",
         "drawAgain": "Draw again",
-        "undraw": "Back to the full list",
-        "options": "List options",
         "deduplicate": "Remove duplicates",
         "shuffle": "Shuffle the order",
         "excludeLowScored": "Leave out low-rated words",
@@ -27,7 +22,19 @@
         "thresholdLabel": "Exclusion threshold",
         "lowerThreshold": "Lower the threshold",
         "raiseThreshold": "Raise the threshold",
-        "excludedCount": "{n} word left out | {n} words left out",
         "reshuffle": "Shuffle again"
+    },
+    "game": {
+        "help": {
+            "gribouille": "The words of the game, as you set them when planning it.",
+            "skribbl": "Paste this list into the custom words of your private Skribbl.io room.",
+            "other": "Paste this list into the custom words of your game."
+        },
+        "tooFewWords": "Skribbl.io asks for at least {min} custom words.",
+        "drawnOutOf": "drawn out of {total}",
+        "excluded": "Without the words scored {threshold} or less",
+        "drawCount": "{n} words drawn",
+        "maxCharacters": "{n} characters at most",
+        "settings": "Settings of the game: {settings}."
     }
 }

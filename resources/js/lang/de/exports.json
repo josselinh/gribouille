@@ -9,17 +9,12 @@
             "comma": "Kommas",
             "line": "Zeilenumbrüche"
         },
-        "help": "Kopiere diese Liste in die eigenen Wörter deines Spiels, zum Beispiel die eines privaten Skribbl.io-Raums.",
         "copied": "Liste kopiert. Füge sie in die eigenen Wörter deines Spiels ein.",
         "copyFailed": "Kopieren fehlgeschlagen: Markiere die Liste und kopiere sie.",
         "wordCount": "{count} Wort | {count} Wörter",
         "characterCount": "{count} Zeichen | {count} Zeichen",
         "drawLabel": "Anzahl der Wörter, die bleiben",
-        "draw": "Zufällig ziehen",
-        "drawn": "Zufällige Auswahl von {count} aus {total} Wörtern.",
         "drawAgain": "Erneut ziehen",
-        "undraw": "Zurück zur vollständigen Liste",
-        "options": "Listenoptionen",
         "deduplicate": "Duplikate entfernen",
         "shuffle": "Reihenfolge mischen",
         "excludeLowScored": "Schlecht bewertete Wörter weglassen",
@@ -27,7 +22,19 @@
         "thresholdLabel": "Ausschlussgrenze",
         "lowerThreshold": "Grenze senken",
         "raiseThreshold": "Grenze erhöhen",
-        "excludedCount": "{n} Wort weggelassen | {n} Wörter weggelassen",
         "reshuffle": "Erneut mischen"
+    },
+    "game": {
+        "help": {
+            "gribouille": "Die Wörter des Spiels, so wie du sie beim Planen eingestellt hast.",
+            "skribbl": "Füge diese Liste in die eigenen Wörter deines privaten Skribbl.io-Raums ein.",
+            "other": "Füge diese Liste in die eigenen Wörter deines Spiels ein."
+        },
+        "tooFewWords": "Skribbl.io verlangt mindestens {min} eigene Wörter.",
+        "drawnOutOf": "gezogen aus {total}",
+        "excluded": "Ohne die Wörter mit {threshold} oder weniger",
+        "drawCount": "{n} Wörter gezogen",
+        "maxCharacters": "höchstens {n} Zeichen",
+        "settings": "Einstellungen des Spiels: {settings}."
     }
 }

@@ -84,7 +84,7 @@ async function load(): Promise<void> {
     try {
         game.value = await fetchGame(gameId.value);
         reminders.value = { ...(game.value.registration ?? { remind_day_before: false, remind_hour_before: false }) };
-        linkInput.value = game.value.skribbl_url ?? '';
+        linkInput.value = game.value.room_url ?? '';
         await moveToSiteVersionOf(router, game.value.language);
         status.value = 'loaded';
     } catch (error) {
@@ -215,7 +215,7 @@ async function publishLink(): Promise<void> {
     linkError.value = null;
     try {
         game.value = await publishGameLink(game.value.id, linkInput.value);
-        showToast(t('games.publish.published'));
+        showToast(isLinkTime.value ? t('games.publish.published') : t('games.publish.saved', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }));
     } catch (error) {
         if (isAxiosError(error) && error.response?.status === 422) {
             linkError.value = String(error.response.data?.errors?.url?.[0] ?? error.response.data?.message);
@@ -325,7 +325,7 @@ const replanLink = computed(() => {
  * What a player does first, at the start of the title card's actions: registering, unregistering, opening the room once
  * registered. The organizer, told so next to the badges and publishing the link further down, does none of them.
  */
-const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && !isOrganizer.value && Boolean(game.value?.skribbl_url));
+const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && !isOrganizer.value && Boolean(game.value?.room_url));
 const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unregister ?? false));
 
 /**
@@ -340,7 +340,7 @@ const playerNotice = computed<'sign-in' | 'link-not-yet' | 'closed' | null>(() =
         return 'sign-in';
     }
     if (isRegistered.value) {
-        return game.value.skribbl_url ? null : 'link-not-yet';
+        return game.value.room_url ? null : 'link-not-yet';
     }
 
     return game.value.can.register ? null : 'closed';
@@ -434,9 +434,9 @@ const inputClass =
                 </div>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
-                        <a v-if="canOpenRoom" :href="game.skribbl_url!" target="_blank" rel="noopener noreferrer" :class="primaryButtonClass">
+                        <a v-if="canOpenRoom" :href="game.room_url!" target="_blank" rel="noopener noreferrer" :class="primaryButtonClass">
                             <AppIcon name="link" />
-                            {{ $t('games.join.open') }}
+                            {{ $t(`games.join.open.${game.location}`) }}
                         </a>
                         <button
                             v-if="game.can.register"
@@ -502,39 +502,35 @@ const inputClass =
 
                 <!-- Publishing the link of the room, for the organizer (the players open it from the title card). -->
                 <div v-if="isOrganizer && isStillToBePlayed" class="mt-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4">
-                    <p v-if="!game.skribbl_url" class="text-sm">
-                        <span class="font-medium">{{ $t('games.join.notYet') }}</span>
-                        <span v-if="!isLinkTime" class="text-zinc-500 dark:text-zinc-400">
-                            · {{ $t('games.join.opensAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
-                        </span>
+                    <p v-if="game.room_url && !isLinkTime" class="text-sm text-zinc-500 dark:text-zinc-400">
+                        {{ $t('games.publish.shownAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
                     </p>
-                    <form v-if="game.can.publish_link" :class="{ 'mt-4': !game.skribbl_url }" novalidate @submit.prevent="publishLink">
-                        <label for="game-link" class="block text-sm font-medium">{{ $t('games.publish.label') }}</label>
-                        <p id="game-link-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.publish.hint') }}</p>
+                    <form v-if="game.can.publish_link" :class="{ 'mt-4': game.room_url && !isLinkTime }" novalidate @submit.prevent="publishLink">
+                        <label for="game-link" class="block text-sm font-medium">{{ $t(`games.publish.label.${game.location}`) }}</label>
+                        <p id="game-link-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                            {{ $t(`games.publish.hint.${game.location}`, { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}
+                        </p>
                         <div class="mt-2 flex flex-col gap-2 sm:flex-row">
                             <input
                                 id="game-link"
                                 v-model="linkInput"
                                 type="url"
                                 inputmode="url"
-                                placeholder="https://skribbl.io/?…"
+                                :placeholder="game.location === 'skribbl' ? 'https://skribbl.io/?…' : 'https://…'"
                                 :class="inputClass"
                                 :aria-invalid="linkError ? true : undefined"
                                 aria-describedby="game-link-hint game-link-error"
                             />
                             <button type="submit" :disabled="isPublishing || !linkInput.trim()" :class="primaryButtonClass">
-                                {{ game.skribbl_url ? $t('games.publish.update') : $t('games.publish.submit') }}
+                                {{ game.room_url ? $t('games.publish.update') : $t('games.publish.submit') }}
                             </button>
                         </div>
                         <p v-if="linkError" id="game-link-error" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ linkError }}</p>
                     </form>
-                    <p v-else-if="!isLinkTime" class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ $t('games.publish.later', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}
-                    </p>
                 </div>
             </section>
 
-            <!-- The groups the words come from; the organizer also gets the words to paste into the Skribbl.io room. -->
+            <!-- The groups the words come from; the organizer also gets the words to paste into the room, as the game exports them. -->
             <section v-if="game.word_groups?.length" class="mt-12" aria-labelledby="game-words-title">
                 <div :class="cardSectionHeaderClass">
                     <h2 id="game-words-title" :class="cardSectionTitleClass">
@@ -553,7 +549,8 @@ const inputClass =
                 <div v-if="isOrganizer" class="mt-4 flex flex-col sm:flex-row sm:justify-end">
                     <WordsExportButton
                         :words="exportedWords"
-                        :may-contain-duplicates="game.word_groups.length > 1"
+                        :settings="game.export"
+                        :location="game.location"
                         :is-loading="isLoadingWords"
                         :has-failed="hasWordsFailed"
                         @open="loadWords"

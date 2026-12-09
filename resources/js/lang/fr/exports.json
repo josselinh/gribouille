@@ -9,17 +9,12 @@
             "comma": "Des virgules",
             "line": "Des sauts de ligne"
         },
-        "help": "Copiez cette liste dans les mots personnalisés de votre jeu, par exemple ceux d’un salon privé Skribbl.io.",
         "copied": "Liste copiée. Collez-la dans les mots personnalisés de votre jeu.",
         "copyFailed": "Copie impossible : sélectionnez la liste et copiez-la.",
         "wordCount": "{count} mot | {count} mots",
         "characterCount": "{count} caractère | {count} caractères",
         "drawLabel": "Nombre de mots à garder",
-        "draw": "Tirer au hasard",
-        "drawn": "Sélection aléatoire de {count} mots sur {total}.",
         "drawAgain": "Nouveau tirage",
-        "undraw": "Revenir à la liste complète",
-        "options": "Options de la liste",
         "deduplicate": "Retirer les doublons",
         "shuffle": "Mélanger l'ordre",
         "excludeLowScored": "Exclure les mots mal notés",
@@ -27,7 +22,19 @@
         "thresholdLabel": "Seuil d’exclusion",
         "lowerThreshold": "Abaisser le seuil",
         "raiseThreshold": "Relever le seuil",
-        "excludedCount": "{n} mot exclu | {n} mots exclus",
         "reshuffle": "Remélanger"
+    },
+    "game": {
+        "help": {
+            "gribouille": "Les mots de la partie, tels que vous les avez réglés en la planifiant.",
+            "skribbl": "Collez cette liste dans les mots personnalisés de votre salon privé Skribbl.io.",
+            "other": "Collez cette liste dans les mots personnalisés de votre partie."
+        },
+        "tooFewWords": "Skribbl.io demande au moins {min} mots personnalisés.",
+        "drawnOutOf": "tirés parmi {total}",
+        "excluded": "Sans les mots notés {threshold} ou moins",
+        "drawCount": "{n} mots tirés",
+        "maxCharacters": "{n} caractères au plus",
+        "settings": "Réglages de la partie : {settings}."
     }
 }

@@ -2,8 +2,10 @@ import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
 import type {
     Game,
+    GameExportSettings,
     GameInvolvement,
     GameLength,
+    GameLocation,
     GameSize,
     GameSort,
     GameStatus,
@@ -125,11 +127,14 @@ export interface GamePayload extends GameDetailsPayload {
     timezone: string;
 }
 
-/** What planning a prepared game adds to its details and dates. */
-export interface PlanGamePayload extends GamePayload {
+/** What planning a prepared game adds to its details and dates: where it is played, its link and its export settings. */
+export interface PlanGamePayload extends GamePayload, GameExportSettings {
     language: Locale;
     /** The groups its words come from, in its language. */
     word_group_ids: string[];
+    location: GameLocation;
+    /** The link of its room, when already known. */
+    room_url: string | null;
 }
 
 /** Games the current user can see starting from `from` until `to` (six weeks at most), not cancelled, the soonest first. */

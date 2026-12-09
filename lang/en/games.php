@@ -20,6 +20,7 @@ return [
         'too_many' => 'You already organize :max games to come. Wait for one of them to end, or cancel one.',
         'fewer_seats_than_players' => ':min players are already registered: the game needs at least as many seats.',
         'skribbl_url' => 'Paste the link of your Skribbl.io room, such as https://skribbl.io/?AbCd1234.',
+        'room_url' => 'Paste the full address of the room, starting with https://.',
         'word_group_not_found' => 'One of the groups does not exist or you cannot see it.',
         'word_group_wrong_language' => 'The group “:name” is in :group_language, whereas the game is in :language.',
     ],

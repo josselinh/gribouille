@@ -25,6 +25,11 @@ return [
     'timezone' => 'time zone',
     'description' => 'description',
     'skribbl_url' => 'link of the room',
+    'location' => 'place of the game',
+    'word_separator' => 'separator',
+    'max_characters' => 'limit of characters',
+    'draw_count' => 'number of words to draw',
+    'score_threshold' => 'exclusion threshold',
     'remind_day_before' => 'reminder the day before',
     'remind_hour_before' => 'reminder the hour before',
 ];

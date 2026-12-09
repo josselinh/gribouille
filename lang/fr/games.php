@@ -20,6 +20,7 @@ return [
         'too_many' => 'Vous organisez déjà :max parties à venir. Attendez que l’une d’elles se termine, ou annulez-en une.',
         'fewer_seats_than_players' => ':min joueurs sont déjà inscrits : la partie doit avoir au moins autant de places.',
         'skribbl_url' => 'Collez le lien de votre salon Skribbl.io, par exemple https://skribbl.io/?AbCd1234.',
+        'room_url' => 'Collez l’adresse complète du salon, qui commence par https://.',
         'word_group_not_found' => 'L’un des groupes n’existe pas ou vous ne pouvez pas le voir.',
         'word_group_wrong_language' => 'Le groupe « :name » est en :group_language, alors que la partie est en :language.',
     ],

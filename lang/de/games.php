@@ -20,6 +20,7 @@ return [
         'too_many' => 'Du organisierst bereits :max bevorstehende Spiele. Warte, bis eines endet, oder sage eines ab.',
         'fewer_seats_than_players' => 'Es sind bereits :min Spieler angemeldet: Das Spiel braucht mindestens so viele Plätze.',
         'skribbl_url' => 'Füge den Link deines Skribbl.io-Raums ein, z. B. https://skribbl.io/?AbCd1234.',
+        'room_url' => 'Füge die vollständige Adresse des Raums ein, die mit https:// beginnt.',
         'word_group_not_found' => 'Eine der Gruppen existiert nicht oder du kannst sie nicht sehen.',
         'word_group_wrong_language' => 'Die Gruppe „:name“ ist auf :group_language, das Spiel aber auf :language.',
     ],
