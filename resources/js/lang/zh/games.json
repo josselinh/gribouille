@@ -19,41 +19,70 @@
     "moved": "已改期",
     "organizedBy": "由 {user} 组织",
     "form": {
-        "title": {
-            "schedule": "安排游戏",
-            "edit": "编辑游戏"
-        },
         "rescheduleNotice": "日期已更改：这场游戏将被取消，并通知其玩家，附上新游戏的链接。他们需要重新报名。",
         "date": "日期",
         "time": "时间",
         "timezone": "使用你的时区（{zone}），并随游戏一起显示。",
         "duration": "时长",
         "capacity": "玩家人数",
-        "capacityHint": "包括你在内，最多 {max} 人（Skribbl.io 的上限）。",
+        "capacityHint": "包括你在内，最多 {max} 人。",
         "description": "简短说明（可选）",
         "descriptionPlaceholder": "主题、规则、欢迎谁参加……",
         "processing": "正在保存……",
         "submit": {
-            "schedule": "安排游戏",
+            "schedule": "创建游戏",
             "reschedule": "改期",
             "edit": "保存"
         },
         "failed": "无法保存游戏，请重试。",
-        "scheduled": "你的游戏已安排。",
+        "scheduled": "你的游戏已创建。",
         "rescheduled": "游戏已改期，已通知其玩家。",
-        "gameTitle": "标题",
-        "gameTitleHint": "所有能看到这场游戏的人都会看到，例如“动物之夜”。",
-        "defaultTitle": "{user} 的游戏",
+        "gameTitle": "标题（可选）",
+        "gameTitleHint": "所有能看到这场游戏的人都会看到。留空时，保存时会根据时段和词组自动生成，例如“晚上：动物和职业”。",
         "visibility": {
             "public": "所有用户都能看到并报名。",
             "private": "只有你、游戏的玩家和你发送链接的人能看到。"
         },
         "edited": "游戏已更新。",
-        "groupsTitle": {
-            "two": "{first}和{second}",
-            "twoAndOthers": "{first}、{second}等 {n} 个 | {first}、{second}等 {n} 个",
-            "oneAndOthers": "{first}等 {n} 个 | {first}等 {n} 个"
-        }
+        "location": {
+            "legend": "游戏在哪里进行？",
+            "help": "在游戏开始前都可以修改。",
+            "soon": "即将推出",
+            "gribouille": {
+                "label": "这里，在 Gribouille 上",
+                "description": "直接在网站上画画和猜词。"
+            },
+            "skribbl": {
+                "label": "Skribbl.io",
+                "description": "在 Skribbl.io 的私人房间中：词语以逗号分隔，最多 {max} 个字符。"
+            },
+            "other": {
+                "label": "其他地方",
+                "description": "在其他网站或应用上：由你选择词语的分隔方式。"
+            }
+        },
+        "roomUrl": {
+            "label": "房间链接（可选）",
+            "hint": "现在粘贴，或稍后在游戏页面上粘贴。玩家会在开始前 {minutes} 分钟看到它。"
+        },
+        "export": {
+            "legend": "游戏词语",
+            "help": "你将在游戏页面上按这些设置复制它的词语。",
+            "limitCharacters": "限制字符数",
+            "maxCharacters": "字符上限",
+            "charactersUnit": "个字符",
+            "drawWords": "随机抽取词语",
+            "wordsUnit": "个词语"
+        },
+        "sections": {
+            "details": "介绍",
+            "schedule": "日期和玩家",
+            "location": "游戏地点",
+            "rules": "游戏规则"
+        },
+        "inMinutes": "{n} 分钟后",
+        "inAnHour": "1 小时后",
+        "thisEvening": "今晚"
     },
     "show": {
         "pageTitle": "Skribbl.io 游戏：{name}",
@@ -65,24 +94,24 @@
         "duration": "时长 {duration}",
         "cancelled": "这场游戏已被组织者取消。",
         "rescheduled": "这场游戏已改到其他日期。",
-        "seeNewGame": "查看新的游戏"
+        "seeNewGame": "查看新的游戏",
+        "location": {
+            "gribouille": "在这里，在 Gribouille 上进行",
+            "skribbl": "在 Skribbl.io 上进行",
+            "other": "在其他网站上进行"
+        }
     },
     "join": {
         "title": "加入游戏",
-        "howLink": "游戏链接将在游戏开放时显示在这里，即开始前 {minutes} 分钟，仅对已报名的玩家显示：届时组织者会创建 Skribbl.io 房间并发布链接。",
+        "howLink": "游戏链接将在开始前 {minutes} 分钟显示在这里，仅对已报名的玩家显示。",
         "howWords": "在游戏开始前，词组中的词语可能会有变化。",
-        "open": "在 Skribbl.io 上打开游戏",
+        "open": {
+            "gribouille": "打开游戏",
+            "skribbl": "在 Skribbl.io 上打开游戏",
+            "other": "打开游戏"
+        },
         "notYet": "链接暂不可用",
         "opensAt": "预计 {time} 起可用"
-    },
-    "publish": {
-        "label": "你的 Skribbl.io 房间链接",
-        "hint": "在 Skribbl.io 上创建一个私人房间，然后将链接粘贴到这里：玩家会收到通知。",
-        "submit": "发布链接",
-        "update": "更改链接",
-        "published": "链接已发布，已通知玩家。",
-        "failed": "无法发布链接，请重试。",
-        "later": "你可以在开始前 {minutes} 分钟发布房间链接。"
     },
     "registration": {
         "guest": "注册或登录后即可报名参加这场游戏。",
@@ -146,8 +175,7 @@
         "link": "游戏链接"
     },
     "prepare": {
-        "title": "准备游戏",
-        "description": "汇集你想用来玩的词组，然后将词语复制到 Skribbl.io，或安排这场游戏。",
+        "title": "创建游戏",
         "content": "游戏的词语",
         "addGroups": "添加词组",
         "manageGroups": "管理词组",
@@ -159,19 +187,13 @@
         "empty": "还没有词组。去找些词组来玩吧，可以单独添加，也可以从合集中添加。",
         "selected": "没有词组 | 1 个词组 | {n} 个词组",
         "wordsCount": "没有词语 | 1 个词语 | {n} 个词语",
-        "export": "导出到 Skribbl.io",
-        "plan": "安排这场游戏",
-        "planDescription": "选择何时玩你汇集的词语：这场游戏会有自己的页面，玩家在那里报名。",
-        "planEmpty": "至少添加一个词组，才能安排这场游戏。",
-        "planGuest": "登录后即可安排这场游戏。",
-        "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
+        "export": "导出词语"
     },
     "find": {
         "title": "寻找游戏",
         "list": "游戏",
         "empty": "还没有安排任何游戏。准备一场并邀请其他玩家吧。",
         "emptyFiltered": "没有符合这些筛选条件的游戏。",
-        "calendar": "日历",
         "more": "显示更多",
         "loadFailed": "无法加载游戏。",
         "filters": {
@@ -249,12 +271,38 @@
                 "asc": "最少的在前",
                 "desc": "最多的在前"
             }
+        },
+        "ongoing": {
+            "title": "正在进行",
+            "started": "开始于{date}",
+            "until": "到 {time}",
+            "seatsLeft": "剩余 {n} 个位置"
         }
     },
     "edit": {
-        "button": "编辑"
+        "button": "管理",
+        "title": "管理游戏",
+        "pageTitle": "{title} · {name}",
+        "forbidden": "只有组织者可以管理这场游戏。",
+        "started": "游戏已经开始：日期、地点和规则不再更改。时长仍可调整。",
+        "closed": "这场游戏已结束或已取消：无法再修改。",
+        "sections": {
+            "ending": "取消或删除游戏",
+            "sharing": "分享"
+        },
+        "cancelHelp": "取消游戏会通知它的玩家。它仍会显示为已取消。",
+        "deleteHelp": "删除游戏会将其永久移除。",
+        "deleteHelpActive": "删除游戏会将其永久移除，并通知它的玩家。"
     },
     "replan": {
         "button": "再次安排"
+    },
+    "rules": {
+        "title": "游戏规则",
+        "maxCharacters": "总共最多 {n} 个字符",
+        "drawCount": "从词组中随机抽取 {n} 个词语",
+        "lowScored": "排除评分为 {threshold} 或更低的词语",
+        "deduplicated": "已去除重复词语",
+        "none": "词组中的所有词语都会被使用。"
     }
 }

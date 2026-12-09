@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Enums\GameLocation;
 use App\Enums\Locale;
 use App\Enums\Visibility;
+use App\Enums\WordSeparator;
 use App\Models\Game;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -38,7 +40,26 @@ class GameFactory extends Factory
             'timezone' => 'Europe/Paris',
             'capacity' => 8,
             'description' => null,
+            'location' => GameLocation::Skribbl,
+            'word_separator' => WordSeparator::Comma,
+            'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
+            'draw_count' => null,
+            'score_threshold' => Game::MAX_SCORE_THRESHOLD,
+            'removes_duplicates' => true,
+            'shuffles_words' => true,
         ];
+    }
+
+    /**
+     * Played on another site, its words one per line.
+     */
+    public function elsewhere(): static
+    {
+        return $this->state(fn (): array => [
+            'location' => GameLocation::Other,
+            'word_separator' => WordSeparator::Line,
+            'max_characters' => null,
+        ]);
     }
 
     /**

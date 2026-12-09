@@ -21,8 +21,7 @@
         "closed": "Diese Gruppe ist nicht für Beiträge offen: Nur ihr Ersteller kann ihre Wörter ändern.",
         "empty": "Diese Gruppe enthält noch kein Wort.",
         "manage": "Verwalten",
-        "contribute": "Beitragen",
-        "prepareGame": "Ein Spiel vorbereiten"
+        "contribute": "Beitragen"
     },
     "edit": {
         "title": {

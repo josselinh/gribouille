@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\GameLocation;
 use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\Visibility;
+use App\Enums\WordSeparator;
 use App\Models\Builders\GameBuilder;
+use App\Models\Concerns\HasGeneratedTitle;
 use App\Models\Concerns\HasLanguage;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
@@ -13,7 +16,6 @@ use App\Notifications\Games\GameLinkPublished;
 use App\Notifications\Games\GameRegistered;
 use Carbon\CarbonImmutable;
 use Database\Factories\GameFactory;
-use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -28,13 +30,15 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
- * A game of Skribbl.io prepared by its organizer: a title, a language, and the groups in that language its words come
+ * A game prepared by its organizer: a title, a language, and the groups in that language its words come
  * from (only the organizer needs to see them, to export the words; a group deleted or no longer visible is just left
  * out). A public game is seen by everyone; a private one by its organizer, its players and the users who opened its
  * share link (its viewers), which the organizer can replace so that it stops working. The users who see the game
  * register while seats are left, until the game ends; the organizer is registered from the start and takes a seat. The
- * Skribbl.io room only exists once created, so the organizer publishes its link shortly before the game (see
- * LINK_OPENS_MINUTES_BEFORE), and only the players see it.
+ * game is played in a place chosen when it is planned (`location`): on Skribbl.io or another site, the organizer
+ * publishes the link of the room when planning it or later, and only the players see it, from shortly before the game
+ * (see LINK_OPENS_MINUTES_BEFORE). Its words are exported with the settings chosen when it was planned
+ * (EXPORT_SETTINGS); its place and those settings never change.
  *
  * Its organizer edits its title, visibility, number of seats (never below the players registered) and text, but its
  * dates never change: to change them, the organizer reschedules the game, which cancels it and creates another one
@@ -48,27 +52,55 @@ use Illuminate\Support\Str;
  * @property string $timezone
  * @property int $capacity
  * @property ?string $description
- * @property ?string $skribbl_url
+ * @property GameLocation $location
+ * @property ?string $room_url
+ * @property WordSeparator $word_separator
+ * @property ?int $max_characters
+ * @property ?int $draw_count
+ * @property ?int $score_threshold
+ * @property bool $removes_duplicates
+ * @property bool $shuffles_words
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
     /** @use HasFactory<GameFactory> */
-    use HasFactory, HasLanguage, HasUuids;
+    use HasFactory, HasGeneratedTitle, HasLanguage, HasUuids;
 
     public const int MIN_CAPACITY = 2;
 
     /** Skribbl.io's limit of players in a private room. */
     public const int MAX_CAPACITY = 20;
 
+    /** Skribbl.io's limit of characters of the list of custom words of a room. */
+    public const int SKRIBBL_MAX_CHARACTERS = 20000;
+
+    /** Highest limit of characters of the exported list the organizer can set. */
+    public const int MAX_CHARACTERS = 1000000;
+
+    /** Most words the organizer can ask to draw at random. */
+    public const int MAX_DRAW_COUNT = 10000;
+
+    /** Highest score threshold: words scored at or below it are left out of the export. */
+    public const int MAX_SCORE_THRESHOLD = -1;
+
+    /** Lowest score threshold, as a distance below zero. */
+    public const int MAX_SCORE_THRESHOLD_DISTANCE = 1000;
+
+    /** Columns of the settings of the export of its words, chosen when the game is planned and never changed. */
+    public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
+
     public const int MIN_DURATION_MINUTES = 15;
 
     public const int MAX_DURATION_MINUTES = 240;
+
+    /** How long ago a game being planned can start, so that one planned to start now is accepted once the form is sent. */
+    public const int START_GRACE_MINUTES = 5;
 
     /** How far ahead a game can be planned. */
     public const int MAX_MONTHS_AHEAD = 3;
@@ -83,11 +115,23 @@ class Game extends Model
     /** How many groups the words of a game come from, at most. */
     public const int MAX_WORD_GROUPS = 50;
 
-    /** How long before the start the organizer can publish the link of the room. */
+    /** How long before the start the players see the link of the room. */
     public const int LINK_OPENS_MINUTES_BEFORE = 30;
 
     /** How soon a game must start to be announced under the header (see `GameBuilder::imminent()`). */
     public const int IMMINENT_WITHIN_HOURS = 3;
+
+    /**
+     * The defaults of the database: a game played on Skribbl.io, its words separated by commas.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'location' => 'skribbl',
+        'word_separator' => 'comma',
+        'removes_duplicates' => true,
+        'shuffles_words' => true,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -101,6 +145,13 @@ class Game extends Model
             'ends_at' => 'datetime',
             'capacity' => 'integer',
             'visibility' => Visibility::class,
+            'location' => GameLocation::class,
+            'word_separator' => WordSeparator::class,
+            'max_characters' => 'integer',
+            'draw_count' => 'integer',
+            'score_threshold' => 'integer',
+            'removes_duplicates' => 'boolean',
+            'shuffles_words' => 'boolean',
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',
         ];
@@ -160,17 +211,23 @@ class Game extends Model
 
     /**
      * Plans a game on these groups, in their language, organized by the user, who is registered for it with both
-     * reminders on (they can turn them off like any player).
+     * reminders on (they can turn them off like any player). Without a title, it gets a generated one
+     * (generatedTitle()).
      *
-     * @param  array{title: string, visibility: Visibility, scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
+     * @param  array<string, mixed>  $attributes  its details (see ScheduleGameRequest), place, link and export settings
      * @param  iterable<string>  $wordGroupIds
      */
     public static function plan(User $organizer, Locale $language, iterable $wordGroupIds, array $attributes): self
     {
         return DB::transaction(function () use ($organizer, $language, $wordGroupIds, $attributes): self {
+            $wordGroupIds = collect($wordGroupIds)->unique()->values()->all();
             $game = (new self)->fill($attributes);
+            if (blank($game->title)) {
+                $wordGroups = WordGroup::query()->whereKey($wordGroupIds)->withCount('words')->get();
+                $game->title = self::generatedTitle($language, $game->scheduled_at, $game->timezone, $wordGroups);
+            }
             $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $language])->save();
-            $game->wordGroups()->attach(collect($wordGroupIds)->unique()->values()->all());
+            $game->wordGroups()->attach($wordGroupIds);
             $game->players()->attach($organizer->getKey(), ['remind_day_before' => true, 'remind_hour_before' => true]);
 
             return $game;
@@ -178,14 +235,35 @@ class Game extends Model
     }
 
     /**
-     * Publishes (or replaces) the link of the Skribbl.io room; the players are told when it changes.
+     * Publishes (or replaces, or removes) the link of the room; the players are told when a link is published while
+     * they can see it.
      */
-    public function publishLink(string $url): void
+    public function publishLink(?string $url): void
     {
-        $this->forceFill(['skribbl_url' => $url])->save();
-        if ($this->wasChanged('skribbl_url')) {
+        $this->forceFill(['room_url' => $url])->save();
+        if ($url !== null && $this->wasChanged('room_url') && $this->isLinkTime()) {
             Notification::send($this->playersToNotify(), new GameLinkPublished($this));
         }
+    }
+
+    /**
+     * Edits the details, place, link and export settings of a game before it starts, without telling its players,
+     * except of a link published while they can see it (see publishLink()). An empty title is generated again
+     * (generatedTitle()).
+     *
+     * @param  array<string, mixed>  $attributes  see UpdateGameRequest
+     */
+    public function edit(array $attributes): void
+    {
+        $roomUrl = $attributes['room_url'] ?? null;
+        unset($attributes['room_url']);
+        if (blank($attributes['title'] ?? null)) {
+            $attributes['title'] = self::generatedTitle($this->language, $this->scheduled_at, $this->timezone, $this->wordGroups()->withCount('words')->get());
+        }
+        DB::transaction(function () use ($attributes, $roomUrl): void {
+            $this->update($attributes);
+            $this->publishLink($roomUrl);
+        });
     }
 
     /**
@@ -198,17 +276,21 @@ class Game extends Model
     }
 
     /**
-     * Plans the game replacing this one, with the same language and groups and by the same organizer, its title and
-     * visibility given again as they may change at the same time, and cancels this one: its players are not registered
+     * Plans the game replacing this one, with the same language and groups and by the same organizer, its details, place
+     * and export settings given again as they may change at the same time (not the link of its room), and cancels this
+     * one: its players are not registered
      * for the new game, but told where it is, and they and its viewers see it even when it is private. The organizer
      * keeps the reminders they chose for this one.
      *
-     * @param  array{title: string, visibility: Visibility, scheduled_at: DateTimeInterface, ends_at: DateTimeInterface, timezone: string, capacity: int, description: ?string}  $attributes
+     * @param  array<string, mixed>  $attributes  see ScheduleGameRequest
      */
     public function reschedule(array $attributes): self
     {
         $newGame = DB::transaction(function () use ($attributes): self {
-            $newGame = self::plan($this->organizer, $this->language, $this->wordGroups()->pluck('word_groups.id'), $attributes);
+            $newGame = self::plan($this->organizer, $this->language, $this->wordGroups()->pluck('word_groups.id'), [
+                ...$attributes,
+                'room_url' => null,
+            ]);
             $viewerIds = $this->players()->pluck('users.id')
                 ->merge($this->viewers()->pluck('users.id'))
                 ->reject(fn (string $userId): bool => $userId === $this->organizer_id)
@@ -290,6 +372,11 @@ class Game extends Model
     /**
      * Whether the game is still to be played (upcoming or ongoing), as opposed to over or cancelled.
      */
+    public function hasStarted(): bool
+    {
+        return ! $this->scheduled_at->isFuture();
+    }
+
     public function isActive(): bool
     {
         return ! $this->isCancelled() && ! $this->isOver();
@@ -388,7 +475,7 @@ class Game extends Model
     }
 
     /**
-     * When the organizer can publish the link of the room.
+     * When the players start seeing the link of the room.
      */
     public function linkOpensAt(): CarbonImmutable
     {
@@ -396,7 +483,7 @@ class Game extends Model
     }
 
     /**
-     * Whether the link of the room may be published or shown: from shortly before the start until the end.
+     * Whether the players see the link of the room: from shortly before the start until the end.
      */
     public function isLinkTime(): bool
     {

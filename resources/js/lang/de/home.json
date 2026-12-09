@@ -1,7 +1,7 @@
 {
     "hero": {
-        "title": "Wortlisten für Skribbl.io, bereit zum Spielen oder gemeinsamen Erstellen",
-        "subtitle": "Wähle fertige Wortgruppen oder erstelle deine eigenen mit deinen Freunden, und kopiere sie dann in einen Skribbl.io-Raum oder plane ein Spiel.",
+        "title": "Wortlisten für deine Mal- und Ratespiele, bereit zum Spielen oder gemeinsamen Erstellen",
+        "subtitle": "Wähle fertige Wortgruppen oder erstelle deine eigenen mit deinen Freunden, exportiere sie dann für dein Spiel oder plane ein Spiel.",
         "explore": "Wortlisten durchstöbern",
         "findGame": "Ein Spiel finden"
     },
@@ -16,12 +16,12 @@
             "description": "Öffne eine Gruppe für Beiträge: Deine Freunde fügen Wörter hinzu und stimmen für die besten ab. Fasse Gruppen in Sammlungen zusammen, um sie wiederzufinden."
         },
         "prepare": {
-            "title": "Ein Spiel vorbereiten",
+            "title": "Erstelle ein Spiel",
             "description": "Starte mit einer Gruppe oder einer Sammlung und füge dann nach Belieben weitere Gruppen hinzu: Ihre Wörter ergeben eine einzige Liste."
         },
         "play": {
             "title": "Jetzt oder später spielen",
-            "description": "Kopiere die Liste in die eigenen Wörter eines Skribbl.io-Raums oder plane das Spiel: Die Spieler melden sich an, erhalten eine Erinnerung und vor Beginn den Link zum Raum."
+            "description": "Exportiere die Liste für das Spiel deiner Wahl, etwa Skribbl.io, oder plane das Spiel: Die Spieler melden sich an, erhalten eine Erinnerung und vor Beginn den Link zum Raum."
         }
     },
     "latest": {
@@ -30,12 +30,12 @@
     "faq": {
         "title": "Häufige Fragen",
         "customWords": {
-            "question": "Wie spiele ich mit meinen eigenen Wörtern auf Skribbl.io?",
-            "answer": "Erstelle einen privaten Raum auf Skribbl.io: Seine Einstellungen haben ein Feld für eigene Wörter, durch Kommas getrennt. Bereite hier ein Spiel mit den Gruppen deiner Wahl vor, exportiere seine Wörter und füge sie in dieses Feld ein. Aktiviere die Option, nur deine Wörter zu verwenden, wenn du die von Skribbl.io nicht möchtest."
+            "question": "Wie spiele ich mit meinen eigenen Wörtern?",
+            "answer": "Bereite hier ein Spiel mit den Gruppen deiner Wahl vor und exportiere dann seine Wörter, durch Kommas getrennt oder eines pro Zeile, je nachdem, was dein Spiel erwartet. Auf Skribbl.io zum Beispiel fügst du sie in das Feld für eigene Wörter eines privaten Raums ein und aktivierst die Option, nur deine Wörter zu verwenden."
         },
         "limits": {
             "question": "Wie viele Wörter brauche ich?",
-            "answer": "Skribbl.io verlangt mindestens {min} Wörter mit höchstens {length} Zeichen und eine Liste mit höchstens {max} Zeichen. Der Export warnt dich, wenn eine Liste diese Grenzen nicht einhält, und kann eine passende zufällige Auswahl treffen."
+            "answer": "Das hängt von deinem Spiel ab. Hier hat ein Wort höchstens {length} Zeichen und kein Komma. Der Export zählt die Wörter und Zeichen der Liste und kann eine zufällige Auswahl mit der gewünschten Anzahl Wörter behalten."
         },
         "account": {
             "question": "Brauche ich ein Konto?",
@@ -51,24 +51,11 @@
         },
         "free": {
             "question": "Ist es kostenlos?",
-            "answer": "Ja, völlig kostenlos und Open Source. Skribbl-Tools ist ein unabhängiges Projekt, nicht mit Skribbl.io verbunden."
+            "answer": "Ja, völlig kostenlos und Open Source. Gribouille ist ein unabhängiges Projekt, nicht mit Skribbl.io verbunden."
         },
         "languages": {
             "question": "In welchen Sprachen sind die Listen?",
             "answer": "Die Wortlisten sind auf Englisch, Französisch oder Deutsch, eine Sprache pro Liste. Die Oberfläche ist auf Englisch, Französisch, Deutsch und Chinesisch verfügbar."
         }
-    },
-    "calendar": {
-        "title": "Spielkalender",
-        "ongoing": "Läuft",
-        "until": "bis {time}",
-        "previousMonth": "Vorheriger Monat",
-        "nextMonth": "Nächster Monat",
-        "gamesCount": "kein Spiel | 1 Spiel | {n} Spiele",
-        "more": "+{n} weitere",
-        "dayEmpty": "Kein Spiel an diesem Tag.",
-        "monthEmpty": "Diesen Monat ist noch kein Spiel geplant. Bereite eines vor.",
-        "planOnDay": "Ein Spiel am {day} planen",
-        "loadFailed": "Die Spiele konnten nicht geladen werden."
     }
 }

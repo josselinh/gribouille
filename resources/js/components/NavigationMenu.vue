@@ -10,8 +10,9 @@ import { useAuthStore } from '@/stores/auth';
 /**
  * Burger button of the header, opening the main menu in titled sections: the contents (the Explorer, creating a
  * collection or a group; guests are sent to the login page by the router), the games (finding one, creating one) and,
- * once logged in, the user's contents (shortcuts to the Explorer showing their collections, groups, favorites or what is
- * shared with them, then "Find a game" showing the games they joined or organized); the link of the page shown is
+ * once logged in, the user's contents (their public page, as the others see it, then shortcuts to the Explorer showing
+ * their collections, groups, favorites or what is shared with them, then "Find a game" showing the games they joined or
+ * organized); the link of the page shown is
  * highlighted as in the header. The appearance and the interface's language have their own menu (`AppearanceMenu`), the
  * account the user menu. On phones, the menu fills the screen under the header, the burger button (then a cross)
  * closing it.
@@ -73,12 +74,12 @@ const sections = computed<MenuSection[]>(() => {
             title: 'layout.navigationMenu.sections.games',
             links: [
                 { to: { name: 'games.find' }, label: 'layout.navigationMenu.findGame', icon: 'calendar' },
-                { to: { name: 'games.prepare' }, label: 'layout.navigationMenu.createGame', icon: 'games' },
+                { to: { name: 'games.create' }, label: 'layout.navigationMenu.createGame', icon: 'games' },
             ],
         },
     ];
 
-    if (!auth.isAuthenticated) {
+    if (!auth.isAuthenticated || !auth.user) {
         return everyone;
     }
 
@@ -88,6 +89,7 @@ const sections = computed<MenuSection[]>(() => {
             key: 'my-contents',
             title: 'layout.navigationMenu.sections.myContents',
             links: [
+                { to: { name: 'users.show', params: { id: auth.user.id } }, label: 'layout.navigationMenu.publicPage', icon: 'profile' },
                 { to: { name: 'explore', query: { type: 'group-collections', owner: 'mine' } }, label: 'layout.navigationMenu.myGroupCollections', icon: 'group-collections' },
                 { to: { name: 'explore', query: { type: 'word-groups', owner: 'mine' } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
                 { to: { name: 'explore', query: { owner: 'favorites' } }, label: 'layout.navigationMenu.favorites', icon: 'favorites' },

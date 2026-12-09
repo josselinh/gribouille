@@ -22,13 +22,13 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useWordOrder, WORD_SORT_DEFAULT_DIRECTIONS } from '@/composables/useWordOrder';
 import { useListSearch } from '@/composables/useListSearch';
 import { useBreadcrumb } from '@/lib/breadcrumb';
-import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { secondaryButtonClass } from '@/lib/buttons';
 import { restrictsContributionsToMembers } from '@/lib/contributions';
 import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass } from '@/lib/sections';
-import { SKRIBBL_MAX_WORD_LENGTH } from '@/lib/skribbl';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
+import { WORD_MAX_LENGTH } from '@/lib/wordExport';
 import { listWords } from '@/lib/wordList';
 import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup } from '@/types/models';
@@ -106,9 +106,6 @@ async function loadWords(): Promise<void> {
     }
 }
 
-/** A group without words has nothing to play. */
-const hasWords = computed(() => (words.value?.data.length ?? 0) > 0);
-
 function onWordUpdated(updatedWord: Word): void {
     if (words.value) {
         words.value.data = words.value.data.map((word) => (word.id === updatedWord.id ? updatedWord : word));
@@ -150,15 +147,7 @@ watch(wordGroupId, loadWords, { immediate: true });
                         :name="wordGroup.name"
                     />
                 </template>
-                <template v-if="hasWords || canEdit || wordGroup.can.duplicate || isMember || wordGroup.can.leave" #actions>
-                    <RouterLink
-                        v-if="hasWords"
-                        :to="{ name: 'games.prepare', query: { groups: wordGroup.id } }"
-                        :class="primaryButtonClass"
-                    >
-                        <AppIcon name="games" />
-                        {{ $t('wordGroups.show.prepareGame') }}
-                    </RouterLink>
+                <template v-if="canEdit || wordGroup.can.duplicate || isMember || wordGroup.can.leave" #actions>
                     <RouterLink
                         v-if="canEdit"
                         :to="{ name: 'word-groups.edit', params: { id: wordGroup.id } }"
@@ -198,7 +187,7 @@ watch(wordGroupId, loadWords, { immediate: true });
                             :search="search"
                             :label="$t('words.search.label')"
                             :placeholder="$t('words.search.placeholder')"
-                            :maxlength="SKRIBBL_MAX_WORD_LENGTH"
+                            :maxlength="WORD_MAX_LENGTH"
                             @search="searchList"
                         />
                     <WordSortControl

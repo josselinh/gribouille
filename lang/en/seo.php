@@ -3,21 +3,21 @@
 declare(strict_types=1);
 
 return [
-    'site_name' => 'Skribbl-Tools',
-    'description' => 'Create your own custom word lists for Skribbl.io, alone or together, then gather them into a game and copy its words into your Skribbl.io room.',
+    'site_name' => 'Gribouille',
+    'description' => 'Create your own word lists for drawing and guessing games, alone or together, then gather them into a game and export its words.',
     'explore' => [
         'title' => 'Explore',
-        'description' => 'Browse the word lists shared by the community and export them for your Skribbl.io games.',
+        'description' => 'Browse the word lists shared by the community and export them for your games.',
     ],
     'privacy' => [
         'title' => 'Privacy policy',
-        'description' => 'Which data Skribbl-Tools keeps about you, why, and how to delete it.',
+        'description' => 'Which data Gribouille keeps about you, why, and how to delete it.',
     ],
     'word_group' => [
-        'description' => 'A list of one word to export to Skribbl.io: :words|A list of :count words to export to Skribbl.io: :words',
+        'description' => 'A list of one word to export for your games: :words|A list of :count words to export for your games: :words',
     ],
     'group_collection' => [
-        'description' => 'A collection of one word group for Skribbl.io: :groups|A collection of :count word groups for Skribbl.io: :groups',
+        'description' => 'A collection of one word group for drawing and guessing games: :groups|A collection of :count word groups for drawing and guessing games: :groups',
     ],
     'game' => [
         'title' => 'Skribbl.io game: :name',

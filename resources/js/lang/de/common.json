@@ -1,5 +1,5 @@
 {
-    "appName": "Skribbl-Tools",
+    "appName": "Gribouille",
     "byUser": "von {user}",
     "addition": {
         "by": "Hinzugefügt von {user}, {date}",
@@ -11,7 +11,7 @@
     },
     "deletedAccount": "Gelöschtes Konto",
     "cancel": "Abbrechen",
-    "maintenance": "Skribbl-Tools wird gerade gewartet. Versuche es in ein paar Minuten erneut.",
+    "maintenance": "Gribouille wird gerade gewartet. Versuche es in ein paar Minuten erneut.",
     "loading": "Wird geladen…",
     "listLoadFailed": "Die Liste konnte nicht geladen werden.",
     "retry": "Erneut versuchen",

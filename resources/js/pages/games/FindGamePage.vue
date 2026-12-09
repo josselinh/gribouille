@@ -6,10 +6,10 @@ import { fetchWordGroupsExport } from '@/api/exports';
 import { fetchGames, type GameFilters } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
-import GameCalendar from '@/components/GameCalendar.vue';
 import GameListRow from '@/components/GameListRow.vue';
 import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import OngoingGameCard from '@/components/OngoingGameCard.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupPickerDialog from '@/components/WordGroupPickerDialog.vue';
@@ -17,7 +17,6 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { explorerPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { GAME_MAX_WORD_GROUPS } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
-import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
@@ -33,8 +32,9 @@ import type { Game, GameLength, GameSize, GameSort, GameStatus, GameTimeSlot, So
  * of the day and days of the week on the device's clock (`slots`, `days` from 1 for Monday), the sizes and lengths
  * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Only the title, the states and the seats left
  * are always shown: the other filters are in a dialog, those chosen listed as removable chips. Then the sort (`sort`,
- * `direction`). The
- * list grows a page at a time; the calendar under it shows the same games, whatever their state.
+ * `direction`). The games
+ * being played come first, as cards under "Right now" (when the ongoing ones are among the states chosen, the 24 first
+ * at most), then the other games, a list growing a page at a time.
  */
 const { t } = useI18n();
 const route = useRoute();
@@ -110,7 +110,7 @@ function dayAfter(day: string): Date {
     return date;
 }
 
-/** The filters shared by the list and the calendar. */
+/** The filters of the games, ongoing ones and the others. */
 const filters = computed<GameFilters>(() => ({
     involvement: involvement.value,
     q: q.value,
@@ -126,14 +126,6 @@ const filters = computed<GameFilters>(() => ({
     lengths: lengths.value,
     organizer: organizer.value,
 }));
-
-/** The calendar takes the filters as an object it watches: a new one only when they change. */
-const calendarFilters = ref<GameFilters>(filters.value);
-watch(filters, (value) => {
-    if (JSON.stringify(value) !== JSON.stringify(calendarFilters.value)) {
-        calendarFilters.value = value;
-    }
-});
 
 /**
  * The dialog of the filters other than the title, the states and the seats left. They apply as they change, the games
@@ -287,6 +279,47 @@ function addWordGroups(added: WordGroup[]): void {
     setWordGroupIds([...new Set([...wordGroupIds.value, ...added.map((wordGroup) => wordGroup.id)])]);
 }
 
+/** The games being played, shown apart when the ongoing ones are among the states chosen. */
+const showsOngoing = computed(() => statuses.value.includes('ongoing'));
+/** The states of the list under them. */
+const listStatuses = computed(() => statuses.value.filter((status) => status !== 'ongoing'));
+
+const ongoing = reactive({
+    games: [] as Game[],
+    status: 'loading' as 'loading' | 'loaded' | 'failed',
+});
+let ongoingRequest = 0;
+
+async function loadOngoing(): Promise<void> {
+    const current = ++ongoingRequest;
+    ongoing.games = [];
+    if (!showsOngoing.value) {
+        ongoing.status = 'loaded';
+
+        return;
+    }
+    ongoing.status = 'loading';
+    try {
+        const result = await fetchGames({
+            status: ['ongoing'],
+            language: currentSiteVersion(),
+            page: 1,
+            perPage: PER_PAGE,
+            filters: filters.value,
+            sort: sort.value,
+            direction: queryText('direction') ? direction.value : undefined,
+        });
+        if (current === ongoingRequest) {
+            ongoing.games = result.data;
+            ongoing.status = 'loaded';
+        }
+    } catch {
+        if (current === ongoingRequest) {
+            ongoing.status = 'failed';
+        }
+    }
+}
+
 const list = reactive({
     games: [] as Game[],
     page: 0,
@@ -297,13 +330,20 @@ let request = 0;
 
 async function loadPage(page: number): Promise<void> {
     const current = ++request;
-    list.status = 'loading';
     if (page === 1) {
         list.games = [];
     }
+    if (!listStatuses.value.length) {
+        list.page = 1;
+        list.lastPage = 1;
+        list.status = 'loaded';
+
+        return;
+    }
+    list.status = 'loading';
     try {
         const result = await fetchGames({
-            status: statuses.value,
+            status: listStatuses.value,
             language: currentSiteVersion(),
             page,
             perPage: PER_PAGE,
@@ -326,10 +366,16 @@ async function loadPage(page: number): Promise<void> {
     }
 }
 
+/** Nothing at all to show, once both lists are loaded. */
+const isEmpty = computed(() => ongoing.status === 'loaded' && list.status === 'loaded' && !ongoing.games.length && !list.games.length);
+
 /** Reloaded for other filters, another sort or another version of the site (footer), whose language the games are in. */
 watch(
     () => JSON.stringify([filters.value, statuses.value, sort.value, direction.value, currentSiteVersion()]),
-    () => void loadPage(1),
+    () => {
+        void loadOngoing();
+        void loadPage(1);
+    },
     { immediate: true },
 );
 
@@ -535,32 +581,36 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
             </template>
         </ModalDialog>
 
-        <section class="mt-6" :class="listPanelClass" aria-labelledby="find-game-list-title" :aria-busy="list.status === 'loading'">
-            <div :class="listPanelHeaderClass">
-                <h2 id="find-game-list-title" class="text-lg font-semibold">{{ $t('games.find.list') }}</h2>
-            </div>
+        <section v-if="ongoing.games.length" class="mt-6" aria-labelledby="find-game-ongoing-title">
+            <h2 id="find-game-ongoing-title" class="flex items-baseline gap-2 text-lg font-semibold">
+                {{ $t('games.find.ongoing.title') }}
+                <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400 tabular-nums">{{ ongoing.games.length }}</span>
+            </h2>
+            <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <li v-for="game in ongoing.games" :key="game.id" class="grid">
+                    <OngoingGameCard :game="game" />
+                </li>
+            </ul>
+        </section>
+        <LoadError v-else-if="ongoing.status === 'failed'" class="mt-6" :message="$t('games.find.loadFailed')" @retry="loadOngoing" />
 
-            <ul v-if="list.games.length" class="mt-2 divide-y divide-zinc-100 dark:divide-zinc-800">
+        <section class="mt-6" aria-labelledby="find-game-list-title" :aria-busy="list.status === 'loading' || ongoing.status === 'loading'">
+            <h2 id="find-game-list-title" class="sr-only">{{ $t('games.find.list') }}</h2>
+
+            <ul v-if="list.games.length" class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
                 <li v-for="game in list.games" :key="game.id">
                     <GameListRow :game="game" with-date />
                 </li>
             </ul>
-            <p v-else-if="list.status === 'loaded'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+            <p v-else-if="isEmpty" class="text-sm text-zinc-500 dark:text-zinc-400">
                 {{ hasFilters ? $t('games.find.emptyFiltered') : $t('games.find.empty') }}
             </p>
 
-            <p v-if="list.status === 'loading'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+            <p v-if="list.status === 'loading' || ongoing.status === 'loading'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
             <LoadError v-else-if="list.status === 'failed'" class="mt-4" :message="$t('games.find.loadFailed')" @retry="loadPage(list.page + 1)" />
             <button v-else-if="list.page < list.lastPage" type="button" class="mt-4" :class="secondaryButtonClass" @click="loadPage(list.page + 1)">
                 {{ $t('games.find.more') }}
             </button>
-        </section>
-
-        <section class="mt-6" :class="listPanelClass" aria-labelledby="find-game-calendar-title">
-            <div :class="listPanelHeaderClass">
-                <h2 id="find-game-calendar-title" class="text-lg font-semibold">{{ $t('games.find.calendar') }}</h2>
-            </div>
-            <GameCalendar class="mt-4" :filters="calendarFilters" />
         </section>
 
         <WordGroupPickerDialog

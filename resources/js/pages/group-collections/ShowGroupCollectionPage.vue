@@ -22,7 +22,7 @@ import { useListOrder } from '@/composables/useListOrder';
 import { useListSearch } from '@/composables/useListSearch';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useBreadcrumb } from '@/lib/breadcrumb';
-import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
 import {
     COLLECTION_GROUP_FILTERS,
@@ -70,15 +70,6 @@ const canEdit = computed(
 
 /** An empty collection has nothing to copy. */
 const canDuplicate = computed(() => (groupCollection.value?.can.duplicate ?? false) && (groupCollection.value?.word_groups.length ?? 0) > 0);
-
-/** A collection whose groups have no words has nothing to play. */
-const hasWords = computed(() => groupCollection.value?.word_groups.some((wordGroup) => (wordGroup.words_count ?? 0) > 0) ?? false);
-
-/** The page preparing a game, given every group of the collection the user can see. */
-const prepareGameLocation = computed(() => ({
-    name: 'games.prepare',
-    query: { groups: groupCollection.value?.word_groups.map((wordGroup) => wordGroup.id).join(',') },
-}));
 
 const { search, searchList } = useListSearch();
 const { order, sortList } = useListOrder(COLLECTION_GROUP_SORT_DEFAULT_DIRECTIONS, DEFAULT_COLLECTION_GROUP_ORDER);
@@ -184,15 +175,7 @@ watch(
                         :name="groupCollection.name"
                     />
                 </template>
-                <template v-if="hasWords || canEdit || canDuplicate || groupCollection.can.leave" #actions>
-                    <RouterLink
-                        v-if="hasWords"
-                        :to="prepareGameLocation"
-                        :class="primaryButtonClass"
-                    >
-                        <AppIcon name="games" />
-                        {{ $t('groupCollections.show.prepareGame') }}
-                    </RouterLink>
+                <template v-if="canEdit || canDuplicate || groupCollection.can.leave" #actions>
                     <RouterLink
                         v-if="canEdit"
                         :to="{ name: 'group-collections.edit', params: { id: groupCollection.id } }"

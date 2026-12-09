@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Gate;
  * `WordGroupResource`: the others are not named to them) and the seats taken (`players_count`). `can` tells the SPA which
  * actions the current user may perform. The names of the users (`organizer`, `players`, only on the detail endpoint)
  * are never given to guests, who are not told either whether they organize the game (`is_organizer`). On the detail endpoint, `registration` holds the current user's reminders (null when they
- * are not registered) and `skribbl_url` the link of the room, given to the players only, while the game is on.
+ * are not registered) and `room_url` the link of the room, given to the organizer as soon as it is published and to the
+ * players while the game is on. `location` tells where it is played and `export` how its words are exported.
  *
  * @mixin Game
  */
@@ -38,6 +39,15 @@ class GameResource extends JsonResource
             'visibility' => $this->visibility->value,
             'status' => $this->status()->value,
             'language' => $this->language->value,
+            'location' => $this->location->value,
+            'export' => [
+                'word_separator' => $this->word_separator->value,
+                'max_characters' => $this->max_characters,
+                'draw_count' => $this->draw_count,
+                'score_threshold' => $this->score_threshold,
+                'removes_duplicates' => $this->removes_duplicates,
+                'shuffles_words' => $this->shuffles_words,
+            ],
             'scheduled_at' => $this->scheduled_at->toIso8601String(),
             'ends_at' => $this->ends_at->toIso8601String(),
             'duration_minutes' => (int) $this->scheduled_at->diffInMinutes($this->ends_at),
@@ -59,7 +69,7 @@ class GameResource extends JsonResource
                 'remind_day_before' => $registration->remind_day_before,
                 'remind_hour_before' => $registration->remind_hour_before,
             ]),
-            'skribbl_url' => $this->when($isDetail, fn (): ?string => $registration !== null && $this->showsLinkToPlayers() ? $this->skribbl_url : null),
+            'room_url' => $this->when($isDetail, fn (): ?string => $this->showsLinkTo($user, $registration !== null) ? $this->room_url : null),
             'link_opens_at' => $this->linkOpensAt()->toIso8601String(),
             'rescheduled_to_id' => $this->rescheduled_to_id,
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
@@ -79,10 +89,14 @@ class GameResource extends JsonResource
     }
 
     /**
-     * The link is shown while the game is on, unless it is cancelled.
+     * The organizer sees the link once published; the players while the game is on, unless it is cancelled.
      */
-    private function showsLinkToPlayers(): bool
+    private function showsLinkTo(?User $user, bool $isRegistered): bool
     {
-        return $this->isLinkTime() && ! $this->isCancelled();
+        if ($user !== null && $this->isOrganizedBy($user)) {
+            return true;
+        }
+
+        return $isRegistered && $this->isLinkTime() && ! $this->isCancelled();
     }
 }

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'site_name' => 'Skribbl-Tools',
+    'site_name' => 'Gribouille',
     'description' => 'Créez vos listes de mots personnalisés pour Skribbl.io, seul ou à plusieurs, puis réunissez-les dans une partie et copiez ses mots dans votre salon Skribbl.io.',
     'explore' => [
         'title' => 'Explorer',
@@ -11,7 +11,7 @@ return [
     ],
     'privacy' => [
         'title' => 'Politique de confidentialité',
-        'description' => 'Les données que Skribbl-Tools conserve à votre sujet, pourquoi, et comment les supprimer.',
+        'description' => 'Les données que Gribouille conserve à votre sujet, pourquoi, et comment les supprimer.',
     ],
     'word_group' => [
         'description' => 'Liste d’un mot à exporter pour Skribbl.io : :words|Liste de :count mots à exporter pour Skribbl.io : :words',

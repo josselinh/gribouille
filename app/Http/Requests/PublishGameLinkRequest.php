@@ -9,16 +9,11 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * The link of the Skribbl.io room of a game, published by its organizer once the room is created: an address of
- * skribbl.io, such as `https://skribbl.io/?AbCd1234`.
+ * The link of the room of a game, published by its organizer once the room is created, checked by the game's place: an
+ * address of skribbl.io, such as `https://skribbl.io/?AbCd1234`, or any https address for another site.
  */
 class PublishGameLinkRequest extends FormRequest
 {
-    /**
-     * Addresses of Skribbl.io rooms, with or without `www`.
-     */
-    private const string SKRIBBL_URL_PATTERN = '~^https://(www\.)?skribbl\.io/\?[A-Za-z0-9_-]+$~';
-
     /**
      * The policy response is returned as is, so that a game the user cannot see yields a 404.
      */
@@ -35,7 +30,7 @@ class PublishGameLinkRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'url' => ['required', 'string', 'max:255', 'regex:'.self::SKRIBBL_URL_PATTERN],
+            'url' => ['required', ...$this->game()->location->roomUrlRules()],
         ];
     }
 
@@ -45,7 +40,8 @@ class PublishGameLinkRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'url.regex' => __('games.validation.skribbl_url'),
+            'url.regex' => $this->game()->location->invalidRoomUrlMessage(),
+            'url.url' => $this->game()->location->invalidRoomUrlMessage(),
         ];
     }
 

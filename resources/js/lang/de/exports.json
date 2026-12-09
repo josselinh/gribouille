@@ -4,18 +4,17 @@
     },
     "list": {
         "label": "Eigene Wörter",
-        "help": "Kopiere diese Liste in das Feld „Custom words“ eines privaten Skribbl.io-Raums.",
-        "copied": "Liste kopiert. Füge sie in das Feld „Custom words“ deines Skribbl.io-Raums ein.",
+        "separator": {
+            "label": "Wörter trennen durch:",
+            "comma": "Kommas",
+            "line": "Zeilenumbrüche"
+        },
+        "copied": "Liste kopiert. Füge sie in die eigenen Wörter deines Spiels ein.",
         "copyFailed": "Kopieren fehlgeschlagen: Markiere die Liste und kopiere sie.",
         "wordCount": "{count} Wort | {count} Wörter",
-        "characterCount": "{count} / {max} Zeichen",
-        "tooFewWords": "Skribbl.io verlangt mindestens {min} eigene Wörter.",
-        "tooManyCharacters": "Die Liste überschreitet die Grenze von Skribbl.io von {max} Zeichen.",
-        "draw": "Eine zufällige Auswahl innerhalb der Grenze ziehen",
-        "drawn": "Zufällige Auswahl von {count} aus {total} Wörtern.",
+        "characterCount": "{count} Zeichen | {count} Zeichen",
+        "drawLabel": "Anzahl der Wörter, die bleiben",
         "drawAgain": "Erneut ziehen",
-        "undraw": "Zurück zur vollständigen Liste",
-        "options": "Listenoptionen",
         "deduplicate": "Duplikate entfernen",
         "shuffle": "Reihenfolge mischen",
         "excludeLowScored": "Schlecht bewertete Wörter weglassen",
@@ -23,7 +22,15 @@
         "thresholdLabel": "Ausschlussgrenze",
         "lowerThreshold": "Grenze senken",
         "raiseThreshold": "Grenze erhöhen",
-        "excludedCount": "{n} Wort weggelassen | {n} Wörter weggelassen",
         "reshuffle": "Erneut mischen"
+    },
+    "game": {
+        "help": {
+            "gribouille": "Die Wörter des Spiels, so wie du sie beim Planen eingestellt hast.",
+            "skribbl": "Füge diese Liste in die eigenen Wörter deines privaten Skribbl.io-Raums ein.",
+            "other": "Füge diese Liste in die eigenen Wörter deines Spiels ein."
+        },
+        "tooFewWords": "Skribbl.io verlangt mindestens {min} eigene Wörter.",
+        "drawnOutOf": "gezogen aus {total}"
     }
 }

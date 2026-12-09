@@ -7,6 +7,8 @@ use App\Models\Game;
 use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
+use App\Notifications\Games\GameDeleted;
+use App\Notifications\Games\GameLinkPublished;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -31,6 +33,24 @@ class GameControllerTest extends TestCase
             'capacity' => 10,
             'timezone' => 'Europe/Paris',
             'description' => '  Bring your friends!  ',
+            ...$this->placePayload(),
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * A game on Skribbl.io, within its limit of characters, without its link.
+     *
+     * @return array<string, mixed>
+     */
+    private function placePayload(array $overrides = []): array
+    {
+        return [
+            'location' => 'skribbl',
+            'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
+            'removes_duplicates' => true,
+            'shuffles_words' => true,
+            'score_threshold' => -1,
             ...$overrides,
         ];
     }
@@ -75,11 +95,55 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.players.0.id', $organizer->id)
             ->assertJsonPath('data.registration', ['remind_day_before' => true, 'remind_hour_before' => true])
             ->assertJsonPath('data.organizer.id', $organizer->id)
-            ->assertJsonPath('data.can.share', true);
+            ->assertJsonPath('data.can.share', true)
+            ->assertJsonPath('data.location', 'skribbl')
+            ->assertJsonPath('data.export', [
+                'word_separator' => 'comma',
+                'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
+                'draw_count' => null,
+                'score_threshold' => -1,
+                'removes_duplicates' => true,
+                'shuffles_words' => true,
+            ]);
         $game = Game::query()->sole();
         $this->assertTrue($game->isOrganizedBy($organizer));
         $this->assertTrue($game->isPlayedBy($organizer));
         $this->assertEqualsCanonicalizing([$animals->id, $jobs->id], $game->wordGroups()->pluck('word_groups.id')->all());
+    }
+
+    public function test_a_game_without_a_title_is_named_after_the_moment_it_starts_and_its_largest_groups_in_its_language(): void
+    {
+        $organizer = User::factory()->create(['locale' => 'en']);
+        $wordGroups = collect(['Animaux' => 5, 'Métiers' => 3, 'Fruits' => 1, 'Sports' => 1])->map(
+            fn (int $wordsCount, string $name): WordGroup => WordGroup::factory()->public()->inLanguage(Locale::Fr)
+                ->has(Word::factory()->count($wordsCount))
+                ->create(['name' => $name]),
+        );
+
+        $this->actingAs($organizer)->postJson('/api/games', $this->planPayload($wordGroups->values()->all(), [
+            'title' => '   ',
+            // 18:30 for the organizer, in Paris, when it is still the afternoon in UTC.
+            'scheduled_at' => Carbon::parse('2027-01-15 17:30:00', 'UTC')->toIso8601String(),
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.title', 'Soirée Animaux, Métiers et 2 autres');
+    }
+
+    public function test_a_title_emptied_when_editing_a_game_is_generated_again(): void
+    {
+        $wordGroup = WordGroup::factory()->public()->create(['name' => 'Animals']);
+        $game = Game::factory()->on($wordGroup)->organizedBy($wordGroup->creator)
+            ->startingAt(Carbon::parse('2027-01-15 09:00:00', 'Europe/Paris'))
+            ->create(['title' => 'Animal night']);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            'title' => '',
+            'visibility' => 'public',
+            'capacity' => 8,
+            ...$this->placePayload(),
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Morning: Animals');
     }
 
     public function test_a_group_hidden_from_the_organizer_or_in_another_language_is_refused(): void
@@ -119,6 +183,10 @@ class GameControllerTest extends TestCase
             'capacity' => 21,
             'timezone' => 'Mars/Olympus',
             'description' => str_repeat('a', Game::DESCRIPTION_MAX_LENGTH + 1),
+            'location' => 'moon',
+            'max_characters' => 0,
+            'draw_count' => Game::MAX_DRAW_COUNT + 1,
+            'score_threshold' => 0,
         ])->assertJsonValidationErrors([
             'title',
             'visibility',
@@ -129,6 +197,12 @@ class GameControllerTest extends TestCase
             'capacity',
             'timezone',
             'description',
+            'location',
+            'max_characters',
+            'draw_count',
+            'score_threshold',
+            'removes_duplicates',
+            'shuffles_words',
         ]);
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([WordGroup::factory()->public()->create()], [
             'scheduled_at' => now()->addMonths(Game::MAX_MONTHS_AHEAD)->addDay()->toIso8601String(),
@@ -152,7 +226,7 @@ class GameControllerTest extends TestCase
     public function test_shows_a_game_without_the_names_to_guests_and_the_link_only_to_its_players(): void
     {
         $game = Game::factory()->ongoing()->create();
-        $game->forceFill(['skribbl_url' => 'https://skribbl.io/?AbCd1234'])->save();
+        $game->forceFill(['room_url' => 'https://skribbl.io/?AbCd1234'])->save();
         $player = User::factory()->create();
         $game->players()->attach($player);
 
@@ -162,14 +236,14 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.players_count', 2)
             ->assertJsonMissingPath('data.organizer')
             ->assertJsonMissingPath('data.players')
-            ->assertJsonPath('data.skribbl_url', null);
+            ->assertJsonPath('data.room_url', null);
         $this->actingAs(User::factory()->create())->getJson("/api/games/{$game->id}")
             ->assertJsonPath('data.registration', null)
-            ->assertJsonPath('data.skribbl_url', null)
+            ->assertJsonPath('data.room_url', null)
             ->assertJsonPath('data.can.register', true);
         $this->actingAs($player)->getJson("/api/games/{$game->id}")
             ->assertJsonPath('data.registration', ['remind_day_before' => false, 'remind_hour_before' => false])
-            ->assertJsonPath('data.skribbl_url', 'https://skribbl.io/?AbCd1234')
+            ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234')
             ->assertJsonPath('data.can.unregister', true);
     }
 
@@ -279,26 +353,142 @@ class GameControllerTest extends TestCase
 
     public function test_the_organizer_publishes_the_link_of_the_room(): void
     {
+        Notification::fake();
         $game = Game::factory()->startingAt(now()->addMinutes(10))->create();
+        $player = User::factory()->create();
+        $game->players()->attach($player);
 
         $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => ' https://skribbl.io/?AbCd1234 '])
             ->assertOk()
-            ->assertJsonPath('data.skribbl_url', 'https://skribbl.io/?AbCd1234');
+            ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234');
         $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'https://example.com/?AbCd1234'])
             ->assertJsonValidationErrors(['url' => __('games.validation.skribbl_url')]);
+        Notification::assertSentTo($player, GameLinkPublished::class);
     }
 
-    public function test_the_link_cannot_be_published_too_early_nor_by_a_player(): void
+    public function test_a_game_played_elsewhere_takes_any_https_link(): void
+    {
+        $game = Game::factory()->elsewhere()->startingAt(now()->addMinutes(10))->create();
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'http://example.com/room'])
+            ->assertJsonValidationErrors(['url' => __('games.validation.room_url')]);
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'https://example.com/room/42'])
+            ->assertOk()
+            ->assertJsonPath('data.room_url', 'https://example.com/room/42');
+    }
+
+    public function test_a_link_published_early_is_shown_to_the_players_only_shortly_before_the_start_and_not_announced(): void
+    {
+        Notification::fake();
+        $game = Game::factory()->startingAt(now()->addDay())->create();
+        $player = User::factory()->create();
+        $game->players()->attach($player);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'https://skribbl.io/?AbCd1234'])
+            ->assertOk()
+            ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234');
+        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertJsonPath('data.room_url', null);
+        Notification::assertNothingSent();
+
+        $this->travelTo($game->linkOpensAt());
+
+        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234');
+    }
+
+    public function test_the_link_cannot_be_published_by_a_player_nor_once_the_game_is_over(): void
     {
         $game = Game::factory()->create();
         $player = User::factory()->create();
         $game->players()->attach($player);
 
-        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'https://skribbl.io/?AbCd1234'])
-            ->assertForbidden()
-            ->assertJsonPath('message', __('games.link_not_yet', ['minutes' => Game::LINK_OPENS_MINUTES_BEFORE]));
         $this->actingAs($player)->putJson("/api/games/{$game->id}/link", ['url' => 'https://skribbl.io/?AbCd1234'])->assertForbidden();
-        $this->assertNull($game->fresh()->skribbl_url);
+        $this->assertNull($game->fresh()->room_url);
+
+        $over = Game::factory()->past()->create();
+        $this->actingAs($over->organizer)->putJson("/api/games/{$over->id}/link", ['url' => 'https://skribbl.io/?AbCd1234'])
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.not_active'));
+    }
+
+    public function test_plans_a_game_starting_right_now(): void
+    {
+        $wordGroup = WordGroup::factory()->public()->create();
+
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            'scheduled_at' => now()->subMinutes(Game::START_GRACE_MINUTES - 1)->toIso8601String(),
+            'room_url' => 'https://skribbl.io/?AbCd1234',
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'ongoing')
+            ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234');
+    }
+
+    public function test_a_game_on_skribbl_keeps_commas_and_a_limit_within_its_own(): void
+    {
+        $wordGroup = WordGroup::factory()->public()->create();
+
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            'max_characters' => null,
+            'room_url' => 'https://example.com/room',
+        ]))->assertJsonValidationErrors(['max_characters', 'room_url' => __('games.validation.skribbl_url')]);
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            'max_characters' => Game::SKRIBBL_MAX_CHARACTERS + 1,
+        ]))->assertJsonValidationErrors(['max_characters']);
+
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            'word_separator' => 'line',
+            'max_characters' => 500,
+            'draw_count' => 10,
+            'removes_duplicates' => false,
+            'score_threshold' => null,
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.export', [
+                'word_separator' => 'comma',
+                'max_characters' => 500,
+                'draw_count' => 10,
+                'score_threshold' => null,
+                'removes_duplicates' => false,
+                'shuffles_words' => true,
+            ]);
+    }
+
+    public function test_plans_a_game_played_elsewhere_with_its_own_export_settings(): void
+    {
+        $wordGroup = WordGroup::factory()->public()->create();
+
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            'location' => 'other',
+        ]))->assertJsonValidationErrors(['word_separator']);
+
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            'location' => 'other',
+            'word_separator' => 'line',
+            'max_characters' => 500,
+            'draw_count' => 40,
+            'score_threshold' => -3,
+            'shuffles_words' => false,
+            'room_url' => 'https://example.com/room/42',
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.location', 'other')
+            ->assertJsonPath('data.room_url', 'https://example.com/room/42')
+            ->assertJsonPath('data.export', [
+                'word_separator' => 'line',
+                'max_characters' => 500,
+                'draw_count' => 40,
+                'score_threshold' => -3,
+                'removes_duplicates' => true,
+                'shuffles_words' => false,
+            ]);
+    }
+
+    public function test_a_game_cannot_be_played_on_gribouille_yet(): void
+    {
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([WordGroup::factory()->public()->create()], [
+            'location' => 'gribouille',
+        ]))->assertJsonValidationErrors(['location']);
+        $this->assertDatabaseCount('games', 0);
     }
 
     public function test_the_organizer_cancels_a_game(): void
@@ -323,6 +513,7 @@ class GameControllerTest extends TestCase
             'visibility' => 'public',
             'capacity' => 2,
             'description' => '   ',
+            ...$this->placePayload(),
         ])
             ->assertOk()
             ->assertJsonPath('data.id', $game->id)
@@ -344,7 +535,94 @@ class GameControllerTest extends TestCase
             'title' => $game->title,
             'visibility' => 'public',
             'capacity' => 2,
+            ...$this->placePayload(),
         ])->assertJsonValidationErrors(['capacity' => __('games.validation.fewer_seats_than_players', ['min' => 3])]);
+    }
+
+    public function test_the_organizer_changes_the_place_rules_and_link_of_a_game_before_it_starts(): void
+    {
+        Notification::fake();
+        $game = Game::factory()->startingAt(now()->addDay())->create(['room_url' => 'https://skribbl.io/?AbCd1234']);
+        $game->players()->attach(User::factory()->create());
+        $details = ['title' => $game->title, 'visibility' => 'public', 'capacity' => 8];
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            ...$details,
+            ...$this->placePayload(['location' => 'other', 'word_separator' => 'line', 'room_url' => 'http://example.com/room']),
+        ])->assertJsonValidationErrors(['room_url' => __('games.validation.room_url')]);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            ...$details,
+            ...$this->placePayload([
+                'location' => 'other',
+                'word_separator' => 'line',
+                'max_characters' => null,
+                'draw_count' => 30,
+                'removes_duplicates' => false,
+                'room_url' => 'https://example.com/room/42',
+            ]),
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.location', 'other')
+            ->assertJsonPath('data.room_url', 'https://example.com/room/42')
+            ->assertJsonPath('data.export', [
+                'word_separator' => 'line',
+                'max_characters' => null,
+                'draw_count' => 30,
+                'score_threshold' => -1,
+                'removes_duplicates' => false,
+                'shuffles_words' => true,
+            ]);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [...$details, ...$this->placePayload()])
+            ->assertOk()
+            ->assertJsonPath('data.location', 'skribbl')
+            ->assertJsonPath('data.room_url', null);
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_link_edited_shortly_before_the_start_is_announced_to_the_players(): void
+    {
+        Notification::fake();
+        $game = Game::factory()->startingAt(now()->addMinutes(10))->create();
+        $game->players()->attach($player = User::factory()->create());
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            'title' => $game->title,
+            'visibility' => 'public',
+            'capacity' => 8,
+            ...$this->placePayload(['room_url' => 'https://skribbl.io/?AbCd1234']),
+        ])->assertOk();
+
+        Notification::assertSentTo($player, GameLinkPublished::class);
+    }
+
+    public function test_once_started_a_game_changes_its_details_and_duration_but_keeps_its_place_and_rules(): void
+    {
+        $game = Game::factory()->ongoing()->create(['title' => 'Animal night', 'max_characters' => 5000]);
+        $start = $game->scheduled_at;
+        $details = ['title' => 'Food night', 'visibility' => 'public', 'capacity' => 10];
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [...$details, 'duration_minutes' => 15])
+            ->assertJsonValidationErrors(['duration_minutes' => __('games.validation.ends_in_past')]);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            ...$details,
+            'duration_minutes' => 180,
+            'room_url' => 'https://skribbl.io/?AbCd1234',
+            ...$this->placePayload(['location' => 'other', 'max_characters' => null]),
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Food night')
+            ->assertJsonPath('data.capacity', 10)
+            ->assertJsonPath('data.duration_minutes', 180)
+            ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234')
+            ->assertJsonPath('data.location', 'skribbl')
+            ->assertJsonPath('data.export.max_characters', 5000);
+        $this->assertTrue($start->equalTo($game->fresh()->scheduled_at));
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload())
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.started'));
     }
 
     public function test_only_the_organizer_edits_a_game(): void
@@ -360,20 +638,24 @@ class GameControllerTest extends TestCase
 
     public function test_rescheduling_cancels_the_game_and_plans_another_one_without_its_players_who_still_see_it(): void
     {
-        $game = Game::factory()->private()->withCapacity(6)->create(['title' => 'Animal night']);
+        $game = Game::factory()->elsewhere()->private()->withCapacity(6)->create(['title' => 'Animal night', 'room_url' => 'https://example.com/room']);
         $player = User::factory()->create();
         $game->players()->attach($player);
 
         $response = $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload([
             'title' => 'Food night',
             'visibility' => 'private',
+            'room_url' => 'https://skribbl.io/?AbCd1234',
         ]));
 
         $response->assertCreated()
             ->assertJsonPath('data.title', 'Food night')
             ->assertJsonPath('data.visibility', 'private')
             ->assertJsonPath('data.word_groups.*.id', $game->wordGroups()->pluck('word_groups.id')->all())
-            ->assertJsonPath('data.players_count', 1);
+            ->assertJsonPath('data.players_count', 1)
+            ->assertJsonPath('data.location', 'skribbl')
+            ->assertJsonPath('data.export.word_separator', 'comma')
+            ->assertJsonPath('data.room_url', null);
         $this->assertNotNull($game->fresh()->cancelled_at);
         $this->assertSame($response->json('data.id'), $game->fresh()->rescheduled_to_id);
         $this->actingAs($player)->getJson('/api/games/'.$response->json('data.id'))
@@ -400,14 +682,17 @@ class GameControllerTest extends TestCase
         $this->actingAs($organizer)->postJson("/api/games/{$games->first()->id}/reschedule", $this->payload())->assertCreated();
     }
 
-    public function test_a_game_to_come_cannot_be_deleted(): void
+    public function test_deleting_a_game_to_come_tells_its_players(): void
     {
+        Notification::fake();
         $game = Game::factory()->create();
+        $game->players()->attach($player = User::factory()->create());
 
-        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}")
-            ->assertForbidden()
-            ->assertJsonPath('message', __('games.delete_when_over'));
-        $this->assertModelExists($game);
+        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}")->assertNoContent();
+
+        $this->assertModelMissing($game);
+        Notification::assertSentTo($player, GameDeleted::class);
+        Notification::assertNotSentTo($game->organizer, GameDeleted::class);
     }
 
     public function test_only_the_organizer_deletes_a_game(): void
@@ -433,35 +718,13 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$ongoing->id, $sooner->id, $later->id]);
     }
 
-    public function test_lists_the_visible_games_starting_within_a_period_soonest_first(): void
-    {
-        $from = Carbon::parse('2027-01-01 00:00', 'Europe/Paris');
-        $this->travelTo($from->copy()->subDays(3));
-        $first = Game::factory()->startingAt($from)->create();
-        $last = Game::factory()->startingAt($from->copy()->addDays(30))->create();
-        $private = Game::factory()->private()->startingAt($from->copy()->addDays(2))->create();
-        Game::factory()->startingAt($from->copy()->subMinute())->create();
-        Game::factory()->startingAt($from->copy()->addDays(31))->create();
-        Game::factory()->cancelled()->startingAt($from->copy()->addDay())->create();
-        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(31)->toIso8601String()]);
-
-        $this->getJson("/api/games/between?{$query}")
-            ->assertOk()
-            ->assertJsonPath('data.*.id', [$first->id, $last->id]);
-        $this->actingAs($private->organizer)->getJson("/api/games/between?{$query}")
-            ->assertJsonPath('data.*.id', [$first->id, $private->id, $last->id])
-            ->assertJsonPath('data.1.is_registered', true);
-    }
-
     public function test_lists_the_games_of_one_language_when_asked(): void
     {
-        $from = now()->startOfDay();
-        $english = Game::factory()->startingAt($from->copy()->addDay())->create();
-        $french = Game::factory()->startingAt($from->copy()->addDays(2))->create(['language' => Locale::Fr]);
-        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(7)->toIso8601String()]);
+        $english = Game::factory()->startingAt(now()->addDay())->create();
+        $french = Game::factory()->startingAt(now()->addDays(2))->create(['language' => Locale::Fr]);
 
         $this->getJson('/api/games?language=fr')->assertOk()->assertJsonPath('data.*.id', [$french->id]);
-        $this->getJson("/api/games/between?{$query}&language=en")->assertOk()->assertJsonPath('data.*.id', [$english->id]);
+        $this->getJson('/api/games?language=en')->assertOk()->assertJsonPath('data.*.id', [$english->id]);
         $this->getJson('/api/games?language=zh')->assertUnprocessable()->assertJsonValidationErrors('language');
     }
 
@@ -492,14 +755,6 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games/imminent')->assertOk()->assertJsonCount(0, 'data');
         $this->actingAs(User::factory()->create())->getJson('/api/games/imminent')->assertJsonCount(0, 'data');
         $this->actingAs($player)->getJson('/api/games/imminent')->assertJsonPath('data.*.id', [$full->id]);
-    }
-
-    public function test_the_period_of_the_calendar_is_at_most_six_weeks(): void
-    {
-        $query = http_build_query(['from' => '2027-01-01T00:00:00Z', 'to' => '2027-02-13T00:00:00Z']);
-
-        $this->getJson("/api/games/between?{$query}")->assertUnprocessable()->assertJsonValidationErrors('to');
-        $this->getJson('/api/games/between?from=2027-01-02&to=2027-01-01')->assertUnprocessable()->assertJsonValidationErrors('to');
     }
 
     public function test_lists_the_private_games_the_user_organizes_plays_or_opened_the_link_of(): void
@@ -706,17 +961,6 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?sort=seats_left')->assertJsonPath('data.*.id', [$roomy->id, $empty->id, $crowded->id]);
         $this->getJson('/api/games?sort=seats_left&direction=asc')->assertJsonPath('data.*.id', [$crowded->id, $empty->id, $roomy->id]);
         $this->getJson('/api/games?sort=players')->assertJsonPath('data.*.id', [$crowded->id, $empty->id, $roomy->id]);
-    }
-
-    public function test_the_calendar_applies_the_filters_of_the_list(): void
-    {
-        $from = now()->startOfDay();
-        $party = Game::factory()->startingAt($from->copy()->addDay())->create(['title' => 'Party']);
-        Game::factory()->startingAt($from->copy()->addDays(2))->create(['title' => 'Animals']);
-        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(7)->toIso8601String(), 'q' => 'party']);
-
-        $this->getJson("/api/games/between?{$query}")->assertOk()->assertJsonPath('data.*.id', [$party->id]);
-        $this->actingAs($party->organizer)->getJson("/api/games/between?{$query}&q=&involvement=organized")->assertOk()->assertJsonPath('data.*.id', [$party->id]);
     }
 
     public function test_tells_logged_in_users_whether_they_organize_each_game_and_hides_it_from_guests(): void

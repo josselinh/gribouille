@@ -5,11 +5,12 @@ import { createGroupCollection } from '@/api/groupCollections';
 import AppLayout from '@/components/AppLayout.vue';
 import ContributionsField from '@/components/ContributionsField.vue';
 import FormField from '@/components/FormField.vue';
-import PrimaryButton from '@/components/PrimaryButton.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
 import { usePageTitle } from '@/composables/usePageTitle';
+import { primaryButtonClass } from '@/lib/buttons';
+import { listPanelClass } from '@/lib/sections';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import type { Visibility } from '@/types/models';
 
@@ -35,6 +36,9 @@ async function submit(): Promise<void> {
         await router.push({ name: 'group-collections.edit', params: { id: groupCollection.id } });
     });
 }
+
+/** A panel like the sections of the edit pages, spanning the width of phones. */
+const formClass = `mt-6 space-y-6 ${listPanelClass}`;
 </script>
 
 <template>
@@ -44,7 +48,7 @@ async function submit(): Promise<void> {
             <SiteVersionNote class="mt-1" message="createdIn.groupCollection" />
 
             <form
-                class="mt-6 space-y-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm"
+                :class="formClass"
                 novalidate
                 @submit.prevent="submit"
             >
@@ -65,7 +69,9 @@ async function submit(): Promise<void> {
                     :error="form.errors.value.accepts_contributions"
                     :members-only-error="form.errors.value.contributions_members_only"
                 />
-                <PrimaryButton :is-loading="form.isProcessing.value">{{ $t('groupCollections.create.submit') }}</PrimaryButton>
+                <div class="flex justify-end">
+                    <button type="submit" :disabled="form.isProcessing.value" :class="primaryButtonClass">{{ $t('groupCollections.create.submit') }}</button>
+                </div>
             </form>
         </div>
     </AppLayout>

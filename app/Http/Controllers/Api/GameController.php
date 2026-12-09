@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Pages\IndexedLocales;
-use App\Http\Requests\ListGamesBetweenRequest;
 use App\Http\Requests\ListGamesRequest;
 use App\Http\Requests\ListImminentGamesRequest;
 use App\Http\Requests\PlanGameRequest;
@@ -20,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -46,28 +46,6 @@ class GameController extends Controller
             ->sortedBy($request->sort(), $request->direction())
             ->paginate($request->perPage())
             ->withQueryString();
-
-        return GameResource::collection($games);
-    }
-
-    /**
-     * The games the current user can see starting within a period, not cancelled, the soonest first: the calendar of the
-     * home page and of "Find a game", filtered as the list (see `FiltersGames`), without the groups.
-     */
-    public function between(ListGamesBetweenRequest $request): AnonymousResourceCollection
-    {
-        $games = Game::query()
-            ->visibleTo($request->user())
-            ->notCancelled()
-            ->startingWithin($request->from(), $request->to())
-            ->inLanguage($request->language())
-            ->tap(fn (GameBuilder $query) => $request->filterGames($query))
-            ->withPlayersCount()
-            ->withIsRegistered($request->user())
-            ->orderBy('scheduled_at')
-            ->orderBy('id')
-            ->limit(ListGamesBetweenRequest::MAX_GAMES)
-            ->get();
 
         return GameResource::collection($games);
     }
@@ -113,12 +91,12 @@ class GameController extends Controller
     }
 
     /**
-     * Edits the title, visibility, seats and text of a game still to be played, without telling its players; its dates
-     * only change by rescheduling it.
+     * Edits the title, visibility, seats, text, place, link and export settings of a game before it starts, without
+     * telling its players (but of a link they can already see); its dates only change by rescheduling it.
      */
     public function update(UpdateGameRequest $request, Game $game): GameResource
     {
-        $game->update($request->gameAttributes());
+        $game->edit($request->gameAttributes());
 
         return new GameResource($this->loadDetail($game, $request->user()));
     }
@@ -158,13 +136,16 @@ class GameController extends Controller
     }
 
     /**
-     * Deletes a game once it is over, without telling its players.
+     * Deletes a game in any state, telling its players while it is still to be played.
      */
-    public function destroy(Game $game): Response
+    public function destroy(Request $request, Game $game): Response
     {
         Gate::authorize('delete', $game);
 
-        $game->delete();
+        DB::transaction(function () use ($request, $game): void {
+            $game->notifyDeletion($request->user());
+            $game->delete();
+        });
 
         return response()->noContent();
     }

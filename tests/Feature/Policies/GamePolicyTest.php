@@ -64,19 +64,19 @@ class GamePolicyTest extends TestCase
         $this->assertTrue($game->organizer->can('updateRegistration', $game));
     }
 
-    public function test_the_organizer_publishes_the_link_from_shortly_before_the_start_until_the_end(): void
+    public function test_the_organizer_publishes_the_link_from_the_planning_until_the_end(): void
     {
-        $soon = Game::factory()->startingAt(now()->addMinutes(Game::LINK_OPENS_MINUTES_BEFORE - 1))->create();
-        $later = Game::factory()->startingAt(now()->addMinutes(Game::LINK_OPENS_MINUTES_BEFORE + 1))->create();
+        $later = Game::factory()->startingAt(now()->addWeek())->create();
         $ongoing = Game::factory()->ongoing()->create();
         $ongoing->players()->attach($player = User::factory()->create());
-
-        $this->assertTrue($soon->organizer->can('publishLink', $soon));
-        $this->assertTrue($ongoing->organizer->can('publishLink', $ongoing));
-        $this->assertFalse($later->organizer->can('publishLink', $later));
-        $this->assertFalse($player->can('publishLink', $ongoing));
         $past = Game::factory()->past()->create();
+        $cancelled = Game::factory()->cancelled()->create();
+
+        $this->assertTrue($later->organizer->can('publishLink', $later));
+        $this->assertTrue($ongoing->organizer->can('publishLink', $ongoing));
+        $this->assertFalse($player->can('publishLink', $ongoing));
         $this->assertFalse($past->organizer->can('publishLink', $past));
+        $this->assertFalse($cancelled->organizer->can('publishLink', $cancelled));
     }
 
     #[TestWith(['cancel'])]
@@ -96,17 +96,24 @@ class GamePolicyTest extends TestCase
         $this->assertFalse($cancelled->organizer->can($ability, $cancelled));
     }
 
-    public function test_only_the_organizer_deletes_a_game_once_it_is_over(): void
+    public function test_a_game_started_is_still_edited_but_no_longer_rescheduled(): void
+    {
+        $ongoing = Game::factory()->ongoing()->create();
+
+        $this->assertTrue($ongoing->organizer->can('update', $ongoing));
+        $this->assertFalse($ongoing->organizer->can('reschedule', $ongoing));
+    }
+
+    public function test_only_the_organizer_deletes_a_game_in_any_state(): void
     {
         $organizer = User::factory()->create();
         $wordGroup = WordGroup::factory()->public()->create();
         $past = Game::factory()->on($wordGroup)->organizedBy($organizer)->past()->create();
 
         $this->assertTrue($organizer->can('delete', $past));
-        $this->assertTrue($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->past()->cancelled()->create()));
         $this->assertFalse($wordGroup->creator->can('delete', $past));
-        $this->assertFalse($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->create()));
-        $this->assertFalse($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->cancelled()->create()));
-        $this->assertFalse($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->startingAt(now()->subMinutes(10))->create()));
+        $this->assertTrue($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->create()));
+        $this->assertTrue($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->cancelled()->create()));
+        $this->assertTrue($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->ongoing()->create()));
     }
 }

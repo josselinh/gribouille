@@ -7,13 +7,14 @@ use Tests\TestCase;
 
 class MailLayoutTest extends TestCase
 {
-    public function test_the_header_of_emails_shows_the_second_part_of_the_name_as_an_exponent(): void
+    public function test_the_header_of_emails_shows_the_name_of_the_application(): void
     {
-        config(['app.name' => 'Skribbl-Tools']);
+        config(['app.name' => 'Gribouille']);
 
         $html = (string) (new MailMessage)->line('Hello')->render();
 
-        $this->assertMatchesRegularExpression('/>\s*Skribbl<sup[^>]*>Tools<\/sup>/', $html);
-        $this->assertStringContainsString('© '.date('Y').' Skribbl-Tools.', $html);
+        $this->assertMatchesRegularExpression('/>\s*Gribouille\s*<\/a>/', $html);
+        $this->assertStringNotContainsString('<sup', $html);
+        $this->assertStringContainsString('© '.date('Y').' Gribouille.', $html);
     }
 }

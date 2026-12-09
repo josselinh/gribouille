@@ -25,6 +25,11 @@ return [
     'timezone' => '时区',
     'description' => '说明',
     'skribbl_url' => '房间链接',
+    'location' => '游戏地点',
+    'word_separator' => '分隔符',
+    'max_characters' => '字符上限',
+    'draw_count' => '抽取的词语数量',
+    'score_threshold' => '排除阈值',
     'remind_day_before' => '提前一天提醒',
     'remind_hour_before' => '提前一小时提醒',
 ];

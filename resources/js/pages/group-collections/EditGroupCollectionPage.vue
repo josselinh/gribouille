@@ -334,7 +334,7 @@ const headingClass = 'text-lg font-semibold';
                         <h2 id="deletion-heading" :class="headingClass">{{ $t('groupCollections.edit.sections.deletion') }}</h2>
                     </div>
                     <p class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('deletion.warning.groupCollection') }}</p>
-                    <div class="mt-4">
+                    <div class="mt-4 flex justify-end">
                         <DeleteButton kind="group-collections" :id="groupCollection.id" />
                     </div>
                 </section>

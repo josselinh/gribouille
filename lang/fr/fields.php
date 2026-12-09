@@ -25,6 +25,11 @@ return [
     'timezone' => 'fuseau horaire',
     'description' => 'description',
     'skribbl_url' => 'lien du salon',
+    'location' => 'lieu de la partie',
+    'word_separator' => 'séparateur',
+    'max_characters' => 'limite de caractères',
+    'draw_count' => 'nombre de mots à tirer',
+    'score_threshold' => 'seuil d’exclusion',
     'remind_day_before' => 'rappel la veille',
     'remind_hour_before' => 'rappel une heure avant',
 ];

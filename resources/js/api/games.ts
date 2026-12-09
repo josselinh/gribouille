@@ -2,8 +2,10 @@ import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
 import type {
     Game,
+    GameExportSettings,
     GameInvolvement,
     GameLength,
+    GameLocation,
     GameSize,
     GameSort,
     GameStatus,
@@ -108,12 +110,22 @@ export async function fetchGame(id: string): Promise<Game> {
 }
 
 /** What the organizer edits on a game still to be played, without changing its dates. */
-export interface GameDetailsPayload {
+/** Where a game is played, the link of its room and how its words are exported. */
+export interface GamePlacePayload extends GameExportSettings {
+    location: GameLocation;
+    /** The link of its room, when known (left out by a rescheduled game). */
+    room_url: string | null;
+}
+
+/** What editing a game before it starts changes: its details, place, link and export settings. */
+export interface GameDetailsPayload extends GamePlacePayload {
     title: string;
     visibility: Visibility;
     /** Never below the players already registered. */
     capacity: number;
     description: string;
+    /** Only once the game has started: a longer or shorter game, which never ends before now. */
+    duration_minutes?: number;
 }
 
 /** A game's details and dates: those of a game rescheduled, and the base of a game planned. */
@@ -125,20 +137,11 @@ export interface GamePayload extends GameDetailsPayload {
     timezone: string;
 }
 
-/** What planning a prepared game adds to its details and dates. */
+/** What planning a prepared game adds to its details, dates and place. */
 export interface PlanGamePayload extends GamePayload {
     language: Locale;
     /** The groups its words come from, in its language. */
     word_group_ids: string[];
-}
-
-/** Games the current user can see starting from `from` until `to` (six weeks at most), not cancelled, the soonest first. */
-export async function fetchGamesBetween(from: Date, to: Date, language: Locale, filters?: GameFilters): Promise<Game[]> {
-    const { data } = await http.get<{ data: Game[] }>('/api/games/between', {
-        params: { from: from.toISOString(), to: to.toISOString(), language, ...gameFilterParams(filters) },
-    });
-
-    return data.data;
 }
 
 /**

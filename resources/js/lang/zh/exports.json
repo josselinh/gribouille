@@ -4,18 +4,17 @@
     },
     "list": {
         "label": "自定义词语",
-        "help": "将此列表复制到 Skribbl.io 私人房间的“Custom words”字段中。",
-        "copied": "列表已复制。请将其粘贴到 Skribbl.io 房间的“Custom words”字段中。",
+        "separator": {
+            "label": "词语分隔方式：",
+            "comma": "逗号",
+            "line": "换行"
+        },
+        "copied": "列表已复制。请将其粘贴到你的游戏的自定义词语中。",
         "copyFailed": "复制失败：请选中列表后手动复制。",
         "wordCount": "{count} 个词语",
-        "characterCount": "{count} / {max} 个字符",
-        "tooFewWords": "Skribbl.io 至少需要 {min} 个自定义词语。",
-        "tooManyCharacters": "列表超出了 Skribbl.io 的 {max} 个字符限制。",
-        "draw": "随机抽取一部分以符合限制",
-        "drawn": "从 {total} 个词语中随机抽取了 {count} 个。",
+        "characterCount": "{count} 个字符",
+        "drawLabel": "保留的词语数量",
         "drawAgain": "重新抽取",
-        "undraw": "返回完整列表",
-        "options": "列表选项",
         "deduplicate": "去除重复项",
         "shuffle": "打乱顺序",
         "excludeLowScored": "排除评分低的词语",
@@ -23,7 +22,15 @@
         "thresholdLabel": "排除阈值",
         "lowerThreshold": "降低阈值",
         "raiseThreshold": "提高阈值",
-        "excludedCount": "已排除 {n} 个词语",
         "reshuffle": "重新打乱"
+    },
+    "game": {
+        "help": {
+            "gribouille": "游戏的词语，按你在计划时的设置。",
+            "skribbl": "将此列表粘贴到你的 Skribbl.io 私人房间的自定义词语中。",
+            "other": "将此列表粘贴到你的游戏的自定义词语中。"
+        },
+        "tooFewWords": "Skribbl.io 要求至少 {min} 个自定义词语。",
+        "drawnOutOf": "从 {total} 个中抽取"
     }
 }

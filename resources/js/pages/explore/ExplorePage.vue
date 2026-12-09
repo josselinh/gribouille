@@ -191,10 +191,7 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
         <h1 class="text-2xl font-semibold">
             {{ q ? $t('search.resultsFor', { q }) : $t('search.title') }}
         </h1>
-        <p v-if="!q" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {{ $t('search.catalogueDescription') }}
-        </p>
-        <SiteVersionNote class="mt-1" message="contentIn.items" />
+        <SiteVersionNote class="mt-1" message="contentIn.explore" />
 
         <form role="search" class="mt-4" @submit.prevent="pushQuery({ q: searchInput.trim() || undefined })">
             <label for="search" class="sr-only">{{ $t('layout.header.searchLabel') }}</label>

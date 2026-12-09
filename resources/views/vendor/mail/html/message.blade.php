@@ -1,10 +1,9 @@
-{{-- The application's name (APP_NAME, "Skribbl-Tools"), shown in the header as "Skribbl" with "Tools" as its exponent, as in the app's header. --}}
-@php([$nameBase, $nameExponent] = array_pad(explode('-', config('app.name'), 2), 2, ''))
+{{-- The application's name (APP_NAME, "Gribouille") in the header, as in the app's header. --}}
 <x-mail::layout>
 {{-- Header --}}
 <x-slot:header>
 <x-mail::header :url="config('app.url')">
-{{ $nameBase }}<sup style="font-size: 60%; font-weight: 600; line-height: 0; margin-left: 1px;">{{ $nameExponent }}</sup>
+{{ config('app.name') }}
 </x-mail::header>
 </x-slot:header>
 

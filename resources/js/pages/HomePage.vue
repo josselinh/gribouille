@@ -13,9 +13,9 @@ import { usePaginatedList } from '@/composables/usePaginatedList';
 import { accentButtonClass, primaryButtonClass } from '@/lib/buttons';
 import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
-import { SKRIBBL_MAX_CHARACTERS, SKRIBBL_MAX_WORD_LENGTH, SKRIBBL_MIN_WORDS } from '@/lib/skribbl';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import { currentStyle, styleLogoUrl } from '@/lib/theme';
+import { WORD_MAX_LENGTH } from '@/lib/wordExport';
 import { useAuthStore } from '@/stores/auth';
 import type { PaginatedResponse } from '@/types/api';
 import type { GroupCollection, WordGroup } from '@/types/models';
@@ -35,7 +35,7 @@ const PREVIEW_SIZE = 3;
 const STEPS = [
     { key: 'find', icon: 'search', to: { name: 'explore' } },
     { key: 'together', icon: 'shared', to: { name: 'word-groups.create' } },
-    { key: 'prepare', icon: 'games', to: { name: 'games.prepare' } },
+    { key: 'prepare', icon: 'games', to: { name: 'games.create' } },
     { key: 'play', icon: 'copy', to: { name: 'games.find' } },
 ] as const satisfies readonly { key: string; icon: IconName; to: RouteLocationRaw }[];
 const QUESTIONS = ['customWords', 'limits', 'account', 'together', 'games', 'free', 'languages'] as const;
@@ -95,14 +95,12 @@ const seeAllItems = computed(() => {
     return total !== undefined && total > PREVIEW_SIZE ? { label: t('search.seeAll.lists', { count: total }), to: { name: 'explore' } } : undefined;
 });
 
-/** Skribbl.io's limits and those of the games, quoted by the answers. */
+/** The limits of words and of the games, quoted by the answers. */
 const limits = computed(() => {
     const format = (value: number) => new Intl.NumberFormat(intlLocale()).format(value);
 
     return {
-        min: format(SKRIBBL_MIN_WORDS),
-        length: format(SKRIBBL_MAX_WORD_LENGTH),
-        max: format(SKRIBBL_MAX_CHARACTERS),
+        length: format(WORD_MAX_LENGTH),
         players: format(GAME_MAX_CAPACITY),
         linkMinutes: format(GAME_LINK_OPENS_MINUTES_BEFORE),
     };

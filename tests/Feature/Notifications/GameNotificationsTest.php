@@ -63,6 +63,10 @@ class GameNotificationsTest extends TestCase
             'duration_minutes' => 60,
             'capacity' => 8,
             'timezone' => 'Europe/Paris',
+            'location' => 'skribbl',
+            'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
+            'removes_duplicates' => true,
+            'shuffles_words' => true,
         ]);
 
         $mail = (new GameCancelled($game->fresh()))->toMail($player);

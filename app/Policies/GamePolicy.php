@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\GameLocation;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -87,16 +88,15 @@ class GamePolicy
     }
 
     /**
-     * The organizer publishes the link of the room from shortly before the start until the end, unless the game is
-     * cancelled.
+     * The organizer publishes the link of the room of a game played elsewhere, from its planning until its end, unless
+     * it is cancelled; the players only see it from shortly before the start.
      */
     public function publishLink(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
-            $game->isCancelled() => Response::deny(__('games.not_active')),
-            ! $game->isLinkTime() => Response::deny(__('games.link_not_yet', ['minutes' => Game::LINK_OPENS_MINUTES_BEFORE])),
+            $game->location === GameLocation::Gribouille, $game->isCancelled(), $game->isOver() => Response::deny(__('games.not_active')),
             default => Response::allow(),
         };
     }
@@ -115,26 +115,33 @@ class GamePolicy
         };
     }
 
+    /**
+     * The organizer edits the game until it ends (once started, its date, place and rules stay as they are).
+     */
     public function update(User $user, Game $game): Response
     {
         return $this->cancel($user, $game);
     }
 
+    /**
+     * The organizer reschedules the game until it starts.
+     */
     public function reschedule(User $user, Game $game): Response
     {
-        return $this->cancel($user, $game);
+        $response = $this->cancel($user, $game);
+
+        return $response->allowed() && $game->hasStarted() ? Response::deny(__('games.started')) : $response;
     }
 
     /**
-     * The organizer deletes a game once it is over, cancelled or not: until then, they cancel it, which tells its
-     * players.
+     * The organizer deletes a game at any time, in any state: its players are told while it is still to be played (see
+     * `Game::notifyDeletion()`); cancelling it instead keeps it shown as cancelled.
      */
     public function delete(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
-            ! $game->isOver() => Response::deny(__('games.delete_when_over')),
             default => Response::allow(),
         };
     }

@@ -31,7 +31,7 @@
         <link rel="icon" href="/favicon.ico" sizes="48x48">
         <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-        <meta name="apple-mobile-web-app-title" content="Skribbl-Tools">
+        <meta name="apple-mobile-web-app-title" content="Gribouille">
         <meta name="theme-color" content="#ffffff">
 
         {{-- Applies the theme, the style and the language (the one chosen, otherwise the site version's, otherwise the browser's) before the first paint, as resources/js/lib/theme.ts and i18n.ts do afterwards. --}}

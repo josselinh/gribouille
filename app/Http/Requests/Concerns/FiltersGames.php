@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
- * Filters of the lists of games ("Find a game" and its calendar): for members, the games they play without organizing
+ * Filters of the lists of games ("Find a game"): for members, the games they play without organizing
  * them or those they organize (`involvement`), the title (`q`), the groups taken (`word_groups[]`,
  * each of them or one of them, `word_groups_match`), a start from `starts_from` (included) and before `starts_before`
  * (excluded), the games with seats left (`seats_left`), those the user does not play yet (`not_registered`), the parts

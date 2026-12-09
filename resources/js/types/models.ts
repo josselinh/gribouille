@@ -292,6 +292,25 @@ export type GameSort = 'date' | 'seats_left' | 'players';
 export type WordGroupsMatch = 'all' | 'any';
 
 /** A game of Skribbl.io prepared on groups. */
+/** Where a game is played: here (not available yet), in a Skribbl.io room, or on another site. */
+export type GameLocation = 'gribouille' | 'skribbl' | 'other';
+
+/** How exported words are separated: by commas, or one per line. */
+export type WordSeparator = 'comma' | 'line';
+
+/** How the words of a game are exported, chosen when it is planned. */
+export interface GameExportSettings {
+    word_separator: WordSeparator;
+    /** The list keeps a random selection of words within it, when set (always on Skribbl.io). */
+    max_characters: number | null;
+    /** The list keeps this number of words drawn at random, when set (never on Skribbl.io). */
+    draw_count: number | null;
+    /** Words scored at or below it are left out, when set. */
+    score_threshold: number | null;
+    removes_duplicates: boolean;
+    shuffles_words: boolean;
+}
+
 export interface Game {
     id: string;
     title: string;
@@ -300,6 +319,8 @@ export interface Game {
     status: GameStatus;
     /** Its groups'. */
     language: Locale;
+    location: GameLocation;
+    export: GameExportSettings;
     scheduled_at: string;
     ends_at: string;
     duration_minutes: number;
@@ -321,9 +342,9 @@ export interface Game {
     is_registered?: boolean;
     /** Detail only, for logged-in users: the user's reminders, null when they are not registered. */
     registration?: { remind_day_before: boolean; remind_hour_before: boolean } | null;
-    /** Detail only: the link of the room, given to the players while the game is on, once published. */
-    skribbl_url?: string | null;
-    /** When the organizer can publish the link. */
+    /** Detail only: the link of the room once published, given to the organizer, and to the players while the game is on. */
+    room_url?: string | null;
+    /** When the players start seeing the link. */
     link_opens_at: string;
     /** The game replacing this one, when rescheduled. */
     rescheduled_to_id: string | null;

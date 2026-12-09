@@ -2,11 +2,11 @@
   <img src="public/icons/icon.svg" alt="" width="96" height="96">
 </p>
 
-# Skribbl-Tools
+# Gribouille
 
-**Skribbl-Tools** helps you prepare [Skribbl.io](https://skribbl.io) games: build lists of custom words, alone or with others, and export them ready to paste as the custom words of a game.
+**Gribouille** helps you prepare [Skribbl.io](https://skribbl.io) games: build lists of custom words, alone or with others, and export them ready to paste as the custom words of a game.
 
-It runs at <https://skribbl-tools.josselinh.fr/>.
+It runs at <https://gribouille.josselinh.fr/>.
 
 ## Features
 
@@ -46,8 +46,8 @@ PHP, Composer and Node do not need to be installed on your machine: everything r
 1. Clone the repository:
 
    ```sh
-   git clone git@github.com:josselinh/skribblio.git
-   cd skribblio
+   git clone git@github.com:josselinh/gribouille.git
+   cd gribouille
    ```
 
 2. Create the environment file:
@@ -131,7 +131,7 @@ Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_DB_PO
 
 Every change goes through a pull request; the `Tests` workflow (code style, dependency audit, type-check, build and PHPUnit) must pass before it is merged into `main`.
 
-Publishing a [release](https://github.com/josselinh/skribblio/releases) (a `vX.Y.Z` tag on `main`, notes generated from the pull requests) deploys it to production through the `Deploy` workflow. On the server, the deploy key can only run `deploy.sh`. A release can be deployed again by running the workflow from its tag in the Actions tab.
+Publishing a [release](https://github.com/josselinh/gribouille/releases) (a `vX.Y.Z` tag on `main`, notes generated from the pull requests) deploys it to production through the `Deploy` workflow. On the server, the deploy key can only run `deploy.sh`. A release can be deployed again by running the workflow from its tag in the Actions tab.
 
 ## Security
 
@@ -139,4 +139,4 @@ Please report vulnerabilities privately, as explained in [SECURITY.md](SECURITY.
 
 ## License
 
-Skribbl-Tools is free software released under the [MIT license](LICENSE). It is an independent project, not affiliated with Skribbl.io.
+Gribouille is free software released under the [MIT license](LICENSE). It is an independent project, not affiliated with Skribbl.io.

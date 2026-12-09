@@ -57,7 +57,8 @@
         "myWordGroups": "Groups I made",
         "myGroupCollections": "Collections I made",
         "favorites": "Favorites",
-        "shared": "Shared with me"
+        "shared": "Shared with me",
+        "publicPage": "My public page"
     },
     "appearanceMenu": {
         "label": "Appearance and language",
@@ -81,12 +82,16 @@
             "dismiss": "Stay on the {version}"
         },
         "contentIn": {
+            "explore": "Games, collections and groups shared by the community, {inLanguage}",
             "games": "Games {inLanguage}",
-            "items": "Collections and groups {inLanguage}"
+            "items": "Collections and groups {inLanguage}",
+            "user": "Their public collections and groups, and the ones they share with you, {inLanguage}",
+            "ownPage": "Your page as the others see it: your public collections and groups, {inLanguage}"
         },
         "createdIn": {
             "wordGroup": "This group will be {inLanguage}, the language of this version of the site. It cannot be changed afterwards.",
-            "groupCollection": "This collection will gather groups {inLanguage}, the language of this version of the site. It cannot be changed afterwards."
+            "groupCollection": "This collection will gather groups {inLanguage}, the language of this version of the site. It cannot be changed afterwards.",
+            "game": "This game will be played with groups {inLanguage}, the language of this version of the site. It cannot be changed afterwards."
         }
     },
     "imminentGames": {

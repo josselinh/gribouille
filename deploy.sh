@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# Deploys Skribbl-Tools on the server: a release of main in production, the latest push of the staging branch in staging.
+# Deploys Gribouille on the server: a release of main in production, the latest push of the staging branch in staging.
 #
-# Each copy of the application (projects/skribblio, projects/skribblio-staging) has its own deploy key, used by the
+# Each copy of the application (projects/gribouille, projects/gribouille-staging) has its own deploy key, used by the
 # Deploy or the Deploy staging workflow, whose forced command in ~/.ssh/authorized_keys is that copy's script:
 #
-#   restrict,command="projects/skribblio/deploy.sh" ssh-ed25519 AAAA… github-actions-deploy@skribblio
-#   restrict,command="projects/skribblio-staging/deploy.sh" ssh-ed25519 AAAA… github-actions-deploy@skribblio-staging
+#   restrict,command="projects/gribouille/deploy.sh" ssh-ed25519 AAAA… github-actions-deploy@gribouille
+#   restrict,command="projects/gribouille-staging/deploy.sh" ssh-ed25519 AAAA… github-actions-deploy@gribouille-staging
 #
 # so that key can only run one of these commands, whatever it asks for:
 #

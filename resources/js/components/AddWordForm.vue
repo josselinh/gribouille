@@ -5,7 +5,7 @@ import { createWords } from '@/api/words';
 import { useForm } from '@/composables/useForm';
 import { useToasts } from '@/composables/useToasts';
 import { primaryButtonClass } from '@/lib/buttons';
-import { parseWordList, SKRIBBL_SEPARATOR } from '@/lib/skribbl';
+import { formatWordList, parseWordList } from '@/lib/wordExport';
 import type { CreateWordsResponse } from '@/types/api';
 import type { Word } from '@/types/models';
 
@@ -47,7 +47,7 @@ async function submit(): Promise<void> {
     await form.submit(async () => {
         const response = await createWords(props.wordGroupId, names);
         result.value = response;
-        form.data.names = response.invalid.map((invalidName) => invalidName.name).join(SKRIBBL_SEPARATOR);
+        form.data.names = formatWordList(response.invalid.map((invalidName) => invalidName.name), 'comma');
         if (response.data.length > 0) {
             emit('added', response.data);
         }

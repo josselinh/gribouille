@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios';
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { planGame, rescheduleGame, updateGame, type GameDetailsPayload } from '@/api/games';
-import FormField from '@/components/FormField.vue';
+import GameFormSection from '@/components/GameFormSection.vue';
+import GameLocationFields from '@/components/GameLocationFields.vue';
+import GameRulesFields from '@/components/GameRulesFields.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
-import { useAuthStore } from '@/stores/auth';
+import { listPillClass } from '@/lib/buttons';
 import {
     deviceTimeZone,
     formatDuration,
@@ -17,20 +19,26 @@ import {
     GAME_MAX_CAPACITY,
     GAME_MAX_MONTHS_AHEAD,
     GAME_MIN_CAPACITY,
-    gameTitleFromWordGroups,
+    GAME_TITLE_MAX_LENGTH,
+    placePayload,
+    placeSettingsOf,
     timeZoneCity,
 } from '@/lib/games';
 import type { Game, Locale, Visibility } from '@/types/models';
 
 /**
- * Form planning a prepared game (`preparation`: its language and groups, whose names make the title offered; `template`:
- * a former game planned again, whose details fill the form, a week from now; `day`: the day it is planned on
- * by default, `YYYY-MM-DD`), or
- * editing a game (`game`): its details are saved on it, unless its start or duration changes, which reschedules it (the
- * new game replaces it with the same groups, its players being told; `rescheduling` tells the parent meanwhile). The
- * date and time are those of the device, whose time zone the game keeps. Emits the game saved, and whether it was
- * rescheduled. Its buttons belong to the parent, which places them where it wants and ties them to the form with
- * `formId`; `processing` tells it while the game is saved. The fields start from their values when the form is mounted.
+ * Form planning a prepared game (`preparation`: its language and groups; `template`: a former game planned again, whose
+ * details, place and export settings fill the form, a week from now; `day`: the day it is planned on by default,
+ * `YYYY-MM-DD`), with where it is played and how its words are exported (`GameLocationFields`, `GameRulesFields`), or
+ * editing a game (`game`) on its management page: its details, place, link and rules are saved on it, unless its start
+ * or duration changes, which reschedules it (the new game replaces it with the same groups, without the link, its
+ * players being told; `rescheduling` tells the parent meanwhile). Once the game has started, its start, place and
+ * rules are disabled: its details, seats, link and duration still change (a longer or shorter game, never
+ * rescheduled). The date and time are those of the device, whose time zone the game keeps. Emits the game saved, and
+ * whether it was rescheduled. It goes inside the parent's white panel, its sections set apart by thin lines
+ * (`GameFormSection`); its buttons belong to the parent, which places them at the bottom of that panel and ties them to
+ * the form with `formId`; `processing` tells it while the game is saved. The fields start from their values when the
+ * form is mounted.
  */
 const isProcessing = defineModel<boolean>('processing', { default: false });
 const isRescheduling = defineModel<boolean>('rescheduling', { default: false });
@@ -46,7 +54,6 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [game: Game, wasRescheduled: boolean] }>();
 
 const { t } = useI18n();
-const auth = useAuthStore();
 const timezone = deviceTimeZone();
 
 /** A date input's value (`YYYY-MM-DD`) in the device's time zone. */
@@ -98,22 +105,6 @@ function initialStart(): Date {
     return soonestStartOn(dateValue(tomorrow));
 }
 
-/**
- * Title offered to a planned game, which the organizer keeps or replaces: made of its groups' names, or "{user}'s
- * game" without groups.
- */
-const offeredTitle = computed(
-    () => gameTitleFromWordGroups(props.preparation?.wordGroups ?? []) ?? t('games.form.defaultTitle', { user: auth.user?.name ?? '' }),
-);
-
-/** Selects the offered title when the field gets the focus, so that typing replaces it. */
-function selectOfferedTitle(event: FocusEvent): void {
-    const input = event.target as HTMLInputElement;
-    if (!props.game && !props.template && input.value === offeredTitle.value) {
-        input.select();
-    }
-}
-
 function initialData() {
     const start = initialStart();
     const source = props.game ?? props.template;
@@ -124,27 +115,52 @@ function initialData() {
         duration_minutes: source?.duration_minutes ?? GAME_DEFAULT_DURATION_MINUTES,
         capacity: source?.capacity ?? GAME_DEFAULT_CAPACITY,
         description: source?.description ?? '',
-        title: source?.title ?? offeredTitle.value,
+        title: source?.title ?? '',
         visibility: source?.visibility ?? ('public' as Visibility),
     };
 }
 
 const form = useForm(initialData());
 const failure = ref<string | null>(null);
+/** Only a game being planned chooses its place and export settings. */
+const isPlanning = computed(() => props.game === undefined);
+/** A game started keeps its start, place and rules. */
+const isLocked = computed(() => props.game !== undefined && !props.game.can.reschedule);
+const place = reactive(props.game ? placeSettingsOf(props.game, true) : placeSettingsOf(props.template));
 
-/** The offered title follows the groups added or taken out, until the organizer changes it (or a former game gives it). */
-watch(offeredTitle, (title, previousTitle) => {
-    if (!props.game && !props.template && form.data.title === previousTitle) {
-        form.data.title = title;
+/** Minutes from now offered as quick starts. */
+const SOON_MINUTES = 10;
+const IN_AN_HOUR_MINUTES = 60;
+/** Hour of the quick start "This evening", on the device's clock. */
+const EVENING_HOUR = 20;
+
+function setStart(start: Date): void {
+    form.data.date = dateValue(start);
+    form.data.time = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Sets the start `minutesFromNow` later, on the device's clock. */
+function startIn(minutesFromNow: number): void {
+    setStart(new Date(Date.now() + minutesFromNow * 60_000));
+}
+
+/** Sets the start to this evening at 20:00, or tomorrow evening once that time is past. */
+function startThisEvening(): void {
+    const start = new Date();
+    start.setHours(EVENING_HOUR, 0, 0, 0);
+    if (start.getTime() <= Date.now()) {
+        start.setDate(start.getDate() + 1);
     }
-});
+    setStart(start);
+}
 
 const scheduledAt = computed(() => new Date(`${form.data.date}T${form.data.time}`));
 
-/** A game edited is rescheduled when its start or duration changes. */
+/** A game edited is rescheduled when its start or duration changes, until it starts. */
 const changesDates = computed(
     () =>
         props.game !== undefined &&
+        !isLocked.value &&
         (scheduledAt.value.getTime() !== new Date(props.game.scheduled_at).getTime() || Number(form.data.duration_minutes) !== props.game.duration_minutes),
 );
 watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: true });
@@ -175,12 +191,13 @@ async function submit(): Promise<void> {
         visibility: form.data.visibility,
         capacity: Number(form.data.capacity),
         description: form.data.description,
+        ...placePayload(place),
     };
     const wasRescheduled = changesDates.value;
     try {
         await form.submit(async () => {
             if (props.game && !wasRescheduled) {
-                emit('saved', await updateGame(props.game.id, details), false);
+                emit('saved', await updateGame(props.game.id, isLocked.value ? { ...details, duration_minutes: Number(form.data.duration_minutes) } : details), false);
 
                 return;
             }
@@ -211,103 +228,132 @@ const inputClass =
 </script>
 
 <template>
-    <form :id="formId" class="space-y-4 text-zinc-900 dark:text-zinc-100" novalidate @submit.prevent="submit">
-        <FormField
-            id="game-title"
-            v-model="form.data.title"
-            :label="$t('games.form.gameTitle')"
-            :hint="$t('games.form.gameTitleHint')"
-            :error="form.errors.value.title"
-            required
-            @focusin="selectOfferedTitle"
-        />
-        <VisibilityField
-            v-model="form.data.visibility"
-            :error="form.errors.value.visibility"
-            :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
-        />
-
-        <div class="grid grid-cols-2 gap-3">
+    <form :id="formId" class="space-y-6 text-zinc-900 dark:text-zinc-100" novalidate @submit.prevent="submit">
+        <GameFormSection id="game-form-details" :title="$t('games.form.sections.details')">
             <div>
-                <label for="game-date" class="block text-sm font-medium">{{ $t('games.form.date') }}</label>
+                <label for="game-title" class="block text-sm font-medium">{{ $t('games.form.gameTitle') }}</label>
                 <input
-                    id="game-date"
-                    v-model="form.data.date"
-                    type="date"
-                    required
-                    :min="minDate"
-                    :max="maxDate"
+                    id="game-title"
+                    v-model="form.data.title"
+                    type="text"
+                    :maxlength="GAME_TITLE_MAX_LENGTH"
                     :class="inputClass"
-                    :aria-invalid="form.errors.value.scheduled_at ? true : undefined"
-                    aria-describedby="game-date-error game-timezone"
+                    :aria-invalid="form.errors.value.title ? true : undefined"
+                    aria-describedby="game-title-hint game-title-error"
                 />
+                <p id="game-title-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.gameTitleHint') }}</p>
+                <p v-if="form.errors.value.title" id="game-title-error" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.value.title }}</p>
             </div>
+            <VisibilityField
+                v-model="form.data.visibility"
+                :error="form.errors.value.visibility"
+                :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
+            />
             <div>
-                <label for="game-time" class="block text-sm font-medium">{{ $t('games.form.time') }}</label>
-                <input
-                    id="game-time"
-                    v-model="form.data.time"
-                    type="time"
-                    required
-                    :class="inputClass"
-                    :aria-invalid="form.errors.value.scheduled_at ? true : undefined"
-                    aria-describedby="game-date-error game-timezone"
-                />
+                <label for="game-description" class="block text-sm font-medium">{{ $t('games.form.description') }}</label>
+                <textarea
+                    id="game-description"
+                    v-model="form.data.description"
+                    rows="3"
+                    :maxlength="GAME_DESCRIPTION_MAX_LENGTH"
+                    :placeholder="$t('games.form.descriptionPlaceholder')"
+                    :class="[inputClass, 'resize-y']"
+                    :aria-invalid="form.errors.value.description ? true : undefined"
+                    aria-describedby="game-description-error"
+                ></textarea>
+                <p v-if="form.errors.value.description" id="game-description-error" class="mt-1 text-sm text-red-600 dark:text-red-400">
+                    {{ form.errors.value.description }}
+                </p>
             </div>
-        </div>
-        <p id="game-timezone" class="-mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-            {{ $t('games.form.timezone', { zone: timeZoneCity(timezone) }) }}
-        </p>
-        <p v-if="form.errors.value.scheduled_at" id="game-date-error" class="-mt-2 text-sm text-red-600 dark:text-red-400">
-            {{ form.errors.value.scheduled_at }}
-        </p>
+        </GameFormSection>
 
-        <div class="grid grid-cols-2 gap-3">
-            <div>
-                <label for="game-duration" class="block text-sm font-medium">{{ $t('games.form.duration') }}</label>
-                <select id="game-duration" v-model.number="form.data.duration_minutes" :class="inputClass">
-                    <option v-for="minutes in durations" :key="minutes" :value="minutes">{{ formatDuration(minutes) }}</option>
-                </select>
+        <GameFormSection id="game-form-schedule" :title="$t('games.form.sections.schedule')">
+            <fieldset :disabled="isLocked" class="grid grid-cols-2 gap-3" :class="{ 'opacity-60': isLocked }">
+                <div>
+                    <label for="game-date" class="block text-sm font-medium">{{ $t('games.form.date') }}</label>
+                    <input
+                        id="game-date"
+                        v-model="form.data.date"
+                        type="date"
+                        required
+                        :min="minDate"
+                        :max="maxDate"
+                        :class="inputClass"
+                        :aria-invalid="form.errors.value.scheduled_at ? true : undefined"
+                        aria-describedby="game-date-error game-timezone"
+                    />
+                </div>
+                <div>
+                    <label for="game-time" class="block text-sm font-medium">{{ $t('games.form.time') }}</label>
+                    <input
+                        id="game-time"
+                        v-model="form.data.time"
+                        type="time"
+                        required
+                        :class="inputClass"
+                        :aria-invalid="form.errors.value.scheduled_at ? true : undefined"
+                        aria-describedby="game-date-error game-timezone"
+                    />
+                </div>
+            </fieldset>
+            <div class="-mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p id="game-timezone" class="text-sm text-zinc-500 dark:text-zinc-400">
+                    {{ $t('games.form.timezone', { zone: timeZoneCity(timezone) }) }}
+                </p>
+                <div v-if="isPlanning" class="ml-auto flex flex-wrap justify-end gap-1.5">
+                    <button type="button" :class="listPillClass(false)" @click="startIn(SOON_MINUTES)">
+                        {{ $t('games.form.inMinutes', { n: SOON_MINUTES }) }}
+                    </button>
+                    <button type="button" :class="listPillClass(false)" @click="startIn(IN_AN_HOUR_MINUTES)">
+                        {{ $t('games.form.inAnHour') }}
+                    </button>
+                    <button type="button" :class="listPillClass(false)" @click="startThisEvening">
+                        {{ $t('games.form.thisEvening') }}
+                    </button>
+                </div>
             </div>
-            <div>
-                <label for="game-capacity" class="block text-sm font-medium">{{ $t('games.form.capacity') }}</label>
-                <input
-                    id="game-capacity"
-                    v-model.number="form.data.capacity"
-                    type="number"
-                    inputmode="numeric"
-                    required
-                    :min="minCapacity"
-                    :max="GAME_MAX_CAPACITY"
-                    :class="inputClass"
-                    :aria-invalid="form.errors.value.capacity ? true : undefined"
-                    aria-describedby="game-capacity-hint game-capacity-error"
-                />
-            </div>
-        </div>
-        <p id="game-capacity-hint" class="-mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-            {{ $t('games.form.capacityHint', { max: GAME_MAX_CAPACITY }) }}
-        </p>
-        <p v-if="form.errors.value.capacity || form.errors.value.duration_minutes" id="game-capacity-error" class="-mt-2 text-sm text-red-600 dark:text-red-400">
-            {{ form.errors.value.capacity ?? form.errors.value.duration_minutes }}
-        </p>
-
-        <div>
-            <label for="game-description" class="block text-sm font-medium">{{ $t('games.form.description') }}</label>
-            <textarea
-                id="game-description"
-                v-model="form.data.description"
-                rows="3"
-                :maxlength="GAME_DESCRIPTION_MAX_LENGTH"
-                :placeholder="$t('games.form.descriptionPlaceholder')"
-                :class="[inputClass, 'resize-y']"
-                :aria-invalid="form.errors.value.description ? true : undefined"
-                aria-describedby="game-description-error"
-            ></textarea>
-            <p v-if="form.errors.value.description" id="game-description-error" class="mt-1 text-sm text-red-600 dark:text-red-400">
-                {{ form.errors.value.description }}
+            <p v-if="form.errors.value.scheduled_at" id="game-date-error" class="-mt-2 text-sm text-red-600 dark:text-red-400">
+                {{ form.errors.value.scheduled_at }}
             </p>
-        </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="game-duration" class="block text-sm font-medium">{{ $t('games.form.duration') }}</label>
+                    <select id="game-duration" v-model.number="form.data.duration_minutes" :class="inputClass">
+                        <option v-for="minutes in durations" :key="minutes" :value="minutes">{{ formatDuration(minutes) }}</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="game-capacity" class="block text-sm font-medium">{{ $t('games.form.capacity') }}</label>
+                    <input
+                        id="game-capacity"
+                        v-model.number="form.data.capacity"
+                        type="number"
+                        inputmode="numeric"
+                        required
+                        :min="minCapacity"
+                        :max="GAME_MAX_CAPACITY"
+                        :class="inputClass"
+                        :aria-invalid="form.errors.value.capacity ? true : undefined"
+                        aria-describedby="game-capacity-hint game-capacity-error"
+                    />
+                </div>
+            </div>
+            <p id="game-capacity-hint" class="-mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+                {{ $t('games.form.capacityHint', { max: GAME_MAX_CAPACITY }) }}
+            </p>
+            <p v-if="form.errors.value.capacity || form.errors.value.duration_minutes" id="game-capacity-error" class="-mt-2 text-sm text-red-600 dark:text-red-400">
+                {{ form.errors.value.capacity ?? form.errors.value.duration_minutes }}
+            </p>
+        </GameFormSection>
+
+        <GameFormSection id="game-form-location" :title="$t('games.form.sections.location')">
+            <GameLocationFields v-model="place" :errors="form.errors.value" :is-location-locked="isLocked" :is-editing="game !== undefined" />
+        </GameFormSection>
+
+        <GameFormSection id="game-form-rules" :title="$t('games.form.sections.rules')" :is-locked="isLocked">
+            <GameRulesFields v-model="place" :errors="form.errors.value" />
+        </GameFormSection>
 
         <p v-if="form.errors.value.word_group_ids" role="alert" class="text-red-600 dark:text-red-400">{{ form.errors.value.word_group_ids }}</p>
         <p v-if="failure" role="alert" class="text-red-600 dark:text-red-400">{{ failure }}</p>

@@ -25,6 +25,11 @@ return [
     'timezone' => 'Zeitzone',
     'description' => 'Beschreibung',
     'skribbl_url' => 'Link zum Raum',
+    'location' => 'Ort des Spiels',
+    'word_separator' => 'Trennzeichen',
+    'max_characters' => 'Zeichengrenze',
+    'draw_count' => 'Anzahl der zu ziehenden Wörter',
+    'score_threshold' => 'Ausschlussgrenze',
     'remind_day_before' => 'Erinnerung am Vortag',
     'remind_hour_before' => 'Erinnerung eine Stunde vorher',
 ];

@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: production
-      url: https://skribbl-tools.josselinh.fr/
+      url: https://gribouille.josselinh.fr/
 
     steps:
       - name: Configure SSH
