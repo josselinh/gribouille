@@ -30,7 +30,7 @@ class GameDrawingController extends Controller
         abort_if($turn->drawing_path === null, 404);
 
         return Storage::disk(self::DISK)->response($turn->drawing_path, null, [
-            'Content-Type' => 'image/webp',
+            'Content-Type' => str_ends_with($turn->drawing_path, '.png') ? 'image/png' : 'image/webp',
             'Cache-Control' => 'private, max-age=86400',
         ]);
     }
@@ -45,7 +45,8 @@ class GameDrawingController extends Controller
             throw ValidationException::withMessages(['drawing' => __('games.play.drawing_refused')]);
         }
 
-        $path = $request->file('drawing')->storeAs(self::FOLDER."/{$game->id}", "{$turn->id}.webp", self::DISK);
+        $extension = $request->file('drawing')->guessExtension() === 'png' ? 'png' : 'webp';
+        $path = $request->file('drawing')->storeAs(self::FOLDER."/{$game->id}", "{$turn->id}.{$extension}", self::DISK);
         $turn->update(['drawing_path' => $path]);
 
         return response()->noContent();

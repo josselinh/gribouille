@@ -187,6 +187,24 @@ class GamePlayControllerTest extends TestCase
         $this->actingAs(User::factory()->create())->get("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertForbidden();
     }
 
+    public function test_a_browser_that_cannot_encode_webp_sends_a_png(): void
+    {
+        Storage::fake('local');
+        $game = $this->gameWithWords(['apple']);
+        [$play, $player] = $this->launchedPlay($game);
+        $play->choose($game->organizer, $play->words()->value('id'));
+        $play->say($player, 'apple');
+        $turn = $play->currentTurn();
+
+        $this->actingAs($game->organizer)->put(
+            "/api/games/{$game->id}/play/turns/{$turn->id}/drawing",
+            ['drawing' => UploadedFile::fake()->image('drawing.png')],
+            ['Accept' => 'application/json'],
+        )->assertNoContent();
+
+        $this->get("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertOk()->assertHeader('Content-Type', 'image/png');
+    }
+
     public function test_a_turn_of_another_game_answers_404(): void
     {
         $game = $this->gameWithWords(['apple']);

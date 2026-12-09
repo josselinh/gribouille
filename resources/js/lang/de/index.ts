@@ -17,6 +17,7 @@ import leaving from './leaving.json';
 import notifications from './notifications.json';
 import privacy from './privacy.json';
 import profile from './profile.json';
+import room from './room.json';
 import search from './search.json';
 import sharing from './sharing.json';
 import users from './users.json';
@@ -45,6 +46,7 @@ export default {
     notifications,
     privacy,
     profile,
+    room,
     search,
     sharing,
     users,

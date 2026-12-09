@@ -1,0 +1,87 @@
+{
+    "title": "Raum",
+    "quit": "Verlassen",
+    "loading": "Raum wird betreten…",
+    "backToGame": "Zurück zum Spiel",
+    "sounds": "Töne",
+    "fullscreen": "Vollbild",
+    "reconnecting": "Verbindung verloren, neu verbinden…",
+    "ended": "Das Spiel ist vorbei: Hier sind die Rangliste und die Zeichnungen.",
+    "unavailable": {
+        "not-found": "Der Raum dieses Spiels ist nicht geöffnet.",
+        "forbidden": "Nur angemeldete Spieler betreten den Raum dieses Spiels.",
+        "failed": "Der Raum konnte nicht geladen werden. Versuch es noch einmal."
+    },
+    "lobby": {
+        "title": "Warteraum",
+        "scheduled": "Geplant für {date}",
+        "settings": "{seconds} s pro Runde · {choices} Wörter zur Wahl · {letters} Buchstaben aufgedeckt",
+        "players": "Spieler: {connected} verbunden von {registered} angemeldeten",
+        "notThere": "noch nicht da",
+        "start": "Spiel starten",
+        "automaticStart": "Sonst startet das Spiel ab {date} von selbst, sobald 2 Spieler da sind."
+    },
+    "turn": {
+        "yourChoice": "Du bist mit Zeichnen dran",
+        "choosing": "{name} wählt ein Wort",
+        "draw": "Zeichne: {word}",
+        "found": "Gefunden: {word}",
+        "letters": "{n} Buchstabe | {n} Buchstaben",
+        "category": "Kategorie: {name}",
+        "skipped": "Die Runde von {name} wurde übersprungen",
+        "waiting": "Warten auf Spieler…"
+    },
+    "choice": {
+        "title": "Wähle ein Wort",
+        "automatic": "Ohne Wahl innerhalb von {seconds} s wird ein Wort zufällig genommen."
+    },
+    "canvas": {
+        "label": "Zeichnung"
+    },
+    "tools": {
+        "label": "Zeichenwerkzeuge",
+        "brush": "Pinsel",
+        "eraser": "Radierer",
+        "fill": "Füllen",
+        "size": "Größe {size}",
+        "undo": "Rückgängig",
+        "clear": "Zeichnung löschen",
+        "colors": "Farben"
+    },
+    "chat": {
+        "guess": "Dein Tipp",
+        "message": "Nachricht",
+        "send": "Senden",
+        "found": "{name} hat das Wort gefunden (+{points})",
+        "close": "„{text}“ ist knapp daneben! Nur du siehst das.",
+        "withheld": "Deine Nachricht würde das Wort verraten: Sie wurde nicht gesendet.",
+        "word": "Das Wort war „{word}“",
+        "drawing": "{name} zeichnet"
+    },
+    "players": {
+        "ranking": "Rangliste",
+        "me": "{name} (du)",
+        "organizer": "Organisator",
+        "disconnected": "getrennt",
+        "drawing": "Zeichnet",
+        "found": "Hat das Wort gefunden"
+    },
+    "end": {
+        "button": "Spiel beenden",
+        "title": "Spiel beenden?",
+        "message": "Der Raum schließt sich für alle; Rangliste und Zeichnungen bleiben auf der Seite des Spiels."
+    },
+    "join": {
+        "how": "Der Organisator öffnet den Raum bis zu {minutes} Minuten vor dem Start; sonst öffnet er sich 5 Minuten danach von selbst. Nur angemeldete Spieler betreten ihn.",
+        "open": "Raum öffnen",
+        "enter": "Raum betreten",
+        "notYet": "Raum noch nicht geöffnet"
+    },
+    "results": {
+        "title": "Ergebnisse",
+        "ranking": "Rangliste",
+        "gallery": "Zeichnungen",
+        "noDrawing": "Keine Zeichnung",
+        "drawnBy": "von {name}"
+    }
+}

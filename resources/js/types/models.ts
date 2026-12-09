@@ -350,6 +350,8 @@ export interface Game {
     rescheduled_to_id: string | null;
     cancelled_at: string | null;
     created_at: string | null;
+    /** Detail only, for a game played on Gribouille: where its room stands, null until it opens. */
+    play?: { status: GamePlayStatus } | null;
     can: {
         register: boolean;
         update_registration: boolean;
@@ -362,5 +364,89 @@ export interface Game {
         delete: boolean;
         /** The organizer of a private game gets its share link. */
         share: boolean;
+        /** The organizer opens the room of a game played on Gribouille, from shortly before its start. */
+        open_play: boolean;
+        /** A player enters the room of a game played on Gribouille. */
+        play: boolean;
+        /** The organizer launches or ends the play of the open room. */
+        manage_play: boolean;
     };
+}
+
+/** Where the play of a room stands (`App\Enums\GamePlayStatus`). */
+export type GamePlayStatus = 'lobby' | 'playing' | 'ended';
+
+export type GamePlayEndReason = 'organizer' | 'organizer_absent' | 'time_limit' | 'alone';
+
+export type GameTurnStatus = 'choosing' | 'drawing' | 'ended';
+
+export type GameTurnEndReason = 'all_guessed' | 'time_up' | 'drawer_left' | 'play_ended';
+
+/** What became of a message sent in the room (`App\Enums\GuessOutcome`). */
+export type GuessOutcome = 'correct' | 'close' | 'sent' | 'withheld';
+
+export interface GamePlayParticipant {
+    id: string;
+    name: string;
+    score: number;
+    /** Order of arrival, which is the order of the turns. */
+    turn_order: number;
+    is_connected: boolean;
+    is_organizer: boolean;
+}
+
+export interface GameTurn {
+    id: string;
+    number: number;
+    status: GameTurnStatus;
+    drawer_id: string | null;
+    choosing_ends_at: string | null;
+    started_at: string | null;
+    ends_at: string | null;
+    ended_at: string | null;
+    end_reason: GameTurnEndReason | null;
+    /** Given to the drawer and to the players who found it, and to everyone once the turn is over. */
+    word: string | null;
+    /** One entry per character of the word, a hidden letter being null; null while the drawer chooses. */
+    hint: (string | null)[] | null;
+    /** The name of the word's group, when the room shows it. */
+    word_group_name: string | null;
+    /** The players who found the word, in the order they did. */
+    guesses: { user_id: string; points: number }[];
+    drawer_points: number;
+}
+
+export interface GameChatMessage {
+    id: string;
+    user_id: string;
+    text: string;
+    sent_at: string;
+}
+
+export interface GameGalleryItem {
+    id: string;
+    number: number;
+    word: string;
+    drawer: Pick<User, 'id' | 'name'> | null;
+    has_drawing: boolean;
+}
+
+/** The state of a room (`GamePlayResource`): as broadcast to everyone, or as the current user sees it (with the optional fields). */
+export interface GamePlay {
+    id: string;
+    game_id: string;
+    status: GamePlayStatus;
+    settings: { turn_seconds: number; word_choices: number; revealed_letters: number; shows_word_group: boolean };
+    started_at: string | null;
+    ended_at: string | null;
+    end_reason: GamePlayEndReason | null;
+    participants: GamePlayParticipant[];
+    turn: GameTurn | null;
+    /** Only to the drawer while they choose. */
+    choices?: { id: string; name: string; word_group_name: string | null }[];
+    /** The last messages of the chat, while the room is open. */
+    messages?: GameChatMessage[];
+    /** Once the play is over: its turns with their word. */
+    gallery?: GameGalleryItem[];
+    server_time: string;
 }

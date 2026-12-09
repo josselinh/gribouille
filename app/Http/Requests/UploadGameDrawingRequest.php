@@ -10,7 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * The drawing of a turn, a WebP image exported by the drawer's device once the turn is over, for the gallery.
+ * The drawing of a turn, an image exported by the drawer's device once the turn is over, for the gallery: WebP, or PNG
+ * from the browsers that cannot encode WebP (Safari).
  */
 class UploadGameDrawingRequest extends FormRequest
 {
@@ -33,7 +34,7 @@ class UploadGameDrawingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'drawing' => ['required', 'file', 'mimes:webp', 'max:'.self::MAX_KILOBYTES],
+            'drawing' => ['required', 'file', 'mimes:webp,png', 'max:'.self::MAX_KILOBYTES],
         ];
     }
 

@@ -167,14 +167,31 @@ class GamePlayTest extends TestCase
         $this->assertSame($first, $play->currentTurn()->choices);
     }
 
-    public function test_the_turn_ends_when_the_drawer_leaves(): void
+    public function test_the_turn_ends_some_seconds_after_the_drawer_leaves(): void
     {
         $game = $this->gameWithWords(['apple']);
         [$play, $guesser] = $this->launchedPlay($game, players: 2);
 
         $play->markAbsent($game->organizer);
+        $this->assertNull($play->turns()->firstOrFail()->end_reason, 'The drawer may come back.');
+
+        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
+        $play->markPresent($guesser);
 
         $this->assertSame(GameTurnEndReason::DrawerLeft, $play->turns()->firstOrFail()->end_reason);
+    }
+
+    public function test_a_drawer_reloading_the_page_keeps_their_turn(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $guesser] = $this->launchedPlay($game, players: 2);
+
+        $play->markAbsent($game->organizer);
+        $play->markPresent($game->organizer);
+        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
+        $play->progress();
+
+        $this->assertNull($play->turns()->firstOrFail()->end_reason);
     }
 
     public function test_the_play_ends_when_the_organizer_ends_it_forgetting_its_words_and_chat_but_keeping_the_ranking(): void
@@ -223,6 +240,8 @@ class GamePlayTest extends TestCase
         $game = $this->gameWithWords(['apple']);
         [$play, $player] = $this->launchedPlay($game);
         $play->markAbsent($player);
+        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
+        $play->markPresent($game->organizer);
         $this->assertNotNull($play->alone_since);
 
         $this->travel(GamePlay::ALONE_MINUTES)->minutes();

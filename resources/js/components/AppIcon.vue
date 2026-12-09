@@ -18,9 +18,12 @@ export type IconName =
     | 'copy'
     | 'delete'
     | 'duplicate'
+    | 'eraser'
     | 'export'
     | 'favorites'
+    | 'fill'
     | 'filters'
+    | 'fullscreen'
     | 'games'
     | 'globe'
     | 'group-collections'
@@ -31,15 +34,22 @@ export type IconName =
     | 'manage'
     | 'menu'
     | 'minus'
+    | 'muted'
+    | 'play'
     | 'plus'
     | 'profile'
+    | 'ranking'
     | 'regenerate'
     | 'search'
     | 'security'
+    | 'send'
     | 'shared'
     | 'shuffle'
+    | 'sound'
+    | 'stop'
     | 'thumbs-down'
     | 'thumbs-up'
+    | 'undo'
     | 'word-groups';
 
 defineProps<{
@@ -188,6 +198,38 @@ defineProps<{
         <template v-else-if="name === 'thumbs-down'">
             <path d="M17 14V2" />
             <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
+        </template>
+        <template v-else-if="name === 'eraser'">
+            <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21M22 21H7M5 11l9 9" />
+        </template>
+        <template v-else-if="name === 'fill'">
+            <path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11ZM5 2l5 5M2 13h15M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z" />
+        </template>
+        <template v-else-if="name === 'undo'">
+            <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </template>
+        <template v-else-if="name === 'send'">
+            <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11zM21.854 2.147l-10.94 10.939" />
+        </template>
+        <template v-else-if="name === 'sound'">
+            <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+            <path d="M16 9a5 5 0 0 1 0 6M19.364 18.364a9 9 0 0 0 0-12.728" />
+        </template>
+        <template v-else-if="name === 'muted'">
+            <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+            <path d="m22 9-6 6M16 9l6 6" />
+        </template>
+        <template v-else-if="name === 'fullscreen'">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
+        </template>
+        <template v-else-if="name === 'ranking'">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+        </template>
+        <template v-else-if="name === 'play'">
+            <path d="M6 3l14 9-14 9V3z" />
+        </template>
+        <template v-else-if="name === 'stop'">
+            <rect x="5" y="5" width="14" height="14" rx="2" />
         </template>
     </svg>
 </template>

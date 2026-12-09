@@ -1,0 +1,573 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { uploadGameDrawing } from '@/api/gamePlays';
+import AppIcon from '@/components/AppIcon.vue';
+import type { RoomChannel } from '@/composables/useGameRoom';
+import {
+    BRUSH_SIZES,
+    CANVAS_BACKGROUND,
+    CANVAS_HEIGHT,
+    CANVAS_WIDTH,
+    clearCanvas,
+    DRAWING_COLORS,
+    exportDrawing,
+    operationId,
+    renderOperation,
+    renderOperations,
+    renderStrokeFrom,
+    type DrawingOperation,
+    type DrawingTool,
+    type StrokeOperation,
+} from '@/lib/drawing';
+import type { GameTurn } from '@/types/models';
+
+/**
+ * The canvas of the room: the drawer draws on it with their tools (brush, eraser, fill, colours, sizes, undo, clear),
+ * the others see the drawing appear. The drawer's device sends its operations to the room as whispers (`draw`), a few
+ * times a second; a player arriving during a turn asks for the drawing (`sync-request`), which the drawer's device
+ * sends back in parts (`sync`, the whispers being limited in size). Whispers are only taken from the drawer of the
+ * turn, as Reverb tells who sent them (`meta.user_id`), except by a drawer who reloaded their page during their turn:
+ * they ask the others for their drawing, and the first player to answer sends it back to them (`to`). Once their turn
+ * is over, the drawer's device sends the picture for the gallery.
+ */
+const props = defineProps<{
+    gameId: string;
+    channel: RoomChannel | null;
+    turn: GameTurn | null;
+    myId: string;
+}>();
+
+/** An operation as sent to the room: compact, as the whispers are limited in size. */
+type WireOperation =
+    | { a: 'start'; id: string; c: string; s: number; p: number[] }
+    | { a: 'more'; id: string; p: number[] }
+    | { a: 'fill'; id: string; c: string; x: number; y: number }
+    | { a: 'clear'; id: string }
+    | { a: 'undo' };
+
+interface WhisperMeta {
+    user_id?: string;
+}
+
+/** How often the drawer's device sends what was drawn meanwhile. */
+const FLUSH_INTERVAL_MS = 80;
+/** Characters of the drawing per part of a `sync` whisper (Reverb refuses messages over 10 KB). */
+const SYNC_PART_LENGTH = 7000;
+/** How often a player who arrived during a turn asks for the drawing again until they get it. */
+const SYNC_RETRY_MS = 3000;
+/** Longest wait of a player before giving a returning drawer their drawing, so that one player only answers. */
+const SYNC_ANSWER_MAX_DELAY_MS = 800;
+
+const canvas = ref<HTMLCanvasElement | null>(null);
+let context: CanvasRenderingContext2D | null = null;
+
+const operations: DrawingOperation[] = [];
+const operationsCount = ref(0);
+let currentStroke: StrokeOperation | null = null;
+let pending: WireOperation[] = [];
+let isSynced = true;
+let syncParts: string[] = [];
+let syncSenderId: string | null = null;
+let syncRetryTimer: number | undefined;
+let syncAnswerTimer: number | undefined;
+let flushTimer: number | undefined;
+let uploadedTurnId: string | null = null;
+
+const tool = ref<DrawingTool>('brush');
+const color = ref<string>(DRAWING_COLORS[0]);
+const size = ref<number>(BRUSH_SIZES[1]);
+
+const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
+const turnId = computed(() => props.turn?.id ?? null);
+
+function render(): void {
+    if (context) {
+        renderOperations(context, operations);
+    }
+    operationsCount.value = operations.length;
+}
+
+/**
+ * Starts the canvas of a turn: blank, or, for a player entering the room during it, waiting for its drawing (from the
+ * drawer, or from the others for a drawer coming back to their turn).
+ */
+function resetForTurn(isEntering: boolean): void {
+    operations.length = 0;
+    currentStroke = null;
+    pending = [];
+    stopSyncing();
+    render();
+    const turn = props.turn;
+    isSynced = turn === null || turn.status !== 'drawing' || (turn.drawer_id === props.myId && !isEntering);
+    if (!isSynced) {
+        requestSync();
+        syncRetryTimer = window.setInterval(() => (isSynced ? window.clearInterval(syncRetryTimer) : requestSync()), SYNC_RETRY_MS);
+    }
+}
+
+function stopSyncing(): void {
+    syncParts = [];
+    syncSenderId = null;
+    window.clearInterval(syncRetryTimer);
+    window.clearTimeout(syncAnswerTimer);
+}
+
+function requestSync(): void {
+    if (props.channel && turnId.value) {
+        props.channel.whisper('sync-request', { t: turnId.value });
+    }
+}
+
+/* Drawing, on the drawer's device. */
+
+function logicalPoint(event: PointerEvent): [number, number] {
+    const rect = canvas.value!.getBoundingClientRect();
+
+    return [
+        Math.round(Math.min(CANVAS_WIDTH, Math.max(0, ((event.clientX - rect.left) / rect.width) * CANVAS_WIDTH))),
+        Math.round(Math.min(CANVAS_HEIGHT, Math.max(0, ((event.clientY - rect.top) / rect.height) * CANVAS_HEIGHT))),
+    ];
+}
+
+function onPointerDown(event: PointerEvent): void {
+    if (!isDrawing.value || context === null || event.button > 0) {
+        return;
+    }
+    event.preventDefault();
+    // A returning drawer drawing before getting their drawing back starts again from what they see.
+    if (!isSynced) {
+        isSynced = true;
+        stopSyncing();
+    }
+    const [x, y] = logicalPoint(event);
+    if (tool.value === 'fill') {
+        const fill: DrawingOperation = {
+            id: operationId(),
+            kind: 'fill',
+            color: color.value,
+            x,
+            y,
+        };
+        operations.push(fill);
+        renderOperation(context, fill);
+        operationsCount.value = operations.length;
+        queue({ a: 'fill', id: fill.id, c: fill.color, x, y });
+
+        return;
+    }
+    canvas.value!.setPointerCapture(event.pointerId);
+    currentStroke = {
+        id: operationId(),
+        kind: 'stroke',
+        color: tool.value === 'eraser' ? CANVAS_BACKGROUND : color.value,
+        size: size.value,
+        points: [x, y],
+    };
+    operations.push(currentStroke);
+    renderStrokeFrom(context, currentStroke, 0);
+    operationsCount.value = operations.length;
+    queue({
+        a: 'start',
+        id: currentStroke.id,
+        c: currentStroke.color,
+        s: currentStroke.size,
+        p: [x, y],
+    });
+}
+
+function onPointerMove(event: PointerEvent): void {
+    if (currentStroke === null || context === null) {
+        return;
+    }
+    const stroke = currentStroke;
+    const added: number[] = [];
+    for (const pointEvent of event.getCoalescedEvents?.() ?? [event]) {
+        const [x, y] = logicalPoint(pointEvent);
+        const lastX = stroke.points[stroke.points.length - 2]!;
+        const lastY = stroke.points[stroke.points.length - 1]!;
+        if (Math.abs(x - lastX) + Math.abs(y - lastY) >= 2) {
+            stroke.points.push(x, y);
+            added.push(x, y);
+        }
+    }
+    if (added.length > 0) {
+        renderStrokeFrom(context, stroke, stroke.points.length / 2 - added.length / 2);
+        queue({ a: 'more', id: stroke.id, p: added });
+    }
+}
+
+function onPointerUp(): void {
+    currentStroke = null;
+}
+
+function undo(): void {
+    if (currentStroke !== null || operations.length === 0) {
+        return;
+    }
+    operations.pop();
+    render();
+    queue({ a: 'undo' });
+}
+
+function clear(): void {
+    if (operations.length === 0 || operations[operations.length - 1]!.kind === 'clear') {
+        return;
+    }
+    const operation: DrawingOperation = { id: operationId(), kind: 'clear' };
+    operations.push(operation);
+    render();
+    queue({ a: 'clear', id: operation.id });
+}
+
+/** Adds an operation to those to send, merging the points of a stroke being drawn. */
+function queue(operation: WireOperation): void {
+    const last = pending[pending.length - 1];
+    if (operation.a === 'more' && last !== undefined && (last.a === 'more' || last.a === 'start') && last.id === operation.id) {
+        last.p.push(...operation.p);
+    } else {
+        pending.push(operation);
+    }
+}
+
+function flush(): void {
+    if (pending.length === 0 || props.channel === null || turnId.value === null) {
+        return;
+    }
+    props.channel.whisper('draw', { t: turnId.value, ops: pending });
+    pending = [];
+}
+
+/**
+ * Sends the whole drawing to a player who arrived during the turn, in parts: the drawer to anyone, the others (one of
+ * them, after a random wait) to a drawer who came back.
+ */
+function onSyncRequest(data: { t?: string }, meta?: WhisperMeta): void {
+    if (!isSynced || data.t !== turnId.value || props.channel === null || props.turn === null) {
+        return;
+    }
+    if (isDrawing.value) {
+        flush();
+        sendDrawing(null);
+    } else if (meta?.user_id === props.turn.drawer_id) {
+        window.clearTimeout(syncAnswerTimer);
+        syncAnswerTimer = window.setTimeout(() => sendDrawing(props.turn?.drawer_id ?? null), Math.random() * SYNC_ANSWER_MAX_DELAY_MS);
+    }
+}
+
+function sendDrawing(to: string | null): void {
+    if (props.channel === null || turnId.value === null) {
+        return;
+    }
+    const serialized = JSON.stringify(operations);
+    const total = Math.max(1, Math.ceil(serialized.length / SYNC_PART_LENGTH));
+    for (let part = 0; part < total; part++) {
+        props.channel.whisper('sync', {
+            t: turnId.value,
+            to,
+            part,
+            total,
+            data: serialized.slice(part * SYNC_PART_LENGTH, (part + 1) * SYNC_PART_LENGTH),
+        });
+    }
+}
+
+/* Watching, on the other devices. */
+
+function isFromDrawer(meta: WhisperMeta | undefined, data: { t?: string }): boolean {
+    return props.turn !== null && meta?.user_id === props.turn.drawer_id && data.t === props.turn.id && props.turn.drawer_id !== props.myId;
+}
+
+function onDraw(data: { t?: string; ops?: WireOperation[] }, meta?: WhisperMeta): void {
+    if (!isFromDrawer(meta, data) || !isSynced || !Array.isArray(data.ops) || context === null) {
+        return;
+    }
+    for (const operation of data.ops) {
+        applyWireOperation(operation);
+    }
+    operationsCount.value = operations.length;
+}
+
+function applyWireOperation(operation: WireOperation): void {
+    if (context === null) {
+        return;
+    }
+    if (operation.a === 'start') {
+        const stroke: StrokeOperation = {
+            id: operation.id,
+            kind: 'stroke',
+            color: operation.c,
+            size: operation.s,
+            points: [...operation.p],
+        };
+        operations.push(stroke);
+        renderStrokeFrom(context, stroke, 0);
+    } else if (operation.a === 'more') {
+        const stroke = lastStroke(operation.id);
+        if (stroke) {
+            const from = stroke.points.length / 2;
+            stroke.points.push(...operation.p);
+            renderStrokeFrom(context, stroke, from);
+        }
+    } else if (operation.a === 'fill') {
+        const fill: DrawingOperation = {
+            id: operation.id,
+            kind: 'fill',
+            color: operation.c,
+            x: operation.x,
+            y: operation.y,
+        };
+        operations.push(fill);
+        renderOperation(context, fill);
+    } else if (operation.a === 'clear') {
+        operations.push({ id: operation.id, kind: 'clear' });
+        clearCanvas(context);
+    } else {
+        operations.pop();
+        renderOperations(context, operations);
+    }
+}
+
+function lastStroke(id: string): StrokeOperation | null {
+    for (let index = operations.length - 1; index >= 0; index--) {
+        const candidate = operations[index]!;
+        if (candidate.kind === 'stroke' && candidate.id === id) {
+            return candidate;
+        }
+    }
+
+    return null;
+}
+
+function onSync(data: { t?: string; to?: string | null; part?: number; total?: number; data?: string }, meta?: WhisperMeta): void {
+    if (props.turn === null || data.t !== props.turn.id) {
+        return;
+    }
+    // Another player already gives the returning drawer their drawing.
+    if (data.to === props.turn.drawer_id && meta?.user_id !== props.myId) {
+        window.clearTimeout(syncAnswerTimer);
+    }
+    const isForMe = props.turn.drawer_id === props.myId ? data.to === props.myId && meta?.user_id !== undefined : isFromDrawer(meta, data);
+    if (!isForMe || isSynced || typeof data.part !== 'number' || typeof data.total !== 'number' || typeof data.data !== 'string') {
+        return;
+    }
+    // The parts of the first player answering only.
+    syncSenderId ??= meta?.user_id ?? null;
+    if (meta?.user_id !== syncSenderId) {
+        return;
+    }
+    syncParts[data.part] = data.data;
+    if (syncParts.filter((part) => part !== undefined).length < data.total) {
+        return;
+    }
+    try {
+        const received = JSON.parse(syncParts.join('')) as DrawingOperation[];
+        operations.splice(0, operations.length, ...received);
+        isSynced = true;
+        stopSyncing();
+        render();
+    } catch {
+        syncParts = [];
+        syncSenderId = null;
+    }
+}
+
+/* The gallery: the drawer's device sends the picture once their turn is over. */
+
+watch(
+    () => props.turn?.status,
+    async (status) => {
+        const turn = props.turn;
+        if (
+            status !== 'ended' ||
+            turn === null ||
+            turn.drawer_id !== props.myId ||
+            turn.word === null ||
+            uploadedTurnId === turn.id ||
+            operations.length === 0 ||
+            !canvas.value
+        ) {
+            return;
+        }
+        uploadedTurnId = turn.id;
+        currentStroke = null;
+        flush();
+        render();
+        const picture = await exportDrawing(canvas.value);
+        if (picture) {
+            void uploadGameDrawing(props.gameId, turn.id, picture).catch(() => undefined);
+        }
+    },
+);
+
+watch(turnId, (current, previous) => {
+    if (current !== previous) {
+        resetForTurn(false);
+    }
+});
+
+function listen(channel: RoomChannel): void {
+    channel.listenForWhisper('draw', onDraw).listenForWhisper('sync', onSync).listenForWhisper('sync-request', onSyncRequest);
+    // A whisper sent before the subscription is confirmed is lost: the drawing is asked again once it is.
+    channel.subscribed(() => {
+        if (!isSynced) {
+            requestSync();
+        }
+    });
+}
+
+function stopListening(channel: RoomChannel): void {
+    channel.stopListeningForWhisper('draw', onDraw).stopListeningForWhisper('sync', onSync).stopListeningForWhisper('sync-request', onSyncRequest);
+}
+
+watch(
+    () => props.channel,
+    (channel, previous) => {
+        if (previous) {
+            stopListening(previous);
+        }
+        if (channel) {
+            listen(channel);
+            if (!isSynced) {
+                requestSync();
+            }
+        }
+    },
+);
+
+onMounted(() => {
+    context = canvas.value!.getContext('2d', { willReadFrequently: true });
+    if (props.channel) {
+        listen(props.channel);
+    }
+    resetForTurn(true);
+    flushTimer = window.setInterval(flush, FLUSH_INTERVAL_MS);
+});
+
+onUnmounted(() => {
+    window.clearInterval(flushTimer);
+    stopSyncing();
+    if (props.channel) {
+        stopListening(props.channel);
+    }
+});
+
+const toolButtonClass = (isActive: boolean): string =>
+    [
+        'flex size-8 shrink-0 items-center sm:size-9 justify-center rounded-lg border text-zinc-700 dark:text-zinc-200',
+        isActive
+            ? 'border-brand-600 bg-brand-50 dark:border-brand-400 dark:bg-brand-950'
+            : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900',
+    ].join(' ');
+</script>
+
+<template>
+    <!-- In landscape, the canvas takes the height left by the tools, keeping its proportions (size container). -->
+    <div class="flex flex-col gap-2 landscape:h-full">
+        <div class="landscape:min-h-0 landscape:flex-1 landscape:[container-type:size]">
+            <canvas
+                ref="canvas"
+                :width="CANVAS_WIDTH"
+                :height="CANVAS_HEIGHT"
+                class="mx-auto aspect-[4/3] w-full touch-none landscape:w-[min(100cqw,calc(100cqh*4/3))] rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
+                :class="{ 'cursor-crosshair': isDrawing }"
+                :aria-label="$t('room.canvas.label')"
+                role="img"
+                @pointerdown="onPointerDown"
+                @pointermove="onPointerMove"
+                @pointerup="onPointerUp"
+                @pointercancel="onPointerUp"
+                @lostpointercapture="onPointerUp"
+            />
+        </div>
+
+        <div v-if="isDrawing" class="flex flex-col gap-2" :aria-label="$t('room.tools.label')" role="toolbar">
+            <div class="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-1.5">
+                <button
+                    type="button"
+                    :class="toolButtonClass(tool === 'brush')"
+                    :aria-pressed="tool === 'brush'"
+                    :title="$t('room.tools.brush')"
+                    @click="tool = 'brush'"
+                >
+                    <AppIcon name="brush" />
+                    <span class="sr-only">{{ $t('room.tools.brush') }}</span>
+                </button>
+                <button
+                    type="button"
+                    :class="toolButtonClass(tool === 'eraser')"
+                    :aria-pressed="tool === 'eraser'"
+                    :title="$t('room.tools.eraser')"
+                    @click="tool = 'eraser'"
+                >
+                    <AppIcon name="eraser" />
+                    <span class="sr-only">{{ $t('room.tools.eraser') }}</span>
+                </button>
+                <button
+                    type="button"
+                    :class="toolButtonClass(tool === 'fill')"
+                    :aria-pressed="tool === 'fill'"
+                    :title="$t('room.tools.fill')"
+                    @click="tool = 'fill'"
+                >
+                    <AppIcon name="fill" />
+                    <span class="sr-only">{{ $t('room.tools.fill') }}</span>
+                </button>
+                <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
+                <button
+                    v-for="brushSize in BRUSH_SIZES"
+                    :key="brushSize"
+                    type="button"
+                    :class="toolButtonClass(size === brushSize)"
+                    :aria-pressed="size === brushSize"
+                    :title="$t('room.tools.size', { size: brushSize })"
+                    @click="size = brushSize"
+                >
+                    <span
+                        class="rounded-full bg-zinc-800 dark:bg-zinc-100"
+                        :style="{
+                            width: `${Math.max(4, brushSize / 2)}px`,
+                            height: `${Math.max(4, brushSize / 2)}px`,
+                        }"
+                    />
+                    <span class="sr-only">{{ $t('room.tools.size', { size: brushSize }) }}</span>
+                </button>
+                <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
+                <button type="button" :class="toolButtonClass(false)" :disabled="operationsCount === 0" :title="$t('room.tools.undo')" @click="undo">
+                    <AppIcon name="undo" />
+                    <span class="sr-only">{{ $t('room.tools.undo') }}</span>
+                </button>
+                <button
+                    type="button"
+                    :class="toolButtonClass(false)"
+                    :disabled="operationsCount === 0"
+                    :title="$t('room.tools.clear')"
+                    @click="clear"
+                >
+                    <AppIcon name="delete" />
+                    <span class="sr-only">{{ $t('room.tools.clear') }}</span>
+                </button>
+            </div>
+            <div class="grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                <button
+                    v-for="swatch in DRAWING_COLORS"
+                    :key="swatch"
+                    type="button"
+                    role="radio"
+                    :aria-checked="color === swatch"
+                    :aria-label="swatch"
+                    class="h-8 rounded-md border sm:w-8"
+                    :class="
+                        color === swatch
+                            ? 'border-brand-600 ring-2 ring-brand-600 dark:border-brand-400 dark:ring-brand-400'
+                            : 'border-zinc-300 dark:border-zinc-600'
+                    "
+                    :style="{ backgroundColor: swatch }"
+                    @click="
+                        color = swatch;
+                        tool = tool === 'eraser' ? 'brush' : tool;
+                    "
+                />
+            </div>
+        </div>
+    </div>
+</template>

@@ -70,6 +70,12 @@ class GamePlay extends Model
     /** How long a player stays connected after their device last told the room (it does every 15 seconds). */
     public const int CONNECTED_SECONDS = 45;
 
+    /**
+     * How long a player who left the room (closed or reloaded its page) stays in it, so that reloading the page does not
+     * end their turn: they come back within it.
+     */
+    public const int LEAVING_GRACE_SECONDS = 15;
+
     /** How long without news of the organizer's device before they count as absent. */
     public const int ORGANIZER_ABSENT_SECONDS = 120;
 
@@ -233,29 +239,34 @@ class GamePlay extends Model
     }
 
     /**
-     * The player left the room (closed its page): their turn ends if they were drawing.
+     * The player left the room (closed or reloaded its page): they stay connected for a few more seconds, in which a
+     * reloaded page comes back, then their turn ends if they were drawing (checked by a job at the end of that delay).
      */
     public function markAbsent(User $user): void
     {
         $this->withLock(function () use ($user): void {
-            if ($this->participationOf($user) === null) {
+            $participation = $this->participationOf($user);
+            if ($participation === null || ! $this->isConnected($participation)) {
                 return;
             }
-            $this->participants()->updateExistingPivot($user->getKey(), ['last_seen_at' => null]);
-            $this->applyRules();
-            GamePlayUpdated::dispatch($this);
+            $leavesAt = now()->subSeconds(self::CONNECTED_SECONDS - self::LEAVING_GRACE_SECONDS);
+            if ($participation->last_seen_at->gt($leavesAt)) {
+                $this->participants()->updateExistingPivot($user->getKey(), ['last_seen_at' => $leavesAt]);
+            }
+            AdvanceGamePlay::dispatch($this, announcesPresence: true)->delay(now()->addSeconds(self::LEAVING_GRACE_SECONDS + 1));
         });
     }
 
     /**
      * Applies whatever is due: launching or ending the play, ending a turn, picking the word of a drawer who did not,
      * revealing a letter, starting the next turn. Called by the jobs waiting for a deadline, by the devices of the
-     * players when they see one pass, and by the scheduler; does nothing when nothing is due.
+     * players when they see one pass, and by the scheduler; does nothing when nothing is due, unless it `announces`
+     * the room anyway (once a player who left is no longer connected).
      */
-    public function progress(): void
+    public function progress(bool $announces = false): void
     {
-        $this->withLock(function (): void {
-            if ($this->applyRules()) {
+        $this->withLock(function () use ($announces): void {
+            if ($this->applyRules() || $announces) {
                 GamePlayUpdated::dispatch($this);
             }
         });

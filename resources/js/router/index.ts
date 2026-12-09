@@ -99,6 +99,13 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
+                    /* The room of a game played on Gribouille, a page of its own without the site's header. */
+                    path: 'games/:id/play',
+                    name: 'games.play',
+                    component: () => import('@/pages/games/GameRoomPage.vue'),
+                    meta: { requiresVerified: true },
+                },
+                {
                     path: 'games/:id',
                     name: 'games.show',
                     component: () => import('@/pages/games/ShowGamePage.vue'),
