@@ -8,7 +8,6 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GameForm from '@/components/GameForm.vue';
 import LoadError from '@/components/LoadError.vue';
-import SignInCallout from '@/components/SignInCallout.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import WordGroupPickerDialog from '@/components/WordGroupPickerDialog.vue';
@@ -18,9 +17,8 @@ import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { GAME_MAX_WORD_GROUPS, preparedWordGroupIds } from '@/lib/games';
 import { cardGridItemClass } from '@/lib/cards';
 import { intlLocale } from '@/lib/i18n';
-import { formPanelClass, listPanelHeaderClass } from '@/lib/sections';
+import { listPanelClass } from '@/lib/sections';
 import { currentSiteVersion } from '@/lib/siteVersion';
-import { useAuthStore } from '@/stores/auth';
 import type { Game, WordGroup } from '@/types/models';
 
 /**
@@ -33,7 +31,6 @@ import type { Game, WordGroup } from '@/types/models';
  */
 const route = useRoute();
 const router = useRouter();
-const auth = useAuthStore();
 const { showToast } = useToasts();
 const { t } = useI18n();
 
@@ -76,7 +73,7 @@ const templateGame = ref<Game | null>(null);
 
 async function loadTemplateGame(): Promise<void> {
     const id = typeof route.query.from === 'string' ? route.query.from : null;
-    if (id === null || !auth.isVerified) {
+    if (id === null) {
         return;
     }
     try {
@@ -180,73 +177,71 @@ async function onPlanned(game: Game): Promise<void> {
 
 <template>
     <AppLayout>
-        <h1 class="mt-2 text-2xl font-semibold">{{ $t('games.prepare.title') }}</h1>
-        <p class="mt-1 text-zinc-600 dark:text-zinc-400">{{ $t('games.prepare.description') }}</p>
-        <SiteVersionNote class="mt-1" message="contentIn.items" />
+        <h1 class="text-2xl font-semibold">{{ $t('games.prepare.title') }}</h1>
+        <SiteVersionNote class="mt-1" message="createdIn.game" />
 
-        <section class="mt-6" :class="formPanelClass" aria-labelledby="prepare-content-title">
-            <div :class="[listPanelHeaderClass, 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2']">
-                <h2 id="prepare-content-title" class="text-lg font-semibold">
-                    {{ $t('games.prepare.content') }}
-                    <span v-if="wordGroups.length > 0" class="text-base font-normal text-zinc-500 dark:text-zinc-400">({{ summary }})</span>
-                </h2>
-                <button
-                    v-if="status === 'loaded'"
-                    type="button"
-                    :class="secondaryButtonClass"
-                    aria-haspopup="dialog"
-                    @click="isPickerOpen = true"
-                >
-                    <AppIcon :name="wordGroups.length === 0 ? 'plus' : 'manage'" />
-                    {{ wordGroups.length === 0 ? $t('games.prepare.addGroups') : $t('games.prepare.manageGroups') }}
-                </button>
-            </div>
+        <!-- One white panel: the form's sections, the words of the game, then the button creating it. -->
+        <div class="mt-6" :class="listPanelClass">
+            <p v-if="status === 'loading'" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
+            <LoadError v-else-if="status === 'failed'" :message="$t('games.prepare.restoreFailed')" @retry="restore" />
+            <template v-else>
+                <div>
+                    <GameForm
+                        :key="formKey"
+                        v-model:processing="isProcessing"
+                        class="text-sm"
+                        form-id="plan-game-form"
+                        :preparation="{ language, wordGroups: plannedWordGroups }"
+                        :template="templateGame ?? undefined"
+                        :day="plannedDay"
+                        @saved="onPlanned"
+                    />
+                    <section class="mt-6 border-t border-zinc-200 pt-6 dark:border-zinc-800" aria-labelledby="prepare-content-title">
+                        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                            <h2 id="prepare-content-title" class="text-base font-semibold">
+                                {{ $t('games.prepare.content') }}
+                                <span v-if="wordGroups.length > 0" class="font-normal text-zinc-500 dark:text-zinc-400">({{ summary }})</span>
+                            </h2>
+                            <button
+                                type="button"
+                                :class="secondaryButtonClass"
+                                aria-haspopup="dialog"
+                                @click="isPickerOpen = true"
+                            >
+                                <AppIcon :name="wordGroups.length === 0 ? 'plus' : 'manage'" />
+                                {{ wordGroups.length === 0 ? $t('games.prepare.addGroups') : $t('games.prepare.manageGroups') }}
+                            </button>
+                        </div>
 
-            <div class="mt-4">
-                <p v-if="status === 'loading'" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
-                <LoadError v-else-if="status === 'failed'" :message="$t('games.prepare.restoreFailed')" @retry="restore" />
-                <p
-                    v-else-if="wordGroups.length === 0"
-                    class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-sm text-zinc-500 dark:text-zinc-400"
-                >
-                    {{ $t('games.prepare.empty') }}
-                </p>
-                <template v-else>
-                    <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <li v-for="wordGroup in wordGroups" :key="wordGroup.id" :class="cardGridItemClass">
-                            <WordGroupCard :word-group="wordGroup" />
-                        </li>
-                    </ul>
-                </template>
-            </div>
-        </section>
-
-        <template v-if="status === 'loaded'">
-            <div v-if="auth.isVerified" class="mt-6">
-                <GameForm
-                    :key="formKey"
-                    v-model:processing="isProcessing"
-                    class="text-sm"
-                    form-id="plan-game-form"
-                    :preparation="{ language, wordGroups: plannedWordGroups }"
-                    :template="templateGame ?? undefined"
-                    :day="plannedDay"
-                    @saved="onPlanned"
-                />
-                <div class="mt-6 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
-                    <p v-if="wordGroups.length === 0" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.prepare.planEmpty') }}</p>
-                    <button
-                        type="submit"
-                        form="plan-game-form"
-                        :disabled="isProcessing || wordGroups.length === 0 || pendingIds.length > 0"
-                        :class="primaryButtonClass"
-                    >
-                        {{ isProcessing ? $t('games.form.processing') : $t('games.form.submit.schedule') }}
-                    </button>
+                        <div class="mt-4">
+                            <p
+                                v-if="wordGroups.length === 0"
+                                class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-sm text-zinc-500 dark:text-zinc-400"
+                            >
+                                {{ $t('games.prepare.empty') }}
+                            </p>
+                            <template v-else>
+                                <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <li v-for="wordGroup in wordGroups" :key="wordGroup.id" :class="cardGridItemClass">
+                                        <WordGroupCard :word-group="wordGroup" />
+                                    </li>
+                                </ul>
+                            </template>
+                        </div>
+                    </section>
+                    <div class="mt-6 flex justify-end">
+                        <button
+                            type="submit"
+                            form="plan-game-form"
+                            :disabled="isProcessing || wordGroups.length === 0 || pendingIds.length > 0"
+                            :class="primaryButtonClass"
+                        >
+                            {{ isProcessing ? $t('games.form.processing') : $t('games.form.submit.schedule') }}
+                        </button>
+                    </div>
                 </div>
-            </div>
-            <SignInCallout v-else class="mt-6" :message="auth.isAuthenticated ? $t('games.prepare.planVerify') : $t('games.prepare.planGuest')" />
-        </template>
+            </template>
+        </div>
 
         <WordGroupPickerDialog
             v-model:open="isPickerOpen"

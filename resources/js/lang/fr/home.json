@@ -57,18 +57,5 @@
             "question": "Dans quelles langues sont les listes ?",
             "answer": "Les listes de mots sont en anglais, en français ou en allemand, une seule langue par liste. L’interface est disponible en anglais, en français, en allemand et en chinois."
         }
-    },
-    "calendar": {
-        "title": "Calendrier des parties",
-        "ongoing": "En cours",
-        "until": "jusqu’à {time}",
-        "previousMonth": "Mois précédent",
-        "nextMonth": "Mois suivant",
-        "gamesCount": "aucune partie | 1 partie | {n} parties",
-        "more": "+{n} autres",
-        "dayEmpty": "Aucune partie ce jour-là.",
-        "monthEmpty": "Aucune partie planifiée ce mois-ci pour l’instant. Préparez-en une.",
-        "planOnDay": "Créer une partie le {day}",
-        "loadFailed": "Les parties n’ont pas pu être chargées."
     }
 }

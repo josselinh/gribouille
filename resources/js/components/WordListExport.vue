@@ -95,7 +95,7 @@ async function copy(): Promise<void> {
                     · {{ $t('exports.game.drawnOutOf', { total: numberFormat.format(exported.available) }) }}
                 </template>
             </p>
-            <div class="flex flex-wrap gap-2">
+            <div class="ml-auto flex flex-wrap justify-end gap-2">
                 <button v-if="isRandom" type="button" :class="secondaryButtonClass" :disabled="isLoading" @click="redraw">
                     <AppIcon name="shuffle" />
                     {{ exported.isDrawn ? $t('exports.list.drawAgain') : $t('exports.list.reshuffle') }}

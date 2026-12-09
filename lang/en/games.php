@@ -11,7 +11,6 @@ return [
     'started' => 'The game has started: its date, place and rules no longer change.',
     'organizer_stays' => 'The organizer of a game cannot leave it. Cancel it instead.',
     'organizer_only' => 'Only the organizer of the game can do this.',
-    'delete_when_over' => 'A game can only be deleted once it is over. Cancel it instead.',
     'share_public' => 'A public game needs no share link: everyone can see it.',
     'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
     'validation' => [

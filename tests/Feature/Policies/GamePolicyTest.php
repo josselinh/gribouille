@@ -104,17 +104,16 @@ class GamePolicyTest extends TestCase
         $this->assertFalse($ongoing->organizer->can('reschedule', $ongoing));
     }
 
-    public function test_only_the_organizer_deletes_a_game_once_it_is_over(): void
+    public function test_only_the_organizer_deletes_a_game_in_any_state(): void
     {
         $organizer = User::factory()->create();
         $wordGroup = WordGroup::factory()->public()->create();
         $past = Game::factory()->on($wordGroup)->organizedBy($organizer)->past()->create();
 
         $this->assertTrue($organizer->can('delete', $past));
-        $this->assertTrue($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->past()->cancelled()->create()));
         $this->assertFalse($wordGroup->creator->can('delete', $past));
-        $this->assertFalse($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->create()));
-        $this->assertFalse($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->cancelled()->create()));
-        $this->assertFalse($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->startingAt(now()->subMinutes(10))->create()));
+        $this->assertTrue($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->create()));
+        $this->assertTrue($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->cancelled()->create()));
+        $this->assertTrue($organizer->can('delete', Game::factory()->on($wordGroup)->organizedBy($organizer)->ongoing()->create()));
     }
 }

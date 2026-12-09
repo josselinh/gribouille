@@ -1,7 +1,6 @@
 {
     "title": "Explore",
     "resultsFor": "Results for “{q}”",
-    "catalogueDescription": "Discover the groups and collections shared by the community, or search for them by name.",
     "placeholder": "Search by name…",
     "submit": "Search",
     "filters": {

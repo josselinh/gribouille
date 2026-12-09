@@ -57,7 +57,8 @@
         "myWordGroups": "我创建的词组",
         "myGroupCollections": "我创建的合集",
         "favorites": "收藏",
-        "shared": "与我共享"
+        "shared": "与我共享",
+        "publicPage": "我的公开主页"
     },
     "appearanceMenu": {
         "label": "外观和语言",
@@ -81,12 +82,16 @@
             "dismiss": "留在{version}"
         },
         "contentIn": {
+            "explore": "社区分享的{inLanguage}游戏、合集和词组",
             "games": "{inLanguage}的游戏",
-            "items": "{inLanguage}的合集和词组"
+            "items": "{inLanguage}的合集和词组",
+            "user": "该用户的{inLanguage}公开合集和词组，以及与你共享的内容",
+            "ownPage": "其他人看到的你的页面：你的{inLanguage}公开合集和词组"
         },
         "createdIn": {
             "wordGroup": "该词组将使用{inLanguage}，即此网站版本的语言，之后无法更改。",
-            "groupCollection": "该合集将汇集{inLanguage}的词组，即此网站版本的语言，之后无法更改。"
+            "groupCollection": "该合集将汇集{inLanguage}的词组，即此网站版本的语言，之后无法更改。",
+            "game": "这场游戏将使用{inLanguage}的词组，即此网站版本的语言，之后无法更改。"
         }
     },
     "imminentGames": {

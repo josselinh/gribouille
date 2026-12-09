@@ -1,8 +1,6 @@
 {
     "notFound": "Utilisateur introuvable",
     "loadFailed": "Impossible de charger cet utilisateur.",
-    "description": "Ses collections et groupes publics, et ceux qu'il ou elle partage avec vous.",
-    "ownDescription": "Votre page telle que la voient les autres : vos collections et groupes publics. Les membres de vos éléments privés y voient aussi ceux que vous partagez avec eux.",
     "wordGroups": {
         "empty": "Aucun groupe visible."
     },

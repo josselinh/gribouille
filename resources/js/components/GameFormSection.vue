@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { formPanelClass, listPanelHeaderClass } from '@/lib/sections';
-
 /**
- * A section of the game form, a white panel with its underlined title, like the sections of the page of a game. Its
- * fields are disabled together while it is locked (a game started only changes the link of its room).
+ * A section of the game form, inside the single white panel of the page creating or managing a game: its title, then its
+ * fields, a thin line setting it apart from the previous section (none above the first one). Its fields are disabled
+ * together while it is locked (a game started keeps its start, place and rules).
  */
 defineProps<{
     id: string;
@@ -13,10 +12,8 @@ defineProps<{
 </script>
 
 <template>
-    <section :class="formPanelClass" :aria-labelledby="id">
-        <div :class="listPanelHeaderClass">
-            <h2 :id="id" class="text-lg font-semibold">{{ title }}</h2>
-        </div>
+    <section class="border-t border-zinc-200 pt-6 first:border-t-0 first:pt-0 dark:border-zinc-800" :aria-labelledby="id">
+        <h2 :id="id" class="text-base font-semibold">{{ title }}</h2>
         <fieldset :disabled="isLocked" class="mt-4 min-w-0 space-y-4" :class="{ 'opacity-60': isLocked }">
             <slot />
         </fieldset>

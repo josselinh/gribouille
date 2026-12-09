@@ -27,33 +27,6 @@ export function preparedWordGroupIds(groups: unknown): string[] {
 }
 
 /**
- * Title offered to a game from its groups: those giving it the most words named, two at most, then how many others
- * ("Animals, Food and 3 others"), a single one when two would not fit, cut as a last resort. Null without groups.
- */
-export function gameTitleFromWordGroups(wordGroups: { name: string; wordsCount: number }[]): string | null {
-    if (wordGroups.length === 0) {
-        return null;
-    }
-    const names = [...wordGroups]
-        .sort((a, b) => b.wordsCount - a.wordsCount || a.name.localeCompare(b.name, intlLocale()))
-        .map((wordGroup) => wordGroup.name.trim());
-    const [first = '', second = ''] = names;
-    const titleNaming = (named: number): string => {
-        const others = names.length - named;
-        if (named === 1) {
-            return others === 0 ? first : i18n.global.t('games.form.groupsTitle.oneAndOthers', { first, n: others }, others);
-        }
-
-        return others === 0
-            ? i18n.global.t('games.form.groupsTitle.two', { first, second })
-            : i18n.global.t('games.form.groupsTitle.twoAndOthers', { first, second, n: others }, others);
-    };
-    const title = names.length > 1 && titleNaming(2).length <= GAME_TITLE_MAX_LENGTH ? titleNaming(2) : titleNaming(1);
-
-    return title.length <= GAME_TITLE_MAX_LENGTH ? title : `${title.slice(0, GAME_TITLE_MAX_LENGTH - 1).trimEnd()}…`;
-}
-
-/**
  * Until when before the start each reminder can still be asked for, matching the windows of `SendGameReminders`: the
  * day before is sent from 24 h until 23 h before the start, the hour before from 60 until 45 minutes before.
  */

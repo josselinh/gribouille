@@ -1,7 +1,6 @@
 {
     "title": "Entdecken",
     "resultsFor": "Ergebnisse für „{q}“",
-    "catalogueDescription": "Entdecke die von der Community geteilten Gruppen und Sammlungen oder suche sie nach Namen.",
     "placeholder": "Nach Namen suchen…",
     "submit": "Suchen",
     "filters": {

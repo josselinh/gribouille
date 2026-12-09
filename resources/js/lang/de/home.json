@@ -57,18 +57,5 @@
             "question": "In welchen Sprachen sind die Listen?",
             "answer": "Die Wortlisten sind auf Englisch, Französisch oder Deutsch, eine Sprache pro Liste. Die Oberfläche ist auf Englisch, Französisch, Deutsch und Chinesisch verfügbar."
         }
-    },
-    "calendar": {
-        "title": "Spielkalender",
-        "ongoing": "Läuft",
-        "until": "bis {time}",
-        "previousMonth": "Vorheriger Monat",
-        "nextMonth": "Nächster Monat",
-        "gamesCount": "kein Spiel | 1 Spiel | {n} Spiele",
-        "more": "+{n} weitere",
-        "dayEmpty": "Kein Spiel an diesem Tag.",
-        "monthEmpty": "Diesen Monat ist noch kein Spiel geplant. Bereite eines vor.",
-        "planOnDay": "Spiel am {day} erstellen",
-        "loadFailed": "Die Spiele konnten nicht geladen werden."
     }
 }

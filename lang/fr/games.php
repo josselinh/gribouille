@@ -11,7 +11,6 @@ return [
     'started' => 'La partie a commencé : sa date, son lieu et ses règles ne changent plus.',
     'organizer_stays' => 'L’organisateur d’une partie ne peut pas s’en désinscrire. Annulez-la plutôt.',
     'organizer_only' => 'Seul l’organisateur de la partie peut faire cela.',
-    'delete_when_over' => 'Une partie ne peut être supprimée qu’une fois terminée. Annulez-la plutôt.',
     'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'link_not_yet' => 'Le lien peut être publié de :minutes minutes avant le début de la partie jusqu’à sa fin.',
     'validation' => [

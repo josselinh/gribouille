@@ -22,7 +22,6 @@ import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
-import ShareButton from '@/components/ShareButton.vue';
 import SignInCallout from '@/components/SignInCallout.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
@@ -45,9 +44,9 @@ import type { Game } from '@/types/models';
  * Page of a game: its title, when it starts (in its organizer's time zone, and for the device), the groups its words
  * come from (those the user can see), its visibility, seats and text; how it works (the link of the room comes shortly
  * before the start, the words may change until then); registering, the reminders chosen in a dialog, and the link once
- * published, for its players; sharing a private game, the link as published and "Manage" (the page managing the game:
- * its details, place, link and rules, cancelling and deleting it), for its organizer; adding it to a calendar; and its
- * players.
+ * published, for its players; the link as published and "Manage" (the page managing the game: its details, place,
+ * link and rules, sharing a private game, cancelling and deleting it), for its organizer; adding it to a calendar; and
+ * its players.
  */
 const route = useRoute();
 const router = useRouter();
@@ -84,7 +83,8 @@ const wordRules = computed(() => {
     return [
         settings.max_characters !== null ? t('games.rules.maxCharacters', { n: format.format(settings.max_characters) }) : null,
         settings.draw_count !== null ? t('games.rules.drawCount', { n: format.format(settings.draw_count) }, settings.draw_count) : null,
-        settings.score_threshold !== null ? t('games.rules.lowScored', { threshold: format.format(settings.score_threshold) }) : null,
+        /* A true minus sign, as `Intl` writes a hyphen in some languages. */
+        settings.score_threshold !== null ? t('games.rules.lowScored', { threshold: format.format(settings.score_threshold).replace('-', '\u2212') }) : null,
         settings.removes_duplicates ? t('games.rules.deduplicated') : null,
     ].filter((rule): rule is string => rule !== null);
 });
@@ -260,7 +260,8 @@ const replanLink = computed(() => {
  * registered. The organizer, told so next to the badges and managing the link on the page managing the game, does none
  * of them.
  */
-const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && !isOrganizer.value && Boolean(game.value?.room_url));
+/** The room opens from 30 minutes before the start, for the players and the organizer alike (who has its link at once). */
+const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && isLinkTime.value && Boolean(game.value?.room_url));
 const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unregister ?? false));
 
 /**
@@ -284,11 +285,7 @@ const playerNotice = computed<'sign-in' | 'link-not-yet' | 'closed' | null>(() =
 const hasActions = computed(
     () =>
         game.value !== null &&
-        (canOpenRoom.value ||
-            game.value.can.register ||
-            canUnregister.value ||
-            hasRemindersButton.value ||
-            game.value.can.share ||
+        (hasRemindersButton.value ||
             isOrganizer.value ||
             replanLink.value !== null),
 );
@@ -348,13 +345,9 @@ const hasActions = computed(
                     </p>
                     <p v-if="game.description" class="text-sm whitespace-pre-line break-words">{{ game.description }}</p>
                 </div>
-                <!-- How to join the game: how visitors register, when the link comes, or why registering is closed. -->
-                <div v-if="playerNotice" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
-                    <SignInCallout
-                        v-if="playerNotice === 'sign-in'"
-                        :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
-                    />
-                    <p v-else-if="playerNotice === 'link-not-yet'" class="text-sm">
+                <!-- When the link comes, or why registering is closed; visitors are told how to register under "Join the game". -->
+                <div v-if="playerNotice && playerNotice !== 'sign-in'" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
+                    <p v-if="playerNotice === 'link-not-yet'" class="text-sm">
                         <span class="font-medium">{{ $t('games.join.notYet') }}</span>
                         <span v-if="!isLinkTime" class="text-zinc-500 dark:text-zinc-400">
                             · {{ $t('games.join.opensAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
@@ -366,29 +359,9 @@ const hasActions = computed(
                 </div>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
-                        <a v-if="canOpenRoom" :href="game.room_url!" target="_blank" rel="noopener noreferrer" :class="primaryButtonClass">
-                            <AppIcon name="link" />
-                            {{ $t(`games.join.open.${game.location}`) }}
-                        </a>
-                        <button
-                            v-if="game.can.register"
-                            type="button"
-                            :disabled="isRegistering"
-                            :class="primaryButtonClass"
-                            :aria-haspopup="canRemind ? 'dialog' : undefined"
-                            @click="startRegistration"
-                        >
-                            <AppIcon name="check" />
-                            {{ $t('games.registration.register') }}
-                        </button>
-                        <ShareButton v-if="game.can.share" kind="games" :id="game.id" />
                         <button v-if="hasRemindersButton" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="editReminders">
                             <AppIcon name="bell" />
                             {{ $t('games.reminders.button') }}
-                        </button>
-                        <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
-                            <AppIcon name="leave" />
-                            {{ $t('games.registration.unregister') }}
                         </button>
                         <RouterLink v-if="isOrganizer" :to="{ name: 'games.edit', params: { id: game.id } }" :class="secondaryButtonClass">
                             <AppIcon name="manage" />
@@ -413,7 +386,7 @@ const hasActions = computed(
                 </RouterLink>
             </p>
 
-            <!-- Joining the game: how it works, and the link of the room published by the organizer. -->
+            <!-- Joining the game: how it works, registering or unregistering, and opening the room (or how a visitor registers). -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-join-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="game-join-title" class="text-lg font-semibold">{{ $t('games.join.title') }}</h2>
@@ -424,19 +397,32 @@ const hasActions = computed(
                     <li>{{ $t('games.join.howWords') }}</li>
                 </ul>
 
-                <!-- The link of the room as the organizer published it, changed on the page managing the game. -->
-                <div v-if="isOrganizer && isStillToBePlayed" class="mt-4 rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 text-sm">
-                    <template v-if="game.room_url">
-                        <i18n-t keypath="games.join.organizer.published" tag="p" scope="global">
-                            <template #link>
-                                <a :href="game.room_url" target="_blank" rel="noopener noreferrer" class="break-all text-brand-700 dark:text-brand-300 underline">{{ game.room_url }}</a>
-                            </template>
-                        </i18n-t>
-                        <p v-if="!isLinkTime" class="mt-1 text-zinc-500 dark:text-zinc-400">
-                            {{ $t('games.join.organizer.shownAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
-                        </p>
-                    </template>
-                    <p v-else>{{ $t('games.join.organizer.missing') }}</p>
+                <SignInCallout
+                    v-if="playerNotice === 'sign-in'"
+                    class="mt-4"
+                    :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
+                />
+
+                <div v-if="game.can.register || canUnregister || canOpenRoom" class="mt-4 flex flex-wrap justify-end gap-2">
+                    <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
+                        <AppIcon name="leave" />
+                        {{ $t('games.registration.unregister') }}
+                    </button>
+                    <button
+                        v-if="game.can.register"
+                        type="button"
+                        :disabled="isRegistering"
+                        :class="primaryButtonClass"
+                        :aria-haspopup="canRemind ? 'dialog' : undefined"
+                        @click="startRegistration"
+                    >
+                        <AppIcon name="check" />
+                        {{ $t('games.registration.register') }}
+                    </button>
+                    <a v-if="canOpenRoom" :href="game.room_url!" target="_blank" rel="noopener noreferrer" :class="primaryButtonClass">
+                        <AppIcon name="link" />
+                        {{ $t(`games.join.open.${game.location}`) }}
+                    </a>
                 </div>
             </section>
 
@@ -467,7 +453,7 @@ const hasActions = computed(
                         <WordGroupCard :word-group="wordGroup" />
                     </li>
                 </ul>
-                <div v-if="isOrganizer && game.word_groups.length > 0" class="mt-4 flex flex-col sm:flex-row sm:justify-end">
+                <div v-if="isOrganizer && game.word_groups.length > 0" class="mt-4 flex justify-end">
                     <WordsExportButton
                         :words="exportedWords"
                         :settings="game.export"

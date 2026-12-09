@@ -14,6 +14,8 @@ import type { GameLocation } from '@/types/models';
 defineProps<{
     errors: Partial<Record<string, string>>;
     isLocationLocked?: boolean;
+    /** Editing a game: tells that the place changes until it starts. */
+    isEditing?: boolean;
 }>();
 
 const settings = defineModel<GamePlaceSettings>({ required: true });
@@ -46,8 +48,8 @@ const errorClass = 'mt-1 text-sm text-red-600 dark:text-red-400';
 <template>
     <fieldset :disabled="isLocationLocked" :class="{ 'opacity-60': isLocationLocked }">
         <legend class="sr-only">{{ $t('games.form.location.legend') }}</legend>
-        <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.location.help') }}</p>
-        <div class="mt-2 grid gap-2">
+        <p v-if="isEditing" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.location.help') }}</p>
+        <div class="grid gap-2" :class="{ 'mt-2': isEditing }">
             <label
                 v-for="location in locations"
                 :key="location.value"

@@ -10,7 +10,9 @@ import { useForm } from '@/composables/useForm';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { listPanelClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
+
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -63,6 +65,9 @@ async function deleteAccount(): Promise<void> {
     await router.push({ name: 'login', state: { status: t('profile.deletion.done') } });
 }
 
+
+/** Panels like the sections of the edit pages, spanning the width of phones. */
+const sectionClass = `mt-6 ${listPanelClass}`;
 </script>
 
 <template>
@@ -71,7 +76,7 @@ async function deleteAccount(): Promise<void> {
             <h1 class="text-2xl font-semibold">{{ $t('profile.title') }}</h1>
             <AccountNav class="mt-4" />
 
-            <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="profile-title">
+            <section :class="sectionClass" aria-labelledby="profile-title">
                 <h2 id="profile-title" class="text-lg font-semibold">{{ $t('profile.information.title') }}</h2>
                 <form class="mt-4 space-y-4" novalidate @submit.prevent="saveProfile">
                     <FormField
@@ -102,7 +107,7 @@ async function deleteAccount(): Promise<void> {
                 </form>
             </section>
 
-            <section class="mt-6 rounded-xl border border-red-200 dark:border-red-900 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="delete-account-title">
+            <section :class="sectionClass" aria-labelledby="delete-account-title">
                 <h2 id="delete-account-title" class="text-lg font-semibold">{{ $t('profile.deletion.title') }}</h2>
                 <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
                     {{ $t('profile.deletion.description') }}

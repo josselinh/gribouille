@@ -39,18 +39,11 @@
         "rescheduled": "The game was moved. Its players were told.",
         "gameTitle": "Title",
         "gameTitleHint": "Shown to everyone who sees the game, e.g. “Animals evening”.",
-        "defaultTitle": "{user}'s game",
         "visibility": {
             "public": "Listed for every user, who can register.",
             "private": "Seen only by you, its players and those you send its link to."
         },
         "edited": "The game was updated.",
-        "groupsTitle": {
-            "two": "{first} and {second}",
-            "twoAndOthers": "{first}, {second} and {n} other | {first}, {second} and {n} others",
-            "oneAndOthers": "{first} and {n} other | {first} and {n} others"
-        },
-        "generateTitle": "Generate the title",
         "now": "Now",
         "location": {
             "legend": "Where is the game played?",
@@ -76,18 +69,19 @@
         "export": {
             "legend": "Words of the game",
             "help": "On the page of the game, you will copy its words with these settings.",
-            "limitCharacters": "Limit to",
+            "limitCharacters": "Limit the number of characters",
             "maxCharacters": "Limit of characters",
             "charactersUnit": "characters",
-            "drawWords": "Draw",
-            "wordsUnit": "words at random"
+            "drawWords": "Draw words at random",
+            "wordsUnit": "words"
         },
         "sections": {
             "details": "Presentation",
             "schedule": "Date and players",
             "location": "Place of the game",
             "rules": "Rules of the game"
-        }
+        },
+        "inMinutes": "In {n} minutes"
     },
     "show": {
         "pageTitle": "Skribbl.io game: {name}",
@@ -116,12 +110,7 @@
             "other": "Open the game"
         },
         "notYet": "Link not available yet",
-        "opensAt": "expected from {time}",
-        "organizer": {
-            "published": "Link of the room published: {link}",
-            "shownAt": "The players will see it from {time}.",
-            "missing": "The link of the room is not published yet: add it from “Manage”."
-        }
+        "opensAt": "expected from {time}"
     },
     "registration": {
         "guest": "Sign up or log in to register for this game.",
@@ -186,7 +175,6 @@
     },
     "prepare": {
         "title": "Create a game",
-        "description": "Choose the groups whose words you want to play with, then when and where the game is played. It will have its own page, where players register and where you will copy its words.",
         "content": "Words of the game",
         "addGroups": "Add groups",
         "manageGroups": "Manage groups",
@@ -198,17 +186,13 @@
         "empty": "No group yet. Find groups to play with, alone or within collections.",
         "selected": "No group | 1 group | {n} groups",
         "wordsCount": "no word | 1 word | {n} words",
-        "export": "Export the words",
-        "planEmpty": "Add at least one group to plan the game.",
-        "planGuest": "Log in to plan this game.",
-        "planVerify": "Verify your email address to plan this game."
+        "export": "Export the words"
     },
     "find": {
         "title": "Find a game",
         "list": "Games",
         "empty": "No game is planned yet. Prepare one and invite other players.",
         "emptyFiltered": "No game matches these filters.",
-        "calendar": "Calendar",
         "more": "Show more",
         "loadFailed": "The games could not be loaded.",
         "filters": {
@@ -286,6 +270,12 @@
                 "asc": "Fewest first",
                 "desc": "Most first"
             }
+        },
+        "ongoing": {
+            "title": "Right now",
+            "started": "Started {date}",
+            "until": "until {time}",
+            "seatsLeft": "{n} seat left | {n} seats left"
         }
     },
     "edit": {
@@ -296,10 +286,12 @@
         "started": "The game has started: its date, place and rules no longer change. Its duration can still be adjusted.",
         "closed": "This game is over or cancelled: it can no longer be changed.",
         "sections": {
-            "ending": "Cancel or delete the game"
+            "ending": "Cancel or delete the game",
+            "sharing": "Sharing"
         },
         "cancelHelp": "Cancelling the game tells its players. It stays listed as cancelled.",
-        "deleteHelp": "Deleting the game removes it for good, without telling its players."
+        "deleteHelp": "Deleting the game removes it for good.",
+        "deleteHelpActive": "Deleting the game removes it for good. Its players are told."
     },
     "replan": {
         "button": "Plan again"

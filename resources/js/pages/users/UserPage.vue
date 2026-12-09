@@ -67,8 +67,7 @@ watch(userId, loadUser, { immediate: true });
 
         <template v-else-if="user">
             <h1 class="mt-2 text-2xl font-semibold">{{ user.name }}</h1>
-            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ isOwnPage ? $t('users.ownDescription') : $t('users.description') }}</p>
-            <SiteVersionNote class="mt-1" message="contentIn.items" />
+            <SiteVersionNote class="mt-1" :message="isOwnPage ? 'contentIn.ownPage' : 'contentIn.user'" />
 
             <div class="mt-8 space-y-12">
                 <CardListSection

@@ -11,7 +11,6 @@ return [
     'started' => '游戏已经开始：日期、地点和规则不再更改。',
     'organizer_stays' => '游戏的组织者不能退出游戏，请改为取消游戏。',
     'organizer_only' => '只有游戏的组织者可以这样做。',
-    'delete_when_over' => '游戏结束后才能删除。请改为取消它。',
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
     'validation' => [

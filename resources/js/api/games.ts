@@ -144,15 +144,6 @@ export interface PlanGamePayload extends GamePayload {
     word_group_ids: string[];
 }
 
-/** Games the current user can see starting from `from` until `to` (six weeks at most), not cancelled, the soonest first. */
-export async function fetchGamesBetween(from: Date, to: Date, language: Locale, filters?: GameFilters): Promise<Game[]> {
-    const { data } = await http.get<{ data: Game[] }>('/api/games/between', {
-        params: { from: from.toISOString(), to: to.toISOString(), language, ...gameFilterParams(filters) },
-    });
-
-    return data.data;
-}
-
 /**
  * Games the current user can see that are ongoing or start within three hours, the soonest first: those with a seat
  * left, and those they play.

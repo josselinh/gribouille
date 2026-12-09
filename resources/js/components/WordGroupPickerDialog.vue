@@ -328,15 +328,28 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 
 <template>
     <ModalDialog v-model:open="isOpen" :title="title" is-large is-dialog-focused>
-        <template v-if="isCollectionOpen" #title-end>
-            <button
-                type="button"
-                class="-my-1 inline-flex items-center gap-1 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline"
-                @click="closeCollection"
-            >
-                <span aria-hidden="true">←</span>
-                {{ $t('wordGroups.picker.back') }}
-            </button>
+        <!-- Back to the search while a collection is open, and the cross closing the dialog. -->
+        <template #title-end>
+            <div class="flex items-center gap-3">
+                <button
+                    v-if="isCollectionOpen"
+                    type="button"
+                    class="-my-1 inline-flex items-center gap-1 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline"
+                    @click="closeCollection"
+                >
+                    <span aria-hidden="true">←</span>
+                    {{ $t('wordGroups.picker.back') }}
+                </button>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </div>
         </template>
         <div ref="content" class="text-zinc-900 dark:text-zinc-100">
             <template v-if="isCollectionOpen">

@@ -10,7 +10,9 @@ import { useGoogleAuthResult } from '@/composables/useGoogleAuthResult';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { listPanelClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
+
 
 const auth = useAuthStore();
 const { showToast } = useToasts();
@@ -54,6 +56,9 @@ async function unlinkGoogle(): Promise<void> {
     }
 }
 
+
+/** Panels like the sections of the edit pages, spanning the width of phones. */
+const sectionClass = `mt-6 ${listPanelClass}`;
 </script>
 
 <template>
@@ -62,7 +67,7 @@ async function unlinkGoogle(): Promise<void> {
             <h1 class="text-2xl font-semibold">{{ $t('profile.security.title') }}</h1>
             <AccountNav class="mt-4" />
 
-            <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="password-title">
+            <section :class="sectionClass" aria-labelledby="password-title">
                 <h2 id="password-title" class="text-lg font-semibold">{{ $t('auth.fields.password') }}</h2>
                 <p v-if="!hasPassword" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('profile.password.noneYet') }}</p>
                 <form class="mt-4 space-y-4" novalidate @submit.prevent="savePassword">
@@ -102,7 +107,7 @@ async function unlinkGoogle(): Promise<void> {
                 </form>
             </section>
 
-            <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="google-title">
+            <section :class="sectionClass" aria-labelledby="google-title">
                 <h2 id="google-title" class="text-lg font-semibold">{{ $t('profile.google.title') }}</h2>
                 <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                     {{ $t(auth.user?.has_google ? 'profile.google.isLinked' : 'profile.google.description') }}

@@ -134,15 +134,14 @@ class GamePolicy
     }
 
     /**
-     * The organizer deletes a game once it is over, cancelled or not: until then, they cancel it, which tells its
-     * players.
+     * The organizer deletes a game at any time, in any state: its players are told while it is still to be played (see
+     * `Game::notifyDeletion()`); cancelling it instead keeps it shown as cancelled.
      */
     public function delete(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
-            ! $game->isOver() => Response::deny(__('games.delete_when_over')),
             default => Response::allow(),
         };
     }

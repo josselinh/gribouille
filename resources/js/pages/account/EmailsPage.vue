@@ -5,8 +5,10 @@ import AccountNav from '@/components/AccountNav.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
+import { listPanelClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
 import type { EmailNotification } from '@/types/models';
+
 
 /**
  * The emails the user receives, grouped by subject, each saved as soon as it changes (optimistic, reverted on failure).
@@ -49,6 +51,9 @@ async function toggleEmail(notification: EmailNotification, isWanted: boolean): 
         isSaving.value = false;
     }
 }
+
+/** Panels like the sections of the edit pages, spanning the width of phones. */
+const sectionClass = `mt-6 ${listPanelClass}`;
 </script>
 
 <template>
@@ -57,7 +62,7 @@ async function toggleEmail(notification: EmailNotification, isWanted: boolean): 
             <h1 class="text-2xl font-semibold">{{ $t('profile.preferences.emails.title') }}</h1>
             <AccountNav class="mt-4" />
 
-            <section class="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm" aria-labelledby="emails-title">
+            <section :class="sectionClass" aria-labelledby="emails-title">
                 <h2 id="emails-title" class="sr-only">{{ $t('profile.preferences.emails.title') }}</h2>
                 <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t('profile.preferences.emails.description') }}</p>
                 <fieldset v-for="section in emailSections" :key="section.title" class="mt-5">

@@ -39,18 +39,11 @@
         "rescheduled": "游戏已改期，已通知其玩家。",
         "gameTitle": "标题",
         "gameTitleHint": "所有能看到这场游戏的人都会看到，例如“动物之夜”。",
-        "defaultTitle": "{user} 的游戏",
         "visibility": {
             "public": "所有用户都能看到并报名。",
             "private": "只有你、游戏的玩家和你发送链接的人能看到。"
         },
         "edited": "游戏已更新。",
-        "groupsTitle": {
-            "two": "{first}和{second}",
-            "twoAndOthers": "{first}、{second}等 {n} 个 | {first}、{second}等 {n} 个",
-            "oneAndOthers": "{first}等 {n} 个 | {first}等 {n} 个"
-        },
-        "generateTitle": "生成标题",
         "now": "现在",
         "location": {
             "legend": "游戏在哪里进行？",
@@ -76,10 +69,10 @@
         "export": {
             "legend": "游戏词语",
             "help": "你将在游戏页面上按这些设置复制它的词语。",
-            "limitCharacters": "限制为",
+            "limitCharacters": "限制字符数",
             "maxCharacters": "字符上限",
             "charactersUnit": "个字符",
-            "drawWords": "随机抽取",
+            "drawWords": "随机抽取词语",
             "wordsUnit": "个词语"
         },
         "sections": {
@@ -87,7 +80,8 @@
             "schedule": "日期和玩家",
             "location": "游戏地点",
             "rules": "游戏规则"
-        }
+        },
+        "inMinutes": "{n} 分钟后"
     },
     "show": {
         "pageTitle": "Skribbl.io 游戏：{name}",
@@ -116,12 +110,7 @@
             "other": "打开游戏"
         },
         "notYet": "链接暂不可用",
-        "opensAt": "预计 {time} 起可用",
-        "organizer": {
-            "published": "房间链接已发布：{link}",
-            "shownAt": "玩家将从 {time} 起看到它。",
-            "missing": "房间链接尚未发布：请在“管理”中添加。"
-        }
+        "opensAt": "预计 {time} 起可用"
     },
     "registration": {
         "guest": "注册或登录后即可报名参加这场游戏。",
@@ -186,7 +175,6 @@
     },
     "prepare": {
         "title": "创建游戏",
-        "description": "选择你想用来游戏的词组，再选择游戏的时间和地点。游戏会有自己的页面，玩家在那里报名，你也将在那里复制它的词语。",
         "content": "游戏的词语",
         "addGroups": "添加词组",
         "manageGroups": "管理词组",
@@ -198,17 +186,13 @@
         "empty": "还没有词组。去找些词组来玩吧，可以单独添加，也可以从合集中添加。",
         "selected": "没有词组 | 1 个词组 | {n} 个词组",
         "wordsCount": "没有词语 | 1 个词语 | {n} 个词语",
-        "export": "导出词语",
-        "planEmpty": "至少添加一个词组，才能安排这场游戏。",
-        "planGuest": "登录后即可安排这场游戏。",
-        "planVerify": "验证你的邮箱地址后即可安排这场游戏。"
+        "export": "导出词语"
     },
     "find": {
         "title": "寻找游戏",
         "list": "游戏",
         "empty": "还没有安排任何游戏。准备一场并邀请其他玩家吧。",
         "emptyFiltered": "没有符合这些筛选条件的游戏。",
-        "calendar": "日历",
         "more": "显示更多",
         "loadFailed": "无法加载游戏。",
         "filters": {
@@ -286,6 +270,12 @@
                 "asc": "最少的在前",
                 "desc": "最多的在前"
             }
+        },
+        "ongoing": {
+            "title": "正在进行",
+            "started": "开始于{date}",
+            "until": "到 {time}",
+            "seatsLeft": "剩余 {n} 个位置"
         }
     },
     "edit": {
@@ -296,10 +286,12 @@
         "started": "游戏已经开始：日期、地点和规则不再更改。时长仍可调整。",
         "closed": "这场游戏已结束或已取消：无法再修改。",
         "sections": {
-            "ending": "取消或删除游戏"
+            "ending": "取消或删除游戏",
+            "sharing": "分享"
         },
         "cancelHelp": "取消游戏会通知它的玩家。它仍会显示为已取消。",
-        "deleteHelp": "删除游戏会将其永久移除，且不会通知它的玩家。"
+        "deleteHelp": "删除游戏会将其永久移除。",
+        "deleteHelpActive": "删除游戏会将其永久移除，并通知它的玩家。"
     },
     "replan": {
         "button": "再次安排"

@@ -39,18 +39,11 @@
         "rescheduled": "Das Spiel wurde verschoben. Seine Spieler wurden benachrichtigt.",
         "gameTitle": "Titel",
         "gameTitleHint": "Wird allen angezeigt, die das Spiel sehen, z. B. „Tierabend“.",
-        "defaultTitle": "Spiel von {user}",
         "visibility": {
             "public": "Für alle Nutzer aufgelistet, die sich anmelden können.",
             "private": "Nur für dich, seine Spieler und alle sichtbar, denen du den Link schickst."
         },
         "edited": "Das Spiel wurde aktualisiert.",
-        "groupsTitle": {
-            "two": "{first} und {second}",
-            "twoAndOthers": "{first}, {second} und {n} weiteres | {first}, {second} und {n} weitere",
-            "oneAndOthers": "{first} und {n} weiteres | {first} und {n} weitere"
-        },
-        "generateTitle": "Titel erzeugen",
         "now": "Jetzt",
         "location": {
             "legend": "Wo wird gespielt?",
@@ -76,18 +69,19 @@
         "export": {
             "legend": "Wörter des Spiels",
             "help": "Auf der Seite des Spiels kopierst du seine Wörter mit diesen Einstellungen.",
-            "limitCharacters": "Begrenzen auf",
+            "limitCharacters": "Anzahl der Zeichen begrenzen",
             "maxCharacters": "Zeichengrenze",
             "charactersUnit": "Zeichen",
-            "drawWords": "Zufällig",
-            "wordsUnit": "Wörter ziehen"
+            "drawWords": "Wörter zufällig ziehen",
+            "wordsUnit": "Wörter"
         },
         "sections": {
             "details": "Vorstellung",
             "schedule": "Datum und Spieler",
             "location": "Ort des Spiels",
             "rules": "Regeln des Spiels"
-        }
+        },
+        "inMinutes": "In {n} Minuten"
     },
     "show": {
         "pageTitle": "Skribbl.io-Spiel: {name}",
@@ -116,12 +110,7 @@
             "other": "Spiel öffnen"
         },
         "notYet": "Link noch nicht verfügbar",
-        "opensAt": "erwartet ab {time}",
-        "organizer": {
-            "published": "Link zum Raum veröffentlicht: {link}",
-            "shownAt": "Die Spieler sehen ihn ab {time}.",
-            "missing": "Der Link zum Raum ist noch nicht veröffentlicht: Füge ihn über „Verwalten“ hinzu."
-        }
+        "opensAt": "erwartet ab {time}"
     },
     "registration": {
         "guest": "Registriere dich oder melde dich an, um an diesem Spiel teilzunehmen.",
@@ -186,7 +175,6 @@
     },
     "prepare": {
         "title": "Spiel erstellen",
-        "description": "Wähle die Gruppen, deren Wörter du spielen willst, dann wann und wo das Spiel stattfindet. Es bekommt eine eigene Seite, auf der sich Spieler anmelden und auf der du seine Wörter kopierst.",
         "content": "Wörter des Spiels",
         "addGroups": "Gruppen hinzufügen",
         "manageGroups": "Gruppen verwalten",
@@ -198,17 +186,13 @@
         "empty": "Noch keine Gruppe. Finde Gruppen zum Spielen, einzeln oder in Sammlungen.",
         "selected": "Keine Gruppe | 1 Gruppe | {n} Gruppen",
         "wordsCount": "kein Wort | 1 Wort | {n} Wörter",
-        "export": "Wörter exportieren",
-        "planEmpty": "Füge mindestens eine Gruppe hinzu, um das Spiel zu planen.",
-        "planGuest": "Melde dich an, um dieses Spiel zu planen.",
-        "planVerify": "Bestätige deine E-Mail-Adresse, um dieses Spiel zu planen."
+        "export": "Wörter exportieren"
     },
     "find": {
         "title": "Ein Spiel finden",
         "list": "Spiele",
         "empty": "Noch ist kein Spiel geplant. Bereite eines vor und lade andere Spieler ein.",
         "emptyFiltered": "Kein Spiel passt zu diesen Filtern.",
-        "calendar": "Kalender",
         "more": "Mehr anzeigen",
         "loadFailed": "Die Spiele konnten nicht geladen werden.",
         "filters": {
@@ -286,6 +270,12 @@
                 "asc": "Wenigste zuerst",
                 "desc": "Meiste zuerst"
             }
+        },
+        "ongoing": {
+            "title": "Gerade jetzt",
+            "started": "Begonnen {date}",
+            "until": "bis {time}",
+            "seatsLeft": "{n} Platz frei | {n} Plätze frei"
         }
     },
     "edit": {
@@ -296,10 +286,12 @@
         "started": "Das Spiel hat begonnen: Datum, Ort und Regeln ändern sich nicht mehr. Seine Dauer kann noch angepasst werden.",
         "closed": "Dieses Spiel ist vorbei oder abgesagt: Es kann nicht mehr geändert werden.",
         "sections": {
-            "ending": "Spiel absagen oder löschen"
+            "ending": "Spiel absagen oder löschen",
+            "sharing": "Teilen"
         },
         "cancelHelp": "Wenn du das Spiel absagst, werden seine Spieler benachrichtigt. Es bleibt als abgesagt sichtbar.",
-        "deleteHelp": "Wenn du das Spiel löschst, ist es endgültig weg, ohne dass seine Spieler benachrichtigt werden."
+        "deleteHelp": "Wenn du das Spiel löschst, ist es endgültig weg.",
+        "deleteHelpActive": "Wenn du das Spiel löschst, ist es endgültig weg. Seine Spieler werden benachrichtigt."
     },
     "replan": {
         "button": "Erneut planen"

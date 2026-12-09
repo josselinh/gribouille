@@ -7,6 +7,7 @@ use App\Models\Game;
 use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
+use App\Notifications\Games\GameDeleted;
 use App\Notifications\Games\GameLinkPublished;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -646,14 +647,17 @@ class GameControllerTest extends TestCase
         $this->actingAs($organizer)->postJson("/api/games/{$games->first()->id}/reschedule", $this->payload())->assertCreated();
     }
 
-    public function test_a_game_to_come_cannot_be_deleted(): void
+    public function test_deleting_a_game_to_come_tells_its_players(): void
     {
+        Notification::fake();
         $game = Game::factory()->create();
+        $game->players()->attach($player = User::factory()->create());
 
-        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}")
-            ->assertForbidden()
-            ->assertJsonPath('message', __('games.delete_when_over'));
-        $this->assertModelExists($game);
+        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}")->assertNoContent();
+
+        $this->assertModelMissing($game);
+        Notification::assertSentTo($player, GameDeleted::class);
+        Notification::assertNotSentTo($game->organizer, GameDeleted::class);
     }
 
     public function test_only_the_organizer_deletes_a_game(): void
@@ -679,35 +683,13 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.*.id', [$ongoing->id, $sooner->id, $later->id]);
     }
 
-    public function test_lists_the_visible_games_starting_within_a_period_soonest_first(): void
-    {
-        $from = Carbon::parse('2027-01-01 00:00', 'Europe/Paris');
-        $this->travelTo($from->copy()->subDays(3));
-        $first = Game::factory()->startingAt($from)->create();
-        $last = Game::factory()->startingAt($from->copy()->addDays(30))->create();
-        $private = Game::factory()->private()->startingAt($from->copy()->addDays(2))->create();
-        Game::factory()->startingAt($from->copy()->subMinute())->create();
-        Game::factory()->startingAt($from->copy()->addDays(31))->create();
-        Game::factory()->cancelled()->startingAt($from->copy()->addDay())->create();
-        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(31)->toIso8601String()]);
-
-        $this->getJson("/api/games/between?{$query}")
-            ->assertOk()
-            ->assertJsonPath('data.*.id', [$first->id, $last->id]);
-        $this->actingAs($private->organizer)->getJson("/api/games/between?{$query}")
-            ->assertJsonPath('data.*.id', [$first->id, $private->id, $last->id])
-            ->assertJsonPath('data.1.is_registered', true);
-    }
-
     public function test_lists_the_games_of_one_language_when_asked(): void
     {
-        $from = now()->startOfDay();
-        $english = Game::factory()->startingAt($from->copy()->addDay())->create();
-        $french = Game::factory()->startingAt($from->copy()->addDays(2))->create(['language' => Locale::Fr]);
-        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(7)->toIso8601String()]);
+        $english = Game::factory()->startingAt(now()->addDay())->create();
+        $french = Game::factory()->startingAt(now()->addDays(2))->create(['language' => Locale::Fr]);
 
         $this->getJson('/api/games?language=fr')->assertOk()->assertJsonPath('data.*.id', [$french->id]);
-        $this->getJson("/api/games/between?{$query}&language=en")->assertOk()->assertJsonPath('data.*.id', [$english->id]);
+        $this->getJson('/api/games?language=en')->assertOk()->assertJsonPath('data.*.id', [$english->id]);
         $this->getJson('/api/games?language=zh')->assertUnprocessable()->assertJsonValidationErrors('language');
     }
 
@@ -738,14 +720,6 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games/imminent')->assertOk()->assertJsonCount(0, 'data');
         $this->actingAs(User::factory()->create())->getJson('/api/games/imminent')->assertJsonCount(0, 'data');
         $this->actingAs($player)->getJson('/api/games/imminent')->assertJsonPath('data.*.id', [$full->id]);
-    }
-
-    public function test_the_period_of_the_calendar_is_at_most_six_weeks(): void
-    {
-        $query = http_build_query(['from' => '2027-01-01T00:00:00Z', 'to' => '2027-02-13T00:00:00Z']);
-
-        $this->getJson("/api/games/between?{$query}")->assertUnprocessable()->assertJsonValidationErrors('to');
-        $this->getJson('/api/games/between?from=2027-01-02&to=2027-01-01')->assertUnprocessable()->assertJsonValidationErrors('to');
     }
 
     public function test_lists_the_private_games_the_user_organizes_plays_or_opened_the_link_of(): void
@@ -952,17 +926,6 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?sort=seats_left')->assertJsonPath('data.*.id', [$roomy->id, $empty->id, $crowded->id]);
         $this->getJson('/api/games?sort=seats_left&direction=asc')->assertJsonPath('data.*.id', [$crowded->id, $empty->id, $roomy->id]);
         $this->getJson('/api/games?sort=players')->assertJsonPath('data.*.id', [$crowded->id, $empty->id, $roomy->id]);
-    }
-
-    public function test_the_calendar_applies_the_filters_of_the_list(): void
-    {
-        $from = now()->startOfDay();
-        $party = Game::factory()->startingAt($from->copy()->addDay())->create(['title' => 'Party']);
-        Game::factory()->startingAt($from->copy()->addDays(2))->create(['title' => 'Animals']);
-        $query = http_build_query(['from' => $from->toIso8601String(), 'to' => $from->copy()->addDays(7)->toIso8601String(), 'q' => 'party']);
-
-        $this->getJson("/api/games/between?{$query}")->assertOk()->assertJsonPath('data.*.id', [$party->id]);
-        $this->actingAs($party->organizer)->getJson("/api/games/between?{$query}&q=&involvement=organized")->assertOk()->assertJsonPath('data.*.id', [$party->id]);
     }
 
     public function test_tells_logged_in_users_whether_they_organize_each_game_and_hides_it_from_guests(): void

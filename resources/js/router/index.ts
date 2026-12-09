@@ -90,7 +90,7 @@ export const router = createRouter({
                     path: 'games/new',
                     name: 'games.create',
                     component: () => import('@/pages/games/CreateGamePage.vue'),
-                    meta: { isPublic: true },
+                    meta: { requiresVerified: true },
                 },
                 {
                     path: 'games/:id/edit',

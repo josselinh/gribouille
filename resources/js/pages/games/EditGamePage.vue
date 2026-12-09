@@ -9,6 +9,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameForm from '@/components/GameForm.vue';
 import LoadError from '@/components/LoadError.vue';
+import ShareButton from '@/components/ShareButton.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
@@ -20,8 +21,10 @@ import type { Game } from '@/types/models';
 /**
  * Page managing a game, for its organizer, like the edit pages of groups and collections: its details, dates, place,
  * link and rules (`GameForm`) until it starts, then its details, seats, link and duration until it ends; changing its
- * start or duration before it starts reschedules it, which the page warns about. Its last section cancels the game while it is to come or
- * ongoing, or deletes it once over. Saving goes back to the page of the game (of the new one when rescheduled).
+ * start or duration before it starts reschedules it, which the page warns about. A private game still to be played with
+ * seats left is shared from its "Sharing" section, as groups and collections are. Its last section cancels the game
+ * while it is to come or ongoing, and deletes it at any time, its players being told while it is still to be played.
+ * Saving goes back to the page of the game (of the new one when rescheduled).
  */
 const route = useRoute();
 const router = useRouter();
@@ -119,7 +122,8 @@ async function remove(): Promise<void> {
     }
 }
 
-const sectionClass = `mt-6 ${listPanelClass}`;
+/** Sharing, cancelling or deleting, like the sections of the edit pages of groups and collections. */
+const endingSectionClass = `mt-6 ${listPanelClass}`;
 </script>
 
 <template>
@@ -147,46 +151,58 @@ const sectionClass = `mt-6 ${listPanelClass}`;
                     >
                         {{ $t('games.edit.started') }}
                     </p>
-                    <GameForm
-                        v-model:processing="isProcessing"
-                        v-model:rescheduling="isRescheduling"
-                        class="mt-6 text-sm"
-                        form-id="edit-game-form"
-                        :game="game"
-                        @saved="onSaved"
-                    />
-                    <p
-                        v-if="isRescheduling"
-                        role="status"
-                        class="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
-                    >
-                        {{ $t('games.form.rescheduleNotice') }}
-                    </p>
-                    <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                        <button type="button" :class="secondaryButtonClass" :disabled="isProcessing" @click="backToGame(game.id)">
-                            {{ $t('common.cancel') }}
-                        </button>
-                        <button type="submit" form="edit-game-form" :disabled="isProcessing" :class="primaryButtonClass">
-                            {{
-                                isProcessing
-                                    ? $t('games.form.processing')
-                                    : isRescheduling
-                                      ? $t('games.form.submit.reschedule')
-                                      : $t('games.form.submit.edit')
-                            }}
-                        </button>
+                    <!-- One white panel: the form's sections, then its buttons. -->
+                    <div class="mt-6" :class="listPanelClass">
+                        <GameForm
+                            v-model:processing="isProcessing"
+                            v-model:rescheduling="isRescheduling"
+                            class="text-sm"
+                            form-id="edit-game-form"
+                            :game="game"
+                            @saved="onSaved"
+                        />
+                        <p
+                            v-if="isRescheduling"
+                            role="status"
+                            class="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
+                        >
+                            {{ $t('games.form.rescheduleNotice') }}
+                        </p>
+                        <div class="mt-6 flex justify-end gap-2">
+                            <button type="button" :class="secondaryButtonClass" :disabled="isProcessing" @click="backToGame(game.id)">
+                                {{ $t('common.cancel') }}
+                            </button>
+                            <button type="submit" form="edit-game-form" :disabled="isProcessing" :class="primaryButtonClass">
+                                {{
+                                    isProcessing
+                                        ? $t('games.form.processing')
+                                        : isRescheduling
+                                          ? $t('games.form.submit.reschedule')
+                                          : $t('games.form.submit.edit')
+                                }}
+                            </button>
+                        </div>
                     </div>
                 </template>
                 <p v-else class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('games.edit.closed') }}</p>
 
-                <section v-if="game.can.cancel || game.can.delete" :class="sectionClass" aria-labelledby="game-ending-heading">
+                <section v-if="game.can.share" :class="endingSectionClass" aria-labelledby="game-sharing-heading">
+                    <div :class="listPanelHeaderClass">
+                        <h2 id="game-sharing-heading" class="text-lg font-semibold">{{ $t('games.edit.sections.sharing') }}</h2>
+                        <ShareButton kind="games" :id="game.id" />
+                    </div>
+                    <p class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.share.description') }}</p>
+                </section>
+
+                <section v-if="game.can.cancel || game.can.delete" :class="endingSectionClass" aria-labelledby="game-ending-heading">
                     <div :class="listPanelHeaderClass">
                         <h2 id="game-ending-heading" class="text-lg font-semibold">{{ $t('games.edit.sections.ending') }}</h2>
                     </div>
-                    <p class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
-                        {{ game.can.cancel ? $t('games.edit.cancelHelp') : $t('games.edit.deleteHelp') }}
-                    </p>
-                    <div class="mt-4 flex flex-wrap gap-2">
+                    <ul class="mt-4 space-y-1 text-sm text-zinc-500 dark:text-zinc-400">
+                        <li v-if="game.can.cancel">{{ $t('games.edit.cancelHelp') }}</li>
+                        <li v-if="game.can.delete">{{ game.can.cancel ? $t('games.edit.deleteHelpActive') : $t('games.edit.deleteHelp') }}</li>
+                    </ul>
+                    <div class="mt-4 flex flex-wrap justify-end gap-2">
                         <button v-if="game.can.cancel" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingCancel = true">
                             <AppIcon name="leave" />
                             {{ $t('games.cancel.button') }}

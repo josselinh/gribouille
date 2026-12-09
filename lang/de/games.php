@@ -11,7 +11,6 @@ return [
     'started' => 'Das Spiel hat begonnen: Datum, Ort und Regeln ändern sich nicht mehr.',
     'organizer_stays' => 'Der Organisator eines Spiels kann es nicht verlassen. Sage es stattdessen ab.',
     'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
-    'delete_when_over' => 'Ein Spiel kann erst gelöscht werden, wenn es vorbei ist. Sage es stattdessen ab.',
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
     'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
     'validation' => [

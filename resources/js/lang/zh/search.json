@@ -1,7 +1,6 @@
 {
     "title": "探索",
     "resultsFor": "“{q}”的搜索结果",
-    "catalogueDescription": "发现社区分享的词组和合集，或按名称搜索。",
     "placeholder": "按名称搜索…",
     "submit": "搜索",
     "filters": {
