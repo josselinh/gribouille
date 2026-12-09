@@ -14,7 +14,7 @@ const classes: Record<Exclude<GameStatus, 'upcoming'>, string> = {
 </script>
 
 <template>
-    <span v-if="status !== 'upcoming'" class="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium" :class="classes[status]">
+    <span v-if="status !== 'upcoming'" class="inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-medium" :class="classes[status]">
         {{ $t(`games.status.${status}`) }}
     </span>
 </template>

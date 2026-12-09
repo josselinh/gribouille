@@ -15,6 +15,7 @@
     },
     "seats": "{taken} / {capacity} joueurs",
     "registered": "Inscrit",
+    "organizer": "Organisateur",
     "moved": "Déplacée",
     "organizedBy": "Organisée par {user}",
     "form": {

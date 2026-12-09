@@ -315,6 +315,8 @@ export interface Game {
     organizer?: Pick<User, 'id' | 'name'>;
     /** Detail only, left out for visitors: in the order they registered. */
     players?: Pick<User, 'id' | 'name'>[];
+    /** For logged-in users. */
+    is_organizer?: boolean;
     /** Lists only, for logged-in users. */
     is_registered?: boolean;
     /** Detail only, for logged-in users: the user's reminders, null when they are not registered. */
