@@ -88,6 +88,20 @@ class GamePolicy
     }
 
     /**
+     * A player, the organizer included, joins the room of a game played on Gribouille unless it is cancelled (see the
+     * `games.{game}.play` channel).
+     */
+    public function play(User $user, Game $game): Response
+    {
+        return match (true) {
+            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
+            ! $game->isPlayedBy($user) => Response::deny(__('games.not_registered')),
+            $game->location !== GameLocation::Gribouille, $game->isCancelled() => Response::deny(__('games.not_active')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
      * The organizer publishes the link of the room of a game played elsewhere, from its planning until its end, unless
      * it is cancelled; the players only see it from shortly before the start.
      */

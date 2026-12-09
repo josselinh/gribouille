@@ -63,6 +63,18 @@ class GameFactory extends Factory
     }
 
     /**
+     * Played on Gribouille itself, in its own room.
+     */
+    public function onGribouille(): static
+    {
+        return $this->state(fn (): array => [
+            'location' => GameLocation::Gribouille,
+            'word_separator' => WordSeparator::Comma,
+            'max_characters' => null,
+        ]);
+    }
+
+    /**
      * Registers the organizer, as planning a game does, and gives the game a public group of the organizer in its
      * language unless `on()` gave it groups.
      */

@@ -64,6 +64,20 @@ class GamePolicyTest extends TestCase
         $this->assertTrue($game->organizer->can('updateRegistration', $game));
     }
 
+    public function test_the_players_of_a_game_played_on_gribouille_play_in_its_room_unless_it_is_cancelled(): void
+    {
+        $game = Game::factory()->onGribouille()->create();
+        $game->players()->attach($player = User::factory()->create());
+        $cancelled = Game::factory()->onGribouille()->cancelled()->create();
+        $skribbl = Game::factory()->create();
+
+        $this->assertTrue($player->can('play', $game));
+        $this->assertTrue($game->organizer->can('play', $game));
+        $this->assertFalse(User::factory()->create()->can('play', $game));
+        $this->assertFalse($cancelled->organizer->can('play', $cancelled));
+        $this->assertFalse($skribbl->organizer->can('play', $skribbl));
+    }
+
     public function test_the_organizer_publishes_the_link_from_the_planning_until_the_end(): void
     {
         $later = Game::factory()->startingAt(now()->addWeek())->create();
