@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
-import { ROOM_MAX_REVEALED_LETTERS, ROOM_MAX_WORD_CHOICES, ROOM_TURN_SECONDS, type GamePlaceSettings } from '@/lib/games';
+import { ROOM_CHOOSING_SECONDS, ROOM_MAX_REVEALED_LETTERS, ROOM_MAX_WORD_CHOICES, ROOM_TURN_SECONDS, type GamePlaceSettings } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { EXPORT_MAX_CHARACTERS, EXPORT_MAX_DRAW_COUNT, SCORE_THRESHOLD_MAX, SKRIBBL_MAX_CHARACTERS, WORD_SEPARATORS } from '@/lib/wordExport';
 
@@ -58,6 +58,14 @@ const errorClass = 'pb-3 -mt-1 text-sm text-red-600 dark:text-red-400';
                     </select>
                 </div>
                 <p v-if="errors.turn_seconds" :class="errorClass">{{ errors.turn_seconds }}</p>
+
+                <div :class="rowClass">
+                    <label for="game-choosing-seconds">{{ $t('games.form.room.choosingSeconds') }}</label>
+                    <select id="game-choosing-seconds" v-model.number="settings.choosing_seconds" :class="[inputClass, 'w-32']" :aria-invalid="errors.choosing_seconds ? true : undefined">
+                        <option v-for="seconds in ROOM_CHOOSING_SECONDS" :key="seconds" :value="seconds">{{ $t('games.form.room.seconds', { n: seconds }) }}</option>
+                    </select>
+                </div>
+                <p v-if="errors.choosing_seconds" :class="errorClass">{{ errors.choosing_seconds }}</p>
 
                 <div :class="rowClass">
                     <label for="game-word-choices">{{ $t('games.form.room.wordChoices') }}</label>

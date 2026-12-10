@@ -23,6 +23,34 @@ export async function startGamePlay(gameId: string): Promise<GamePlay> {
     return data.data;
 }
 
+/** The organizer pauses the play: its time stands still, and only they speak (422 when it is not being played). */
+export async function pauseGamePlay(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/pause`);
+
+    return data.data;
+}
+
+/** The organizer resumes the play they paused, the turn going on with the time it had left. */
+export async function resumeGamePlay(gameId: string): Promise<GamePlay> {
+    const { data } = await http.delete<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/pause`);
+
+    return data.data;
+}
+
+/** A player freezes the time of the play, in development only (404 elsewhere): no deadline passes until it is unfrozen. */
+export async function freezeGamePlay(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/freeze`);
+
+    return data.data;
+}
+
+/** The time of the play goes on, the turn with the time it had left. */
+export async function unfreezeGamePlay(gameId: string): Promise<GamePlay> {
+    const { data } = await http.delete<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/freeze`);
+
+    return data.data;
+}
+
 /** The organizer ends the play, closing the room. */
 export async function endGamePlay(gameId: string): Promise<GamePlay> {
     const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/end`);

@@ -47,6 +47,7 @@ trait ValidatesGamePlace
     {
         return [
             'turn_seconds' => ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
+            'choosing_seconds' => ['required', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)],
             'word_choices' => ['required', 'integer', 'min:1', 'max:'.GamePlay::MAX_WORD_CHOICES],
             'revealed_letters' => ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
             'shows_word_group' => ['required', 'boolean'],
@@ -79,6 +80,7 @@ trait ValidatesGamePlace
             'draw_count' => __('fields.draw_count'),
             'score_threshold' => __('fields.score_threshold'),
             'turn_seconds' => __('fields.turn_seconds'),
+            'choosing_seconds' => __('fields.choosing_seconds'),
             'word_choices' => __('fields.word_choices'),
             'revealed_letters' => __('fields.revealed_letters'),
             'shows_word_group' => __('fields.shows_word_group'),
@@ -119,6 +121,7 @@ trait ValidatesGamePlace
             'shuffles_words' => $isOnGribouille || $this->boolean('shuffles_words'),
             ...($isOnGribouille ? [
                 'turn_seconds' => (int) $this->validated('turn_seconds'),
+                'choosing_seconds' => (int) $this->validated('choosing_seconds'),
                 'word_choices' => (int) $this->validated('word_choices'),
                 'revealed_letters' => (int) $this->validated('revealed_letters'),
                 'shows_word_group' => $this->boolean('shows_word_group'),

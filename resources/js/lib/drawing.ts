@@ -15,8 +15,10 @@ export const CANVAS_BACKGROUND = '#ffffff';
 export const DRAWING_COLORS = [
     '#000000',
     '#6b7280',
+    '#d1d5db',
     '#ffffff',
     '#7c2d12',
+    '#d4a373',
     '#dc2626',
     '#f97316',
     '#facc15',
@@ -32,7 +34,7 @@ export const DRAWING_COLORS = [
 ] as const;
 
 /** Widths of the brush and of the eraser, in logical pixels. */
-export const BRUSH_SIZES = [4, 10, 22, 40] as const;
+export const BRUSH_SIZES = [4, 14, 32] as const;
 
 export type DrawingTool = 'brush' | 'eraser' | 'fill';
 

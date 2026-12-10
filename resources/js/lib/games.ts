@@ -17,9 +17,11 @@ export const GAME_LINK_OPENS_MINUTES_BEFORE = 30;
 
 /** The settings of a room on Gribouille offered, matching `App\Models\GamePlay`. */
 export const ROOM_TURN_SECONDS = [30, 45, 60, 80, 100, 120, 150, 180, 240] as const;
+/** The times the drawer may have to pick their word (`GamePlay::CHOOSING_SECONDS`). */
+export const ROOM_CHOOSING_SECONDS = [10, 15, 20, 30, 45, 60] as const;
 export const ROOM_MAX_WORD_CHOICES = 5;
 export const ROOM_MAX_REVEALED_LETTERS = 5;
-export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, word_choices: 3, revealed_letters: 2, shows_word_group: false };
+export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, choosing_seconds: 15, word_choices: 3, revealed_letters: 2, shows_word_group: false };
 /** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
 export const GAME_MAX_WORD_GROUPS = 50;
 export const GAME_TITLE_MAX_LENGTH = 80;
@@ -189,6 +191,7 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
         ...(isOnGribouille
             ? {
                   turn_seconds: settings.turn_seconds,
+                  choosing_seconds: settings.choosing_seconds,
                   word_choices: settings.word_choices,
                   revealed_letters: settings.revealed_letters,
                   shows_word_group: settings.shows_word_group,

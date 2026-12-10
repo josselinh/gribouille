@@ -3,7 +3,6 @@
     "loading": "Entrée dans le salon…",
     "backToGame": "Retour à la partie",
     "sounds": "Sons",
-    "fullscreen": "Plein écran",
     "reconnecting": "Connexion perdue, reconnexion…",
     "ended": "La partie est terminée : voici son classement et ses dessins.",
     "unavailable": {
@@ -50,6 +49,10 @@
         "colors": "Couleurs"
     },
     "chat": {
+        "title": "Chat",
+        "expand": "Agrandir le chat",
+        "minimize": "Réduire le chat",
+        "open": "Chat",
         "guess": "Votre proposition",
         "message": "Message",
         "send": "Envoyer",
@@ -60,11 +63,12 @@
         "drawing": "{name} dessine",
         "reported": "Le dessin de {name} a été signalé : le tour est annulé",
         "vote": "Vote pour exclure {name} : {votes}/{needed}",
-        "excluded": "{name} a été exclu du salon"
+        "excluded": "{name} a été exclu du salon",
+        "paused": "L’organisateur a mis la partie en pause",
+        "resumed": "La partie reprend"
     },
     "players": {
         "ranking": "Classement",
-        "me": "{name} (toi)",
         "organizer": "Organisateur",
         "disconnected": "déconnecté",
         "drawing": "Dessine",
@@ -102,6 +106,15 @@
         "voteConfirm": "Voter",
         "excluded": "{name} a été exclu du salon.",
         "voted": "Votre vote pour exclure {name} est compté."
+    },
+    "freeze": {
+        "button": "Geler le temps (développement)",
+        "unfreeze": "Dégeler le temps"
+    },
+    "pause": {
+        "button": "Mettre la partie en pause",
+        "resume": "Reprendre la partie",
+        "veil": "La partie est en pause"
     },
     "report": {
         "button": "Signaler le dessin",

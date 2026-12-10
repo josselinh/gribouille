@@ -123,6 +123,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::post('start', 'start')->name('start');
             Route::post('end', 'end')->name('end');
+            Route::post('pause', 'pause')->name('pause');
+            Route::delete('pause', 'resume')->name('resume');
+            Route::post('freeze', 'freeze')->name('freeze');
+            Route::delete('freeze', 'unfreeze')->name('unfreeze');
             Route::post('presence', 'markPresent')->name('presence');
             Route::delete('presence', 'markAbsent')->name('absence');
             Route::post('progress', 'progress')->name('progress');
@@ -164,10 +168,8 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     Route::get('word-groups/{word_group}/words', [WordController::class, 'index'])->name('word-groups.words.index');
     Route::get('group-collections/{group_collection}', [GroupCollectionController::class, 'show'])->name('group-collections.show');
 
-    // Games: those of the Explorer, of a group or collection, or of the current user, those about to start; a game and
-    // its calendar event.
+    // Games: those of the Explorer, of a group or collection, or of the current user; a game and its calendar event.
     Route::get('games', [GameController::class, 'index'])->name('games.index');
-    Route::get('games/imminent', [GameController::class, 'imminent'])->name('games.imminent');
     Route::get('games/{game}', [GameController::class, 'show'])->name('games.show');
     Route::get('games/{game}/calendar.ics', GameCalendarController::class)->name('games.calendar');
 

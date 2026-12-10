@@ -35,7 +35,40 @@ const props = defineProps<{
     channel: RoomChannel | null;
     turn: GameTurn | null;
     myId: string;
+    /** While the organizer pauses the play, nobody draws. */
+    isPaused?: boolean;
+    /** Where the tools go on a phone in landscape (a selector), beside the canvas rather than under it. */
+    toolsTarget?: string;
+    /**
+     * The canvas fits the room the page gives it (a size container giving `--canvas-width`: on a wider screen, and for
+     * the drawer everywhere), its tools in a column on its right or, with `toolsBelow`, under it.
+     */
+    fitted?: boolean;
+    /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
+    toolsBelow?: boolean;
+    /** In a column, the tools stand on this many columns of `TOOLS_CELL_PX` (more when the room is low). */
+    toolsColumns?: number;
 }>();
+
+/** The width of a column of the tools beside the canvas, a button with its gap. */
+const TOOLS_CELL_PX = 40;
+/** The grid of the tools in a column beside the canvas. */
+const columnGrid = computed(() =>
+    props.fitted && !props.toolsBelow ? { gridTemplateColumns: `repeat(${props.toolsColumns ?? 3}, minmax(0, 1fr))` } : undefined,
+);
+
+/** Classes of the tools that only apply while they stand in a column beside the fitted canvas. */
+const inColumn = (classes: string): string => (props.fitted && !props.toolsBelow ? classes : '');
+/** Classes of the tools that only apply while they stand under the fitted canvas. */
+const inRow = (classes: string): string => (props.fitted && props.toolsBelow ? classes : '');
+
+/** The tools move beside the canvas on a phone in landscape (the `phone-landscape` variant of `app.css`). */
+const phoneLandscapeQuery = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+const isPhoneLandscape = ref(phoneLandscapeQuery.matches);
+const onOrientationChange = (event: MediaQueryListEvent): void => {
+    isPhoneLandscape.value = event.matches;
+};
+
 
 /** An operation as sent to the room: compact, as the whispers are limited in size. */
 type WireOperation =
@@ -78,6 +111,8 @@ const color = ref<string>(DRAWING_COLORS[0]);
 const size = ref<number>(BRUSH_SIZES[1]);
 
 const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
+/** Whether the drawer may draw now: not while the play is paused. */
+const canDraw = computed(() => isDrawing.value && !props.isPaused);
 const turnId = computed(() => props.turn?.id ?? null);
 
 /** The drawing as this device shows it, for a report. */
@@ -142,7 +177,7 @@ function logicalPoint(event: PointerEvent): [number, number] {
 }
 
 function onPointerDown(event: PointerEvent): void {
-    if (!isDrawing.value || context === null || event.button > 0) {
+    if (!canDraw.value || context === null || event.button > 0) {
         return;
     }
     event.preventDefault();
@@ -453,10 +488,12 @@ onMounted(() => {
     }
     resetForTurn(true);
     flushTimer = window.setInterval(flush, FLUSH_INTERVAL_MS);
+    phoneLandscapeQuery.addEventListener('change', onOrientationChange);
 });
 
 onUnmounted(() => {
     window.clearInterval(flushTimer);
+    phoneLandscapeQuery.removeEventListener('change', onOrientationChange);
     stopSyncing();
     if (props.channel) {
         stopListening(props.channel);
@@ -473,112 +510,142 @@ const toolButtonClass = (isActive: boolean): string =>
 </script>
 
 <template>
-    <!-- In landscape, the canvas takes the height left by the tools, keeping its proportions (size container). -->
-    <div class="flex flex-col gap-2 landscape:h-full">
-        <div class="landscape:min-h-0 landscape:flex-1 landscape:[container-type:size]">
-            <canvas
-                ref="canvas"
-                :width="CANVAS_WIDTH"
-                :height="CANVAS_HEIGHT"
-                class="mx-auto aspect-[4/3] w-full touch-none landscape:w-[min(100cqw,calc(100cqh*4/3))] rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
-                :class="{ 'cursor-crosshair': isDrawing }"
-                :aria-label="$t('room.canvas.label')"
-                role="img"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerUp"
-                @pointercancel="onPointerUp"
-                @lostpointercapture="onPointerUp"
-            />
-        </div>
+    <!-- Fitted, the canvas takes the width the page gives it (`--canvas-width`), its tools in a column on its right or under
+         it; otherwise, in portrait, the tools stand under the canvas, and on a phone in landscape, the canvas takes the
+         whole height, keeping its proportions (size container), and its tools move to the place the page gives them
+         (`toolsTarget`, above the chat). -->
+    <div
+        class="flex flex-col gap-2"
+        :class="[fitted ? 'h-full' : 'phone-landscape:h-full phone-landscape:[container-type:size]', inColumn('flex-row items-start')]"
+    >
+        <canvas
+            ref="canvas"
+            :width="CANVAS_WIDTH"
+            :height="CANVAS_HEIGHT"
+            class="aspect-[4/3] min-w-0 touch-none rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
+            :class="[fitted ? 'w-(--canvas-width)' : 'mx-auto w-full phone-landscape:w-[min(100cqw,calc(100cqh*4/3))]', { 'cursor-crosshair': canDraw }]"
+            :aria-label="$t('room.canvas.label')"
+            role="img"
+            @pointerdown="onPointerDown"
+            @pointermove="onPointerMove"
+            @pointerup="onPointerUp"
+            @pointercancel="onPointerUp"
+            @lostpointercapture="onPointerUp"
+        />
 
-        <div v-if="isDrawing" class="flex flex-col gap-2" :aria-label="$t('room.tools.label')" role="toolbar">
-            <div class="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-1.5">
-                <button
-                    type="button"
-                    :class="toolButtonClass(tool === 'brush')"
-                    :aria-pressed="tool === 'brush'"
-                    :title="$t('room.tools.brush')"
-                    @click="tool = 'brush'"
-                >
-                    <AppIcon name="brush" />
-                    <span class="sr-only">{{ $t('room.tools.brush') }}</span>
-                </button>
-                <button
-                    type="button"
-                    :class="toolButtonClass(tool === 'eraser')"
-                    :aria-pressed="tool === 'eraser'"
-                    :title="$t('room.tools.eraser')"
-                    @click="tool = 'eraser'"
-                >
-                    <AppIcon name="eraser" />
-                    <span class="sr-only">{{ $t('room.tools.eraser') }}</span>
-                </button>
-                <button
-                    type="button"
-                    :class="toolButtonClass(tool === 'fill')"
-                    :aria-pressed="tool === 'fill'"
-                    :title="$t('room.tools.fill')"
-                    @click="tool = 'fill'"
-                >
-                    <AppIcon name="fill" />
-                    <span class="sr-only">{{ $t('room.tools.fill') }}</span>
-                </button>
-                <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
-                <button
-                    v-for="brushSize in BRUSH_SIZES"
-                    :key="brushSize"
-                    type="button"
-                    :class="toolButtonClass(size === brushSize)"
-                    :aria-pressed="size === brushSize"
-                    :title="$t('room.tools.size', { size: brushSize })"
-                    @click="size = brushSize"
-                >
-                    <span
-                        class="rounded-full bg-zinc-800 dark:bg-zinc-100"
-                        :style="{
-                            width: `${Math.max(4, brushSize / 2)}px`,
-                            height: `${Math.max(4, brushSize / 2)}px`,
-                        }"
-                    />
-                    <span class="sr-only">{{ $t('room.tools.size', { size: brushSize }) }}</span>
-                </button>
-                <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
-                <button type="button" :class="toolButtonClass(false)" :disabled="operationsCount === 0" :title="$t('room.tools.undo')" @click="undo">
-                    <AppIcon name="undo" />
-                    <span class="sr-only">{{ $t('room.tools.undo') }}</span>
-                </button>
-                <button
-                    type="button"
-                    :class="toolButtonClass(false)"
-                    :disabled="operationsCount === 0"
-                    :title="$t('room.tools.clear')"
-                    @click="clear"
-                >
-                    <AppIcon name="delete" />
-                    <span class="sr-only">{{ $t('room.tools.clear') }}</span>
-                </button>
-            </div>
-            <div class="grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap" role="radiogroup" :aria-label="$t('room.tools.colors')">
-                <button
-                    v-for="swatch in DRAWING_COLORS"
-                    :key="swatch"
-                    type="button"
-                    role="radio"
-                    :aria-checked="color === swatch"
-                    :aria-label="swatch"
-                    class="h-8 rounded-md border sm:w-8"
-                    :class="
-                        color === swatch
-                            ? 'border-brand-600 ring-2 ring-brand-600 dark:border-brand-400 dark:ring-brand-400'
-                            : 'border-zinc-300 dark:border-zinc-600'
-                    "
-                    :style="{ backgroundColor: swatch }"
-                    @click="
-                        color = swatch;
-                        tool = tool === 'eraser' ? 'brush' : tool;
-                    "
-                />
+        <!-- The tools of the drawer, then what the page puts after them, once fitted (in a column centred between the canvas
+             and the edge of the room, or under it); not fitted, on a phone in landscape, they have moved out of it. -->
+        <div
+            class="flex flex-col"
+            :class="[
+                fitted ? (toolsBelow ? '' : 'mx-auto shrink-0') : 'phone-landscape:hidden',
+                { hidden: !canDraw },
+            ]"
+            :style="fitted && !toolsBelow ? { width: `${(toolsColumns ?? 3) * TOOLS_CELL_PX - 4}px` } : undefined"
+        >
+            <Teleport v-if="canDraw" :to="toolsTarget" :disabled="!toolsTarget || !isPhoneLandscape || fitted" defer>
+                <div class="flex flex-col gap-2" :aria-label="$t('room.tools.label')" role="toolbar">
+                    <div class="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-1.5 phone-landscape:flex-wrap phone-landscape:overflow-visible"
+                        :class="[inColumn('grid! gap-1! overflow-visible'), inRow('flex-wrap overflow-visible')]"
+                        :style="columnGrid"
+                    >
+                        <button
+                            type="button"
+                            :class="toolButtonClass(tool === 'brush')"
+                            :aria-pressed="tool === 'brush'"
+                            :title="$t('room.tools.brush')"
+                            @click="tool = 'brush'"
+                        >
+                            <AppIcon name="brush" />
+                            <span class="sr-only">{{ $t('room.tools.brush') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            :class="toolButtonClass(tool === 'eraser')"
+                            :aria-pressed="tool === 'eraser'"
+                            :title="$t('room.tools.eraser')"
+                            @click="tool = 'eraser'"
+                        >
+                            <AppIcon name="eraser" />
+                            <span class="sr-only">{{ $t('room.tools.eraser') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            :class="toolButtonClass(tool === 'fill')"
+                            :aria-pressed="tool === 'fill'"
+                            :title="$t('room.tools.fill')"
+                            @click="tool = 'fill'"
+                        >
+                            <AppIcon name="fill" />
+                            <span class="sr-only">{{ $t('room.tools.fill') }}</span>
+                        </button>
+                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden dark:bg-zinc-700" :class="inColumn('hidden')" aria-hidden="true" />
+                        <button
+                            v-for="brushSize in BRUSH_SIZES"
+                            :key="brushSize"
+                            type="button"
+                            :class="toolButtonClass(size === brushSize)"
+                            :aria-pressed="size === brushSize"
+                            :title="$t('room.tools.size', { size: brushSize })"
+                            @click="size = brushSize"
+                        >
+                            <span
+                                class="rounded-full bg-zinc-800 dark:bg-zinc-100"
+                                :style="{
+                                    width: `${Math.max(4, brushSize / 2)}px`,
+                                    height: `${Math.max(4, brushSize / 2)}px`,
+                                }"
+                            />
+                            <span class="sr-only">{{ $t('room.tools.size', { size: brushSize }) }}</span>
+                        </button>
+                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden dark:bg-zinc-700" :class="inColumn('hidden')" aria-hidden="true" />
+                        <button type="button" :class="toolButtonClass(false)" :disabled="operationsCount === 0" :title="$t('room.tools.undo')" @click="undo">
+                            <AppIcon name="undo" />
+                            <span class="sr-only">{{ $t('room.tools.undo') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            :class="toolButtonClass(false)"
+                            :disabled="operationsCount === 0"
+                            :title="$t('room.tools.clear')"
+                            @click="clear"
+                        >
+                            <AppIcon name="delete" />
+                            <span class="sr-only">{{ $t('room.tools.clear') }}</span>
+                        </button>
+                    </div>
+                    <div
+                        class="grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap"
+                        :class="[inColumn('grid! gap-1!'), inRow('flex! flex-wrap')]"
+                        :style="columnGrid"
+                        role="radiogroup" :aria-label="$t('room.tools.colors')">
+                        <button
+                            v-for="swatch in DRAWING_COLORS"
+                            :key="swatch"
+                            type="button"
+                            role="radio"
+                            :aria-checked="color === swatch"
+                            :aria-label="swatch"
+                            class="h-8 rounded-md border sm:w-8"
+                            :class="[
+                                inColumn('w-auto!'),
+                                inRow('w-8'),
+                                color === swatch
+                                    ? 'border-brand-600 ring-2 ring-brand-600 dark:border-brand-400 dark:ring-brand-400'
+                                    : 'border-zinc-300 dark:border-zinc-600',
+                            ]"
+                            :style="{ backgroundColor: swatch }"
+                            @click="
+                                color = swatch;
+                                tool = tool === 'eraser' ? 'brush' : tool;
+                            "
+                        />
+                    </div>
+                </div>
+            </Teleport>
+            <!-- What the page puts under the tools of the drawer, on a wider screen only. -->
+            <div v-if="canDraw && fitted && $slots['tools-end']" class="flex gap-2" :class="toolsBelow ? 'mt-2' : 'mt-3 flex-col'">
+                <slot name="tools-end" />
             </div>
         </div>
     </div>

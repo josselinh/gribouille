@@ -3,7 +3,6 @@
     "loading": "正在进入房间…",
     "backToGame": "返回游戏",
     "sounds": "声音",
-    "fullscreen": "全屏",
     "reconnecting": "连接已断开，正在重新连接…",
     "ended": "游戏已结束：这里是排名和画作。",
     "unavailable": {
@@ -50,6 +49,10 @@
         "colors": "颜色"
     },
     "chat": {
+        "title": "聊天",
+        "expand": "展开聊天",
+        "minimize": "收起聊天",
+        "open": "聊天",
         "guess": "你的猜测",
         "message": "消息",
         "send": "发送",
@@ -60,11 +63,12 @@
         "drawing": "{name} 正在画",
         "reported": "{name} 的画作被举报：本回合已取消",
         "vote": "投票移出 {name}：{votes}/{needed}",
-        "excluded": "{name} 已被移出房间"
+        "excluded": "{name} 已被移出房间",
+        "paused": "组织者暂停了游戏",
+        "resumed": "游戏继续"
     },
     "players": {
         "ranking": "排名",
-        "me": "{name}（你）",
         "organizer": "组织者",
         "disconnected": "已断开",
         "drawing": "正在画",
@@ -102,6 +106,15 @@
         "voteConfirm": "投票",
         "excluded": "{name} 已被移出房间。",
         "voted": "你移出 {name} 的投票已计入。"
+    },
+    "freeze": {
+        "button": "冻结时间（开发）",
+        "unfreeze": "解冻时间"
+    },
+    "pause": {
+        "button": "暂停游戏",
+        "resume": "继续游戏",
+        "veil": "游戏已暂停"
     },
     "report": {
         "button": "举报画作",

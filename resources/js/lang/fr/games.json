@@ -85,6 +85,7 @@
         "room": {
             "help": "Le déroulement du salon de la partie, puis les mots qu’il fait jouer.",
             "turnSeconds": "Durée d’un tour",
+            "choosingSeconds": "Temps pour choisir le mot",
             "seconds": "{n} s",
             "wordChoices": "Mots proposés au dessinateur",
             "words": "{n} mot | {n} mots",
@@ -324,6 +325,7 @@
         "deduplicated": "Doublons retirés",
         "none": "Tous les mots des groupes sont joués.",
         "turnSeconds": "{n} secondes par tour",
+        "choosingSeconds": "{n} secondes pour choisir le mot",
         "wordChoices": "Le dessinateur choisit parmi {n} mot | Le dessinateur choisit parmi {n} mots",
         "revealedLetters": "Aucune lettre révélée pendant un tour | {n} lettre révélée pendant un tour | {n} lettres révélées pendant un tour",
         "showsWordGroup": "Le nom du groupe du mot est affiché en indice"

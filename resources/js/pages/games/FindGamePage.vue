@@ -586,8 +586,8 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
                 {{ $t('games.find.ongoing.title') }}
                 <span class="text-sm font-normal text-zinc-500 dark:text-zinc-400 tabular-nums">{{ ongoing.games.length }}</span>
             </h2>
-            <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <li v-for="game in ongoing.games" :key="game.id" class="grid">
+            <ul class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <li v-for="game in ongoing.games" :key="game.id" class="grid min-w-0 grid-cols-1">
                     <OngoingGameCard :game="game" />
                 </li>
             </ul>

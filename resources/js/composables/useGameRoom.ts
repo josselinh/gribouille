@@ -6,12 +6,16 @@ import {
     endGamePlay,
     excludeFromGamePlay,
     fetchGamePlay,
+    freezeGamePlay,
     markAbsentFromGamePlay,
     markPresentInGamePlay,
+    pauseGamePlay,
     progressGamePlay,
     reportGameDrawing,
+    resumeGamePlay,
     sendGameMessage,
     startGamePlay,
+    unfreezeGamePlay,
     withdrawGameExclusionVote,
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
@@ -40,7 +44,9 @@ export type RoomLine =
     | { id: string; kind: 'drawing'; drawerId: string }
     | { id: string; kind: 'reported'; drawerId: string | null }
     | { id: string; kind: 'vote'; userId: string; votes: number; needed: number }
-    | { id: string; kind: 'excluded'; userId: string };
+    | { id: string; kind: 'excluded'; userId: string }
+    | { id: string; kind: 'paused' }
+    | { id: string; kind: 'resumed' };
 
 /** A line to add, whose identifier is generated unless it is a message's. */
 type WithOptionalId<Line> = Line extends unknown ? Omit<Line, 'id'> & { id?: string } : never;
@@ -51,7 +57,9 @@ type NewRoomLine = WithOptionalId<RoomLine>;
  * room's broadcasts (`play.updated`, without what only some players may know, which the device then asks for), the
  * chat and what happens (`lines`), the server's clock (`serverNow`, to count the time left), and the player's actions.
  * Entering it joins its presence channel and tells the server the player is there, again every few seconds; a deadline
- * seen passing (end of the choice, of the turn, of the pause) asks the server to move on, which the delayed jobs also do.
+ * seen passing (end of the choice, of the turn, of the pause) asks the server to move on, which the delayed jobs also do;
+ * while the organizer pauses the play (`isPaused`), or a player freezes its time in development (`isFrozen`), the time
+ * left stands still.
  * Leaving it (or closing the page) tells the server at once. A player excluded from it leaves it at once.
  */
 export function useGameRoom(gameId: string) {
@@ -71,6 +79,14 @@ export function useGameRoom(gameId: string) {
     const hasGuessed = computed(() => turn.value?.guesses.some((guess) => guess.user_id === myId.value) ?? false);
     const isOrganizer = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_organizer) ?? false);
     const connectedCount = computed(() => play.value?.participants.filter((participant) => participant.is_connected).length ?? 0);
+    const isPaused = computed(() => (play.value?.paused_at ?? null) !== null);
+    const isFrozen = computed(() => (play.value?.frozen_at ?? null) !== null);
+    /** Since when the time stands still, paused or frozen (the earliest of both); null while it goes on. */
+    const stillSince = computed<number | null>(() => {
+        const moments = [play.value?.paused_at, play.value?.frozen_at].filter((moment): moment is string => typeof moment === 'string').map(Date.parse);
+
+        return moments.length === 0 ? null : Math.min(...moments);
+    });
     const isExcluded = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_excluded) ?? false);
 
     /** The moment the current phase ends: the choice, the turn, or the pause after it. */
@@ -88,8 +104,15 @@ export function useGameRoom(gameId: string) {
 
         return current.ended_at ? Date.parse(current.ended_at) + ROOM_PAUSE_SECONDS * 1000 : null;
     });
-    /** Whole seconds left before the deadline. */
-    const secondsLeft = computed(() => (deadline.value === null ? null : Math.max(0, Math.ceil((deadline.value - serverNow.value) / 1000))));
+    /** Whole seconds left before the deadline, counted from the moment the time stood still while it does. */
+    const secondsLeft = computed(() => {
+        if (deadline.value === null) {
+            return null;
+        }
+        const now = stillSince.value ?? serverNow.value;
+
+        return Math.max(0, Math.ceil((deadline.value - now) / 1000));
+    });
 
     let lineCounter = 0;
     function addLine(line: NewRoomLine): void {
@@ -131,6 +154,9 @@ export function useGameRoom(gameId: string) {
         announceChanges(previousTurn, nextTurn, isSameTurn);
         if (previous !== null) {
             announceModeration(previous.participants, state.participants);
+            if ((previous.paused_at === null) !== (state.paused_at === null) && state.status === 'playing') {
+                addLine({ kind: state.paused_at === null ? 'resumed' : 'paused' });
+            }
         }
         play.value = state;
     }
@@ -218,7 +244,7 @@ export function useGameRoom(gameId: string) {
     let requestedDeadline: number | null = null;
     watch(serverNow, (now) => {
         const due = deadline.value;
-        if (due === null || now < due + 500 || requestedDeadline === due) {
+        if (due === null || stillSince.value !== null || now < due + 500 || requestedDeadline === due) {
             return;
         }
         requestedDeadline = due;
@@ -227,7 +253,7 @@ export function useGameRoom(gameId: string) {
 
     /* The last seconds of a turn tick for the drawer and the players still guessing. */
     watch(secondsLeft, (seconds, previous) => {
-        if (turn.value?.status === 'drawing' && seconds !== null && seconds !== previous && seconds > 0 && seconds <= 5 && !hasGuessed.value) {
+        if (turn.value?.status === 'drawing' && stillSince.value === null && seconds !== null && seconds !== previous && seconds > 0 && seconds <= 5 && !hasGuessed.value) {
             playRoomSound('tick');
         }
     });
@@ -248,6 +274,9 @@ export function useGameRoom(gameId: string) {
             addLine({ kind: 'close', text });
         } else if (result.outcome === 'withheld') {
             addLine({ kind: 'withheld' });
+        } else if (result.outcome === 'hidden') {
+            // During a pause, a message that would be a guess is shown to its author only, as if sent.
+            addLine({ kind: 'message', userId: myId.value, text });
         }
 
         return result.outcome;
@@ -276,6 +305,22 @@ export function useGameRoom(gameId: string) {
 
     async function start(): Promise<void> {
         apply(await startGamePlay(gameId), true);
+    }
+
+    async function pause(): Promise<void> {
+        apply(await pauseGamePlay(gameId), true);
+    }
+
+    async function resume(): Promise<void> {
+        apply(await resumeGamePlay(gameId), true);
+    }
+
+    async function freeze(): Promise<void> {
+        apply(await freezeGamePlay(gameId), true);
+    }
+
+    async function unfreeze(): Promise<void> {
+        apply(await unfreezeGamePlay(gameId), true);
     }
 
     async function end(): Promise<void> {
@@ -354,6 +399,8 @@ export function useGameRoom(gameId: string) {
         hasGuessed,
         isOrganizer,
         connectedCount,
+        isPaused,
+        isFrozen,
         secondsLeft,
         exclude,
         withdrawExclusionVote,
@@ -361,6 +408,10 @@ export function useGameRoom(gameId: string) {
         say,
         choose,
         start,
+        pause,
+        resume,
+        freeze,
+        unfreeze,
         end,
     };
 }

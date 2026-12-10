@@ -85,6 +85,7 @@
         "room": {
             "help": "Wie der Raum des Spiels abläuft, dann welche Wörter er spielt.",
             "turnSeconds": "Dauer einer Runde",
+            "choosingSeconds": "Zeit zum Wählen des Worts",
             "seconds": "{n} s",
             "wordChoices": "Wörter zur Wahl für den Zeichner",
             "words": "{n} Wort | {n} Wörter",
@@ -324,6 +325,7 @@
         "deduplicated": "Doppelte Wörter entfernt",
         "none": "Alle Wörter der Gruppen werden gespielt.",
         "turnSeconds": "{n} Sekunden pro Runde",
+        "choosingSeconds": "{n} Sekunden, um das Wort zu wählen",
         "wordChoices": "Der Zeichner wählt aus {n} Wort | Der Zeichner wählt aus {n} Wörtern",
         "revealedLetters": "Kein Buchstabe wird pro Runde aufgedeckt | {n} Buchstabe wird pro Runde aufgedeckt | {n} Buchstaben werden pro Runde aufgedeckt",
         "showsWordGroup": "Der Name der Gruppe des Worts wird als Hinweis angezeigt"

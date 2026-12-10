@@ -65,26 +65,6 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games ongoing or starting within `Game::IMMINENT_WITHIN_HOURS`, neither cancelled nor over.
-     */
-    public function imminent(): static
-    {
-        return $this->active()->where($this->qualifyColumn('scheduled_at'), '<=', now()->addHours(Game::IMMINENT_WITHIN_HOURS));
-    }
-
-    /**
-     * Keeps the games the user can still take a seat in, and those they are registered for (their organizer always is);
-     * only those with a seat left for a guest (null).
-     */
-    public function joinableOrPlayedBy(?User $user): static
-    {
-        return $this->where(fn (self $query) => $query
-            ->withSeatsLeft()
-            ->when($user, fn (self $query, User $user) => $query
-                ->orWhereHas('players', fn (Builder $query) => $query->whereKey($user->getKey()))));
-    }
-
-    /**
      * Keeps the games played on Gribouille whose room should have opened by itself (see
      * `GamePlay::AUTOMATIC_START_MINUTES_AFTER`) and did not, while they are on.
      */

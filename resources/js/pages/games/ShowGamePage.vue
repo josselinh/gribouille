@@ -99,6 +99,7 @@ const roomRules = computed(() => {
 
     return [
         t('games.rules.turnSeconds', { n: room.turn_seconds }),
+        t('games.rules.choosingSeconds', { n: room.choosing_seconds }),
         t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),
         t('games.rules.revealedLetters', { n: room.revealed_letters }, room.revealed_letters),
         room.shows_word_group ? t('games.rules.showsWordGroup') : null,

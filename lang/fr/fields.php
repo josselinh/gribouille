@@ -31,6 +31,7 @@ return [
     'draw_count' => 'nombre de mots à tirer',
     'score_threshold' => 'seuil d’exclusion',
     'turn_seconds' => 'durée d’un tour',
+    'choosing_seconds' => 'temps pour choisir le mot',
     'word_choices' => 'nombre de mots proposés',
     'revealed_letters' => 'nombre de lettres révélées',
     'shows_word_group' => 'nom du groupe en indice',

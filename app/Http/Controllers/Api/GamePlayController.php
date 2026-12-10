@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The room of a game played on Gribouille and its play (see `GamePlay`): opened, launched and ended by the organizer;
+ * The room of a game played on Gribouille and its play (see `GamePlay`): opened, launched, paused and ended by the
+ * organizer;
  * its players tell it they are there, pick their word, guess and chat, exclude a player (the organizer) or vote to, and
  * report a drawing. Each answer is the state of the room as the user sees it.
  */
@@ -71,6 +72,68 @@ class GamePlayController extends Controller
 
         $play = $this->playOf($game);
         $play->finish(GamePlayEndReason::Organizer);
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * The organizer pauses the play: its time stands still, and only they speak.
+     */
+    public function pause(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->playOf($game);
+        if (! $play->pause()) {
+            throw ValidationException::withMessages(['play' => __('games.play.cannot_pause')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * The organizer resumes the play they paused.
+     */
+    public function resume(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->playOf($game);
+        if (! $play->resume()) {
+            throw ValidationException::withMessages(['play' => __('games.play.not_paused')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Any player freezes the time of the play, in development only (404 elsewhere).
+     */
+    public function freeze(Request $request, Game $game): GamePlayResource
+    {
+        abort_unless(app()->isLocal(), 404);
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->freeze()) {
+            throw ValidationException::withMessages(['play' => __('games.play.cannot_freeze')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * The time of the play goes on, in development only (404 elsewhere).
+     */
+    public function unfreeze(Request $request, Game $game): GamePlayResource
+    {
+        abort_unless(app()->isLocal(), 404);
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->unfreeze()) {
+            throw ValidationException::withMessages(['play' => __('games.play.not_frozen')]);
+        }
 
         return new GamePlayResource($play);
     }

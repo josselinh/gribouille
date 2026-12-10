@@ -10,6 +10,7 @@ export type IconName =
     | 'bell'
     | 'brush'
     | 'calendar'
+    | 'chat'
     | 'check'
     | 'chevron-down'
     | 'clock'
@@ -23,7 +24,6 @@ export type IconName =
     | 'favorites'
     | 'fill'
     | 'filters'
-    | 'fullscreen'
     | 'games'
     | 'globe'
     | 'group-collections'
@@ -35,7 +35,9 @@ export type IconName =
     | 'menu'
     | 'minus'
     | 'muted'
+    | 'pause'
     | 'play'
+    | 'players'
     | 'plus'
     | 'profile'
     | 'ranking'
@@ -48,6 +50,7 @@ export type IconName =
     | 'sound'
     | 'stop'
     | 'flag'
+    | 'freeze'
     | 'exclude'
     | 'thumbs-down'
     | 'thumbs-up'
@@ -210,6 +213,9 @@ defineProps<{
         <template v-else-if="name === 'undo'">
             <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
         </template>
+        <template v-else-if="name === 'chat'">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+        </template>
         <template v-else-if="name === 'send'">
             <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11zM21.854 2.147l-10.94 10.939" />
         </template>
@@ -221,8 +227,15 @@ defineProps<{
             <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
             <path d="m22 9-6 6M16 9l6 6" />
         </template>
-        <template v-else-if="name === 'fullscreen'">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
+        <template v-else-if="name === 'freeze'">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07M9 3l3 3 3-3M9 21l3-3 3 3M3 9l3 3-3 3M21 9l-3 3 3 3" />
+        </template>
+        <template v-else-if="name === 'pause'">
+            <path d="M8 5v14M16 5v14" />
+        </template>
+        <template v-else-if="name === 'players'">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            <circle cx="9" cy="7" r="4" />
         </template>
         <template v-else-if="name === 'ranking'">
             <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" />
