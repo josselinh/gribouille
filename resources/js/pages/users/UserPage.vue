@@ -11,15 +11,15 @@ import LoadError from '@/components/LoadError.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
-import { usePaginatedList } from '@/composables/usePaginatedList';
+import { useLoadMoreList } from '@/composables/useLoadMoreList';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
 import type { User } from '@/types/models';
 
 /**
- * A user's page: their collections and groups visible to the current user (public and shared). On their own
- * page, users see what the others see: their public items only.
+ * A user's page: their collections and groups visible to the current user (public and shared), each list growing a
+ * page at a time ("Show more"). On their own page, users see what the others see: their public items only.
  */
 const route = useRoute();
 const auth = useAuthStore();
@@ -45,12 +45,8 @@ async function loadUser(): Promise<void> {
 
 /** The items in the language of the version of the site. */
 const language = computed(() => currentSiteVersion());
-const wordGroups = usePaginatedList((page) => fetchUserWordGroups(userId.value, language.value, page), 'groups_page', [userId, language]);
-const groupCollections = usePaginatedList(
-    (page) => fetchUserGroupCollections(userId.value, language.value, page),
-    'collections_page',
-    [userId, language],
-);
+const wordGroups = useLoadMoreList((page) => fetchUserWordGroups(userId.value, language.value, page), [userId, language]);
+const groupCollections = useLoadMoreList((page) => fetchUserGroupCollections(userId.value, language.value, page), [userId, language]);
 
 watch(userId, loadUser, { immediate: true });
 </script>
@@ -78,9 +74,10 @@ watch(userId, loadUser, { immediate: true });
                     :is-loading="groupCollections.isLoading.value"
                     :has-failed="groupCollections.hasFailed.value"
                     :empty-message="$t('users.groupCollections.empty')"
-                    paginated
-                    page-param="collections_page"
+                    :paginated="false"
+                    :load-more="{ hasMore: groupCollections.hasMore.value, isLoading: groupCollections.isLoadingMore.value, hasFailed: groupCollections.hasMoreFailed.value }"
                     @retry="groupCollections.reload"
+                    @more="groupCollections.loadMore"
                 >
                     <template #item="{ item }">
                         <GroupCollectionCard :group-collection="item" />
@@ -95,9 +92,10 @@ watch(userId, loadUser, { immediate: true });
                     :is-loading="wordGroups.isLoading.value"
                     :has-failed="wordGroups.hasFailed.value"
                     :empty-message="$t('users.wordGroups.empty')"
-                    paginated
-                    page-param="groups_page"
+                    :paginated="false"
+                    :load-more="{ hasMore: wordGroups.hasMore.value, isLoading: wordGroups.isLoadingMore.value, hasFailed: wordGroups.hasMoreFailed.value }"
                     @retry="wordGroups.reload"
+                    @more="wordGroups.loadMore"
                 >
                     <template #item="{ item }">
                         <WordGroupCard :word-group="item" />
