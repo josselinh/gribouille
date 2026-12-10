@@ -119,8 +119,8 @@ class GamePolicy
     }
 
     /**
-     * The organizer launches or ends the play of its room while it is open (launching it also needs two players and
-     * words, checked by `GamePlay::canLaunch()`).
+     * The organizer launches, pauses, resumes or ends the play of its room while it is open (launching it also needs two
+     * players and words, checked by `GamePlay::canLaunch()`).
      */
     public function managePlay(User $user, Game $game): Response
     {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios';
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass } from '@/lib/buttons';
@@ -8,7 +8,10 @@ import type { GamePlayParticipant } from '@/types/models';
 
 /**
  * The chat of the room, where the players guess: its messages and what happens (a player drawing, finding the word,
- * the word of the turn, a drawing reported, the votes to exclude a player and their exclusion), then the field to write in, which stays above the on-screen keyboard.
+ * the word of the turn, a drawing reported, the votes to exclude a player and their exclusion, the pauses), then the
+ * field to write in, which stays above the on-screen keyboard. When it floats over the canvas (`floats`, on a wider
+ * screen), it is minimized to its last lines and its field, with the number of lines arrived meanwhile, and expanded
+ * on demand.
  */
 const props = defineProps<{
     lines: RoomLine[];
@@ -17,6 +20,8 @@ const props = defineProps<{
     /** Label of the field: a guess while the player guesses, a message otherwise. */
     fieldLabel: string;
     send: (text: string) => Promise<unknown>;
+    /** Floats over the canvas on a wider screen (`wide-landscape`), minimized until expanded. */
+    floats?: boolean;
 }>();
 
 const MAX_LENGTH = 100;
@@ -26,6 +31,24 @@ const error = ref<string | null>(null);
 const isSending = ref(false);
 const list = ref<HTMLOListElement | null>(null);
 const field = ref<HTMLInputElement | null>(null);
+
+/** Expanded on a wider screen (elsewhere, the chat is always whole). */
+const isExpanded = ref(false);
+/** The lines arrived while the chat is minimized. */
+const unreadCount = ref(0);
+
+async function scrollToEnd(): Promise<void> {
+    await nextTick();
+    list.value?.scrollTo({ top: list.value.scrollHeight });
+}
+
+onMounted(scrollToEnd);
+
+function toggle(): void {
+    isExpanded.value = !isExpanded.value;
+    unreadCount.value = 0;
+    void scrollToEnd();
+}
 
 function displayName(userId: string | null): string {
     return props.participants.find((candidate) => candidate.id === userId)?.name ?? '';
@@ -52,17 +75,40 @@ async function submit(): Promise<void> {
 
 watch(
     () => props.lines.length,
-    async () => {
-        await nextTick();
-        list.value?.scrollTo({ top: list.value.scrollHeight });
+    (length, previous) => {
+        if (props.floats && !isExpanded.value && length > previous) {
+            unreadCount.value += length - previous;
+        }
+        void scrollToEnd();
     },
 );
 
 </script>
 
 <template>
-    <div class="flex min-h-0 flex-1 flex-col rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <ol ref="list" class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2 text-sm" aria-live="polite">
+    <div
+        class="flex min-h-0 flex-1 flex-col rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+        :class="{ 'wide-landscape:shadow-lg': floats }"
+    >
+        <button
+            v-if="floats"
+            type="button"
+            class="hidden items-center gap-2 rounded-t-lg border-b border-zinc-200 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50 wide-landscape:flex dark:border-zinc-800 dark:hover:bg-zinc-800"
+            :class="focusRingClass"
+            :aria-expanded="isExpanded"
+            @click="toggle"
+        >
+            {{ $t('room.chat.title') }}
+            <span v-if="unreadCount > 0" class="rounded-full bg-brand-600 px-1.5 text-xs text-white dark:bg-brand-500">{{ unreadCount }}</span>
+            <AppIcon name="chevron-down" class="ml-auto transition-transform" :class="{ 'rotate-180': !isExpanded }" />
+            <span class="sr-only">{{ isExpanded ? $t('room.chat.minimize') : $t('room.chat.expand') }}</span>
+        </button>
+        <ol
+            ref="list"
+            class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2 text-sm"
+            :class="floats && (isExpanded ? 'wide-landscape:h-[min(24rem,55vh)] wide-landscape:flex-none' : 'wide-landscape:max-h-14 wide-landscape:flex-none')"
+            aria-live="polite"
+        >
             <li v-for="line in lines" :key="line.id" class="break-words">
                 <template v-if="line.kind === 'message'">
                     <span class="font-medium">{{ displayName(line.userId) }}</span>
@@ -81,6 +127,8 @@ watch(
                     {{ $t('room.chat.vote', { name: displayName(line.userId), votes: line.votes, needed: line.needed }) }}
                 </span>
                 <span v-else-if="line.kind === 'excluded'" class="font-medium text-red-700 dark:text-red-400">{{ $t('room.chat.excluded', { name: displayName(line.userId) }) }}</span>
+                <span v-else-if="line.kind === 'paused'" class="font-medium text-amber-700 dark:text-amber-400">{{ $t('room.chat.paused') }}</span>
+                <span v-else-if="line.kind === 'resumed'" class="font-medium text-amber-700 dark:text-amber-400">{{ $t('room.chat.resumed') }}</span>
                 <span v-else-if="line.kind === 'drawing'" class="text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.drawing', { name: displayName(line.drawerId) }) }}</span>
             </li>
         </ol>

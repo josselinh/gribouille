@@ -31,6 +31,7 @@ return [
     'draw_count' => 'number of words to draw',
     'score_threshold' => 'exclusion threshold',
     'turn_seconds' => 'duration of a turn',
+    'choosing_seconds' => 'time to choose the word',
     'word_choices' => 'number of words offered',
     'revealed_letters' => 'number of letters revealed',
     'shows_word_group' => 'name of the group as a hint',

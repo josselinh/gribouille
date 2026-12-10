@@ -15,7 +15,7 @@
         "title": "Waiting room",
         "scheduled": "Planned for {date}",
         "settings": "{seconds} s per turn · {choices} words offered · {letters} letters revealed",
-        "players": "Players: {connected} connected out of {registered} registered",
+        "players": "Players: {connected}/{registered} connected",
         "notThere": "not there yet",
         "start": "Start the game",
         "automaticStart": "Otherwise, the game starts by itself from {date}, as soon as 2 players are there."
@@ -49,6 +49,9 @@
         "colors": "Colours"
     },
     "chat": {
+        "title": "Chat",
+        "expand": "Expand the chat",
+        "minimize": "Minimize the chat",
         "guess": "Your guess",
         "message": "Message",
         "send": "Send",
@@ -59,11 +62,12 @@
         "drawing": "{name} is drawing",
         "reported": "The drawing of {name} was reported: the turn is cancelled",
         "vote": "Vote to exclude {name}: {votes}/{needed}",
-        "excluded": "{name} was excluded from the room"
+        "excluded": "{name} was excluded from the room",
+        "paused": "The organizer paused the game",
+        "resumed": "The game goes on"
     },
     "players": {
         "ranking": "Ranking",
-        "me": "{name} (you)",
         "organizer": "Organizer",
         "disconnected": "disconnected",
         "drawing": "Drawing",
@@ -101,6 +105,15 @@
         "voteConfirm": "Vote",
         "excluded": "{name} was excluded from the room.",
         "voted": "Your vote to exclude {name} is counted."
+    },
+    "freeze": {
+        "button": "Freeze the time (development)",
+        "unfreeze": "Unfreeze the time"
+    },
+    "pause": {
+        "button": "Pause the game",
+        "resume": "Resume the game",
+        "veil": "The game is paused"
     },
     "report": {
         "button": "Report the drawing",

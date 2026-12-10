@@ -315,6 +315,8 @@ export interface GameExportSettings {
 /** The settings of the room of a game played on Gribouille, chosen with its rules. */
 export interface GameRoomSettings {
     turn_seconds: number;
+    /** How long the drawer has to pick their word. */
+    choosing_seconds: number;
     word_choices: number;
     revealed_letters: number;
     /** The name of the word's group is shown to the guessers as a hint. */
@@ -397,7 +399,7 @@ export type GameTurnStatus = 'choosing' | 'drawing' | 'ended';
 export type GameTurnEndReason = 'all_guessed' | 'time_up' | 'drawer_left' | 'reported' | 'play_ended';
 
 /** What became of a message sent in the room (`App\Enums\GuessOutcome`). */
-export type GuessOutcome = 'correct' | 'close' | 'sent' | 'withheld';
+export type GuessOutcome = 'correct' | 'close' | 'sent' | 'withheld' | 'hidden';
 
 export interface GamePlayParticipant {
     id: string;
@@ -457,10 +459,14 @@ export interface GamePlay {
     id: string;
     game_id: string;
     status: GamePlayStatus;
-    settings: { turn_seconds: number; word_choices: number; revealed_letters: number; shows_word_group: boolean };
+    settings: { turn_seconds: number; choosing_seconds: number; word_choices: number; revealed_letters: number; shows_word_group: boolean };
     started_at: string | null;
     ended_at: string | null;
     end_reason: GamePlayEndReason | null;
+    /** When the organizer paused the play, its time standing still since; null while it goes on. */
+    paused_at: string | null;
+    /** When a player froze the time of the play, in development; null while it goes on. */
+    frozen_at: string | null;
     participants: GamePlayParticipant[];
     /** The players the current user votes to exclude (not broadcast). */
     my_exclusion_votes?: string[];

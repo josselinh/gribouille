@@ -6,8 +6,8 @@ import { intlLocale } from '@/lib/i18n';
 import type { GamePlayParticipant, GameTurn } from '@/types/models';
 
 /**
- * The ranking of the players of a room, the most points first: the current player named with "(you)" to find
- * themselves at a glance, the organizer, the drawer of the turn, those who found its word, those who left and those
+ * The ranking of the players of a room, the most points first: the current player in bold to find themselves at a
+ * glance, the organizer, the drawer of the turn, those who found its word, those who left and those
  * excluded. While the room is open, each other player but the organizer has a button to exclude them (the organizer)
  * or vote to (the others), and the votes against them are counted.
  */
@@ -53,7 +53,7 @@ const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => gue
             <span class="w-5 text-right text-sm text-zinc-500 tabular-nums dark:text-zinc-400">{{ index + 1 }}</span>
             <span class="min-w-0 flex-1">
                 <span class="block truncate">
-                    {{ participant.id === myId ? $t('room.players.me', { name: participant.name }) : participant.name }}
+                    {{ participant.name }}
                 </span>
                 <span class="block text-xs text-zinc-500 dark:text-zinc-400">
                     <template v-if="participant.is_organizer">{{ $t('room.players.organizer') }}</template>

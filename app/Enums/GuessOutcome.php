@@ -18,4 +18,10 @@ enum GuessOutcome: string
 
     /** Not shown, as it would give the word away (sent by the drawer or a player who found it). */
     case Withheld = 'withheld';
+
+    /**
+     * Shown to its author only, as if sent: while the play is paused, a message that would be a guess (the word, or one
+     * letter off) is neither counted nor shown to the others, without telling its author why.
+     */
+    case Hidden = 'hidden';
 }

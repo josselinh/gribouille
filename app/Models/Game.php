@@ -64,6 +64,7 @@ use Illuminate\Support\Str;
  * @property bool $removes_duplicates
  * @property bool $shuffles_words
  * @property int $turn_seconds
+ * @property int $choosing_seconds
  * @property int $word_choices
  * @property int $revealed_letters
  * @property bool $shows_word_group
@@ -72,7 +73,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -103,7 +104,7 @@ class Game extends Model
     public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['turn_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'];
+    public const array ROOM_SETTINGS = ['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -140,6 +141,7 @@ class Game extends Model
         'removes_duplicates' => true,
         'shuffles_words' => true,
         'turn_seconds' => 80,
+        'choosing_seconds' => 15,
         'word_choices' => 3,
         'revealed_letters' => 2,
         'shows_word_group' => false,
@@ -165,6 +167,7 @@ class Game extends Model
             'removes_duplicates' => 'boolean',
             'shuffles_words' => 'boolean',
             'turn_seconds' => 'integer',
+            'choosing_seconds' => 'integer',
             'word_choices' => 'integer',
             'revealed_letters' => 'integer',
             'shows_word_group' => 'boolean',

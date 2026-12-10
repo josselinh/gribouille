@@ -85,6 +85,7 @@
         "room": {
             "help": "How the room of the game plays, then which words it plays.",
             "turnSeconds": "Duration of a turn",
+            "choosingSeconds": "Time to choose the word",
             "seconds": "{n} s",
             "wordChoices": "Words offered to the drawer",
             "words": "{n} word | {n} words",
@@ -324,6 +325,7 @@
         "deduplicated": "Duplicates removed",
         "none": "Every word of the groups is played.",
         "turnSeconds": "{n} seconds per turn",
+        "choosingSeconds": "{n} seconds to choose the word",
         "wordChoices": "The drawer picks from {n} word | The drawer picks from {n} words",
         "revealedLetters": "No letter revealed during a turn | {n} letter revealed during a turn | {n} letters revealed during a turn",
         "showsWordGroup": "The name of the word's group is shown as a hint"

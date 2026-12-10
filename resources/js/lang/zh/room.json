@@ -63,7 +63,6 @@
     },
     "players": {
         "ranking": "排名",
-        "me": "{name}（你）",
         "organizer": "组织者",
         "disconnected": "已断开",
         "drawing": "正在画",

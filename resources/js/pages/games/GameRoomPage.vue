@@ -10,7 +10,9 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
+import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
+import GameRoomWordChoice from '@/components/GameRoomWordChoice.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -37,7 +39,7 @@ const { showToast } = useToasts();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId);
-const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, connectedCount, secondsLeft, channel, connectionStatus } = room;
+const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, connectedCount, isPaused, isFrozen, secondsLeft, channel, connectionStatus } = room;
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -57,7 +59,12 @@ const timer = computed(() => {
 });
 const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10);
 const lettersCount = computed(() => turn.value?.hint?.filter((character) => character === null || /[\p{L}\p{N}]/u.test(character)).length ?? 0);
-const chatFieldLabel = computed(() => (turn.value?.status === 'drawing' && !isDrawer.value && !hasGuessed.value ? t('room.chat.guess') : t('room.chat.message')));
+/** The current player picks the word of their turn (not during a pause, which hides the words offered). */
+const isChoosingWord = computed(() => isDrawer.value && turn.value?.status === 'choosing' && !isPaused.value);
+/* While the play is paused, the players chat but do not guess. */
+const chatFieldLabel = computed(() =>
+    turn.value?.status === 'drawing' && !isDrawer.value && !hasGuessed.value && !isPaused.value ? t('room.chat.guess') : t('room.chat.message'),
+);
 
 /* The waiting room: the registered players, those connected first. */
 const lobbyPlayers = computed(() => {
@@ -109,6 +116,7 @@ function moderate(participant: GamePlayParticipant): void {
     }
     moderated.value = participant;
     isRankingOpen.value = false;
+    isLobbyPlayersOpen.value = false;
     isConfirmingModeration.value = true;
 }
 
@@ -144,6 +152,9 @@ async function reportDrawing(): Promise<void> {
 }
 
 const isRankingOpen = ref(false);
+/** The players of the waiting room, in a dialog on phones (the column shows them from `sm`). */
+const isLobbyPlayersOpen = ref(false);
+const lobbyPlayersTitle = computed(() => t('room.lobby.players', { connected: connectedCount.value, registered: lobbyPlayers.value.length }));
 const isConfirmingEnd = ref(false);
 const actionError = ref<string | null>(null);
 const isActing = ref(false);
@@ -160,15 +171,39 @@ async function act(action: () => Promise<void>): Promise<void> {
     }
 }
 
+/** The organizer pauses or resumes the play; a refusal is told by a toast, the play showing no form. */
+async function togglePause(): Promise<void> {
+    await act(isPaused.value ? room.resume : room.pause);
+    if (actionError.value !== null) {
+        showToast(actionError.value, 'error');
+        actionError.value = null;
+    }
+}
+
+/** In development (the Vite server), any player freezes the time of the play to look at it; the server only allows it locally. */
+const canFreeze = import.meta.env.DEV;
+
+async function toggleFreeze(): Promise<void> {
+    await act(isFrozen.value ? room.unfreeze : room.freeze);
+    if (actionError.value !== null) {
+        showToast(actionError.value, 'error');
+        actionError.value = null;
+    }
+}
+
 async function endPlay(): Promise<void> {
     await act(room.end);
     isConfirmingEnd.value = false;
 }
 
-/* Once the play is over, the room closes: everyone goes to the page of the game. */
+/* Once the play is launched, the players of the waiting room are no longer shown; once it is over, the room closes:
+ * everyone goes to the page of the game. */
 watch(
     () => play.value?.status,
     (status) => {
+        if (status !== 'lobby') {
+            isLobbyPlayersOpen.value = false;
+        }
         if (status === 'ended') {
             void router.replace({ name: 'games.show', params: { id: gameId } });
             showToast(t('room.ended'), 'info');
@@ -201,12 +236,12 @@ watch(
         </div>
 
         <!-- The waiting room. -->
-        <main v-else-if="play.status === 'lobby'" class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3 overflow-y-auto p-3 landscape:flex-row">
+        <main v-else-if="play.status === 'lobby'" class="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 overflow-y-auto p-3 landscape:flex-row sm:px-4">
             <section class="flex flex-col gap-3 landscape:w-1/2">
                 <div class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
                     <div class="-mt-1 -mr-2 flex items-center justify-between gap-2">
                         <h2 class="text-lg font-semibold">{{ $t('room.lobby.title') }}</h2>
-                        <GameRoomControls />
+                        <GameRoomControls :players-label="lobbyPlayersTitle" @open-players="isLobbyPlayersOpen = true" />
                     </div>
                     <p v-if="game" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                         {{ $t('room.lobby.scheduled', { date: formatGameStart(game.scheduled_at, deviceTimeZone()) }) }}
@@ -215,38 +250,9 @@ watch(
                         {{ $t('room.lobby.settings', { seconds: play.settings.turn_seconds, choices: play.settings.word_choices, letters: play.settings.revealed_letters }) }}
                     </p>
                 </div>
-                <div class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-                    <h2 class="font-semibold">
-                        {{ $t('room.lobby.players', { connected: connectedCount, registered: lobbyPlayers.length }) }}
-                    </h2>
-                    <ul class="mt-2 space-y-1 text-sm">
-                        <li v-for="player in lobbyPlayers" :key="player.id" class="flex min-h-8 items-center gap-2" :class="{ 'text-zinc-400 dark:text-zinc-500': !player.isConnected }">
-                            <span class="size-2 rounded-full" :class="player.isConnected ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'" aria-hidden="true" />
-                            <span class="min-w-0 flex-1 truncate">{{ player.id === myId ? $t('room.players.me', { name: player.name }) : player.name }}</span>
-                            <span v-if="player.participant?.is_excluded" class="text-xs">{{ $t('room.players.excluded') }}</span>
-                            <span v-else-if="!player.isConnected" class="text-xs">{{ $t('room.lobby.notThere') }}</span>
-                            <span v-if="player.participant && player.participant.exclusion_votes > 0 && !player.participant.is_excluded" class="text-xs text-zinc-500 dark:text-zinc-400">
-                                {{ $t('room.players.votes', { votes: player.participant.exclusion_votes, needed: player.participant.exclusion_votes_needed }) }}
-                            </span>
-                            <button
-                                v-if="player.participant && player.id !== myId && !player.participant.is_organizer && !player.participant.is_excluded"
-                                type="button"
-                                class="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-red-400"
-                                :class="[focusRingClass, { 'text-red-700 dark:text-red-400': myVotes.includes(player.id) }]"
-                                :aria-pressed="isOrganizer ? undefined : myVotes.includes(player.id)"
-                                @click="moderate(player.participant)"
-                            >
-                                <AppIcon name="exclude" />
-                                <span class="sr-only">
-                                    {{
-                                        isOrganizer
-                                            ? $t('room.moderation.exclude', { name: player.name })
-                                            : $t(myVotes.includes(player.id) ? 'room.moderation.withdraw' : 'room.moderation.vote', { name: player.name })
-                                    }}
-                                </span>
-                            </button>
-                        </li>
-                    </ul>
+                <div class="hidden rounded-lg border border-zinc-200 bg-white p-4 sm:block dark:border-zinc-800 dark:bg-zinc-900">
+                    <h2 class="font-semibold">{{ lobbyPlayersTitle }}</h2>
+                    <GameRoomLobbyPlayers class="mt-2" :players="lobbyPlayers" :my-id="myId" :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
                 </div>
                 <div v-if="isOrganizer" class="flex flex-col gap-2">
                     <button type="button" :class="primaryButtonClass" :disabled="isActing || connectedCount < 2" @click="act(room.start)">
@@ -263,100 +269,139 @@ watch(
         </main>
 
         <!-- The play. -->
-        <main v-else class="flex min-h-0 flex-1 flex-col gap-2 p-2 landscape:flex-row sm:p-3">
-            <section class="flex shrink-0 flex-col gap-2 landscape:min-h-0 landscape:w-3/5 landscape:shrink">
-                <!-- What the turn is about. -->
-                <div class="flex min-h-10 items-center gap-2">
-                    <div class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-3 text-center" aria-live="polite">
-                        <template v-if="turn?.status === 'choosing'">
-                            <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.yourChoice') }}</span>
-                            <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.choosing', { name: drawerName }) }}</span>
+        <main v-else class="relative mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-2 sm:px-4 sm:pb-3">
+            <!-- What the turn is about, on the whole width of the room. -->
+            <div class="flex min-h-9 shrink-0 items-center gap-2">
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3" aria-live="polite">
+                    <template v-if="turn?.status === 'choosing'">
+                        <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.yourChoice') }}</span>
+                        <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.choosing', { name: drawerName }) }}</span>
+                    </template>
+                    <template v-else-if="turn?.status === 'drawing'">
+                        <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.draw', { word: turn.word }) }}</span>
+                        <span v-else-if="hasGuessed" class="font-medium text-emerald-700 dark:text-emerald-400">{{ $t('room.turn.found', { word: turn.word }) }}</span>
+                        <template v-else>
+                            <span class="font-mono text-xl font-semibold tracking-[0.3em]" :aria-label="$t('room.turn.letters', lettersCount)">
+                                <span v-for="(character, index) in turn.hint ?? []" :key="index">{{ character ?? '_' }}</span>
+                            </span>
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.letters', lettersCount) }}</span>
                         </template>
-                        <template v-else-if="turn?.status === 'drawing'">
-                            <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.draw', { word: turn.word }) }}</span>
-                            <span v-else-if="hasGuessed" class="font-medium text-emerald-700 dark:text-emerald-400">{{ $t('room.turn.found', { word: turn.word }) }}</span>
-                            <template v-else>
-                                <span class="font-mono text-xl font-semibold tracking-[0.3em]" :aria-label="$t('room.turn.letters', lettersCount)">
-                                    <span v-for="(character, index) in turn.hint ?? []" :key="index">{{ character ?? '_' }}</span>
-                                </span>
-                                <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.letters', lettersCount) }}</span>
-                            </template>
-                            <span v-if="turn.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.category', { name: turn.word_group_name }) }}</span>
-                        </template>
-                        <span v-else-if="turn?.status === 'ended' && turn.end_reason === 'reported'" class="font-medium text-red-700 dark:text-red-400">
-                            {{ $t('room.turn.reported', { name: drawerName }) }}
-                        </span>
-                        <span v-else-if="turn?.status === 'ended'" class="font-medium text-brand-700 dark:text-brand-300">
-                            {{ turn.word ? $t('room.chat.word', { word: turn.word }) : $t('room.turn.skipped', { name: drawerName }) }}
-                        </span>
-                        <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.waiting') }}</span>
-                    </div>
-                    <GameRoomControls
-                        :timer="timer"
-                        :is-last-seconds="isLastSeconds"
-                        shows-ranking
-                        @open-ranking="isRankingOpen = true"
-                    />
+                        <span v-if="turn.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.category', { name: turn.word_group_name }) }}</span>
+                    </template>
+                    <span v-else-if="turn?.status === 'ended' && turn.end_reason === 'reported'" class="font-medium text-red-700 dark:text-red-400">
+                        {{ $t('room.turn.reported', { name: drawerName }) }}
+                    </span>
+                    <span v-else-if="turn?.status === 'ended'" class="font-medium text-brand-700 dark:text-brand-300">
+                        {{ turn.word ? $t('room.chat.word', { word: turn.word }) : $t('room.turn.skipped', { name: drawerName }) }}
+                    </span>
+                    <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.waiting') }}</span>
                 </div>
+                <GameRoomControls
+                    :timer="timer"
+                    :is-last-seconds="isLastSeconds"
+                    shows-ranking
+                    :can-pause="isOrganizer"
+                    :is-paused="isPaused"
+                    :can-freeze="canFreeze"
+                    :is-frozen="isFrozen"
+                    @open-ranking="isRankingOpen = true"
+                    @toggle-pause="togglePause"
+                    @toggle-freeze="toggleFreeze"
+                />
+            </div>
 
-                <div class="relative landscape:min-h-0 landscape:flex-1">
-                    <GameRoomCanvas ref="canvasRef" :game-id="gameId" :channel="channel" :turn="turn" :my-id="myId" />
-                    <!-- A guesser reports the drawing being drawn. -->
-                    <button
-                        v-if="canReport"
-                        type="button"
-                        class="absolute top-2 right-2 flex size-8 items-center justify-center rounded-lg bg-white/80 text-zinc-500 shadow-xs hover:text-red-700 disabled:opacity-60 dark:bg-zinc-900/80 dark:text-zinc-400 dark:hover:text-red-400"
-                        :class="[focusRingClass, { 'text-red-700 dark:text-red-400': turn?.reported_by_me }]"
-                        :disabled="turn?.reported_by_me"
-                        @click="actionError = null; isConfirmingReport = true"
-                    >
-                        <AppIcon name="flag" />
-                        <span class="sr-only">{{ turn?.reported_by_me ? $t('room.report.done') : $t('room.report.button') }}</span>
-                    </button>
-                    <!-- A reported drawing is hidden once its turn is cancelled. -->
+            <!-- On a phone in landscape, the chat stands beside the canvas; in portrait, under it; on a wider screen, it
+                 floats in the corner of the room. -->
+            <div class="flex min-h-0 flex-1 flex-col gap-2 landscape:flex-row">
+                <!-- While the player picks their word, the words take the whole room. -->
+                <section
+                    class="flex flex-col gap-2 landscape:min-h-0 landscape:shrink"
+                    :class="isChoosingWord ? 'min-h-0 flex-1 landscape:w-full' : 'shrink-0 phone-landscape:w-3/5 wide-landscape:min-w-0 wide-landscape:flex-1'"
+                >
+                    <!-- The canvas makes way for the words to pick (kept mounted, so is the drawing received meanwhile). On a
+                         wider screen, it takes the room its column of tools leaves, keeping its proportions (size container:
+                         its width is `--canvas-width`, which the veils over it take too). -->
                     <div
-                        v-if="turn?.status === 'ended' && turn.end_reason === 'reported'"
-                        class="absolute inset-0 flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                        class="relative landscape:min-h-0 landscape:flex-1 wide-landscape:[--canvas-width:min(calc(100cqw-8rem),calc(100cqh*4/3))] wide-landscape:[container-type:size]"
+                        :class="{ hidden: isChoosingWord }"
                     >
-                        {{ $t('room.report.cancelled') }}
-                    </div>
-                    <!-- The drawer picks their word over the canvas. -->
-                    <div v-if="isDrawer && turn?.status === 'choosing'" class="absolute inset-0 flex items-start justify-center rounded-lg bg-white/90 p-4 dark:bg-zinc-900/90">
-                        <div class="flex w-full max-w-sm flex-col gap-2">
-                            <p class="text-center font-semibold">{{ $t('room.choice.title') }}</p>
-                            <button
-                                v-for="choice in play.choices ?? []"
-                                :key="choice.id"
-                                type="button"
-                                :class="secondaryButtonClass"
-                                class="justify-center"
-                                :disabled="isActing"
-                                @click="act(() => room.choose(choice.id))"
-                            >
-                                {{ choice.name }}
-                                <span v-if="choice.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">· {{ choice.word_group_name }}</span>
-                            </button>
-                            <p class="text-center text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.choice.automatic', { seconds: secondsLeft ?? 0 }) }}</p>
+                        <GameRoomCanvas ref="canvasRef" :game-id="gameId" :channel="channel" :turn="turn" :my-id="myId" :is-paused="isPaused" tools-target="#room-tools" />
+                        <!-- A guesser reports the drawing being drawn. -->
+                        <button
+                            v-if="canReport"
+                            type="button"
+                            class="absolute top-2 right-2 z-20 flex size-8 wide-landscape:right-auto wide-landscape:left-[calc(var(--canvas-width)-2.5rem)] items-center justify-center rounded-lg bg-white/80 text-zinc-500 shadow-xs hover:text-red-700 disabled:opacity-60 dark:bg-zinc-900/80 dark:text-zinc-400 dark:hover:text-red-400"
+                            :class="[focusRingClass, { 'text-red-700 dark:text-red-400': turn?.reported_by_me }]"
+                            :disabled="turn?.reported_by_me"
+                            @click="actionError = null; isConfirmingReport = true"
+                        >
+                            <AppIcon name="flag" />
+                            <span class="sr-only">{{ turn?.reported_by_me ? $t('room.report.done') : $t('room.report.button') }}</span>
+                        </button>
+                        <!-- A reported drawing is hidden once its turn is cancelled. -->
+                        <div
+                            v-if="turn?.status === 'ended' && turn.end_reason === 'reported'"
+                            class="absolute inset-0 wide-landscape:right-auto wide-landscape:w-(--canvas-width) wide-landscape:h-[calc(var(--canvas-width)*3/4)] flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                        >
+                            {{ $t('room.report.cancelled') }}
+                        </div>
+                        <!-- While the play is paused, the drawing and the words offered are hidden from everyone. -->
+                        <div
+                            v-if="isPaused"
+                            class="absolute inset-0 wide-landscape:right-auto wide-landscape:w-(--canvas-width) wide-landscape:h-[calc(var(--canvas-width)*3/4)] z-10 flex flex-col items-center justify-center gap-2 rounded-lg bg-zinc-100 p-4 text-center font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                            role="status"
+                        >
+                            <AppIcon name="pause" class="size-8!" />
+                            {{ $t('room.pause.veil') }}
                         </div>
                     </div>
-                </div>
-            </section>
+                    <div
+                        v-if="isChoosingWord"
+                        class="flex min-h-0 flex-1 justify-center overflow-y-auto rounded-lg border border-zinc-200 bg-white p-3 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900"
+                    >
+                        <GameRoomWordChoice :choices="play.choices ?? []" :seconds-left="secondsLeft" :disabled="isActing" @choose="(wordId) => act(() => room.choose(wordId))" />
+                    </div>
+                </section>
 
-            <section class="flex min-h-0 flex-1 flex-col gap-2">
-                <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" />
-            </section>
-
-            <aside class="hidden w-64 shrink-0 flex-col gap-2 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-3 landscape:xl:flex dark:border-zinc-800 dark:bg-zinc-900">
-                <h2 class="font-semibold">{{ $t('room.players.ranking') }}</h2>
-                <GameRoomRanking :participants="participants" :turn="turn" :my-id="myId" can-moderate :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
-                <button v-if="isOrganizer" type="button" :class="secondaryButtonClass" class="mt-2" @click="isConfirmingEnd = true">
-                    <AppIcon name="stop" />
-                    {{ $t('room.end.button') }}
-                </button>
-            </aside>
+                <!-- The chat makes way for the words while the player picks theirs (kept mounted, so is what they typed); on a
+                     phone in landscape, the drawer's tools come above it; on a wider screen, it floats in the bottom right
+                     corner of the room. -->
+                <section
+                    class="flex min-h-0 flex-1 flex-col gap-2 wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80"
+                    :class="{ hidden: isChoosingWord }"
+                >
+                    <div id="room-tools" class="empty:hidden" />
+                    <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" floats />
+                </section>
+            </div>
         </main>
 
+        <ModalDialog v-model:open="isLobbyPlayersOpen" :title="lobbyPlayersTitle">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isLobbyPlayersOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <GameRoomLobbyPlayers :players="lobbyPlayers" :my-id="myId" :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
+        </ModalDialog>
         <ModalDialog v-model:open="isRankingOpen" :title="$t('room.players.ranking')">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isRankingOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
             <GameRoomRanking :participants="participants" :turn="turn" :my-id="myId" can-moderate :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
             <template v-if="isOrganizer" #actions>
                 <button type="button" :class="secondaryButtonClass" @click="isRankingOpen = false; isConfirmingEnd = true">

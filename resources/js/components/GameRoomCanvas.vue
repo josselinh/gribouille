@@ -35,7 +35,19 @@ const props = defineProps<{
     channel: RoomChannel | null;
     turn: GameTurn | null;
     myId: string;
+    /** While the organizer pauses the play, nobody draws. */
+    isPaused?: boolean;
+    /** Where the tools go on a phone in landscape (a selector), beside the canvas rather than under it. */
+    toolsTarget?: string;
 }>();
+
+/** The tools move beside the canvas on a phone in landscape (the `phone-landscape` variant of `app.css`). */
+const phoneLandscapeQuery = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+const isPhoneLandscape = ref(phoneLandscapeQuery.matches);
+const onOrientationChange = (event: MediaQueryListEvent): void => {
+    isPhoneLandscape.value = event.matches;
+};
+
 
 /** An operation as sent to the room: compact, as the whispers are limited in size. */
 type WireOperation =
@@ -78,6 +90,8 @@ const color = ref<string>(DRAWING_COLORS[0]);
 const size = ref<number>(BRUSH_SIZES[1]);
 
 const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
+/** Whether the drawer may draw now: not while the play is paused. */
+const canDraw = computed(() => isDrawing.value && !props.isPaused);
 const turnId = computed(() => props.turn?.id ?? null);
 
 /** The drawing as this device shows it, for a report. */
@@ -142,7 +156,7 @@ function logicalPoint(event: PointerEvent): [number, number] {
 }
 
 function onPointerDown(event: PointerEvent): void {
-    if (!isDrawing.value || context === null || event.button > 0) {
+    if (!canDraw.value || context === null || event.button > 0) {
         return;
     }
     event.preventDefault();
@@ -453,10 +467,12 @@ onMounted(() => {
     }
     resetForTurn(true);
     flushTimer = window.setInterval(flush, FLUSH_INTERVAL_MS);
+    phoneLandscapeQuery.addEventListener('change', onOrientationChange);
 });
 
 onUnmounted(() => {
     window.clearInterval(flushTimer);
+    phoneLandscapeQuery.removeEventListener('change', onOrientationChange);
     stopSyncing();
     if (props.channel) {
         stopListening(props.channel);
@@ -473,113 +489,120 @@ const toolButtonClass = (isActive: boolean): string =>
 </script>
 
 <template>
-    <!-- In landscape, the canvas takes the height left by the tools, keeping its proportions (size container). -->
-    <div class="flex flex-col gap-2 landscape:h-full">
-        <div class="landscape:min-h-0 landscape:flex-1 landscape:[container-type:size]">
-            <canvas
-                ref="canvas"
-                :width="CANVAS_WIDTH"
-                :height="CANVAS_HEIGHT"
-                class="mx-auto aspect-[4/3] w-full touch-none landscape:w-[min(100cqw,calc(100cqh*4/3))] rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
-                :class="{ 'cursor-crosshair': isDrawing }"
-                :aria-label="$t('room.canvas.label')"
-                role="img"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerUp"
-                @pointercancel="onPointerUp"
-                @lostpointercapture="onPointerUp"
-            />
-        </div>
+    <!-- In portrait, the tools stand under the canvas; on a wider screen, in a column on its right, kept empty for those
+         who do not draw, so that the drawing has the same size for everyone, the canvas taking the width the page gives
+         it (`--canvas-width`); on a phone in landscape, the canvas takes the whole height, keeping its proportions (size
+         container), and its tools move to the place the page gives them (`toolsTarget`, above the chat). -->
+    <div class="flex flex-col gap-2 wide-landscape:h-full wide-landscape:flex-row wide-landscape:items-start phone-landscape:h-full phone-landscape:[container-type:size]">
+        <canvas
+            ref="canvas"
+            :width="CANVAS_WIDTH"
+            :height="CANVAS_HEIGHT"
+            class="mx-auto aspect-[4/3] w-full min-w-0 touch-none phone-landscape:w-[min(100cqw,calc(100cqh*4/3))] wide-landscape:mx-0 wide-landscape:w-(--canvas-width) rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
+            :class="{ 'cursor-crosshair': canDraw }"
+            :aria-label="$t('room.canvas.label')"
+            role="img"
+            @pointerdown="onPointerDown"
+            @pointermove="onPointerMove"
+            @pointerup="onPointerUp"
+            @pointercancel="onPointerUp"
+            @lostpointercapture="onPointerUp"
+        />
 
-        <div v-if="isDrawing" class="flex flex-col gap-2" :aria-label="$t('room.tools.label')" role="toolbar">
-            <div class="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-1.5">
-                <button
-                    type="button"
-                    :class="toolButtonClass(tool === 'brush')"
-                    :aria-pressed="tool === 'brush'"
-                    :title="$t('room.tools.brush')"
-                    @click="tool = 'brush'"
-                >
-                    <AppIcon name="brush" />
-                    <span class="sr-only">{{ $t('room.tools.brush') }}</span>
-                </button>
-                <button
-                    type="button"
-                    :class="toolButtonClass(tool === 'eraser')"
-                    :aria-pressed="tool === 'eraser'"
-                    :title="$t('room.tools.eraser')"
-                    @click="tool = 'eraser'"
-                >
-                    <AppIcon name="eraser" />
-                    <span class="sr-only">{{ $t('room.tools.eraser') }}</span>
-                </button>
-                <button
-                    type="button"
-                    :class="toolButtonClass(tool === 'fill')"
-                    :aria-pressed="tool === 'fill'"
-                    :title="$t('room.tools.fill')"
-                    @click="tool = 'fill'"
-                >
-                    <AppIcon name="fill" />
-                    <span class="sr-only">{{ $t('room.tools.fill') }}</span>
-                </button>
-                <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
-                <button
-                    v-for="brushSize in BRUSH_SIZES"
-                    :key="brushSize"
-                    type="button"
-                    :class="toolButtonClass(size === brushSize)"
-                    :aria-pressed="size === brushSize"
-                    :title="$t('room.tools.size', { size: brushSize })"
-                    @click="size = brushSize"
-                >
-                    <span
-                        class="rounded-full bg-zinc-800 dark:bg-zinc-100"
-                        :style="{
-                            width: `${Math.max(4, brushSize / 2)}px`,
-                            height: `${Math.max(4, brushSize / 2)}px`,
-                        }"
-                    />
-                    <span class="sr-only">{{ $t('room.tools.size', { size: brushSize }) }}</span>
-                </button>
-                <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
-                <button type="button" :class="toolButtonClass(false)" :disabled="operationsCount === 0" :title="$t('room.tools.undo')" @click="undo">
-                    <AppIcon name="undo" />
-                    <span class="sr-only">{{ $t('room.tools.undo') }}</span>
-                </button>
-                <button
-                    type="button"
-                    :class="toolButtonClass(false)"
-                    :disabled="operationsCount === 0"
-                    :title="$t('room.tools.clear')"
-                    @click="clear"
-                >
-                    <AppIcon name="delete" />
-                    <span class="sr-only">{{ $t('room.tools.clear') }}</span>
-                </button>
-            </div>
-            <div class="grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap" role="radiogroup" :aria-label="$t('room.tools.colors')">
-                <button
-                    v-for="swatch in DRAWING_COLORS"
-                    :key="swatch"
-                    type="button"
-                    role="radio"
-                    :aria-checked="color === swatch"
-                    :aria-label="swatch"
-                    class="h-8 rounded-md border sm:w-8"
-                    :class="
-                        color === swatch
-                            ? 'border-brand-600 ring-2 ring-brand-600 dark:border-brand-400 dark:ring-brand-400'
-                            : 'border-zinc-300 dark:border-zinc-600'
-                    "
-                    :style="{ backgroundColor: swatch }"
-                    @click="
-                        color = swatch;
-                        tool = tool === 'eraser' ? 'brush' : tool;
-                    "
-                />
-            </div>
+        <!-- The column on the right of the canvas on a wider screen, with the tools of the drawer; on a phone in landscape,
+             they have moved out of it. -->
+        <div class="flex flex-col phone-landscape:hidden wide-landscape:w-30 wide-landscape:shrink-0" :class="{ 'hidden wide-landscape:flex': !canDraw }">
+            <Teleport v-if="canDraw" :to="toolsTarget" :disabled="!toolsTarget || !isPhoneLandscape" defer>
+                <div class="flex flex-col gap-2" :aria-label="$t('room.tools.label')" role="toolbar">
+                    <div class="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-1.5 phone-landscape:flex-wrap phone-landscape:overflow-visible wide-landscape:grid! wide-landscape:grid-cols-3 wide-landscape:overflow-visible">
+                        <button
+                            type="button"
+                            :class="toolButtonClass(tool === 'brush')"
+                            :aria-pressed="tool === 'brush'"
+                            :title="$t('room.tools.brush')"
+                            @click="tool = 'brush'"
+                        >
+                            <AppIcon name="brush" />
+                            <span class="sr-only">{{ $t('room.tools.brush') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            :class="toolButtonClass(tool === 'eraser')"
+                            :aria-pressed="tool === 'eraser'"
+                            :title="$t('room.tools.eraser')"
+                            @click="tool = 'eraser'"
+                        >
+                            <AppIcon name="eraser" />
+                            <span class="sr-only">{{ $t('room.tools.eraser') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            :class="toolButtonClass(tool === 'fill')"
+                            :aria-pressed="tool === 'fill'"
+                            :title="$t('room.tools.fill')"
+                            @click="tool = 'fill'"
+                        >
+                            <AppIcon name="fill" />
+                            <span class="sr-only">{{ $t('room.tools.fill') }}</span>
+                        </button>
+                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden wide-landscape:hidden dark:bg-zinc-700" aria-hidden="true" />
+                        <button
+                            v-for="brushSize in BRUSH_SIZES"
+                            :key="brushSize"
+                            type="button"
+                            :class="toolButtonClass(size === brushSize)"
+                            :aria-pressed="size === brushSize"
+                            :title="$t('room.tools.size', { size: brushSize })"
+                            @click="size = brushSize"
+                        >
+                            <span
+                                class="rounded-full bg-zinc-800 dark:bg-zinc-100"
+                                :style="{
+                                    width: `${Math.max(4, brushSize / 2)}px`,
+                                    height: `${Math.max(4, brushSize / 2)}px`,
+                                }"
+                            />
+                            <span class="sr-only">{{ $t('room.tools.size', { size: brushSize }) }}</span>
+                        </button>
+                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden wide-landscape:hidden dark:bg-zinc-700" aria-hidden="true" />
+                        <button type="button" :class="toolButtonClass(false)" :disabled="operationsCount === 0" :title="$t('room.tools.undo')" @click="undo">
+                            <AppIcon name="undo" />
+                            <span class="sr-only">{{ $t('room.tools.undo') }}</span>
+                        </button>
+                        <button
+                            type="button"
+                            :class="toolButtonClass(false)"
+                            :disabled="operationsCount === 0"
+                            :title="$t('room.tools.clear')"
+                            @click="clear"
+                        >
+                            <AppIcon name="delete" />
+                            <span class="sr-only">{{ $t('room.tools.clear') }}</span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap wide-landscape:grid! wide-landscape:grid-cols-3" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                        <button
+                            v-for="swatch in DRAWING_COLORS"
+                            :key="swatch"
+                            type="button"
+                            role="radio"
+                            :aria-checked="color === swatch"
+                            :aria-label="swatch"
+                            class="h-8 rounded-md border sm:w-8 wide-landscape:w-auto"
+                            :class="
+                                color === swatch
+                                    ? 'border-brand-600 ring-2 ring-brand-600 dark:border-brand-400 dark:ring-brand-400'
+                                    : 'border-zinc-300 dark:border-zinc-600'
+                            "
+                            :style="{ backgroundColor: swatch }"
+                            @click="
+                                color = swatch;
+                                tool = tool === 'eraser' ? 'brush' : tool;
+                            "
+                        />
+                    </div>
+                </div>
+            </Teleport>
         </div>
     </div>
 </template>
