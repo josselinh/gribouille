@@ -335,8 +335,8 @@ watch(
 
 <template>
     <div
-        class="flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
-        style="height: var(--room-height, 100dvh)"
+        class="fixed inset-x-0 flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
+        style="top: var(--room-top, 0); height: var(--room-height, 100dvh)"
         @pointerdown.once="unlockRoomSounds"
         @keydown.once="unlockRoomSounds"
     >
@@ -534,7 +534,7 @@ watch(
                     :class="[
                         { hidden: isChoosingWord || isDrawer || hasChatByCanvas },
                         !isWaitingForWord && 'wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80',
-                        hidesChatLines && 'portrait:absolute portrait:inset-x-2 portrait:bottom-2 portrait:z-30 portrait:flex-none portrait:shadow-lg sm:portrait:inset-x-4',
+                        hidesChatLines && 'portrait:absolute portrait:inset-x-0 portrait:bottom-0 portrait:z-30 portrait:flex-none',
                     ]"
                     @focusin="isTypingInChat = ($event.target as HTMLElement).tagName === 'INPUT' || isTypingInChat"
                     @focusout="onChatFocusOut"
@@ -565,10 +565,19 @@ watch(
             <GameRoomBubbles
                 v-if="!isDrawer && !isWaitingForWord && !isWideLandscape"
                 class="absolute right-2 bottom-16 z-40 flex sm:right-4 sm:bottom-17"
+                :class="hidesChatLines && 'portrait:hidden'"
                 :lines="lines"
                 :participants="participants"
                 :my-id="myId"
                 own-guesses
+            />
+            <!-- While a guesser types in portrait, their chat reduced to its field: the messages of the others too. -->
+            <GameRoomBubbles
+                v-if="!isDrawer && hidesChatLines"
+                class="absolute right-2 bottom-14 z-40 hidden portrait:flex sm:right-4"
+                :lines="lines"
+                :participants="participants"
+                :my-id="myId"
             />
         </main>
 
@@ -594,8 +603,12 @@ watch(
                     <span class="sr-only">{{ $t('common.close') }}</span>
                 </button>
             </template>
-            <div class="flex h-[min(28rem,60dvh)] flex-col">
-                <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" />
+            <!-- On phones, the chat reaches the edges and the bottom of the sheet, so that its field is a bar above the keyboard,
+                 and never takes more than the visible part of the screen leaves under the title. -->
+            <div
+                class="flex h-[min(28rem,60dvh)] flex-col max-sm:-mx-5 max-sm:-mb-[max(1.25rem,env(safe-area-inset-bottom))] max-sm:h-[min(28rem,calc(var(--room-height,100dvh)-5rem))]"
+            >
+                <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" fills-sheet focuses-field />
             </div>
         </ModalDialog>
 

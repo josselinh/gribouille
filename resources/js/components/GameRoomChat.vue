@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios';
-import { nextTick, onMounted, ref, useId, watch } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass } from '@/lib/buttons';
@@ -11,7 +11,8 @@ import type { GamePlayParticipant } from '@/types/models';
  * the word of the turn, a drawing reported, the votes to exclude a player and their exclusion, the pauses), then the
  * field to write in, which stays above the on-screen keyboard. When it floats over the canvas (`floats`, on a wider
  * screen), it is minimized to its last lines and its field, with the number of lines arrived meanwhile, and expanded
- * on demand. In portrait, its lines may make way for the field while the player types (`hidesLinesInPortrait`). The
+ * on demand. In portrait, its lines may make way for the field while the player types (`hidesLinesInPortrait`), which
+ * then becomes a bar on the whole width of the room, right above the on-screen keyboard. The
  * messages of the spectators are told apart, named after their author as they are not among the players.
  */
 const props = defineProps<{
@@ -25,6 +26,10 @@ const props = defineProps<{
     floats?: boolean;
     /** In portrait, only the field shows (while the player types in it). */
     hidesLinesInPortrait?: boolean;
+    /** Fills the bottom of a bottom sheet on phones, its field a bar on the whole width, right above the keyboard. */
+    fillsSheet?: boolean;
+    /** Its field takes the focus when the dialog holding the chat opens (`autofocus`). */
+    focusesField?: boolean;
 }>();
 
 const fieldId = useId();
@@ -42,12 +47,39 @@ const isExpanded = ref(false);
 /** The lines arrived while the chat is minimized. */
 const unreadCount = ref(0);
 
+/** Whether the latest line is in view, so that it stays there when the list gets smaller. */
+let isAtEnd = true;
+
+function updateIsAtEnd(): void {
+    if (list.value) {
+        isAtEnd = list.value.scrollHeight - list.value.scrollTop - list.value.clientHeight < 8;
+    }
+}
+
 async function scrollToEnd(): Promise<void> {
     await nextTick();
     list.value?.scrollTo({ top: list.value.scrollHeight });
+    isAtEnd = true;
 }
 
-onMounted(scrollToEnd);
+/**
+ * When the list gets smaller (the on-screen keyboard opening, for example), its latest line stays in view, unless the
+ * player had scrolled up to read the former ones.
+ */
+const resizeObserver = new ResizeObserver(() => {
+    if (isAtEnd) {
+        list.value?.scrollTo({ top: list.value.scrollHeight });
+    }
+});
+
+onMounted(() => {
+    void scrollToEnd();
+    if (list.value) {
+        resizeObserver.observe(list.value);
+    }
+});
+
+onUnmounted(() => resizeObserver.disconnect());
 
 /** Its lines come back at the latest one once the player stops typing. */
 watch(
@@ -103,7 +135,11 @@ watch(
 <template>
     <div
         class="flex min-h-0 flex-1 flex-col rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
-        :class="{ 'wide-landscape:shadow-lg': floats }"
+        :class="{
+            'wide-landscape:shadow-lg': floats,
+            'portrait:rounded-none portrait:border-x-0 portrait:border-b-0': hidesLinesInPortrait,
+            'max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0': fillsSheet,
+        }"
     >
         <button
             v-if="floats"
@@ -126,6 +162,7 @@ watch(
                 { 'portrait:hidden': hidesLinesInPortrait },
             ]"
             aria-live="polite"
+            @scroll.passive="updateIsAtEnd"
         >
             <li v-for="line in lines" :key="line.id" class="break-words">
                 <template v-if="line.kind === 'message'">
@@ -151,12 +188,17 @@ watch(
                 <span v-else-if="line.kind === 'drawing'" class="text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.drawing', { name: displayName(line.drawerId) }) }}</span>
             </li>
         </ol>
-        <form class="flex items-center gap-2 border-zinc-200 p-2 dark:border-zinc-800" :class="{ 'border-t': !hidesLinesInPortrait, 'portrait:border-t-0': hidesLinesInPortrait }" @submit.prevent="submit">
+        <form class="flex items-center gap-2 border-zinc-200 p-2 dark:border-zinc-800" :class="{
+                'border-t': !hidesLinesInPortrait,
+                'portrait:border-t-0 portrait:py-1': hidesLinesInPortrait,
+                'max-sm:pt-1 max-sm:pb-[max(0.25rem,env(safe-area-inset-bottom))]': fillsSheet,
+            }" @submit.prevent="submit">
             <label class="sr-only" :for="fieldId">{{ fieldLabel }}</label>
             <input
                 :id="fieldId"
                 ref="field"
                 v-model="text"
+                :autofocus="focusesField"
                 type="text"
                 :maxlength="MAX_LENGTH"
                 :placeholder="fieldLabel"

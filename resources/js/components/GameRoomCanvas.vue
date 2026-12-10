@@ -113,6 +113,13 @@ const size = ref<number>(BRUSH_SIZES[1]);
 const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
 /** Whether the drawer may draw now: not while the play is paused. */
 const canDraw = computed(() => isDrawing.value && !props.isPaused);
+/**
+ * Whether what the page puts after the tools shows: for the drawer of the turn, also while the play is paused (their
+ * tools hidden), when the chat stays open to everyone.
+ */
+const showsToolsEnd = computed(
+    () => props.turn !== null && props.turn.drawer_id === props.myId && props.turn.status !== 'ended' && (canDraw.value || props.isPaused),
+);
 const turnId = computed(() => props.turn?.id ?? null);
 
 /** The drawing as this device shows it, for a report. */
@@ -539,7 +546,7 @@ const toolButtonClass = (isActive: boolean): string =>
             class="flex flex-col"
             :class="[
                 fitted ? (toolsBelow ? '' : 'mx-auto shrink-0') : 'phone-landscape:hidden',
-                { hidden: !canDraw },
+                { hidden: !canDraw && !(showsToolsEnd && fitted) },
             ]"
             :style="fitted && !toolsBelow ? { width: `${(toolsColumns ?? 3) * TOOLS_CELL_PX - 4}px` } : undefined"
         >
@@ -644,7 +651,7 @@ const toolButtonClass = (isActive: boolean): string =>
                 </div>
             </Teleport>
             <!-- What the page puts under the tools of the drawer, on a wider screen only. -->
-            <div v-if="canDraw && fitted && $slots['tools-end']" class="flex gap-2" :class="toolsBelow ? 'mt-2' : 'mt-3 flex-col'">
+            <div v-if="showsToolsEnd && fitted && $slots['tools-end']" class="flex gap-2" :class="[toolsBelow ? 'mt-2' : 'flex-col', canDraw && !toolsBelow && 'mt-3']">
                 <slot name="tools-end" />
             </div>
         </div>

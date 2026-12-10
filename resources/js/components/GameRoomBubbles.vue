@@ -4,9 +4,11 @@ import type { RoomLine } from '@/composables/useGameRoom';
 import type { GamePlayParticipant } from '@/types/models';
 
 /**
- * The messages of the other players and the words found, shown to the drawer for a few seconds over the canvas while
- * the chat is closed, the latest at the bottom, a few at most; the clicks go through them, so that they never hinder
- * the drawing. To a guesser (`ownGuesses`), only what is told about their own guesses: close, or found.
+ * The messages of the others (players and spectators) and the words found, shown for a few seconds over the room while
+ * the chat is out of view (to the drawer while it is closed, to a guesser or a spectator while their chat makes way for
+ * the field they type in), with what is told about the player's own close guesses; the latest at the bottom, a few at
+ * most; the clicks go through them, so that they never hinder the drawing. To a guesser whose chat is in view
+ * (`ownGuesses`), only what is told about their own guesses: close, or found.
  */
 const props = defineProps<{
     lines: RoomLine[];
@@ -25,7 +27,7 @@ function isShown(line: RoomLine): line is Bubble {
         return line.kind === 'close' || (line.kind === 'found' && line.userId === props.myId);
     }
 
-    return (line.kind === 'message' && line.userId !== props.myId) || line.kind === 'found';
+    return (line.kind === 'message' && line.userId !== props.myId) || line.kind === 'found' || line.kind === 'close';
 }
 
 const bubbles = ref<Bubble[]>([]);

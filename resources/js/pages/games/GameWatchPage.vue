@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
 import AppHeader from '@/components/AppHeader.vue';
 import AppIcon from '@/components/AppIcon.vue';
+import GameRoomBubbles from '@/components/GameRoomBubbles.vue';
 import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
@@ -19,6 +20,7 @@ import { useToasts } from '@/composables/useToasts';
 import { secondaryButtonClass } from '@/lib/buttons';
 import { deviceTimeZone, formatGameStart } from '@/lib/games';
 import { unlockRoomSounds } from '@/lib/roomSounds';
+import { useAuthStore } from '@/stores/auth';
 import type { Game } from '@/types/models';
 
 /**
@@ -34,6 +36,7 @@ const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 const { showToast } = useToasts();
+const auth = useAuthStore();
 
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
@@ -121,8 +124,8 @@ watch(
 
 <template>
     <div
-        class="flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
-        style="height: var(--room-height, 100dvh)"
+        class="fixed inset-x-0 flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
+        style="top: var(--room-top, 0); height: var(--room-height, 100dvh)"
         @pointerdown.once="unlockRoomSounds"
         @keydown.once="unlockRoomSounds"
     >
@@ -250,7 +253,7 @@ watch(
                     :class="[
                         { hidden: hasChatByCanvas },
                         !isWaitingForWord && 'wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80',
-                        hidesChatLines && 'portrait:absolute portrait:inset-x-2 portrait:bottom-2 portrait:z-30 portrait:flex-none portrait:shadow-lg sm:portrait:inset-x-4',
+                        hidesChatLines && 'portrait:absolute portrait:inset-x-0 portrait:bottom-0 portrait:z-30 portrait:flex-none',
                     ]"
                     @focusin="isTypingInChat = ($event.target as HTMLElement).tagName === 'INPUT' || isTypingInChat"
                     @focusout="onChatFocusOut"
@@ -266,6 +269,15 @@ watch(
                     />
                 </section>
             </div>
+
+            <!-- While the spectator types in portrait, their chat reduced to its field: the messages of the others. -->
+            <GameRoomBubbles
+                v-if="hidesChatLines"
+                class="absolute right-2 bottom-14 z-40 hidden portrait:flex sm:right-4"
+                :lines="lines"
+                :participants="participants"
+                :my-id="auth.user?.id ?? ''"
+            />
         </main>
 
         <ModalDialog v-model:open="isLobbyPlayersOpen" :title="lobbyPlayersTitle">
