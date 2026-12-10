@@ -146,12 +146,12 @@ export const DEFAULT_MAX_CHARACTERS = 5000;
 export const DEFAULT_DRAW_COUNT = 50;
 
 /**
- * The settings of a new game (Skribbl.io within its limit of characters, the options on, no drawing), those of a former
+ * The settings of a new game (played on Gribouille, the options on, no drawing), those of a former
  * game planned again, without its link, or those of a game edited, with its link (`withLink`).
  */
 export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSettings {
     const settings = game?.export;
-    const location: GameLocation = game?.location ?? 'skribbl';
+    const location: GameLocation = game?.location ?? 'gribouille';
 
     return {
         location,
