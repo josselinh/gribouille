@@ -1,0 +1,334 @@
+<?php
+
+namespace Tests\Feature\Models;
+
+use App\Enums\GamePlayEndReason;
+use App\Enums\GamePlayStatus;
+use App\Enums\GameTurnEndReason;
+use App\Enums\GuessOutcome;
+use App\Models\Game;
+use App\Models\GamePlay;
+use App\Models\GameTurn;
+use App\Models\User;
+use App\Models\Word;
+use App\Models\WordGroup;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * The play of the room of a game played on Gribouille: its words, its launch, its turns, its points and its end.
+ */
+class GamePlayTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_room_offers_the_words_of_the_groups_the_organizer_sees_as_the_rules_of_the_game_keep_them(): void
+    {
+        $organizer = User::factory()->create();
+        $animals = WordGroup::factory()->public()->createdBy($organizer)->create(['name' => 'Animals']);
+        $pets = WordGroup::factory()->public()->createdBy($organizer)->create(['name' => 'Pets']);
+        $hidden = WordGroup::factory()->private()->create();
+        $game = Game::factory()->onGribouille()->organizedBy($organizer)->on($animals, $pets, $hidden)->create(['score_threshold' => -1]);
+        Word::factory()->for($animals)->create(['name' => 'Cat']);
+        Word::factory()->for($pets)->create(['name' => 'cat']);
+        Word::factory()->for($animals)->create(['name' => 'Dodo'])->voters()->attach(User::factory()->create(), ['value' => -1]);
+        Word::factory()->for($hidden)->create(['name' => 'Secret']);
+
+        $play = GamePlay::open($game);
+
+        $words = $play->words()->get();
+        $this->assertSame(['cat'], $words->map(fn ($word): string => mb_strtolower($word->name))->all());
+        $this->assertContains($words->first()->word_group_name, ['Animals', 'Pets']);
+        $this->assertTrue(GamePlay::open($game)->is($play));
+    }
+
+    public function test_the_room_draws_the_number_of_words_the_game_asks_for(): void
+    {
+        $game = $this->gameWithWords(['apple', 'banana', 'cherry', 'date'], ['draw_count' => 2]);
+
+        $this->assertSame(2, GamePlay::open($game)->words()->count());
+    }
+
+    public function test_the_play_launches_by_itself_after_the_start_once_two_players_are_connected(): void
+    {
+        $game = $this->gameWithWords(['apple'], startsIn: 10);
+        $play = GamePlay::open($game);
+        $player = $this->registeredPlayer($game);
+
+        $play->markPresent($game->organizer);
+        $play->markPresent($player);
+        $this->assertSame(GamePlayStatus::Lobby, $play->status);
+
+        $this->travel(10 + GamePlay::AUTOMATIC_START_MINUTES_AFTER)->minutes();
+        $play->markPresent($player);
+        $this->assertSame(GamePlayStatus::Lobby, $play->status, 'The organizer is no longer connected.');
+
+        $play->markPresent($game->organizer);
+        $this->assertSame(GamePlayStatus::Playing, $play->status);
+        $this->assertTrue($play->currentTurn()->isDrawnBy($game->organizer));
+    }
+
+    public function test_the_organizer_launches_the_play_only_with_two_players_connected(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        $play = GamePlay::open($game);
+        $play->markPresent($game->organizer);
+
+        $this->assertFalse($play->launchByOrganizer());
+
+        $play->markPresent($this->registeredPlayer($game));
+        $this->assertTrue($play->launchByOrganizer());
+        $this->assertSame(GamePlayStatus::Playing, $play->status);
+    }
+
+    public function test_the_drawer_picks_among_the_words_offered_and_the_fastest_guess_scores_the_most(): void
+    {
+        $this->freezeSecond();
+        $game = $this->gameWithWords(['Crème brûlée', 'apple', 'banana', 'cherry']);
+        [$play, $guesser, $slowGuesser] = $this->launchedPlay($game, players: 2);
+        $turn = $play->currentTurn();
+        $this->assertCount(3, $turn->choices);
+
+        $this->assertFalse($play->choose($guesser, $turn->choices[0]));
+        $creme = $play->words()->where('name', 'Crème brûlée')->firstOrFail();
+        if (! in_array($creme->id, $turn->choices, true)) {
+            $turn->update(['choices' => [$creme->id]]);
+        }
+        $this->assertTrue($play->choose($game->organizer, $creme->id));
+
+        $this->assertSame(['outcome' => GuessOutcome::Correct, 'points' => GamePlay::MAX_GUESS_POINTS, 'word' => 'Crème brûlée'], $play->say($guesser, 'creme-BRULEE'));
+        $this->travel($play->turn_seconds / 2)->seconds();
+        $this->assertSame(GuessOutcome::Correct, $play->say($slowGuesser, 'creme brulee')['outcome']);
+
+        $turn = $play->currentTurn();
+        $this->assertSame(GameTurnEndReason::AllGuessed, $turn->end_reason);
+        $this->assertSame([500, 300], $turn->guessers->map(fn (User $user): int => $user->guess->points)->all());
+        $this->assertSame(400, $turn->drawer_points);
+        $this->assertSame(400, $play->participationOf($game->organizer)->score);
+    }
+
+    public function test_a_guess_one_letter_off_is_close_and_the_drawer_cannot_give_the_word_away(): void
+    {
+        $game = $this->gameWithWords(['giraffe']);
+        [$play, $guesser] = $this->launchedPlay($game);
+        $play->choose($game->organizer, $play->currentTurn()->choices[0]);
+
+        $this->assertSame(['outcome' => GuessOutcome::Close], $play->say($guesser, 'girafe'));
+        $this->assertSame(['outcome' => GuessOutcome::Withheld], $play->say($game->organizer, 'it is a Giraffe'));
+        $this->assertSame(['outcome' => GuessOutcome::Sent], $play->say($guesser, 'a horse?'));
+        $this->assertSame(['a horse?'], array_column($play->recentMessages(), 'text'));
+    }
+
+    public function test_letters_are_revealed_as_time_goes_by_always_leaving_one_hidden(): void
+    {
+        $this->freezeSecond();
+        $game = $this->gameWithWords(['cat']);
+        [$play, $player] = $this->launchedPlay($game, settings: ['revealed_letters' => 5]);
+        $play->choose($game->organizer, $play->currentTurn()->choices[0]);
+        $this->assertSame([null, null, null], $play->currentTurn()->hint());
+
+        $this->travel($play->turn_seconds - 1)->seconds();
+        $this->keepConnected($play, $game->organizer, $player);
+
+        $hint = $play->currentTurn()->hint();
+        $this->assertSame(2, count(array_filter($hint)));
+        $this->assertContains(null, $hint);
+    }
+
+    public function test_a_turn_ends_when_its_time_runs_out_and_the_next_player_draws_after_the_pause(): void
+    {
+        $game = $this->gameWithWords(['apple', 'banana']);
+        [$play, $player] = $this->launchedPlay($game);
+
+        $this->travel(GamePlay::CHOOSING_SECONDS)->seconds();
+        $this->keepConnected($play, $game->organizer, $player);
+        $this->assertTrue($play->currentTurn()->isDrawing(), 'A word was picked for the drawer.');
+
+        $this->travel($play->turn_seconds)->seconds();
+        $this->keepConnected($play, $game->organizer, $player);
+        $this->assertSame(GameTurnEndReason::TimeUp, $play->currentTurn()->end_reason);
+
+        $this->travel(GamePlay::PAUSE_SECONDS)->seconds();
+        $this->keepConnected($play, $game->organizer, $player);
+        $turn = $play->currentTurn();
+        $this->assertSame(2, $turn->number);
+        $this->assertTrue($turn->isDrawnBy($player));
+    }
+
+    public function test_the_words_offered_the_longest_ago_come_back_once_every_word_was_offered(): void
+    {
+        $game = $this->gameWithWords(['apple', 'banana']);
+        [$play, $player] = $this->launchedPlay($game, settings: ['word_choices' => 1]);
+        $first = $play->currentTurn()->choices;
+        $this->endTurnAndWait($play, $game->organizer, $player);
+        $second = $play->currentTurn()->choices;
+        $this->endTurnAndWait($play, $game->organizer, $player);
+
+        $this->assertNotSame($first, $second);
+        $this->assertSame($first, $play->currentTurn()->choices);
+    }
+
+    public function test_the_turn_ends_some_seconds_after_the_drawer_leaves(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $guesser] = $this->launchedPlay($game, players: 2);
+
+        $play->markAbsent($game->organizer);
+        $this->assertNull($play->turns()->firstOrFail()->end_reason, 'The drawer may come back.');
+
+        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
+        $play->markPresent($guesser);
+
+        $this->assertSame(GameTurnEndReason::DrawerLeft, $play->turns()->firstOrFail()->end_reason);
+    }
+
+    public function test_a_drawer_reloading_the_page_keeps_their_turn(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $guesser] = $this->launchedPlay($game, players: 2);
+
+        $play->markAbsent($game->organizer);
+        $play->markPresent($game->organizer);
+        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
+        $play->progress();
+
+        $this->assertNull($play->turns()->firstOrFail()->end_reason);
+    }
+
+    public function test_the_play_ends_when_the_organizer_ends_it_forgetting_its_words_and_chat_but_keeping_the_ranking(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $player] = $this->launchedPlay($game);
+        $play->say($player, 'hello');
+
+        $play->finish(GamePlayEndReason::Organizer);
+
+        $this->assertSame(GamePlayStatus::Ended, $play->status);
+        $this->assertSame(GameTurnEndReason::PlayEnded, $play->currentTurn()->end_reason);
+        $this->assertSame(0, $play->words()->count());
+        $this->assertSame([], $play->recentMessages());
+        $this->assertSame(2, $play->participants()->count());
+    }
+
+    public function test_the_play_ends_without_the_organizer_some_hours_after_the_game(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $player, $other] = $this->launchedPlay($game, players: 2);
+
+        $this->travelTo($game->ends_at->copy()->addHours(GamePlay::ENDS_WITHOUT_ORGANIZER_HOURS_AFTER));
+        $this->keepConnected($play, $game->organizer, $player, $other);
+        $this->assertFalse($play->isEnded(), 'The organizer is there.');
+
+        $this->travel(GamePlay::ORGANIZER_ABSENT_SECONDS + 1)->seconds();
+        $this->keepConnected($play, $player, $other);
+
+        $this->assertSame(GamePlayEndReason::OrganizerAbsent, $play->end_reason);
+    }
+
+    public function test_the_play_ends_in_any_case_some_hours_after_the_game(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $player] = $this->launchedPlay($game);
+
+        $this->travelTo($game->ends_at->copy()->addHours(GamePlay::MAX_HOURS_AFTER));
+        $this->keepConnected($play, $game->organizer, $player);
+
+        $this->assertSame(GamePlayEndReason::TimeLimit, $play->end_reason);
+    }
+
+    public function test_the_play_ends_when_a_single_player_was_left_for_some_minutes(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $player] = $this->launchedPlay($game);
+        $play->markAbsent($player);
+        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
+        $play->markPresent($game->organizer);
+        $this->assertNotNull($play->alone_since);
+
+        $this->travel(GamePlay::ALONE_MINUTES)->minutes();
+        $this->keepConnected($play, $game->organizer);
+
+        $this->assertSame(GamePlayEndReason::Alone, $play->end_reason);
+    }
+
+    public function test_cancelling_the_game_closes_its_room(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        $play = GamePlay::open($game);
+
+        $game->cancel();
+
+        $this->assertTrue($play->fresh()->isEnded());
+    }
+
+    /**
+     * A game on Gribouille starting now (unless said otherwise), organized by its group's creator, whose group has these words.
+     *
+     * @param  list<string>  $words
+     * @param  array<string, mixed>  $attributes
+     */
+    private function gameWithWords(array $words, array $attributes = [], int $startsIn = 0): Game
+    {
+        $organizer = User::factory()->create();
+        $wordGroup = WordGroup::factory()->public()->createdBy($organizer)->create();
+        foreach ($words as $word) {
+            Word::factory()->for($wordGroup)->create(['name' => $word]);
+        }
+
+        return Game::factory()->onGribouille()->organizedBy($organizer)->on($wordGroup)
+            ->startingAt(now()->addMinutes($startsIn))
+            ->create($attributes);
+    }
+
+    private function registeredPlayer(Game $game): User
+    {
+        $player = User::factory()->create();
+        $game->players()->attach($player);
+
+        return $player;
+    }
+
+    /**
+     * The room of the game, its organizer and these players connected (in this order), its play launched: the organizer
+     * chooses the word of the first turn.
+     *
+     * @param  array<string, mixed>  $settings  of the room
+     * @return array{0: GamePlay, 1: User, 2?: User}
+     */
+    private function launchedPlay(Game $game, int $players = 1, array $settings = []): array
+    {
+        $play = GamePlay::open($game);
+        $play->update($settings);
+        $play->markPresent($game->organizer);
+        $users = collect(range(1, $players))->map(fn (): User => $this->registeredPlayer($game))->all();
+        foreach ($users as $user) {
+            $play->markPresent($user);
+        }
+        $play->launchByOrganizer();
+
+        return [$play, ...$users];
+    }
+
+    private function keepConnected(GamePlay $play, User ...$users): void
+    {
+        foreach ($users as $user) {
+            $play->markPresent($user);
+        }
+    }
+
+    /**
+     * Lets the current turn run out, then the pause, the players staying connected.
+     */
+    private function endTurnAndWait(GamePlay $play, User ...$players): void
+    {
+        /** @var GameTurn $turn */
+        $turn = $play->currentTurn();
+        foreach ([GamePlay::CHOOSING_SECONDS, $play->turn_seconds] as $seconds) {
+            $this->travel($seconds)->seconds();
+            $this->keepConnected($play, ...$players);
+        }
+        $this->travel(GamePlay::PAUSE_SECONDS)->seconds();
+        $this->keepConnected($play, ...$players);
+        $this->assertNotSame($turn->id, $play->currentTurn()->id);
+    }
+}

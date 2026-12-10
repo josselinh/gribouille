@@ -126,6 +126,8 @@ const failure = ref<string | null>(null);
 const isPlanning = computed(() => props.game === undefined);
 /** A game started keeps its start, place and rules. */
 const isLocked = computed(() => props.game !== undefined && !props.game.can.reschedule);
+/** Its place and rules also stay once its room on Gribouille opened, which took them. */
+const isRulesLocked = computed(() => props.game !== undefined && !props.game.can.edit_rules);
 const place = reactive(props.game ? placeSettingsOf(props.game, true) : placeSettingsOf(props.template));
 
 /** Minutes from now offered as quick starts. */
@@ -348,10 +350,10 @@ const inputClass =
         </GameFormSection>
 
         <GameFormSection id="game-form-location" :title="$t('games.form.sections.location')">
-            <GameLocationFields v-model="place" :errors="form.errors.value" :is-location-locked="isLocked" :is-editing="game !== undefined" />
+            <GameLocationFields v-model="place" :errors="form.errors.value" :is-location-locked="isRulesLocked" :is-editing="game !== undefined" />
         </GameFormSection>
 
-        <GameFormSection id="game-form-rules" :title="$t('games.form.sections.rules')" :is-locked="isLocked">
+        <GameFormSection id="game-form-rules" :title="$t('games.form.sections.rules')" :is-locked="isRulesLocked">
             <GameRulesFields v-model="place" :errors="form.errors.value" />
         </GameFormSection>
 

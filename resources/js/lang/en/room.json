@@ -1,0 +1,114 @@
+{
+    "title": "Room",
+    "loading": "Entering the room…",
+    "backToGame": "Back to the game",
+    "sounds": "Sounds",
+    "fullscreen": "Full screen",
+    "reconnecting": "Connection lost, reconnecting…",
+    "ended": "The game is over: here are its ranking and its drawings.",
+    "unavailable": {
+        "not-found": "The room of this game is not open.",
+        "forbidden": "Only the registered players enter the room of this game.",
+        "failed": "The room could not be loaded. Please try again.",
+        "excluded": "You were excluded from the room of this game."
+    },
+    "lobby": {
+        "title": "Waiting room",
+        "scheduled": "Planned for {date}",
+        "settings": "{seconds} s per turn · {choices} words offered · {letters} letters revealed",
+        "players": "Players: {connected} connected out of {registered} registered",
+        "notThere": "not there yet",
+        "start": "Start the game",
+        "automaticStart": "Otherwise, the game starts by itself from {date}, as soon as 2 players are there."
+    },
+    "turn": {
+        "yourChoice": "Your turn to draw",
+        "choosing": "{name} is choosing a word",
+        "draw": "Draw: {word}",
+        "found": "You found it: {word}",
+        "letters": "{n} letter | {n} letters",
+        "category": "Category: {name}",
+        "skipped": "{name}'s turn was skipped",
+        "waiting": "Waiting for players…",
+        "reported": "The turn of {name} is cancelled: its drawing was reported"
+    },
+    "choice": {
+        "title": "Choose a word",
+        "automatic": "Without a choice within {seconds} s, one is picked at random."
+    },
+    "canvas": {
+        "label": "Drawing"
+    },
+    "tools": {
+        "label": "Drawing tools",
+        "brush": "Brush",
+        "eraser": "Eraser",
+        "fill": "Fill",
+        "size": "Size {size}",
+        "undo": "Undo",
+        "clear": "Clear the drawing",
+        "colors": "Colours"
+    },
+    "chat": {
+        "guess": "Your guess",
+        "message": "Message",
+        "send": "Send",
+        "found": "{name} found the word (+{points})",
+        "close": "“{text}” is close! Only you can see this.",
+        "withheld": "Your message would give the word away: it was not sent.",
+        "word": "The word was “{word}”",
+        "drawing": "{name} is drawing",
+        "reported": "The drawing of {name} was reported: the turn is cancelled",
+        "vote": "Vote to exclude {name}: {votes}/{needed}",
+        "excluded": "{name} was excluded from the room"
+    },
+    "players": {
+        "ranking": "Ranking",
+        "me": "{name} (you)",
+        "organizer": "Organizer",
+        "disconnected": "disconnected",
+        "drawing": "Drawing",
+        "found": "Found the word",
+        "excluded": "excluded",
+        "votes": "Exclusion: {votes}/{needed}"
+    },
+    "end": {
+        "button": "End the game",
+        "title": "End the game?",
+        "message": "The room closes for everyone, and the ranking and drawings are kept on the page of the game."
+    },
+    "join": {
+        "how": "The organizer opens the room up to {minutes} minutes before the start; otherwise it opens by itself 5 minutes after. Only the registered players enter it.",
+        "open": "Open the room",
+        "enter": "Enter the room",
+        "notYet": "Room not open yet"
+    },
+    "results": {
+        "title": "Results",
+        "ranking": "Ranking",
+        "gallery": "Drawings",
+        "noDrawing": "No drawing",
+        "drawnBy": "by {name}"
+    },
+    "moderation": {
+        "exclude": "Exclude {name}",
+        "vote": "Vote to exclude {name}",
+        "withdraw": "Take back my vote to exclude {name}",
+        "excludeTitle": "Exclude {name}?",
+        "excludeMessage": "{name} leaves the room and cannot come back. Their points stay in the ranking.",
+        "excludeConfirm": "Exclude",
+        "voteTitle": "Vote to exclude {name}?",
+        "voteMessage": "{name} is excluded from the room once {needed} of the other connected players voted so. Your vote stays anonymous.",
+        "voteConfirm": "Vote",
+        "excluded": "{name} was excluded from the room.",
+        "voted": "Your vote to exclude {name} is counted."
+    },
+    "report": {
+        "button": "Report the drawing",
+        "done": "Drawing reported",
+        "title": "Report this drawing?",
+        "message": "A copy of the drawing as you see it is kept for the moderation. The turn is cancelled once half of the players guessing reported it.",
+        "confirm": "Report",
+        "cancelled": "Drawing reported: the turn is cancelled."
+    }
+}

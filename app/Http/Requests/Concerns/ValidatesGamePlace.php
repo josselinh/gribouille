@@ -5,14 +5,16 @@ namespace App\Http\Requests\Concerns;
 use App\Enums\GameLocation;
 use App\Enums\WordSeparator;
 use App\Models\Game;
+use App\Models\GamePlay;
 use Illuminate\Validation\Rule;
 
 /**
- * Where a game is played (a place available, see GameLocation), the link of its room, optional, and how its words are
- * exported, chosen when it is planned and edited until it starts. Common to every place: leaving out the words scored
- * at or below a threshold, removing duplicates, shuffling, drawing a number of words at random and limiting the
- * characters of the list. On Skribbl.io, the words are separated by commas and the limit of characters is required,
- * within its own; elsewhere, the organizer picks the separator.
+ * Where a game is played (see GameLocation), the link of its room, optional, and how its words are exported, chosen
+ * when it is planned and edited until it starts or its room opens. Common to every place: leaving out the words scored
+ * at or below a threshold, removing duplicates and drawing a number of words at random. On Skribbl.io, the words are
+ * separated by commas and the limit of characters is required, within its own; on another site, the organizer picks
+ * the separator; both may shuffle the words and limit their characters. On Gribouille, there is no link nor list to
+ * export, but the settings of the room (Game::ROOM_SETTINGS).
  */
 trait ValidatesGamePlace
 {
@@ -22,7 +24,7 @@ trait ValidatesGamePlace
     protected function placeRules(): array
     {
         return [
-            'location' => ['required', Rule::enum(GameLocation::class)->only(GameLocation::available())],
+            'location' => ['required', Rule::enum(GameLocation::class)],
             'room_url' => ['nullable', ...($this->location()?->roomUrlRules() ?? ['string'])],
             'word_separator' => [Rule::requiredIf($this->location() === GameLocation::Other), Rule::enum(WordSeparator::class)],
             'max_characters' => $this->location() === GameLocation::Skribbl
@@ -32,6 +34,22 @@ trait ValidatesGamePlace
             'score_threshold' => ['nullable', 'integer', 'min:-'.Game::MAX_SCORE_THRESHOLD_DISTANCE, 'max:'.Game::MAX_SCORE_THRESHOLD],
             'removes_duplicates' => ['required', 'boolean'],
             'shuffles_words' => ['required', 'boolean'],
+            ...($this->location() === GameLocation::Gribouille ? $this->roomRules() : []),
+        ];
+    }
+
+    /**
+     * The settings of a room on Gribouille, within the limits of GamePlay.
+     *
+     * @return array<string, array<mixed>>
+     */
+    private function roomRules(): array
+    {
+        return [
+            'turn_seconds' => ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
+            'word_choices' => ['required', 'integer', 'min:1', 'max:'.GamePlay::MAX_WORD_CHOICES],
+            'revealed_letters' => ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
+            'shows_word_group' => ['required', 'boolean'],
         ];
     }
 
@@ -60,6 +78,10 @@ trait ValidatesGamePlace
             'max_characters' => __('fields.max_characters'),
             'draw_count' => __('fields.draw_count'),
             'score_threshold' => __('fields.score_threshold'),
+            'turn_seconds' => __('fields.turn_seconds'),
+            'word_choices' => __('fields.word_choices'),
+            'revealed_letters' => __('fields.revealed_letters'),
+            'shows_word_group' => __('fields.shows_word_group'),
         ];
     }
 
@@ -75,24 +97,32 @@ trait ValidatesGamePlace
     }
 
     /**
-     * The place of the game, the link of its room and its export settings: on Skribbl.io, always commas.
+     * The place of the game, the link of its room and its export settings: on Skribbl.io, always commas; on Gribouille,
+     * no link nor limit of characters (its room draws the words at random), and the settings of the room.
      *
      * @return array<string, mixed>
      */
     public function placeAttributes(): array
     {
         $location = $this->location();
+        $isOnGribouille = $location === GameLocation::Gribouille;
         $optionalNumber = fn (string $key): ?int => $this->validated($key) === null ? null : (int) $this->validated($key);
 
         return [
             'location' => $location,
-            'room_url' => $this->validated('room_url'),
-            'word_separator' => $location === GameLocation::Skribbl ? WordSeparator::Comma : WordSeparator::from($this->validated('word_separator')),
-            'max_characters' => $optionalNumber('max_characters'),
+            'room_url' => $isOnGribouille ? null : $this->validated('room_url'),
+            'word_separator' => $location === GameLocation::Other ? WordSeparator::from($this->validated('word_separator')) : WordSeparator::Comma,
+            'max_characters' => $isOnGribouille ? null : $optionalNumber('max_characters'),
             'draw_count' => $optionalNumber('draw_count'),
             'score_threshold' => $optionalNumber('score_threshold'),
             'removes_duplicates' => $this->boolean('removes_duplicates'),
-            'shuffles_words' => $this->boolean('shuffles_words'),
+            'shuffles_words' => $isOnGribouille || $this->boolean('shuffles_words'),
+            ...($isOnGribouille ? [
+                'turn_seconds' => (int) $this->validated('turn_seconds'),
+                'word_choices' => (int) $this->validated('word_choices'),
+                'revealed_letters' => (int) $this->validated('revealed_letters'),
+                'shows_word_group' => $this->boolean('shows_word_group'),
+            ] : []),
         ];
     }
 

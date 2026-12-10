@@ -241,6 +241,8 @@ class PageControllerTest extends TestCase
             ->assertOk()
             ->assertSee('<title>Skribbl.io game: Animal night · Gribouille</title>', false)
             ->assertSee('<meta name="robots" content="noindex">', false);
+        $game->update(['location' => 'gribouille']);
+        $this->get("/games/{$game->id}")->assertSee('<title>Gribouille game: Animal night · Gribouille</title>', false);
     }
 
     public function test_a_private_game_is_not_found_by_whoever_cannot_see_it(): void

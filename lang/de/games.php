@@ -13,6 +13,18 @@ return [
     'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
     'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
+    'play' => [
+        'too_early' => 'Der Raum öffnet :minutes Minuten vor Beginn des Spiels.',
+        'already_open' => 'Der Raum dieses Spiels ist bereits geöffnet.',
+        'not_open' => 'Der Raum dieses Spiels ist nicht geöffnet.',
+        'cannot_launch' => 'Das Spiel beginnt, sobald zwei Spieler im Raum sind.',
+        'no_words' => 'Die Gruppen dieses Spiels haben kein Wort zum Zeichnen.',
+        'not_choosing' => 'Dieses Wort kann nicht mehr gewählt werden.',
+        'drawing_refused' => 'Diese Zeichnung kann nicht mehr gesendet werden.',
+        'excluded' => 'Du wurdest aus dem Raum dieses Spiels ausgeschlossen.',
+        'cannot_exclude' => 'Dieser Spieler kann nicht mehr ausgeschlossen werden.',
+        'cannot_report' => 'Diese Zeichnung kann nicht mehr gemeldet werden.',
+    ],
     'validation' => [
         'period_too_long' => 'Der Zeitraum darf nicht länger als :days Tage sein.',
         'in_the_past' => 'Das Spiel muss in der Zukunft beginnen.',
@@ -39,8 +51,16 @@ return [
         'one_and_others' => '{1} :first und :n weiteres|[2,*] :first und :n weitere',
     ],
     'calendar' => [
-        'title' => 'Skribbl.io-Spiel: :name',
-        'description' => 'Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: :url',
+        'title' => [
+            'gribouille' => 'Gribouille-Spiel: :name',
+            'skribbl' => 'Skribbl.io-Spiel: :name',
+            'other' => 'Zeichenspiel: :name',
+        ],
+        'description' => [
+            'gribouille' => 'Der Raum des Spiels öffnet sich kurz vor Beginn auf seiner Seite: :url',
+            'skribbl' => 'Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: :url',
+            'other' => 'Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: :url',
+        ],
     ],
     'mail' => [
         'greeting' => 'Hallo :name,',
@@ -50,6 +70,11 @@ return [
             'subject' => 'Das Spiel „:name“ öffnet',
             'line' => 'Der Organisator des Spiels „:name“ am :date hat den Link zur Teilnahme veröffentlicht.',
             'action' => 'Am Spiel teilnehmen',
+        ],
+        'room_opened' => [
+            'subject' => 'Der Raum des Spiels „:name“ ist geöffnet',
+            'line' => 'Der Raum des Spiels „:name“ am :date ist geöffnet: Das Spiel beginnt, sobald der Organisator es startet.',
+            'action' => 'Raum betreten',
         ],
         'cancelled' => [
             'subject' => 'Spiel „:name“ abgesagt',

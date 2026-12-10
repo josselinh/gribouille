@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\GameLocation;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -15,7 +16,9 @@ use Illuminate\Support\Facades\Gate;
  * actions the current user may perform. The names of the users (`organizer`, `players`, only on the detail endpoint)
  * are never given to guests, who are not told either whether they organize the game (`is_organizer`). On the detail endpoint, `registration` holds the current user's reminders (null when they
  * are not registered) and `room_url` the link of the room, given to the organizer as soon as it is published and to the
- * players while the game is on. `location` tells where it is played and `export` how its words are exported.
+ * players while the game is on. `location` tells where it is played and `export` how its words are exported; a game played
+ * on Gribouille also gives the settings of its room (`room`) and, on the detail endpoint, where its room stands (`play`,
+ * null until it opens). `can.edit_rules` tells whether its place and rules still change.
  *
  * @mixin Game
  */
@@ -48,6 +51,7 @@ class GameResource extends JsonResource
                 'removes_duplicates' => $this->removes_duplicates,
                 'shuffles_words' => $this->shuffles_words,
             ],
+            'room' => $this->when($this->location === GameLocation::Gribouille, fn (): array => $this->only(Game::ROOM_SETTINGS)),
             'scheduled_at' => $this->scheduled_at->toIso8601String(),
             'ends_at' => $this->ends_at->toIso8601String(),
             'duration_minutes' => (int) $this->scheduled_at->diffInMinutes($this->ends_at),
@@ -71,6 +75,9 @@ class GameResource extends JsonResource
             ]),
             'room_url' => $this->when($isDetail, fn (): ?string => $this->showsLinkTo($user, $registration !== null) ? $this->room_url : null),
             'link_opens_at' => $this->linkOpensAt()->toIso8601String(),
+            'play' => $this->when($isDetail && $this->location === GameLocation::Gribouille, fn (): ?array => $this->play === null ? null : [
+                'status' => $this->play->status->value,
+            ]),
             'rescheduled_to_id' => $this->rescheduled_to_id,
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
@@ -82,8 +89,12 @@ class GameResource extends JsonResource
                 'cancel' => Gate::allows('cancel', $this->resource),
                 'update' => Gate::allows('update', $this->resource),
                 'reschedule' => Gate::allows('reschedule', $this->resource),
+                'edit_rules' => Gate::allows('update', $this->resource) && ! $this->hasLockedRules(),
                 'delete' => Gate::allows('delete', $this->resource),
                 'share' => Gate::allows('share', $this->resource),
+                'open_play' => Gate::allows('openPlay', $this->resource),
+                'play' => Gate::allows('play', $this->resource),
+                'manage_play' => Gate::allows('managePlay', $this->resource),
             ],
         ];
     }

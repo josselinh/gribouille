@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchWordGroupsExport, type ExportedWord } from '@/api/exports';
+import { openGamePlay } from '@/api/gamePlays';
 import {
     fetchGame,
     gameCalendarFileUrl,
@@ -17,6 +18,7 @@ import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CountBadge from '@/components/CountBadge.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
+import GamePlayResults from '@/components/GamePlayResults.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LoadError from '@/components/LoadError.vue';
@@ -88,8 +90,23 @@ const wordRules = computed(() => {
         settings.removes_duplicates ? t('games.rules.deduplicated') : null,
     ].filter((rule): rule is string => rule !== null);
 });
+/** On Gribouille, how its room plays, before what its settings change of the words. */
+const roomRules = computed(() => {
+    const room = game.value?.room;
+    if (!room) {
+        return [];
+    }
+
+    return [
+        t('games.rules.turnSeconds', { n: room.turn_seconds }),
+        t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),
+        t('games.rules.revealedLetters', { n: room.revealed_letters }, room.revealed_letters),
+        room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+    ].filter((rule): rule is string => rule !== null);
+});
+const rules = computed(() => [...roomRules.value, ...(wordRules.value.length > 0 || roomRules.value.length === 0 ? wordRules.value : [t('games.rules.none')])]);
 /** Like the title the server gives the page (`seo.game.title`), for the previews of a shared link. */
-usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.title }) : null));
+usePageTitle(() => (game.value ? t(`games.show.pageTitle.${game.value.location}`, { name: game.value.title }) : null));
 useBreadcrumb(() => game.value?.title ?? null);
 
 const isStillToBePlayed = computed(() => game.value !== null && ['upcoming', 'ongoing'].includes(game.value.status));
@@ -264,6 +281,26 @@ const replanLink = computed(() => {
 const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && isLinkTime.value && Boolean(game.value?.room_url));
 const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unregister ?? false));
 
+/* A game played on Gribouille has a room of its own, which its organizer opens and its players enter. */
+const isOnGribouille = computed(() => game.value?.location === 'gribouille');
+const canEnterRoom = computed(() => isOnGribouille.value && game.value?.can.play === true && game.value.play != null && game.value.play.status !== 'ended');
+const isOpeningRoom = ref(false);
+
+async function openRoom(): Promise<void> {
+    if (game.value === null) {
+        return;
+    }
+    isOpeningRoom.value = true;
+    try {
+        await openGamePlay(game.value.id);
+        await router.push({ name: 'games.play', params: { id: game.value.id } });
+    } catch {
+        showToast(t('common.unexpectedError'), 'error');
+    } finally {
+        isOpeningRoom.value = false;
+    }
+}
+
 /**
  * Message of the title card about joining the game while it is still to be played: how visitors register, when the
  * link of the room comes for a registered player, or why one can no longer register.
@@ -276,7 +313,7 @@ const playerNotice = computed<'sign-in' | 'link-not-yet' | 'closed' | null>(() =
         return 'sign-in';
     }
     if (isRegistered.value) {
-        return game.value.room_url ? null : 'link-not-yet';
+        return (isOnGribouille.value ? game.value.play != null : Boolean(game.value.room_url)) ? null : 'link-not-yet';
     }
 
     return game.value.can.register ? null : 'closed';
@@ -348,7 +385,7 @@ const hasActions = computed(
                 <!-- When the link comes, or why registering is closed; visitors are told how to register under "Join the game". -->
                 <div v-if="playerNotice && playerNotice !== 'sign-in'" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <p v-if="playerNotice === 'link-not-yet'" class="text-sm">
-                        <span class="font-medium">{{ $t('games.join.notYet') }}</span>
+                        <span class="font-medium">{{ isOnGribouille ? $t('room.join.notYet') : $t('games.join.notYet') }}</span>
                         <span v-if="!isLinkTime" class="text-zinc-500 dark:text-zinc-400">
                             · {{ $t('games.join.opensAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
                         </span>
@@ -393,7 +430,8 @@ const hasActions = computed(
                 </div>
 
                 <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
-                    <li>{{ $t('games.join.howLink', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
+                    <li v-if="isOnGribouille">{{ $t('room.join.how', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
+                    <li v-else>{{ $t('games.join.howLink', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
                     <li>{{ $t('games.join.howWords') }}</li>
                 </ul>
 
@@ -403,7 +441,7 @@ const hasActions = computed(
                     :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
                 />
 
-                <div v-if="game.can.register || canUnregister || canOpenRoom" class="mt-4 flex flex-wrap justify-end gap-2">
+                <div v-if="game.can.register || canUnregister || canOpenRoom || game.can.open_play || canEnterRoom" class="mt-4 flex flex-wrap justify-end gap-2">
                     <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
                         <AppIcon name="leave" />
                         {{ $t('games.registration.unregister') }}
@@ -423,16 +461,27 @@ const hasActions = computed(
                         <AppIcon name="link" />
                         {{ $t(`games.join.open.${game.location}`) }}
                     </a>
+                    <button v-if="game.can.open_play" type="button" :disabled="isOpeningRoom" :class="primaryButtonClass" @click="openRoom">
+                        <AppIcon name="play" />
+                        {{ $t('room.join.open') }}
+                    </button>
+                    <RouterLink v-if="canEnterRoom" :to="{ name: 'games.play', params: { id: game.id } }" :class="primaryButtonClass">
+                        <AppIcon name="play" />
+                        {{ $t('room.join.enter') }}
+                    </RouterLink>
                 </div>
             </section>
 
-            <!-- The rules of the game: what its export settings change for the players. -->
+            <!-- Once the play of its room is over: its ranking and its drawings. -->
+            <GamePlayResults v-if="isOnGribouille && game.play?.status === 'ended' && isMember" class="mt-4" :game-id="game.id" />
+
+            <!-- The rules of the game: how its room plays on Gribouille, and what its export settings change for the players. -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-rules-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="game-rules-title" class="text-lg font-semibold">{{ $t('games.rules.title') }}</h2>
                 </div>
-                <ul v-if="wordRules.length > 0" class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
-                    <li v-for="rule in wordRules" :key="rule">{{ rule }}</li>
+                <ul v-if="rules.length > 0" class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+                    <li v-for="rule in rules" :key="rule">{{ rule }}</li>
                 </ul>
                 <p v-else class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.rules.none') }}</p>
             </section>
@@ -453,7 +502,7 @@ const hasActions = computed(
                         <WordGroupCard :word-group="wordGroup" />
                     </li>
                 </ul>
-                <div v-if="isOrganizer && game.word_groups.length > 0" class="mt-4 flex justify-end">
+                <div v-if="isOrganizer && game.word_groups.length > 0 && !isOnGribouille" class="mt-4 flex justify-end">
                     <WordsExportButton
                         :words="exportedWords"
                         :settings="game.export"

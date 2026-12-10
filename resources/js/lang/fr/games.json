@@ -47,7 +47,6 @@
         "location": {
             "legend": "Où se joue la partie ?",
             "help": "Modifiables jusqu’au début de la partie.",
-            "soon": "Bientôt",
             "gribouille": {
                 "label": "Ici, sur Gribouille",
                 "description": "Dessinez et devinez directement sur le site."
@@ -82,10 +81,25 @@
         },
         "inMinutes": "Dans {n} minutes",
         "inAnHour": "Dans 1 h",
-        "thisEvening": "En soirée"
+        "thisEvening": "En soirée",
+        "room": {
+            "help": "Le déroulement du salon de la partie, puis les mots qu’il fait jouer.",
+            "turnSeconds": "Durée d’un tour",
+            "seconds": "{n} s",
+            "wordChoices": "Mots proposés au dessinateur",
+            "words": "{n} mot | {n} mots",
+            "revealedLetters": "Lettres révélées pendant un tour",
+            "letters": "Aucune | {n} lettre | {n} lettres",
+            "showsWordGroup": "Afficher le nom du groupe du mot",
+            "showsWordGroupHint": "Un indice de catégorie pour les joueurs qui devinent, affiché même à ceux qui ne voient pas le groupe."
+        }
     },
     "show": {
-        "pageTitle": "Partie de Skribbl.io : {name}",
+        "pageTitle": {
+            "gribouille": "Partie sur Gribouille : {name}",
+            "skribbl": "Partie de Skribbl.io : {name}",
+            "other": "Partie de dessin : {name}"
+        },
         "notFound": {
             "title": "Partie introuvable",
             "description": "Cette partie n’existe pas, ou elle est privée et vous n’avez pas ouvert son lien."
@@ -143,7 +157,11 @@
         "title": "Ajouter à mon agenda",
         "google": "Google Agenda",
         "ics": "Autre agenda (.ics)",
-        "eventTitle": "Partie de Skribbl.io : {name}",
+        "eventTitle": {
+            "gribouille": "Partie sur Gribouille : {name}",
+            "skribbl": "Partie de Skribbl.io : {name}",
+            "other": "Partie de dessin : {name}"
+        },
         "eventDetails": "Le lien vers la partie sera disponible sur sa page peu avant son début : {url}"
     },
     "cancel": {
@@ -292,7 +310,8 @@
         },
         "cancelHelp": "Annuler la partie prévient ses joueurs. Elle reste affichée comme annulée.",
         "deleteHelp": "Supprimer la partie l’efface définitivement.",
-        "deleteHelpActive": "Supprimer la partie l’efface définitivement. Ses joueurs sont prévenus."
+        "deleteHelpActive": "Supprimer la partie l’efface définitivement. Ses joueurs sont prévenus.",
+        "roomOpen": "Le salon de la partie est ouvert : son lieu et ses règles ne changent plus."
     },
     "replan": {
         "button": "Replanifier"
@@ -303,6 +322,10 @@
         "drawCount": "{n} mot tiré au hasard parmi ceux des groupes | {n} mots tirés au hasard parmi ceux des groupes",
         "lowScored": "Mots notés {threshold} ou moins exclus",
         "deduplicated": "Doublons retirés",
-        "none": "Tous les mots des groupes sont joués."
+        "none": "Tous les mots des groupes sont joués.",
+        "turnSeconds": "{n} secondes par tour",
+        "wordChoices": "Le dessinateur choisit parmi {n} mot | Le dessinateur choisit parmi {n} mots",
+        "revealedLetters": "Aucune lettre révélée pendant un tour | {n} lettre révélée pendant un tour | {n} lettres révélées pendant un tour",
+        "showsWordGroup": "Le nom du groupe du mot est affiché en indice"
     }
 }

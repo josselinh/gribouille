@@ -75,7 +75,7 @@
             "group_collection_favorited": "Jemand fügt eine deiner Sammlungen zu seinen Favoriten hinzu",
             "games": "Spiele",
             "game_registrations": "Spieler melden sich für eines deiner Spiele an (höchstens eine E-Mail pro Tag und Spiel)",
-            "game_link_published": "Der Link zu einem Spiel, für das du angemeldet bist, ist verfügbar",
+            "game_link_published": "Der Link oder der Raum eines Spiels, für das du angemeldet bist, ist verfügbar",
             "game_cancelled": "Ein Spiel, für das du angemeldet bist, wird abgesagt, verschoben oder gelöscht",
             "game_reminders": "Die Erinnerungen, die du vor einem Spiel wünschst"
         }

@@ -6,6 +6,7 @@ import type {
     GameInvolvement,
     GameLength,
     GameLocation,
+    GameRoomSettings,
     GameSize,
     GameSort,
     GameStatus,
@@ -111,7 +112,7 @@ export async function fetchGame(id: string): Promise<Game> {
 
 /** What the organizer edits on a game still to be played, without changing its dates. */
 /** Where a game is played, the link of its room and how its words are exported. */
-export interface GamePlacePayload extends GameExportSettings {
+export interface GamePlacePayload extends GameExportSettings, Partial<GameRoomSettings> {
     location: GameLocation;
     /** The link of its room, when known (left out by a rescheduled game). */
     room_url: string | null;

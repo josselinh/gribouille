@@ -67,6 +67,7 @@
         "reminder": {
             "day": "Erinnerung: Das Spiel {item} beginnt {date}",
             "hour": "Erinnerung: Das Spiel {item} beginnt innerhalb der nächsten Stunde, {date}"
-        }
+        },
+        "roomOpened": "Der Raum des Spiels {item} am {date} ist geöffnet"
     }
 }

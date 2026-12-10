@@ -3,10 +3,13 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import App from '@/App.vue';
 import { useToasts } from '@/composables/useToasts';
+import { setUpEcho } from '@/lib/echo';
 import { http } from '@/lib/http';
 import { i18n } from '@/lib/i18n';
 import { router } from '@/router';
 import { useAuthStore } from '@/stores/auth';
+
+setUpEcho();
 
 const app = createApp(App);
 

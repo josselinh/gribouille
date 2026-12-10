@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\Locale;
 use App\Models\Game;
+use App\Models\GamePlay;
 use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
@@ -483,12 +484,55 @@ class GameControllerTest extends TestCase
             ]);
     }
 
-    public function test_a_game_cannot_be_played_on_gribouille_yet(): void
+    public function test_plans_a_game_on_gribouille_with_the_settings_of_its_room_and_no_link_nor_list(): void
     {
-        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([WordGroup::factory()->public()->create()], [
-            'location' => 'gribouille',
-        ]))->assertJsonValidationErrors(['location']);
-        $this->assertDatabaseCount('games', 0);
+        $wordGroup = WordGroup::factory()->public()->create();
+        $gribouille = ['location' => 'gribouille', 'room_url' => 'https://skribbl.io/?abc', 'shuffles_words' => false, 'draw_count' => 30];
+
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], $gribouille))
+            ->assertJsonValidationErrors(['turn_seconds', 'word_choices', 'revealed_letters', 'shows_word_group']);
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            ...$gribouille,
+            'turn_seconds' => GamePlay::MAX_TURN_SECONDS + 1,
+            'word_choices' => 0,
+            'revealed_letters' => 2,
+            'shows_word_group' => true,
+        ]))->assertJsonValidationErrors(['turn_seconds', 'word_choices']);
+
+        $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
+            ...$gribouille,
+            'turn_seconds' => 120,
+            'word_choices' => 4,
+            'revealed_letters' => 0,
+            'shows_word_group' => true,
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.location', 'gribouille')
+            ->assertJsonPath('data.room_url', null)
+            ->assertJsonPath('data.room', ['turn_seconds' => 120, 'word_choices' => 4, 'revealed_letters' => 0, 'shows_word_group' => true])
+            ->assertJsonPath('data.export.max_characters', null)
+            ->assertJsonPath('data.export.draw_count', 30)
+            ->assertJsonPath('data.export.shuffles_words', true);
+    }
+
+    public function test_the_place_and_rules_of_a_game_no_longer_change_once_its_room_is_open(): void
+    {
+        $game = Game::factory()->onGribouille()->startingAt(now()->addMinutes(20))->create(['turn_seconds' => 80]);
+        $edit = fn (): array => [
+            'title' => 'Renamed',
+            'visibility' => 'public',
+            'capacity' => 8,
+            ...$this->placePayload(['location' => 'gribouille', 'turn_seconds' => 60, 'word_choices' => 2, 'revealed_letters' => 1, 'shows_word_group' => false]),
+        ];
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', true);
+
+        GamePlay::open($game);
+
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', false);
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit())
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Renamed')
+            ->assertJsonPath('data.room.turn_seconds', 80);
     }
 
     public function test_the_organizer_cancels_a_game(): void

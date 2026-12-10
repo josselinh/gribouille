@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\FavoriteGroupCollectionController;
 use App\Http\Controllers\Api\FavoriteWordGroupController;
 use App\Http\Controllers\Api\GameCalendarController;
 use App\Http\Controllers\Api\GameController;
+use App\Http\Controllers\Api\GameDrawingController;
+use App\Http\Controllers\Api\GamePlayController;
 use App\Http\Controllers\Api\GameRegistrationController;
 use App\Http\Controllers\Api\GoogleAccountController;
 use App\Http\Controllers\Api\GroupCollectionController;
@@ -114,6 +116,25 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('cancel', 'cancel')->name('cancel');
             Route::post('reschedule', 'reschedule')->name('reschedule');
             Route::delete('/', 'destroy')->name('destroy');
+        });
+        // The room of a game played on Gribouille, its play, and the drawings of its gallery.
+        Route::controller(GamePlayController::class)->prefix('games/{game}/play')->name('games.play.')->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::post('/', 'store')->name('store');
+            Route::post('start', 'start')->name('start');
+            Route::post('end', 'end')->name('end');
+            Route::post('presence', 'markPresent')->name('presence');
+            Route::delete('presence', 'markAbsent')->name('absence');
+            Route::post('progress', 'progress')->name('progress');
+            Route::post('choice', 'choose')->name('choice');
+            Route::post('messages', 'say')->middleware('throttle:60,1')->name('messages');
+            Route::post('participants/{user}/exclusion', 'exclude')->name('exclusion');
+            Route::delete('participants/{user}/exclusion', 'withdrawExclusionVote')->name('exclusion.withdraw');
+            Route::post('turns/{turn}/report', 'report')->middleware('throttle:10,1')->name('report');
+        });
+        Route::controller(GameDrawingController::class)->prefix('games/{game}/play/turns/{turn}/drawing')->name('games.play.drawing.')->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::put('/', 'store')->name('store');
         });
         Route::controller(GameRegistrationController::class)->prefix('games/{game}/registration')->name('games.registration.')->group(function () {
             Route::post('/', 'store')->name('store');

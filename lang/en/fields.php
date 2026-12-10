@@ -30,6 +30,12 @@ return [
     'max_characters' => 'limit of characters',
     'draw_count' => 'number of words to draw',
     'score_threshold' => 'exclusion threshold',
+    'turn_seconds' => 'duration of a turn',
+    'word_choices' => 'number of words offered',
+    'revealed_letters' => 'number of letters revealed',
+    'shows_word_group' => 'name of the group as a hint',
     'remind_day_before' => 'reminder the day before',
     'remind_hour_before' => 'reminder the hour before',
+    'message' => 'message',
+    'drawing' => 'drawing',
 ];

@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router';
 import { breadcrumbSteps, currentBreadcrumbLabel, type Crumb } from '@/lib/breadcrumb';
 
 /**
- * Breadcrumb of the current page (`@/lib/breadcrumb`), at the top of `AppLayout`: every step from the
+ * Breadcrumb of the current page (`@/lib/breadcrumb`), at the top of `AppLayout` and in the bar of the room of a game: every step from the
  * Explorer (or "Find a game"), then the current page. Each step is truncated from `sm`; phones keep the whole names on one line that
  * scrolls horizontally (swiped with a finger), starting at its end, with a fade on the left while its start is hidden.
  */
@@ -48,7 +48,7 @@ const linkClass = '-my-1 py-1 whitespace-nowrap text-brand-700 dark:text-brand-3
 </script>
 
 <template>
-    <nav v-if="steps.length > 0" :aria-label="$t('layout.breadcrumb.label')" class="mb-4 text-sm">
+    <nav v-if="steps.length > 0" :aria-label="$t('layout.breadcrumb.label')" class="text-sm">
         <!-- `relative`: keeps what is positioned inside the scrolling list within its clipping. The scrollbar is hidden, the fade tells
              that the start is out of view. -->
         <ol

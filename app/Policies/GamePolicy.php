@@ -88,6 +88,66 @@ class GamePolicy
     }
 
     /**
+     * A player, the organizer included, joins the room of a game played on Gribouille unless it is cancelled (see the
+     * `games.{game}.play` channel) or they were excluded from it (410, which their page tells apart).
+     */
+    public function play(User $user, Game $game): Response
+    {
+        return match (true) {
+            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
+            ! $game->isPlayedBy($user) => Response::deny(__('games.not_registered')),
+            $game->location !== GameLocation::Gribouille, $game->isCancelled() => Response::deny(__('games.not_active')),
+            $game->play?->hasExcluded($user) === true => Response::denyWithStatus(410, __('games.play.excluded')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
+     * The organizer opens the room of a game played on Gribouille from shortly before its start until its end, unless it
+     * is cancelled or the room already is (it also opens by itself, see `ManageGameRooms`).
+     */
+    public function openPlay(User $user, Game $game): Response
+    {
+        return match (true) {
+            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
+            ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
+            $game->location !== GameLocation::Gribouille, ! $game->isActive() => Response::deny(__('games.not_active')),
+            now()->lt($game->linkOpensAt()) => Response::deny(__('games.play.too_early', ['minutes' => Game::LINK_OPENS_MINUTES_BEFORE])),
+            $game->play()->exists() => Response::deny(__('games.play.already_open')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
+     * The organizer launches or ends the play of its room while it is open (launching it also needs two players and
+     * words, checked by `GamePlay::canLaunch()`).
+     */
+    public function managePlay(User $user, Game $game): Response
+    {
+        $response = $this->play($user, $game);
+
+        return match (true) {
+            $response->denied() => $response,
+            ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
+            $game->play === null || $game->play->isEnded() => Response::deny(__('games.play.not_open')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
+     * The state of the room: its players while it is open; once its play is over, whoever sees the game (its ranking and
+     * gallery).
+     */
+    public function viewPlay(User $user, Game $game): Response
+    {
+        if ($game->play?->isEnded() && $game->isVisibleTo($user)) {
+            return Response::allow();
+        }
+
+        return $this->play($user, $game);
+    }
+
+    /**
      * The organizer publishes the link of the room of a game played elsewhere, from its planning until its end, unless
      * it is cancelled; the players only see it from shortly before the start.
      */

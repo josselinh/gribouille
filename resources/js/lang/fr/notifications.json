@@ -67,6 +67,7 @@
         "reminder": {
             "day": "Rappel : la partie {item} commence le {date}",
             "hour": "Rappel : la partie {item} commence dans l’heure, le {date}"
-        }
+        },
+        "roomOpened": "Le salon de la partie {item} du {date} est ouvert"
     }
 }

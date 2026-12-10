@@ -14,10 +14,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Editing a game until it ends, without changing its start (see ScheduleGameRequest to reschedule it): its title (generated again when emptied), its
- * visibility, how many players it takes, never fewer than the players already registered, a short text and the link of
- * its room; before it starts, where it is played and how its words are exported too (see ValidatesGamePlace); once
- * started, how long it lasts, as long as it does not end before now (before, changing it reschedules the game).
+ * Editing a game until it ends, without changing its start (see ScheduleGameRequest to reschedule it): its title
+ * (generated again when emptied), its visibility, how many players it takes, never fewer than the players already
+ * registered, a short text and the link of its room; before it starts or its room opens, where it is played and how
+ * its words are exported too (see ValidatesGamePlace); once started, how long it lasts, as long as it does not end
+ * before now (before, changing it reschedules the game).
  */
 class UpdateGameRequest extends FormRequest
 {
@@ -43,12 +44,14 @@ class UpdateGameRequest extends FormRequest
             'visibility' => ['required', Rule::enum(Visibility::class)],
             'capacity' => ['required', 'integer', 'min:'.max(Game::MIN_CAPACITY, $this->playersCount()), 'max:'.Game::MAX_CAPACITY],
             'description' => ['nullable', 'string', 'max:'.Game::DESCRIPTION_MAX_LENGTH],
-            ...($this->game()->hasStarted()
-                ? [
+            ...match (true) {
+                $this->game()->hasStarted() => [
                     'room_url' => ['nullable', ...$this->game()->location->roomUrlRules()],
                     'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
-                ]
-                : $this->placeRules()),
+                ],
+                $this->game()->hasLockedRules() => [],
+                default => $this->placeRules(),
+            },
         ];
     }
 
@@ -78,7 +81,7 @@ class UpdateGameRequest extends FormRequest
         $roomUrlMessage = $this->game()->location->invalidRoomUrlMessage();
 
         return [
-            ...($this->game()->hasStarted() ? ['room_url.regex' => $roomUrlMessage, 'room_url.url' => $roomUrlMessage] : $this->placeMessages()),
+            ...($this->game()->hasLockedRules() ? ['room_url.regex' => $roomUrlMessage, 'room_url.url' => $roomUrlMessage] : $this->placeMessages()),
             ...($this->playersCount() > Game::MIN_CAPACITY ? ['capacity.min' => __('games.validation.fewer_seats_than_players')] : []),
         ];
     }
@@ -113,9 +116,11 @@ class UpdateGameRequest extends FormRequest
             'visibility' => Visibility::from($this->validated('visibility')),
             'capacity' => (int) $this->validated('capacity'),
             'description' => $description === '' ? null : $description,
-            ...($this->game()->hasStarted()
-                ? ['room_url' => $this->validated('room_url'), 'ends_at' => $this->endsAt()]
-                : $this->placeAttributes()),
+            ...match (true) {
+                $this->game()->hasStarted() => ['room_url' => $this->validated('room_url'), 'ends_at' => $this->endsAt()],
+                $this->game()->hasLockedRules() => [],
+                default => $this->placeAttributes(),
+            },
         ];
     }
 

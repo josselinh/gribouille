@@ -13,6 +13,18 @@ return [
     'organizer_only' => 'Seul l’organisateur de la partie peut faire cela.',
     'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'link_not_yet' => 'Le lien peut être publié de :minutes minutes avant le début de la partie jusqu’à sa fin.',
+    'play' => [
+        'too_early' => 'Le salon ouvre :minutes minutes avant le début de la partie.',
+        'already_open' => 'Le salon de cette partie est déjà ouvert.',
+        'not_open' => 'Le salon de cette partie n’est pas ouvert.',
+        'cannot_launch' => 'La partie commence dès que deux joueurs sont dans le salon.',
+        'no_words' => 'Les groupes de cette partie n’ont aucun mot à dessiner.',
+        'not_choosing' => 'Ce mot ne peut plus être choisi.',
+        'drawing_refused' => 'Ce dessin ne peut plus être envoyé.',
+        'excluded' => 'Vous avez été exclu du salon de cette partie.',
+        'cannot_exclude' => 'Ce joueur ne peut plus être exclu.',
+        'cannot_report' => 'Ce dessin ne peut plus être signalé.',
+    ],
     'validation' => [
         'period_too_long' => 'La période ne peut pas dépasser :days jours.',
         'in_the_past' => 'La partie doit commencer dans le futur.',
@@ -39,8 +51,16 @@ return [
         'one_and_others' => '{1} :first et :n autre|[2,*] :first et :n autres',
     ],
     'calendar' => [
-        'title' => 'Partie de Skribbl.io : :name',
-        'description' => 'Le lien vers la partie sera disponible sur sa page peu avant son début : :url',
+        'title' => [
+            'gribouille' => 'Partie sur Gribouille : :name',
+            'skribbl' => 'Partie de Skribbl.io : :name',
+            'other' => 'Partie de dessin : :name',
+        ],
+        'description' => [
+            'gribouille' => 'Le salon de la partie s’ouvre sur sa page peu avant son début : :url',
+            'skribbl' => 'Le lien vers la partie sera disponible sur sa page peu avant son début : :url',
+            'other' => 'Le lien vers la partie sera disponible sur sa page peu avant son début : :url',
+        ],
     ],
     'mail' => [
         'greeting' => 'Bonjour :name,',
@@ -50,6 +70,11 @@ return [
             'subject' => 'La partie « :name » ouvre',
             'line' => 'L’organisateur de la partie « :name » du :date a publié le lien pour la rejoindre.',
             'action' => 'Rejoindre la partie',
+        ],
+        'room_opened' => [
+            'subject' => 'Le salon de la partie « :name » est ouvert',
+            'line' => 'Le salon de la partie « :name » du :date est ouvert : la partie commence dès que l’organisateur la lance.',
+            'action' => 'Entrer dans le salon',
         ],
         'cancelled' => [
             'subject' => 'Partie « :name » annulée',

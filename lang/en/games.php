@@ -13,6 +13,18 @@ return [
     'organizer_only' => 'Only the organizer of the game can do this.',
     'share_public' => 'A public game needs no share link: everyone can see it.',
     'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
+    'play' => [
+        'too_early' => 'The room opens :minutes minutes before the start of the game.',
+        'already_open' => 'The room of this game is already open.',
+        'not_open' => 'The room of this game is not open.',
+        'cannot_launch' => 'The game starts once two players are in the room.',
+        'no_words' => 'The groups of this game have no word to draw.',
+        'not_choosing' => 'This word can no longer be chosen.',
+        'drawing_refused' => 'This drawing can no longer be sent.',
+        'excluded' => 'You were excluded from the room of this game.',
+        'cannot_exclude' => 'This player can no longer be excluded.',
+        'cannot_report' => 'This drawing can no longer be reported.',
+    ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',
         'in_the_past' => 'The game must start in the future.',
@@ -39,8 +51,16 @@ return [
         'one_and_others' => '{1} :first and :n other|[2,*] :first and :n others',
     ],
     'calendar' => [
-        'title' => 'Skribbl.io game: :name',
-        'description' => 'The link to the game will be available on its page shortly before it starts: :url',
+        'title' => [
+            'gribouille' => 'Gribouille game: :name',
+            'skribbl' => 'Skribbl.io game: :name',
+            'other' => 'Drawing game: :name',
+        ],
+        'description' => [
+            'gribouille' => 'The room of the game opens on its page shortly before it starts: :url',
+            'skribbl' => 'The link to the game will be available on its page shortly before it starts: :url',
+            'other' => 'The link to the game will be available on its page shortly before it starts: :url',
+        ],
     ],
     'mail' => [
         'greeting' => 'Hello :name,',
@@ -50,6 +70,11 @@ return [
             'subject' => 'The game “:name” is opening',
             'line' => 'The organizer of the game “:name” of :date published the link to join it.',
             'action' => 'Join the game',
+        ],
+        'room_opened' => [
+            'subject' => 'The room of the game “:name” is open',
+            'line' => 'The room of the game “:name” of :date is open: the play starts as soon as the organizer launches it.',
+            'action' => 'Enter the room',
         ],
         'cancelled' => [
             'subject' => 'Game “:name” cancelled',

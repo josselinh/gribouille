@@ -1,0 +1,366 @@
+import { echo, useConnectionStatus } from '@laravel/echo-vue';
+import { isAxiosError } from 'axios';
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import {
+    chooseGameWord,
+    endGamePlay,
+    excludeFromGamePlay,
+    fetchGamePlay,
+    markAbsentFromGamePlay,
+    markPresentInGamePlay,
+    progressGamePlay,
+    reportGameDrawing,
+    sendGameMessage,
+    startGamePlay,
+    withdrawGameExclusionVote,
+} from '@/api/gamePlays';
+import { playRoomSound, vibrate } from '@/lib/roomSounds';
+import { useAuthStore } from '@/stores/auth';
+import type { GameChatMessage, GamePlay, GamePlayParticipant, GameTurn, GuessOutcome } from '@/types/models';
+
+/** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
+export const ROOM_PRESENCE_INTERVAL_MS = 15000;
+
+/** How long the word of an ended turn is shown before the next turn (`GamePlay::PAUSE_SECONDS`). */
+export const ROOM_PAUSE_SECONDS = 5;
+
+/** How many lines the chat keeps. */
+const MAX_LINES = 100;
+
+/** The presence channel of a room, as Echo gives it. */
+export type RoomChannel = ReturnType<ReturnType<typeof echo>['join']>;
+
+/** A line of the chat: a message, or what happened in the room. */
+export type RoomLine =
+    | { id: string; kind: 'message'; userId: string; text: string }
+    | { id: string; kind: 'found'; userId: string; points: number }
+    | { id: string; kind: 'close'; text: string }
+    | { id: string; kind: 'withheld' }
+    | { id: string; kind: 'word'; word: string; drawerId: string | null }
+    | { id: string; kind: 'drawing'; drawerId: string }
+    | { id: string; kind: 'reported'; drawerId: string | null }
+    | { id: string; kind: 'vote'; userId: string; votes: number; needed: number }
+    | { id: string; kind: 'excluded'; userId: string };
+
+/** A line to add, whose identifier is generated unless it is a message's. */
+type WithOptionalId<Line> = Line extends unknown ? Omit<Line, 'id'> & { id?: string } : never;
+type NewRoomLine = WithOptionalId<RoomLine>;
+
+/**
+ * The room of a game played on Gribouille, as the current player lives it: its state (`play`), kept up to date by the
+ * room's broadcasts (`play.updated`, without what only some players may know, which the device then asks for), the
+ * chat and what happens (`lines`), the server's clock (`serverNow`, to count the time left), and the player's actions.
+ * Entering it joins its presence channel and tells the server the player is there, again every few seconds; a deadline
+ * seen passing (end of the choice, of the turn, of the pause) asks the server to move on, which the delayed jobs also do.
+ * Leaving it (or closing the page) tells the server at once. A player excluded from it leaves it at once.
+ */
+export function useGameRoom(gameId: string) {
+    const auth = useAuthStore();
+    const myId = computed(() => auth.user?.id ?? '');
+    const play = ref<GamePlay | null>(null);
+    const loadStatus = ref<'loading' | 'loaded' | 'not-found' | 'forbidden' | 'excluded' | 'failed'>('loading');
+    const lines = ref<RoomLine[]>([]);
+    const clockOffset = ref(0);
+    const deviceNow = ref(Date.now());
+    const serverNow = computed(() => deviceNow.value + clockOffset.value);
+    const channel = shallowRef<RoomChannel | null>(null);
+    const connectionStatus = useConnectionStatus();
+
+    const turn = computed<GameTurn | null>(() => play.value?.turn ?? null);
+    const isDrawer = computed(() => turn.value !== null && turn.value.drawer_id === myId.value && turn.value.status !== 'ended');
+    const hasGuessed = computed(() => turn.value?.guesses.some((guess) => guess.user_id === myId.value) ?? false);
+    const isOrganizer = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_organizer) ?? false);
+    const connectedCount = computed(() => play.value?.participants.filter((participant) => participant.is_connected).length ?? 0);
+    const isExcluded = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_excluded) ?? false);
+
+    /** The moment the current phase ends: the choice, the turn, or the pause after it. */
+    const deadline = computed<number | null>(() => {
+        const current = turn.value;
+        if (play.value?.status !== 'playing' || current === null) {
+            return null;
+        }
+        if (current.status === 'choosing') {
+            return current.choosing_ends_at ? Date.parse(current.choosing_ends_at) : null;
+        }
+        if (current.status === 'drawing') {
+            return current.ends_at ? Date.parse(current.ends_at) : null;
+        }
+
+        return current.ended_at ? Date.parse(current.ended_at) + ROOM_PAUSE_SECONDS * 1000 : null;
+    });
+    /** Whole seconds left before the deadline. */
+    const secondsLeft = computed(() => (deadline.value === null ? null : Math.max(0, Math.ceil((deadline.value - serverNow.value) / 1000))));
+
+    let lineCounter = 0;
+    function addLine(line: NewRoomLine): void {
+        lines.value = [...lines.value, { ...line, id: line.id ?? `local-${++lineCounter}` } as RoomLine].slice(-MAX_LINES);
+    }
+
+    function addMessage(message: GameChatMessage): void {
+        if (lines.value.some((line) => line.id === message.id)) {
+            return;
+        }
+        addLine({ id: message.id, kind: 'message', userId: message.user_id, text: message.text });
+    }
+
+    /**
+     * Applies a state of the room: the user's own (from the API) or the room's (broadcast), in which case what only the
+     * user knows of the same turn (its word, the words offered) is kept. Tells the chat, and the player by sounds, what
+     * changed.
+     */
+    function apply(state: GamePlay, isOwn: boolean): void {
+        const previous = play.value;
+        const previousTurn = previous?.turn ?? null;
+        const nextTurn = state.turn;
+        const isSameTurn = previousTurn !== null && nextTurn !== null && previousTurn.id === nextTurn.id;
+        if (!isOwn) {
+            if (isSameTurn && nextTurn.word === null && previousTurn.word !== null) {
+                nextTurn.word = previousTurn.word;
+            }
+            state.choices = isSameTurn && nextTurn.status === 'choosing' ? previous?.choices : [];
+            state.my_exclusion_votes = previous?.my_exclusion_votes ?? [];
+            if (isSameTurn) {
+                nextTurn.reported_by_me = previousTurn.reported_by_me;
+            }
+        }
+        clockOffset.value = Date.parse(state.server_time) - Date.now();
+        // The messages come first: on entering the room, they were written before the turn being announced.
+        if (isOwn && state.messages) {
+            state.messages.forEach(addMessage);
+        }
+        announceChanges(previousTurn, nextTurn, isSameTurn);
+        if (previous !== null) {
+            announceModeration(previous.participants, state.participants);
+        }
+        play.value = state;
+    }
+
+    /** Tells the chat of the votes to exclude a player (not who votes) and of the players excluded. */
+    function announceModeration(previous: GamePlayParticipant[], next: GamePlayParticipant[]): void {
+        for (const participant of next) {
+            const before = previous.find((candidate) => candidate.id === participant.id);
+            if (participant.is_excluded && before !== undefined && !before.is_excluded) {
+                addLine({ kind: 'excluded', userId: participant.id });
+            } else if (!participant.is_excluded && participant.exclusion_votes > (before?.exclusion_votes ?? 0)) {
+                addLine({ kind: 'vote', userId: participant.id, votes: participant.exclusion_votes, needed: participant.exclusion_votes_needed });
+            }
+        }
+    }
+
+    function announceChanges(previousTurn: GameTurn | null, nextTurn: GameTurn | null, isSameTurn: boolean): void {
+        if (nextTurn === null) {
+            return;
+        }
+        const knownGuesses = isSameTurn ? previousTurn!.guesses.map((guess) => guess.user_id) : [];
+        if (!isSameTurn && nextTurn.drawer_id !== null) {
+            addLine({ kind: 'drawing', drawerId: nextTurn.drawer_id });
+            if (nextTurn.drawer_id === myId.value && play.value !== null) {
+                playRoomSound('turn');
+                vibrate([80, 60, 80]);
+            }
+        }
+        for (const guess of nextTurn.guesses) {
+            if (!knownGuesses.includes(guess.user_id)) {
+                addLine({ kind: 'found', userId: guess.user_id, points: guess.points });
+                if (play.value !== null) {
+                    playRoomSound('found');
+                }
+            }
+        }
+        if (nextTurn.status === 'ended' && nextTurn.word !== null && (!isSameTurn || previousTurn!.status !== 'ended')) {
+            addLine(nextTurn.end_reason === 'reported' ? { kind: 'reported', drawerId: nextTurn.drawer_id } : { kind: 'word', word: nextTurn.word, drawerId: nextTurn.drawer_id });
+            playRoomSound('turnEnd');
+        }
+    }
+
+    /** The user's own state, asked once the broadcast left out something they may know. */
+    let refreshTimer: number | undefined;
+    function refreshSoon(): void {
+        window.clearTimeout(refreshTimer);
+        refreshTimer = window.setTimeout(() => void refresh(), 150);
+    }
+
+    async function refresh(): Promise<void> {
+        try {
+            apply(await fetchGamePlay(gameId), true);
+        } catch {
+            // The next broadcast or presence brings it.
+        }
+    }
+
+    function onBroadcast(state: GamePlay): void {
+        const previousTurn = play.value?.turn ?? null;
+        apply(state, false);
+        const next = state.turn;
+        const needsOwnState =
+            state.status === 'ended' ||
+            (next !== null && (next.id !== previousTurn?.id || next.status !== previousTurn.status) && (next.drawer_id === myId.value || hasGuessed.value));
+        if (needsOwnState) {
+            refreshSoon();
+        }
+    }
+
+    async function markPresent(): Promise<void> {
+        try {
+            apply(await markPresentInGamePlay(gameId), true);
+            loadStatus.value = 'loaded';
+        } catch (error) {
+            const status = isAxiosError(error) ? error.response?.status : undefined;
+            if (status === 410) {
+                loadStatus.value = 'excluded';
+            } else if (loadStatus.value === 'loading') {
+                loadStatus.value = status === 404 ? 'not-found' : status === 403 ? 'forbidden' : status === 409 ? 'not-found' : 'failed';
+            }
+        }
+    }
+
+    /* A deadline passed on the device: the server is asked to move on (a little later on each device, as one suffices). */
+    let requestedDeadline: number | null = null;
+    watch(serverNow, (now) => {
+        const due = deadline.value;
+        if (due === null || now < due + 500 || requestedDeadline === due) {
+            return;
+        }
+        requestedDeadline = due;
+        window.setTimeout(() => void progressGamePlay(gameId).then((state) => apply(state, true)).catch(() => undefined), Math.random() * 1500);
+    });
+
+    /* The last seconds of a turn tick for the drawer and the players still guessing. */
+    watch(secondsLeft, (seconds, previous) => {
+        if (turn.value?.status === 'drawing' && seconds !== null && seconds !== previous && seconds > 0 && seconds <= 5 && !hasGuessed.value) {
+            playRoomSound('tick');
+        }
+    });
+
+    /* Back from a lost connection: the state is asked again (the broadcasts missed meanwhile are gone). */
+    watch(connectionStatus, (status, previous) => {
+        if (status === 'connected' && previous !== undefined && previous !== 'connected' && loadStatus.value === 'loaded') {
+            void markPresent();
+        }
+    });
+
+    async function say(text: string): Promise<GuessOutcome | null> {
+        const result = await sendGameMessage(gameId, text);
+        apply(result.play, true);
+        if (result.outcome === 'correct') {
+            vibrate(120);
+        } else if (result.outcome === 'close') {
+            addLine({ kind: 'close', text });
+        } else if (result.outcome === 'withheld') {
+            addLine({ kind: 'withheld' });
+        }
+
+        return result.outcome;
+    }
+
+    async function choose(wordId: string): Promise<void> {
+        apply(await chooseGameWord(gameId, wordId), true);
+    }
+
+    /** The organizer excludes the player; another player votes to. */
+    async function exclude(userId: string): Promise<void> {
+        apply(await excludeFromGamePlay(gameId, userId), true);
+    }
+
+    async function withdrawExclusionVote(userId: string): Promise<void> {
+        apply(await withdrawGameExclusionVote(gameId, userId), true);
+    }
+
+    /** Reports the drawing of the turn being drawn, with a copy of it as the device shows it. */
+    async function report(drawing: Blob): Promise<void> {
+        if (turn.value === null) {
+            return;
+        }
+        apply(await reportGameDrawing(gameId, turn.value.id, drawing), true);
+    }
+
+    async function start(): Promise<void> {
+        apply(await startGamePlay(gameId), true);
+    }
+
+    async function end(): Promise<void> {
+        apply(await endGamePlay(gameId), true);
+    }
+
+    function leave(): void {
+        markAbsentFromGamePlay(gameId);
+    }
+
+    function onVisibilityChange(): void {
+        if (document.visibilityState === 'visible' && loadStatus.value === 'loaded') {
+            void markPresent();
+        }
+    }
+
+    let presenceTimer: number | undefined;
+    let clockTimer: number | undefined;
+    const channelName = `games.${gameId}.play`;
+
+    onMounted(async () => {
+        clockTimer = window.setInterval(() => (deviceNow.value = Date.now()), 250);
+        await markPresent();
+        if (loadStatus.value !== 'loaded') {
+            return;
+        }
+        channel.value = echo()
+            .join(channelName)
+            .listen('.play.updated', (state: GamePlay) => onBroadcast(state))
+            .listen('.chat.message', (message: GameChatMessage) => addMessage(message));
+        presenceTimer = window.setInterval(() => void markPresent(), ROOM_PRESENCE_INTERVAL_MS);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('pagehide', leave);
+    });
+
+    /** Excluded, the player leaves the room at once: no more presence, nor channel. */
+    function stopListening(): void {
+        window.clearInterval(presenceTimer);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('pagehide', leave);
+        if (channel.value !== null) {
+            echo().leave(channelName);
+            channel.value = null;
+        }
+    }
+
+    watch([isExcluded, loadStatus], ([excluded, status]) => {
+        if (excluded || status === 'excluded') {
+            loadStatus.value = 'excluded';
+            stopListening();
+        }
+    });
+
+    onUnmounted(() => {
+        window.clearInterval(presenceTimer);
+        window.clearInterval(clockTimer);
+        window.clearTimeout(refreshTimer);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('pagehide', leave);
+        if (channel.value !== null) {
+            echo().leave(channelName);
+            leave();
+        }
+    });
+
+    return {
+        myId,
+        play,
+        loadStatus,
+        lines,
+        serverNow,
+        channel,
+        connectionStatus,
+        turn,
+        isDrawer,
+        hasGuessed,
+        isOrganizer,
+        connectedCount,
+        secondsLeft,
+        exclude,
+        withdrawExclusionVote,
+        report,
+        say,
+        choose,
+        start,
+        end,
+    };
+}

@@ -13,6 +13,18 @@ return [
     'organizer_only' => '只有游戏的组织者可以这样做。',
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
+    'play' => [
+        'too_early' => '房间在游戏开始前 :minutes 分钟开放。',
+        'already_open' => '这场游戏的房间已经开放。',
+        'not_open' => '这场游戏的房间尚未开放。',
+        'cannot_launch' => '房间里有两名玩家后游戏即可开始。',
+        'no_words' => '这场游戏的词组中没有可画的词。',
+        'not_choosing' => '这个词已无法选择。',
+        'drawing_refused' => '这幅画已无法发送。',
+        'excluded' => '你已被移出此游戏的房间。',
+        'cannot_exclude' => '无法再将此玩家移出。',
+        'cannot_report' => '无法再举报此画作。',
+    ],
     'validation' => [
         'period_too_long' => '时间段不能超过 :days 天。',
         'in_the_past' => '游戏的开始时间必须在未来。',
@@ -39,8 +51,16 @@ return [
         'one_and_others' => ':first等 :n 个',
     ],
     'calendar' => [
-        'title' => 'Skribbl.io 游戏：:name',
-        'description' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
+        'title' => [
+            'gribouille' => 'Gribouille 游戏：:name',
+            'skribbl' => 'Skribbl.io 游戏：:name',
+            'other' => '绘画游戏：:name',
+        ],
+        'description' => [
+            'gribouille' => '游戏房间将在开始前不久在其页面上开放：:url',
+            'skribbl' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
+            'other' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
+        ],
     ],
     'mail' => [
         'greeting' => ':name，你好：',
@@ -50,6 +70,11 @@ return [
             'subject' => '游戏“:name”即将开始',
             'line' => ':date 的游戏“:name”的组织者已发布加入链接。',
             'action' => '加入游戏',
+        ],
+        'room_opened' => [
+            'subject' => '游戏“:name”的房间已开放',
+            'line' => ':date 的游戏“:name”的房间已开放：组织者开始后游戏即开始。',
+            'action' => '进入房间',
         ],
         'cancelled' => [
             'subject' => '游戏“:name”已取消',

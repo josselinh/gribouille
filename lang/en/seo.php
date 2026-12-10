@@ -20,7 +20,15 @@ return [
         'description' => 'A collection of one word group for drawing and guessing games: :groups|A collection of :count word groups for drawing and guessing games: :groups',
     ],
     'game' => [
-        'title' => 'Skribbl.io game: :name',
-        'description' => 'The Skribbl.io game “:name”, :date. Register to get the link when it opens.',
+        'title' => [
+            'gribouille' => 'Gribouille game: :name',
+            'skribbl' => 'Skribbl.io game: :name',
+            'other' => 'Drawing game: :name',
+        ],
+        'description' => [
+            'gribouille' => 'The Gribouille game “:name”, :date. Register to play in its room.',
+            'skribbl' => 'The Skribbl.io game “:name”, :date. Register to get the link when it opens.',
+            'other' => 'The drawing game “:name”, :date. Register to get the link when it opens.',
+        ],
     ],
 ];

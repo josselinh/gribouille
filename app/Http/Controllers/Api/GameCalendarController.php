@@ -23,7 +23,7 @@ class GameCalendarController extends Controller
         $url = IndexedLocales::urlIn("/games/{$game->getKey()}", $game->language);
         $description = implode("\n\n", array_filter([
             $game->description,
-            __('games.calendar.description', ['url' => $url]),
+            __("games.calendar.description.{$game->location->value}", ['url' => $url]),
         ]));
 
         $lines = [
@@ -37,7 +37,7 @@ class GameCalendarController extends Controller
             'DTSTAMP:'.$this->formatDate(now()),
             'DTSTART:'.$this->formatDate($game->scheduled_at),
             'DTEND:'.$this->formatDate($game->ends_at),
-            'SUMMARY:'.$this->escape(__('games.calendar.title', ['name' => $game->title])),
+            'SUMMARY:'.$this->escape(__("games.calendar.title.{$game->location->value}", ['name' => $game->title])),
             'DESCRIPTION:'.$this->escape($description),
             'URL:'.$url,
             'STATUS:'.($game->isCancelled() ? 'CANCELLED' : 'CONFIRMED'),
