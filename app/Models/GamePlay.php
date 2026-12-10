@@ -1040,7 +1040,8 @@ class GamePlay extends Model
     }
 
     /**
-     * Ends the play and its current turn, and forgets its words and chat.
+     * Ends the play and its current turn, and forgets its words and chat. The game ends with it when it was planned to
+     * end later, so that it is over everywhere (status, lists, registrations).
      */
     private function end(GamePlayEndReason $reason): void
     {
@@ -1056,6 +1057,10 @@ class GamePlay extends Model
             'paused_at' => null,
             'frozen_at' => null,
         ])->save();
+        $game = $this->game;
+        if ($game->ends_at->gt($this->ended_at)) {
+            $game->forceFill(['ends_at' => $this->ended_at])->save();
+        }
         $this->words()->delete();
         Cache::forget($this->messagesKey());
     }
