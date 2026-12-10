@@ -85,6 +85,7 @@
         "room": {
             "help": "游戏房间的玩法，以及它使用的词语。",
             "turnSeconds": "每轮时长",
+            "choosingSeconds": "选词时间",
             "seconds": "{n} 秒",
             "wordChoices": "提供给画手的词数",
             "words": "{n} 个词",
@@ -324,6 +325,7 @@
         "deduplicated": "已去除重复词语",
         "none": "词组中的所有词语都会被使用。",
         "turnSeconds": "每轮 {n} 秒",
+        "choosingSeconds": "{n} 秒选词时间",
         "wordChoices": "画手从 {n} 个词中选择",
         "revealedLetters": "每轮不揭示字母 | 每轮揭示 {n} 个字母 | 每轮揭示 {n} 个字母",
         "showsWordGroup": "显示词语所属组的名称作为提示"

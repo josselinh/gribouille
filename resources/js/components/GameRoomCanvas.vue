@@ -510,11 +510,10 @@ const toolButtonClass = (isActive: boolean): string =>
 </script>
 
 <template>
-    <!-- Fitted, the canvas takes the width the page gives it (`--canvas-width`), its tools in a column on its right, kept
-         empty for those who do not draw, so that the drawing has the same size for everyone, or under it; otherwise, in
-         portrait, the tools stand under the canvas, and on a phone in landscape, the canvas takes the whole height,
-         keeping its proportions (size container), and its tools move to the place the page gives them (`toolsTarget`,
-         above the chat). -->
+    <!-- Fitted, the canvas takes the width the page gives it (`--canvas-width`), its tools in a column on its right or under
+         it; otherwise, in portrait, the tools stand under the canvas, and on a phone in landscape, the canvas takes the
+         whole height, keeping its proportions (size container), and its tools move to the place the page gives them
+         (`toolsTarget`, above the chat). -->
     <div
         class="flex flex-col gap-2"
         :class="[fitted ? 'h-full' : 'phone-landscape:h-full phone-landscape:[container-type:size]', inColumn('flex-row items-start')]"
@@ -540,7 +539,7 @@ const toolButtonClass = (isActive: boolean): string =>
             class="flex flex-col"
             :class="[
                 fitted ? (toolsBelow ? '' : 'mx-auto shrink-0') : 'phone-landscape:hidden',
-                { hidden: !canDraw && !(fitted && !toolsBelow) },
+                { hidden: !canDraw },
             ]"
             :style="fitted && !toolsBelow ? { width: `${(toolsColumns ?? 3) * TOOLS_CELL_PX - 4}px` } : undefined"
         >

@@ -49,6 +49,10 @@
         "colors": "Farben"
     },
     "chat": {
+        "title": "Chat",
+        "expand": "Chat vergrößern",
+        "minimize": "Chat verkleinern",
+        "open": "Chat",
         "guess": "Dein Tipp",
         "message": "Nachricht",
         "send": "Senden",
@@ -59,7 +63,9 @@
         "drawing": "{name} zeichnet",
         "reported": "Die Zeichnung von {name} wurde gemeldet: Die Runde ist abgebrochen",
         "vote": "Abstimmung, {name} auszuschließen: {votes}/{needed}",
-        "excluded": "{name} wurde aus dem Raum ausgeschlossen"
+        "excluded": "{name} wurde aus dem Raum ausgeschlossen",
+        "paused": "Der Organisator hat das Spiel pausiert",
+        "resumed": "Das Spiel geht weiter"
     },
     "players": {
         "ranking": "Rangliste",
@@ -100,6 +106,15 @@
         "voteConfirm": "Abstimmen",
         "excluded": "{name} wurde aus dem Raum ausgeschlossen.",
         "voted": "Deine Stimme für den Ausschluss von {name} wurde gezählt."
+    },
+    "freeze": {
+        "button": "Zeit einfrieren (Entwicklung)",
+        "unfreeze": "Zeit wieder laufen lassen"
+    },
+    "pause": {
+        "button": "Spiel pausieren",
+        "resume": "Spiel fortsetzen",
+        "veil": "Das Spiel ist pausiert"
     },
     "report": {
         "button": "Zeichnung melden",

@@ -140,7 +140,7 @@ class GamePlayTest extends TestCase
         $game = $this->gameWithWords(['apple', 'banana']);
         [$play, $player] = $this->launchedPlay($game);
 
-        $this->travel(GamePlay::CHOOSING_SECONDS)->seconds();
+        $this->travel($play->choosing_seconds)->seconds();
         $this->keepConnected($play, $game->organizer, $player);
         $this->assertTrue($play->currentTurn()->isDrawing(), 'A word was picked for the drawer.');
 
@@ -323,7 +323,7 @@ class GamePlayTest extends TestCase
     {
         /** @var GameTurn $turn */
         $turn = $play->currentTurn();
-        foreach ([GamePlay::CHOOSING_SECONDS, $play->turn_seconds] as $seconds) {
+        foreach ([$play->choosing_seconds, $play->turn_seconds] as $seconds) {
             $this->travel($seconds)->seconds();
             $this->keepConnected($play, ...$players);
         }

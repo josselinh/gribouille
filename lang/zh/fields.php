@@ -31,6 +31,7 @@ return [
     'draw_count' => '抽取的词语数量',
     'score_threshold' => '排除阈值',
     'turn_seconds' => '每轮时长',
+    'choosing_seconds' => '选词时间',
     'word_choices' => '提供的词数',
     'revealed_letters' => '揭示的字母数',
     'shows_word_group' => '以组名作为提示',

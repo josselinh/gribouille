@@ -502,6 +502,7 @@ class GameControllerTest extends TestCase
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
             ...$gribouille,
             'turn_seconds' => 120,
+            'choosing_seconds' => 20,
             'word_choices' => 4,
             'revealed_letters' => 0,
             'shows_word_group' => true,
@@ -509,7 +510,7 @@ class GameControllerTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.location', 'gribouille')
             ->assertJsonPath('data.room_url', null)
-            ->assertJsonPath('data.room', ['turn_seconds' => 120, 'word_choices' => 4, 'revealed_letters' => 0, 'shows_word_group' => true])
+            ->assertJsonPath('data.room', ['turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 4, 'revealed_letters' => 0, 'shows_word_group' => true])
             ->assertJsonPath('data.export.max_characters', null)
             ->assertJsonPath('data.export.draw_count', 30)
             ->assertJsonPath('data.export.shuffles_words', true);

@@ -31,6 +31,7 @@ return [
     'draw_count' => 'Anzahl der zu ziehenden Wörter',
     'score_threshold' => 'Ausschlussgrenze',
     'turn_seconds' => 'Dauer einer Runde',
+    'choosing_seconds' => 'Zeit zum Wählen des Worts',
     'word_choices' => 'Anzahl der angebotenen Wörter',
     'revealed_letters' => 'Anzahl der aufgedeckten Buchstaben',
     'shows_word_group' => 'Name der Gruppe als Hinweis',

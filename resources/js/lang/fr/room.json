@@ -49,6 +49,10 @@
         "colors": "Couleurs"
     },
     "chat": {
+        "title": "Chat",
+        "expand": "Agrandir le chat",
+        "minimize": "Réduire le chat",
+        "open": "Chat",
         "guess": "Votre proposition",
         "message": "Message",
         "send": "Envoyer",
@@ -59,7 +63,9 @@
         "drawing": "{name} dessine",
         "reported": "Le dessin de {name} a été signalé : le tour est annulé",
         "vote": "Vote pour exclure {name} : {votes}/{needed}",
-        "excluded": "{name} a été exclu du salon"
+        "excluded": "{name} a été exclu du salon",
+        "paused": "L’organisateur a mis la partie en pause",
+        "resumed": "La partie reprend"
     },
     "players": {
         "ranking": "Classement",
@@ -100,6 +106,15 @@
         "voteConfirm": "Voter",
         "excluded": "{name} a été exclu du salon.",
         "voted": "Votre vote pour exclure {name} est compté."
+    },
+    "freeze": {
+        "button": "Geler le temps (développement)",
+        "unfreeze": "Dégeler le temps"
+    },
+    "pause": {
+        "button": "Mettre la partie en pause",
+        "resume": "Reprendre la partie",
+        "veil": "La partie est en pause"
     },
     "report": {
         "button": "Signaler le dessin",

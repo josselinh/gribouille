@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios';
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, useId, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass } from '@/lib/buttons';
@@ -11,7 +11,7 @@ import type { GamePlayParticipant } from '@/types/models';
  * the word of the turn, a drawing reported, the votes to exclude a player and their exclusion, the pauses), then the
  * field to write in, which stays above the on-screen keyboard. When it floats over the canvas (`floats`, on a wider
  * screen), it is minimized to its last lines and its field, with the number of lines arrived meanwhile, and expanded
- * on demand.
+ * on demand. In portrait, its lines may make way for the field while the player types (`hidesLinesInPortrait`).
  */
 const props = defineProps<{
     lines: RoomLine[];
@@ -22,7 +22,11 @@ const props = defineProps<{
     send: (text: string) => Promise<unknown>;
     /** Floats over the canvas on a wider screen (`wide-landscape`), minimized until expanded. */
     floats?: boolean;
+    /** In portrait, only the field shows (while the player types in it). */
+    hidesLinesInPortrait?: boolean;
 }>();
+
+const fieldId = useId();
 
 const MAX_LENGTH = 100;
 
@@ -43,6 +47,16 @@ async function scrollToEnd(): Promise<void> {
 }
 
 onMounted(scrollToEnd);
+
+/** Its lines come back at the latest one once the player stops typing. */
+watch(
+    () => props.hidesLinesInPortrait,
+    (hides) => {
+        if (!hides) {
+            void scrollToEnd();
+        }
+    },
+);
 
 function toggle(): void {
     isExpanded.value = !isExpanded.value;
@@ -106,7 +120,10 @@ watch(
         <ol
             ref="list"
             class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2 text-sm"
-            :class="floats && (isExpanded ? 'wide-landscape:h-[min(24rem,55vh)] wide-landscape:flex-none' : 'wide-landscape:max-h-14 wide-landscape:flex-none')"
+            :class="[
+                floats && (isExpanded ? 'wide-landscape:h-[min(24rem,55vh)] wide-landscape:flex-none' : 'wide-landscape:max-h-14 wide-landscape:flex-none'),
+                { 'portrait:hidden': hidesLinesInPortrait },
+            ]"
             aria-live="polite"
         >
             <li v-for="line in lines" :key="line.id" class="break-words">
@@ -132,10 +149,10 @@ watch(
                 <span v-else-if="line.kind === 'drawing'" class="text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.drawing', { name: displayName(line.drawerId) }) }}</span>
             </li>
         </ol>
-        <form class="flex items-center gap-2 border-t border-zinc-200 p-2 dark:border-zinc-800" @submit.prevent="submit">
-            <label class="sr-only" for="room-message">{{ fieldLabel }}</label>
+        <form class="flex items-center gap-2 border-zinc-200 p-2 dark:border-zinc-800" :class="{ 'border-t': !hidesLinesInPortrait, 'portrait:border-t-0': hidesLinesInPortrait }" @submit.prevent="submit">
+            <label class="sr-only" :for="fieldId">{{ fieldLabel }}</label>
             <input
-                id="room-message"
+                :id="fieldId"
                 ref="field"
                 v-model="text"
                 type="text"
@@ -147,18 +164,19 @@ watch(
                 class="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-950"
                 :class="focusRingClass"
                 :aria-invalid="error !== null"
-                :aria-describedby="error ? 'room-message-error' : undefined"
+                :aria-describedby="error ? `${fieldId}-error` : undefined"
             />
             <button
                 type="submit"
                 class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white disabled:opacity-50 dark:bg-brand-500"
                 :class="focusRingClass"
                 :disabled="isSending || text.trim() === ''"
+                @pointerdown.prevent
             >
                 <AppIcon name="send" />
                 <span class="sr-only">{{ $t('room.chat.send') }}</span>
             </button>
         </form>
-        <p v-if="error" id="room-message-error" class="px-3 pb-2 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+        <p v-if="error" :id="`${fieldId}-error`" class="px-3 pb-2 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
     </div>
 </template>

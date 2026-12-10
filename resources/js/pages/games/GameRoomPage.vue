@@ -158,7 +158,7 @@ async function reportDrawing(): Promise<void> {
 const isRankingOpen = ref(false);
 
 /**
- * The drawer reads the chat in a modal, opened from their tools, which counts the lines arrived since they last saw it;
+ * The drawer reads the chat in a modal, opened from a button which counts the lines arrived since they last saw it;
  * meanwhile, the messages of the others come as bubbles in the bottom right corner of the room.
  */
 const isChatOpen = ref(false);
@@ -178,15 +178,14 @@ const isFitted = computed(() => isWideLandscape.value || isDrawer.value);
 /**
  * Once fitted, the drawer's tools stand where they leave the canvas the most room, as the room of the canvas is
  * measured: in a column on its right, on as few columns of 40 px as the height allows (`toolsColumns`, from 3), or
- * under it, their height (`toolsRowHeight`) depending on the lines the colours take, the buttons of the ranking and of
- * the chat under them.
+ * under it, their height (`toolsRowHeight`) depending on the lines the colours take, the button of the chat under them.
  */
 const TOOLS_CELL_PX = 40;
 const TOOL_ACTIONS_COUNT = 8;
 const TOOL_PX = 36;
 const SWATCH_PX = 38;
-/** The buttons of the ranking and of the chat: stacked under the column of the tools, or side by side under them. */
-const BUTTONS_HEIGHT_PX = 88;
+/** The button of the chat, under the column of the tools or under them. */
+const BUTTONS_HEIGHT_PX = 46;
 const BUTTON_HEIGHT_PX = 34;
 const canvasArea = ref<HTMLElement | null>(null);
 const leavesMoreRoomBelow = ref(false);
@@ -198,6 +197,9 @@ function toolsColumnHeight(columns: number): number {
     );
 }
 const canvasAreaObserver = new ResizeObserver(([entry]) => {
+    if (!entry) {
+        return;
+    }
     const { width, height } = entry.contentRect;
     const swatchesPerLine = Math.max(1, Math.floor((width + 6) / SWATCH_PX));
     toolsRowHeight.value = TOOL_PX + 8 + Math.ceil(DRAWING_COLORS.length / swatchesPerLine) * SWATCH_PX - 6 + 8 + BUTTON_HEIGHT_PX + 8;
@@ -213,11 +215,23 @@ watch(canvasArea, (element) => {
 });
 onUnmounted(() => canvasAreaObserver.disconnect());
 const isToolsBelow = computed(() => isDrawer.value && leavesMoreRoomBelow.value);
+/** On a fitted canvas, a guesser's chat stands in a column on its right (20 rem at least), taking the room it leaves. */
+const hasChatByCanvas = computed(() => isFitted.value && !isDrawer.value && !isWaitingForWord.value);
 /**
- * The buttons of the ranking and of the chat stand after the tools while the drawer draws on a fitted canvas (the
- * ranking leaving the controls of the line of the turn meanwhile).
+ * On a phone in portrait, while a guesser types in the field of the chat (the focus in its form), its lines make way
+ * for the on-screen keyboard: the canvas keeps its size, and the field stands at the bottom of the room, over it if
+ * need be.
  */
-const hasToolsEnd = computed(() => isFitted.value && isDrawer.value && turn.value?.status === 'drawing' && !isPaused.value);
+const isTypingInChat = ref(false);
+function onChatFocusOut(event: FocusEvent): void {
+    const section = event.currentTarget as HTMLElement;
+    if (!(event.relatedTarget instanceof Node && section.contains(event.relatedTarget))) {
+        isTypingInChat.value = false;
+    }
+}
+const hidesChatLines = computed(() => isTypingInChat.value && !isWaitingForWord.value);
+/** The drawer reads the chat in a modal. */
+const readsChatInModal = computed(() => isDrawer.value);
 const seenLinesCount = ref(0);
 const unseenLinesCount = computed(() => (isChatOpen.value ? 0 : Math.max(0, lines.value.length - seenLinesCount.value)));
 watch([isChatOpen, () => lines.value.length], () => {
@@ -225,8 +239,8 @@ watch([isChatOpen, () => lines.value.length], () => {
         seenLinesCount.value = lines.value.length;
     }
 });
-watch(isDrawer, (drawing) => {
-    if (drawing) {
+watch(readsChatInModal, (inModal) => {
+    if (inModal) {
         seenLinesCount.value = lines.value.length;
     } else {
         isChatOpen.value = false;
@@ -379,7 +393,7 @@ watch(
                 <GameRoomControls
                     :timer="timer"
                     :is-last-seconds="isLastSeconds"
-                    :shows-ranking="!hasToolsEnd"
+                    shows-ranking
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-freeze="canFreeze"
@@ -411,9 +425,11 @@ watch(
                         :class="[
                             isFitted && 'min-h-0 flex-1 [container-type:size]',
                             isFitted &&
-                                (isToolsBelow
-                                    ? '[--canvas-width:min(100cqw,calc((100cqh-var(--tools-row))*4/3))]'
-                                    : '[--canvas-width:min(calc(100cqw-var(--tools-column)),calc(100cqh*4/3))]'),
+                                (!isDrawer
+                                    ? '[--canvas-width:min(calc(100cqw-20.75rem),calc(100cqh*4/3))]'
+                                    : isToolsBelow
+                                      ? '[--canvas-width:min(100cqw,calc((100cqh-var(--tools-row))*4/3))]'
+                                      : '[--canvas-width:min(calc(100cqw-var(--tools-column)),calc(100cqh*4/3))]'),
                             { hidden: isChoosingWord },
                         ]"
                         :style="{ '--tools-row': `${toolsRowHeight}px`, '--tools-column': `${toolsColumns * TOOLS_CELL_PX + 4}px` }"
@@ -431,10 +447,6 @@ watch(
                             :tools-columns="toolsColumns"
                         >
                             <template #tools-end>
-                                <button type="button" :class="secondaryButtonClass" class="w-full px-3 py-1.5! text-sm" aria-haspopup="dialog" @click="isRankingOpen = true">
-                                    <AppIcon name="ranking" />
-                                    {{ $t('room.players.ranking') }}
-                                </button>
                                 <button type="button" :class="secondaryButtonClass" class="w-full px-3 py-1.5! text-sm" @click="isChatOpen = true">
                                     <AppIcon name="chat" />
                                     {{ $t('room.chat.open') }}
@@ -442,6 +454,10 @@ watch(
                                 </button>
                             </template>
                         </GameRoomCanvas>
+                        <!-- A guesser's chat on the right of a fitted canvas, in the room it leaves. -->
+                        <div v-if="hasChatByCanvas" class="absolute top-0 right-0 bottom-0 left-[calc(var(--canvas-width)+0.75rem)] flex">
+                            <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" />
+                        </div>
                         <!-- A guesser reports the drawing being drawn. -->
                         <button
                             v-if="canReport"
@@ -484,13 +500,16 @@ watch(
                 <!-- The chat makes way for the words while the player picks theirs (kept mounted, so is what they typed); on a
                      phone in landscape, the tools of a drawer whose canvas does not fit come above it; on a wider screen, it
                      floats in the bottom right corner of the room, unless it takes the whole room while another player picks
-                     their word; the drawer reads it in a modal. -->
+                     their word; beside a fitted canvas, a guesser's stands on its right; the drawer reads it in a modal. -->
                 <section
                     class="flex min-h-0 flex-1 flex-col gap-2"
                     :class="[
-                        { hidden: isChoosingWord || isDrawer },
+                        { hidden: isChoosingWord || isDrawer || hasChatByCanvas },
                         !isWaitingForWord && 'wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80',
+                        hidesChatLines && 'portrait:absolute portrait:inset-x-2 portrait:bottom-2 portrait:z-30 portrait:flex-none portrait:shadow-lg sm:portrait:inset-x-4',
                     ]"
+                    @focusin="isTypingInChat = ($event.target as HTMLElement).tagName === 'INPUT' || isTypingInChat"
+                    @focusout="onChatFocusOut"
                 >
                     <div id="room-tools" class="empty:hidden" />
                     <GameRoomChat
@@ -500,17 +519,28 @@ watch(
                         :field-label="chatFieldLabel"
                         :send="room.say"
                         :floats="!isWaitingForWord"
+                        :hides-lines-in-portrait="hidesChatLines"
                     />
                 </section>
             </div>
 
             <!-- The messages of the others, for the drawer, in the bottom right corner of the room. -->
             <GameRoomBubbles
-                v-if="isDrawer && !isChatOpen"
+                v-if="readsChatInModal && !isChatOpen"
                 class="absolute right-2 bottom-2 z-30 flex sm:right-4 sm:bottom-3"
                 :lines="lines"
                 :participants="participants"
                 :my-id="myId"
+            />
+            <!-- What is told about a guesser's own guesses (close, found), above the field of their chat; not on a wider
+                 screen, where the whole chat stays in view. -->
+            <GameRoomBubbles
+                v-if="!isDrawer && !isWaitingForWord && !isWideLandscape"
+                class="absolute right-2 bottom-16 z-40 flex sm:right-4 sm:bottom-17"
+                :lines="lines"
+                :participants="participants"
+                :my-id="myId"
+                own-guesses
             />
         </main>
 
