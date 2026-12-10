@@ -38,7 +38,7 @@ const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId);
 const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, connectedCount, secondsLeft, channel, connectionStatus } = room;
-const { canGoFullscreen, isFullscreen, toggleFullscreen } = useRoomDevice();
+useRoomDevice();
 
 usePageTitle(() => game.value?.title);
 
@@ -206,7 +206,7 @@ watch(
                 <div class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
                     <div class="-mt-1 -mr-2 flex items-center justify-between gap-2">
                         <h2 class="text-lg font-semibold">{{ $t('room.lobby.title') }}</h2>
-                        <GameRoomControls :can-go-fullscreen="canGoFullscreen" :is-fullscreen="isFullscreen" @toggle-fullscreen="toggleFullscreen" />
+                        <GameRoomControls />
                     </div>
                     <p v-if="game" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                         {{ $t('room.lobby.scheduled', { date: formatGameStart(game.scheduled_at, deviceTimeZone()) }) }}
@@ -295,10 +295,7 @@ watch(
                         :timer="timer"
                         :is-last-seconds="isLastSeconds"
                         shows-ranking
-                        :can-go-fullscreen="canGoFullscreen"
-                        :is-fullscreen="isFullscreen"
                         @open-ranking="isRankingOpen = true"
-                        @toggle-fullscreen="toggleFullscreen"
                     />
                 </div>
 

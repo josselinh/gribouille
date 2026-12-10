@@ -5,20 +5,16 @@ import { areRoomSoundsMuted, setRoomSoundsMuted } from '@/lib/roomSounds';
 
 /**
  * The controls of the room of a game, at the end of the line about the turn (or of the waiting room's title): the time
- * left in the turn, the ranking (opened in a dialog where the screen has no room for its column), the sounds and the full
- * screen.
+ * left in the turn, the ranking (opened in a dialog where the screen has no room for its column) and the sounds.
  */
 defineProps<{
     timer?: string | null;
     isLastSeconds?: boolean;
     showsRanking?: boolean;
-    canGoFullscreen: boolean;
-    isFullscreen: boolean;
 }>();
 
 const emit = defineEmits<{
     openRanking: [];
-    toggleFullscreen: [];
 }>();
 
 const buttonClass = 'flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
@@ -41,10 +37,6 @@ const buttonClass = 'flex size-9 items-center justify-center rounded-lg text-zin
         <button type="button" :class="[buttonClass, focusRingClass]" :aria-pressed="!areRoomSoundsMuted" @click="setRoomSoundsMuted(!areRoomSoundsMuted)">
             <AppIcon :name="areRoomSoundsMuted ? 'muted' : 'sound'" />
             <span class="sr-only">{{ $t('room.sounds') }}</span>
-        </button>
-        <button v-if="canGoFullscreen" type="button" :class="[buttonClass, focusRingClass]" :aria-pressed="isFullscreen" @click="emit('toggleFullscreen')">
-            <AppIcon name="fullscreen" />
-            <span class="sr-only">{{ $t('room.fullscreen') }}</span>
         </button>
     </div>
 </template>

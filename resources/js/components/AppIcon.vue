@@ -23,7 +23,6 @@ export type IconName =
     | 'favorites'
     | 'fill'
     | 'filters'
-    | 'fullscreen'
     | 'games'
     | 'globe'
     | 'group-collections'
@@ -220,9 +219,6 @@ defineProps<{
         <template v-else-if="name === 'muted'">
             <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
             <path d="m22 9-6 6M16 9l6 6" />
-        </template>
-        <template v-else-if="name === 'fullscreen'">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />
         </template>
         <template v-else-if="name === 'ranking'">
             <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" />
