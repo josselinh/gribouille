@@ -27,8 +27,8 @@ use Illuminate\Support\Facades\DB;
 class GameBuilder extends Builder
 {
     /**
-     * Keeps the games the user can see (see `Game::isVisibleTo()`): the public ones, and the private ones they organize,
-     * play or opened the share link of. Only the public games for a guest (null).
+     * Keeps the games the user can see (see `Game::isVisibleTo()`): the public ones, and the private ones they organize
+     * or are in the share list of. Only the public games for a guest (null).
      */
     public function visibleTo(?User $user): static
     {
@@ -36,7 +36,6 @@ class GameBuilder extends Builder
             ->where($this->qualifyColumn('visibility'), Visibility::Public->value)
             ->when($user, fn (self $query, User $user) => $query
                 ->orWhere($this->qualifyColumn('organizer_id'), $user->getKey())
-                ->orWhereHas('players', fn (Builder $query) => $query->whereKey($user->getKey()))
                 ->orWhereHas('viewers', fn (Builder $query) => $query->whereKey($user->getKey()))));
     }
 

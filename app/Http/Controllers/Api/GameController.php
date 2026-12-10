@@ -153,6 +153,33 @@ class GameController extends Controller
     }
 
     /**
+     * The share list of the private game, for its organizer.
+     */
+    public function viewers(Game $game): JsonResponse
+    {
+        Gate::authorize('manageViewers', $game);
+
+        return response()->json(['data' => $game->revocableViewers()->map(fn (User $viewer): array => [
+            'id' => $viewer->id,
+            'name' => $viewer->name,
+            'granted_at' => $viewer->pivot->created_at?->toIso8601String(),
+        ])]);
+    }
+
+    /**
+     * Takes the private game away from a user of its share list (404 for another one), unregistering them while it is
+     * not over.
+     */
+    public function revokeViewer(Game $game, User $user): Response
+    {
+        Gate::authorize('manageViewers', $game);
+
+        $game->revokeViewer($user);
+
+        return response()->noContent();
+    }
+
+    /**
      * Opening the share link of a private game: the user sees it from now on (without being registered). Answers the
      * id of the game, for the SPA to show it; 404 for a link that no longer works.
      */

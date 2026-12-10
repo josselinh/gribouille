@@ -31,17 +31,28 @@ class GamePolicy
     }
 
     /**
-     * The organizer shares the link of a private game while it is still to be played and has seats left: nobody can
-     * join a cancelled, finished or full game. The link already sent keeps working, should a seat free up.
+     * The organizer shares the link of a private game not cancelled: to join it while it is to be played and has seats
+     * left (not while it is full; the link already sent keeps working, should a seat free up), to see it, its ranking
+     * and gallery included, once over.
      */
     public function share(User $user, Game $game): Response
+    {
+        $response = $this->manageViewers($user, $game);
+
+        return $response->allowed() && ! $game->isOver() && ! $game->hasSeatsLeft() ? Response::deny(__('games.full')) : $response;
+    }
+
+    /**
+     * The organizer of a private game not cancelled manages its share list, the users who see it, and takes it away
+     * from them, before or after it is played.
+     */
+    public function manageViewers(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
             ! $game->isPrivate() => Response::deny(__('games.share_public')),
-            ! $game->isActive() => Response::deny(__('games.not_active')),
-            ! $game->hasSeatsLeft() => Response::deny(__('games.full')),
+            $game->isCancelled() => Response::deny(__('games.not_active')),
             default => Response::allow(),
         };
     }

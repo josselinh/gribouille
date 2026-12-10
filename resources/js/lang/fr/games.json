@@ -191,7 +191,19 @@
     "share": {
         "title": "Partager la partie",
         "description": "Toute personne connectée qui ouvre ce lien peut voir la partie et s’y inscrire.",
-        "link": "Lien vers la partie"
+        "link": "Lien vers la partie",
+        "descriptionOver": "Toute personne connectée qui ouvre ce lien peut voir la partie.",
+        "full": "La partie est complète : son lien de partage reviendra si une place se libère.",
+        "viewers": {
+            "title": "Qui voit la partie",
+            "help": "En plus de vous, seules ces personnes voient la partie, joueurs inscrits compris.",
+            "none": "Personne d’autre que vous ne voit la partie.",
+            "loadFailed": "Impossible de charger les personnes qui voient la partie.",
+            "confirmTitle": "Retirer l’accès ?",
+            "confirmMessage": "{name} ne verra plus la partie. Cette personne pourra la revoir en rouvrant le lien de partage, sauf si vous le régénérez.",
+            "revoked": "{name} ne voit plus la partie.",
+            "confirmMessageToCome": "{name} ne verra plus la partie et, si cette personne y est inscrite, elle en sera désinscrite. Elle pourra la revoir en rouvrant le lien de partage, sauf si vous le régénérez."
+        }
     },
     "prepare": {
         "title": "Créer une partie",

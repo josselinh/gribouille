@@ -11,6 +11,7 @@ import type {
     GameSort,
     GameStatus,
     GameTimeSlot,
+    GameViewer,
     Locale,
     SortDirection,
     Visibility,
@@ -159,6 +160,18 @@ export async function fetchGameShareLink(id: string, regenerate = false): Promis
         : await http.get<{ data: { url: string } }>(`/api/games/${id}/share-link`);
 
     return data.data.url;
+}
+
+/** The share list of a private game, players included (organizer only). */
+export async function fetchGameViewers(id: string): Promise<GameViewer[]> {
+    const { data } = await http.get<{ data: GameViewer[] }>(`/api/games/${id}/viewers`);
+
+    return data.data;
+}
+
+/** Takes a private game away from a user of its share list (unregistering them while it is not over). */
+export async function revokeGameViewer(id: string, userId: string): Promise<void> {
+    await http.delete(`/api/games/${id}/viewers/${userId}`);
 }
 
 /** Opens the share link of a private game, which the current user sees from then on; returns its id. */

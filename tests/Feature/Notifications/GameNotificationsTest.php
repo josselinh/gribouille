@@ -31,21 +31,22 @@ class GameNotificationsTest extends TestCase
             && $notification->player->is($player));
     }
 
-    public function test_publishing_the_link_tells_the_players_but_not_the_organizer_nor_viewers(): void
+    public function test_publishing_the_link_tells_the_players_who_see_the_game_but_not_the_organizer_nor_viewers(): void
     {
         Notification::fake();
         $game = Game::factory()->private()->startingAt(now()->addMinutes(5))->create();
         $player = User::factory()->create();
         $viewer = User::factory()->create();
-        $game->players()->attach($player);
-        $game->viewers()->attach($viewer);
+        $playerWithoutView = User::factory()->create();
+        $game->players()->attach([$player->id, $playerWithoutView->id]);
+        $game->viewers()->attach([$player->id, $viewer->id]);
 
         $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'https://skribbl.io/?AbCd1234'])->assertOk();
         $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'https://skribbl.io/?AbCd1234'])->assertOk();
 
         Notification::assertSentToTimes($player, GameLinkPublished::class, 1);
         Notification::assertSentTo($player, GameLinkPublished::class, fn ($notification, array $channels): bool => $channels === ['database', 'mail']);
-        Notification::assertNotSentTo([$game->organizer, $viewer], GameLinkPublished::class);
+        Notification::assertNotSentTo([$game->organizer, $viewer, $playerWithoutView], GameLinkPublished::class);
     }
 
     public function test_rescheduling_tells_the_players_where_the_new_game_is(): void

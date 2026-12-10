@@ -191,7 +191,19 @@
     "share": {
         "title": "Share the game",
         "description": "Whoever opens this link while logged in can see the game and register for it.",
-        "link": "Link to the game"
+        "link": "Link to the game",
+        "descriptionOver": "Whoever opens this link while logged in can see the game.",
+        "full": "The game is full: its share link will come back if a seat frees up.",
+        "viewers": {
+            "title": "Who sees the game",
+            "help": "Besides you, only these people see the game, registered players included.",
+            "none": "Nobody but you sees the game.",
+            "loadFailed": "The people who see the game could not be loaded.",
+            "confirmTitle": "Remove access?",
+            "confirmMessage": "{name} will no longer see the game. They can see it again by opening the share link anew, unless you regenerate it.",
+            "revoked": "{name} no longer sees the game.",
+            "confirmMessageToCome": "{name} will no longer see the game and, if registered, will be unregistered. They can see it again by opening the share link anew, unless you regenerate it."
+        }
     },
     "prepare": {
         "title": "Create a game",

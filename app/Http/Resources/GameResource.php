@@ -93,6 +93,7 @@ class GameResource extends JsonResource
                 'edit_rules' => Gate::allows('update', $this->resource) && ! $this->hasLockedRules(),
                 'delete' => Gate::allows('delete', $this->resource),
                 'share' => Gate::allows('share', $this->resource),
+                'manage_viewers' => Gate::allows('manageViewers', $this->resource),
                 'open_play' => Gate::allows('openPlay', $this->resource),
                 'play' => Gate::allows('play', $this->resource),
                 'watch' => Gate::allows('watch', $this->resource),
