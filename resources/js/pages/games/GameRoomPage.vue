@@ -4,7 +4,6 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
-import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -18,15 +17,15 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useRoomDevice } from '@/composables/useRoomDevice';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { deviceTimeZone, formatGameStart } from '@/lib/games';
 import { unlockRoomSounds } from '@/lib/roomSounds';
 import type { Game, GamePlayParticipant } from '@/types/models';
 
 /**
- * The room of a game played on Gribouille, on a page of its own (no header nor footer, so that the canvas gets the
- * room it needs on a phone): its waiting room until the play is launched, then the play itself, portrait first (the
- * canvas on top, the drawer's tools or the chat under it) and side by side in landscape. Once the play is over, the
+ * The room of a game played on Gribouille, on a page of its own (under the site's header, without breadcrumb nor
+ * footer, so that the canvas gets the room it needs on a phone): its waiting room until the play is launched, then the
+ * play itself, portrait first (the canvas on top, the drawer's tools or the chat under it) and side by side in
+ * landscape. Once the play is over, the
  * players go back to the page of the game, which shows its ranking and gallery. The organizer excludes a player, the
  * others vote to (from the ranking, or the waiting room), and the players report the drawing being drawn.
  */
@@ -42,10 +41,6 @@ const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, connectedCou
 const { canGoFullscreen, isFullscreen, toggleFullscreen } = useRoomDevice();
 
 usePageTitle(() => game.value?.title);
-useBreadcrumb(
-    () => t('room.title'),
-    () => (game.value ? itemCrumb('games.show', game.value.id, game.value.title) : null),
-);
 
 fetchGame(gameId)
     .then((loaded) => (game.value = loaded))
@@ -190,11 +185,7 @@ watch(
         @keydown.once="unlockRoomSounds"
     >
         <AppHeader class="shrink-0" />
-        <!-- The game's page leads back from the trail; the room's controls end the line about the turn. -->
-        <div class="shrink-0 px-3 pt-3 sm:px-4">
-            <h1 class="sr-only">{{ game?.title ?? $t('room.title') }}</h1>
-            <AppBreadcrumb />
-        </div>
+        <h1 class="sr-only">{{ game?.title ?? $t('room.title') }}</h1>
 
         <p v-if="connectionStatus === 'reconnecting' || connectionStatus === 'disconnected'" class="shrink-0 bg-amber-100 px-3 py-1 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
             {{ $t('room.reconnecting') }}
@@ -210,7 +201,7 @@ watch(
         </div>
 
         <!-- The waiting room. -->
-        <main v-else-if="play.status === 'lobby'" class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3 overflow-y-auto p-3 pt-2 landscape:flex-row">
+        <main v-else-if="play.status === 'lobby'" class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3 overflow-y-auto p-3 landscape:flex-row">
             <section class="flex flex-col gap-3 landscape:w-1/2">
                 <div class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
                     <div class="-mt-1 -mr-2 flex items-center justify-between gap-2">
@@ -272,7 +263,7 @@ watch(
         </main>
 
         <!-- The play. -->
-        <main v-else class="flex min-h-0 flex-1 flex-col gap-2 p-2 landscape:flex-row sm:p-3 sm:pt-2">
+        <main v-else class="flex min-h-0 flex-1 flex-col gap-2 p-2 landscape:flex-row sm:p-3">
             <section class="flex shrink-0 flex-col gap-2 landscape:min-h-0 landscape:w-3/5 landscape:shrink">
                 <!-- What the turn is about. -->
                 <div class="flex min-h-10 items-center gap-2">
