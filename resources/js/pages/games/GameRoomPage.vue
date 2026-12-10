@@ -471,7 +471,7 @@ watch(
                         v-if="isChoosingWord"
                         class="flex min-h-0 flex-1 justify-center overflow-y-auto rounded-lg border border-zinc-200 bg-white p-3 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900"
                     >
-                        <GameRoomWordChoice :choices="play.choices ?? []" :seconds-left="secondsLeft" :disabled="isActing" @choose="(wordId) => act(() => room.choose(wordId))" />
+                        <GameRoomWordChoice class="my-auto" :choices="play.choices ?? []" :seconds-left="secondsLeft" :disabled="isActing" @choose="(wordId) => act(() => room.choose(wordId))" />
                     </div>
                 </section>
 
