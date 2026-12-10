@@ -27,7 +27,7 @@ import type { Game, WordGroup } from '@/types/models';
  * address (`?groups=id,id`), so that it survives a reload and can be shared; nothing is saved. Members plan the game
  * in the form under the groups, which can still change meanwhile: its date, details, place and export settings (the
  * words are exported on the page of the game once planned). A former game planned again (`?from=id`, with its groups)
- * fills the form; a day chosen in the calendar of the games (`?date=YYYY-MM-DD`) is the date offered.
+ * fills its title, visibility and text; a day chosen in the calendar of the games (`?date=YYYY-MM-DD`) is the date offered.
  */
 const route = useRoute();
 const router = useRouter();

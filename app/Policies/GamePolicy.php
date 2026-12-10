@@ -200,6 +200,19 @@ class GamePolicy
     }
 
     /**
+     * The organizer changes the visibility of a game not cancelled, once over too.
+     */
+    public function changeVisibility(User $user, Game $game): Response
+    {
+        return match (true) {
+            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
+            ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
+            $game->isCancelled() => Response::deny(__('games.not_active')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
      * The organizer reschedules the game until it starts.
      */
     public function reschedule(User $user, Game $game): Response

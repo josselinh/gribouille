@@ -305,6 +305,7 @@
         "forbidden": "Seul l’organisateur peut gérer cette partie.",
         "started": "La partie a commencé : sa date, son lieu et ses règles ne changent plus. Sa durée peut encore être ajustée.",
         "closed": "Cette partie est terminée ou annulée : elle ne peut plus être modifiée.",
+        "over": "Cette partie est terminée : seule sa visibilité peut encore changer.",
         "sections": {
             "ending": "Annuler ou supprimer la partie",
             "sharing": "Partage"

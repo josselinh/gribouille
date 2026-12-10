@@ -28,7 +28,7 @@ import type { Game, Locale, Visibility } from '@/types/models';
 
 /**
  * Form planning a prepared game (`preparation`: its language and groups; `template`: a former game planned again, whose
- * details, place and export settings fill the form, a week from now; `day`: the day it is planned on by default,
+ * title, visibility and text fill the form, the rest starting from the defaults; `day`: the day it is planned on by default,
  * `YYYY-MM-DD`), with where it is played and how its words are exported (`GameLocationFields`, `GameRulesFields`), or
  * editing a game (`game`) on its management page: its details, place, link and rules are saved on it, unless its start
  * or duration changes, which reschedules it (the new game replaces it with the same groups, without the link, its
@@ -83,18 +83,12 @@ function soonestStartOn(day: string): Date {
 }
 
 /**
- * The day asked (`day`), a week from now for a game planned again, or tomorrow by default, at the time offered by
+ * The day asked (`day`), or tomorrow by default, at the time offered by
  * `soonestStartOn`; a game edited starts from its own start.
  */
 function initialStart(): Date {
     if (props.game) {
         return new Date(props.game.scheduled_at);
-    }
-    if (props.template) {
-        const inAWeek = new Date();
-        inAWeek.setDate(inAWeek.getDate() + 7);
-
-        return soonestStartOn(dateValue(inAWeek));
     }
     if (props.day) {
         return soonestStartOn(props.day);
@@ -112,8 +106,8 @@ function initialData() {
     return {
         date: dateValue(start),
         time: `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`,
-        duration_minutes: source?.duration_minutes ?? GAME_DEFAULT_DURATION_MINUTES,
-        capacity: source?.capacity ?? GAME_DEFAULT_CAPACITY,
+        duration_minutes: props.game?.duration_minutes ?? GAME_DEFAULT_DURATION_MINUTES,
+        capacity: props.game?.capacity ?? GAME_DEFAULT_CAPACITY,
         description: source?.description ?? '',
         title: source?.title ?? '',
         visibility: source?.visibility ?? ('public' as Visibility),
@@ -128,7 +122,7 @@ const isPlanning = computed(() => props.game === undefined);
 const isLocked = computed(() => props.game !== undefined && !props.game.can.reschedule);
 /** Its place and rules also stay once its room on Gribouille opened, which took them. */
 const isRulesLocked = computed(() => props.game !== undefined && !props.game.can.edit_rules);
-const place = reactive(props.game ? placeSettingsOf(props.game, true) : placeSettingsOf(props.template));
+const place = reactive(props.game ? placeSettingsOf(props.game, true) : placeSettingsOf());
 
 /** Minutes from now offered as quick starts. */
 const SOON_MINUTES = 10;

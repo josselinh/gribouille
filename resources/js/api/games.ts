@@ -175,6 +175,13 @@ export async function updateGame(id: string, payload: GameDetailsPayload): Promi
     return data.data;
 }
 
+/** Changes the visibility of the game, once over too. */
+export async function updateGameVisibility(id: string, visibility: Visibility): Promise<Game> {
+    const { data } = await http.put<ResourceResponse<Game>>(`/api/games/${id}/visibility`, { visibility });
+
+    return data.data;
+}
+
 /** Cancels the game and plans the one replacing it, with the details given, which it returns. */
 export async function rescheduleGame(id: string, payload: GamePayload): Promise<Game> {
     const { data } = await http.post<ResourceResponse<Game>>(`/api/games/${id}/reschedule`, payload);

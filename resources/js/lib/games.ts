@@ -21,7 +21,7 @@ export const ROOM_TURN_SECONDS = [30, 45, 60, 80, 100, 120, 150, 180, 240] as co
 export const ROOM_CHOOSING_SECONDS = [10, 15, 20, 30, 45, 60] as const;
 export const ROOM_MAX_WORD_CHOICES = 5;
 export const ROOM_MAX_REVEALED_LETTERS = 5;
-export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, choosing_seconds: 15, word_choices: 3, revealed_letters: 2, shows_word_group: false };
+export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, choosing_seconds: 15, word_choices: 3, revealed_letters: 2, shows_word_group: true };
 /** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
 export const GAME_MAX_WORD_GROUPS = 50;
 export const GAME_TITLE_MAX_LENGTH = 80;
@@ -148,8 +148,8 @@ export const DEFAULT_MAX_CHARACTERS = 5000;
 export const DEFAULT_DRAW_COUNT = 50;
 
 /**
- * The settings of a new game (played on Gribouille, the options on, no drawing), those of a former
- * game planned again, without its link, or those of a game edited, with its link (`withLink`).
+ * The settings of a new game (played on Gribouille, the options on, no drawing), a former game planned
+ * again included, or those of a game edited, with its link (`withLink`).
  */
 export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSettings {
     const settings = game?.export;
