@@ -4,10 +4,13 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
+import AppBreadcrumb from '@/components/AppBreadcrumb.vue';
+import AppHeader from '@/components/AppHeader.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
+import GameRoomControls from '@/components/GameRoomControls.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { useGameRoom } from '@/composables/useGameRoom';
@@ -15,8 +18,9 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useRoomDevice } from '@/composables/useRoomDevice';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { deviceTimeZone, formatGameStart } from '@/lib/games';
-import { areRoomSoundsMuted, setRoomSoundsMuted, unlockRoomSounds } from '@/lib/roomSounds';
+import { unlockRoomSounds } from '@/lib/roomSounds';
 import type { Game, GamePlayParticipant } from '@/types/models';
 
 /**
@@ -38,6 +42,10 @@ const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, connectedCou
 const { canGoFullscreen, isFullscreen, toggleFullscreen } = useRoomDevice();
 
 usePageTitle(() => game.value?.title);
+useBreadcrumb(
+    () => t('room.title'),
+    () => (game.value ? itemCrumb('games.show', game.value.id, game.value.title) : null),
+);
 
 fetchGame(gameId)
     .then((loaded) => (game.value = loaded))
@@ -181,53 +189,12 @@ watch(
         @pointerdown.once="unlockRoomSounds"
         @keydown.once="unlockRoomSounds"
     >
-        <header class="flex h-12 shrink-0 items-center gap-2 border-b border-zinc-200 bg-white px-2 dark:border-zinc-800 dark:bg-zinc-900">
-            <RouterLink :to="{ name: 'games.show', params: { id: gameId } }" class="flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm" :class="focusRingClass">
-                <AppIcon name="leave" />
-                <span>{{ $t('room.quit') }}</span>
-            </RouterLink>
-            <h1 class="min-w-0 flex-1 truncate text-sm font-semibold">{{ game?.title ?? $t('room.title') }}</h1>
-            <span
-                v-if="timer && play?.status === 'playing' && room.loadStatus.value === 'loaded'"
-                class="rounded-md px-2 py-1 text-sm font-semibold tabular-nums"
-                :class="isLastSeconds ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' : 'bg-zinc-100 dark:bg-zinc-800'"
-                role="timer"
-            >
-                {{ timer }}
-            </span>
-            <button
-                v-if="play?.status === 'playing' && room.loadStatus.value === 'loaded'"
-                type="button"
-                class="flex size-9 items-center justify-center rounded-lg landscape:xl:hidden"
-                :class="focusRingClass"
-                aria-haspopup="dialog"
-                @click="isRankingOpen = true"
-            >
-                <AppIcon name="ranking" />
-                <span class="sr-only">{{ $t('room.players.ranking') }}</span>
-            </button>
-            <button
-                type="button"
-                class="flex size-9 items-center justify-center rounded-lg"
-                :class="focusRingClass"
-                :aria-pressed="!areRoomSoundsMuted"
-                @click="setRoomSoundsMuted(!areRoomSoundsMuted)"
-            >
-                <AppIcon :name="areRoomSoundsMuted ? 'muted' : 'sound'" />
-                <span class="sr-only">{{ $t('room.sounds') }}</span>
-            </button>
-            <button
-                v-if="canGoFullscreen"
-                type="button"
-                class="flex size-9 items-center justify-center rounded-lg"
-                :class="focusRingClass"
-                :aria-pressed="isFullscreen"
-                @click="toggleFullscreen"
-            >
-                <AppIcon name="fullscreen" />
-                <span class="sr-only">{{ $t('room.fullscreen') }}</span>
-            </button>
-        </header>
+        <AppHeader class="shrink-0" />
+        <!-- The game's page leads back from the trail; the room's controls end the line about the turn. -->
+        <div class="shrink-0 px-3 pt-3 sm:px-4">
+            <h1 class="sr-only">{{ game?.title ?? $t('room.title') }}</h1>
+            <AppBreadcrumb />
+        </div>
 
         <p v-if="connectionStatus === 'reconnecting' || connectionStatus === 'disconnected'" class="shrink-0 bg-amber-100 px-3 py-1 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
             {{ $t('room.reconnecting') }}
@@ -243,10 +210,13 @@ watch(
         </div>
 
         <!-- The waiting room. -->
-        <main v-else-if="play.status === 'lobby'" class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3 overflow-y-auto p-3 landscape:flex-row">
+        <main v-else-if="play.status === 'lobby'" class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3 overflow-y-auto p-3 pt-2 landscape:flex-row">
             <section class="flex flex-col gap-3 landscape:w-1/2">
                 <div class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-                    <h2 class="text-lg font-semibold">{{ $t('room.lobby.title') }}</h2>
+                    <div class="-mt-1 -mr-2 flex items-center justify-between gap-2">
+                        <h2 class="text-lg font-semibold">{{ $t('room.lobby.title') }}</h2>
+                        <GameRoomControls :can-go-fullscreen="canGoFullscreen" :is-fullscreen="isFullscreen" @toggle-fullscreen="toggleFullscreen" />
+                    </div>
                     <p v-if="game" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                         {{ $t('room.lobby.scheduled', { date: formatGameStart(game.scheduled_at, deviceTimeZone()) }) }}
                     </p>
@@ -302,32 +272,43 @@ watch(
         </main>
 
         <!-- The play. -->
-        <main v-else class="flex min-h-0 flex-1 flex-col gap-2 p-2 landscape:flex-row sm:p-3">
+        <main v-else class="flex min-h-0 flex-1 flex-col gap-2 p-2 landscape:flex-row sm:p-3 sm:pt-2">
             <section class="flex shrink-0 flex-col gap-2 landscape:min-h-0 landscape:w-3/5 landscape:shrink">
                 <!-- What the turn is about. -->
-                <div class="flex min-h-10 flex-wrap items-center justify-center gap-x-3 text-center" aria-live="polite">
-                    <template v-if="turn?.status === 'choosing'">
-                        <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.yourChoice') }}</span>
-                        <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.choosing', { name: drawerName }) }}</span>
-                    </template>
-                    <template v-else-if="turn?.status === 'drawing'">
-                        <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.draw', { word: turn.word }) }}</span>
-                        <span v-else-if="hasGuessed" class="font-medium text-emerald-700 dark:text-emerald-400">{{ $t('room.turn.found', { word: turn.word }) }}</span>
-                        <template v-else>
-                            <span class="font-mono text-xl font-semibold tracking-[0.3em]" :aria-label="$t('room.turn.letters', lettersCount)">
-                                <span v-for="(character, index) in turn.hint ?? []" :key="index">{{ character ?? '_' }}</span>
-                            </span>
-                            <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.letters', lettersCount) }}</span>
+                <div class="flex min-h-10 items-center gap-2">
+                    <div class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-3 text-center" aria-live="polite">
+                        <template v-if="turn?.status === 'choosing'">
+                            <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.yourChoice') }}</span>
+                            <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.choosing', { name: drawerName }) }}</span>
                         </template>
-                        <span v-if="turn.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.category', { name: turn.word_group_name }) }}</span>
-                    </template>
-                    <span v-else-if="turn?.status === 'ended' && turn.end_reason === 'reported'" class="font-medium text-red-700 dark:text-red-400">
-                        {{ $t('room.turn.reported', { name: drawerName }) }}
-                    </span>
-                    <span v-else-if="turn?.status === 'ended'" class="font-medium text-brand-700 dark:text-brand-300">
-                        {{ turn.word ? $t('room.chat.word', { word: turn.word }) : $t('room.turn.skipped', { name: drawerName }) }}
-                    </span>
-                    <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.waiting') }}</span>
+                        <template v-else-if="turn?.status === 'drawing'">
+                            <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.draw', { word: turn.word }) }}</span>
+                            <span v-else-if="hasGuessed" class="font-medium text-emerald-700 dark:text-emerald-400">{{ $t('room.turn.found', { word: turn.word }) }}</span>
+                            <template v-else>
+                                <span class="font-mono text-xl font-semibold tracking-[0.3em]" :aria-label="$t('room.turn.letters', lettersCount)">
+                                    <span v-for="(character, index) in turn.hint ?? []" :key="index">{{ character ?? '_' }}</span>
+                                </span>
+                                <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.letters', lettersCount) }}</span>
+                            </template>
+                            <span v-if="turn.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.category', { name: turn.word_group_name }) }}</span>
+                        </template>
+                        <span v-else-if="turn?.status === 'ended' && turn.end_reason === 'reported'" class="font-medium text-red-700 dark:text-red-400">
+                            {{ $t('room.turn.reported', { name: drawerName }) }}
+                        </span>
+                        <span v-else-if="turn?.status === 'ended'" class="font-medium text-brand-700 dark:text-brand-300">
+                            {{ turn.word ? $t('room.chat.word', { word: turn.word }) : $t('room.turn.skipped', { name: drawerName }) }}
+                        </span>
+                        <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.waiting') }}</span>
+                    </div>
+                    <GameRoomControls
+                        :timer="timer"
+                        :is-last-seconds="isLastSeconds"
+                        shows-ranking
+                        :can-go-fullscreen="canGoFullscreen"
+                        :is-fullscreen="isFullscreen"
+                        @open-ranking="isRankingOpen = true"
+                        @toggle-fullscreen="toggleFullscreen"
+                    />
                 </div>
 
                 <div class="relative landscape:min-h-0 landscape:flex-1">
