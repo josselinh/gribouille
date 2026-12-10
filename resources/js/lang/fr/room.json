@@ -65,7 +65,26 @@
         "vote": "Vote pour exclure {name} : {votes}/{needed}",
         "excluded": "{name} a été exclu du salon",
         "paused": "L’organisateur a mis la partie en pause",
-        "resumed": "La partie reprend"
+        "resumed": "La partie reprend",
+        "spectator": "spectateur",
+        "toEveryone": "Message à tout le monde",
+        "toSpectators": "Commentaire pour les spectateurs"
+    },
+    "spectators": {
+        "title": "Spectateurs ({count})",
+        "exclude": "Exclure {name} des spectateurs",
+        "excludeTitle": "Exclure {name} des spectateurs ?",
+        "excludeMessage": "{name} ne regarde plus le salon et ne pourra plus le regarder. S’il est inscrit, il peut toujours jouer.",
+        "excluded": "{name} ne regarde plus le salon."
+    },
+    "watch": {
+        "badge": "Spectateur",
+        "unavailable": {
+            "not-found": "Le salon de cette partie n’est pas ouvert.",
+            "forbidden": "Le salon de cette partie ne peut pas être regardé.",
+            "failed": "Le salon n’a pas pu être chargé. Réessayez.",
+            "excluded": "Vous ne pouvez plus regarder le salon de cette partie."
+        }
     },
     "players": {
         "ranking": "Classement",
@@ -82,9 +101,10 @@
         "message": "Le salon se ferme pour tout le monde ; le classement et les dessins restent sur la page de la partie."
     },
     "join": {
-        "how": "L’organisateur ouvre le salon jusqu’à {minutes} minutes avant le début ; sinon il s’ouvre seul 5 minutes après. Seuls les joueurs inscrits y entrent.",
+        "how": "L’organisateur ouvre le salon jusqu’à {minutes} minutes avant le début ; sinon il s’ouvre seul 5 minutes après. Seuls les joueurs inscrits jouent ; quiconque voit la partie peut la regarder, sur une télévision par exemple.",
         "open": "Ouvrir le salon",
-        "enter": "Entrer dans le salon",
+        "enter": "Rejoindre pour jouer",
+        "watch": "Rejoindre pour regarder",
         "notYet": "Salon pas encore ouvert"
     },
     "results": {

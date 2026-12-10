@@ -10,16 +10,22 @@ use Illuminate\Support\Facades\Broadcast;
  */
 
 /*
- * The room of a game played on Gribouille: a presence channel of its players, who see who is connected. Its members
- * also whisper to each other (the strokes of the drawer), Reverb adding the authenticated `user_id` to each whisper.
+ * The room of a game played on Gribouille: a presence channel of its players and of its spectators, who receive its
+ * state and the messages of the players. Its members also whisper to each other (the strokes of the drawer), Reverb
+ * adding the authenticated `user_id` to each whisper; only those of the drawer of the turn are drawn.
  */
 Broadcast::channel('games.{game}.play', function (User $user, Game $game): array|false {
-    if ($user->cannot('play', $game)) {
+    if ($user->cannot('play', $game) && $user->cannot('watch', $game)) {
         return false;
     }
 
     return ['id' => $user->getKey(), 'name' => $user->name];
 });
+
+/*
+ * The comments of the spectators of a room while its play goes on, which its players never receive.
+ */
+Broadcast::channel('games.{game}.spectators', fn (User $user, Game $game): bool => $user->can('watch', $game));
 
 /*
  * The notifications of the app of a user: their devices are told when one is stored (`AppNotificationStored`).

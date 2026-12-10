@@ -6,6 +6,7 @@ use App\Enums\GamePlayEndReason;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChooseGameWordRequest;
 use App\Http\Requests\ReportGameDrawingRequest;
+use App\Http\Requests\SendGameCommentRequest;
 use App\Http\Requests\SendGameMessageRequest;
 use App\Http\Resources\GamePlayResource;
 use App\Models\Game;
@@ -22,7 +23,8 @@ use Illuminate\Validation\ValidationException;
  * The room of a game played on Gribouille and its play (see `GamePlay`): opened, launched, paused and ended by the
  * organizer;
  * its players tell it they are there, pick their word, guess and chat, exclude a player (the organizer) or vote to, and
- * report a drawing. Each answer is the state of the room as the user sees it.
+ * report a drawing; its spectators tell it they watch it and comment, the organizer excluding one. Each answer is the
+ * state of the room as the user sees it, as a player or as a spectator.
  */
 class GamePlayController extends Controller
 {
@@ -161,6 +163,60 @@ class GamePlayController extends Controller
         $game->play?->markAbsent($request->user());
 
         return response()->noContent();
+    }
+
+    /**
+     * The spectator's screen tells the room they watch it, on arrival and then every few seconds.
+     */
+    public function watch(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('watch', $game);
+
+        $play = $this->openPlayOf($game);
+        $play->markWatching($request->user());
+
+        return GamePlayResource::forSpectator($play);
+    }
+
+    /**
+     * The spectator stopped watching the room.
+     */
+    public function stopWatching(Request $request, Game $game): Response
+    {
+        Gate::authorize('watch', $game);
+
+        $game->play?->stopWatching($request->user());
+
+        return response()->noContent();
+    }
+
+    /**
+     * A comment of a spectator: the answer tells whether it was shown (`outcome`).
+     */
+    public function comment(SendGameCommentRequest $request, Game $game): JsonResponse
+    {
+        $play = $this->openPlayOf($game);
+        $result = $play->comment($request->user(), $request->validated('text'));
+
+        return response()->json([
+            'outcome' => $result['outcome']->value,
+            'play' => GamePlayResource::forSpectator($play)->resolve($request),
+        ]);
+    }
+
+    /**
+     * The organizer excludes a spectator from the room.
+     */
+    public function excludeSpectator(Request $request, Game $game, User $user): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->excludeSpectatorBy($request->user(), $user)) {
+            throw ValidationException::withMessages(['user' => __('games.play.cannot_exclude_spectator')]);
+        }
+
+        return new GamePlayResource($play);
     }
 
     /**

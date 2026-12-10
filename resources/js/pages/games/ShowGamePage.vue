@@ -285,6 +285,8 @@ const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unre
 /* A game played on Gribouille has a room of its own, which its organizer opens and its players enter. */
 const isOnGribouille = computed(() => game.value?.location === 'gribouille');
 const canEnterRoom = computed(() => isOnGribouille.value && game.value?.can.play === true && game.value.play != null && game.value.play.status !== 'ended');
+/** Whoever sees the game watches its open room, a player too (on a TV, for example). */
+const canWatchRoom = computed(() => isOnGribouille.value && game.value?.can.watch === true && game.value.play != null && game.value.play.status !== 'ended');
 const isOpeningRoom = ref(false);
 
 async function openRoom(): Promise<void> {
@@ -442,7 +444,7 @@ const hasActions = computed(
                     :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
                 />
 
-                <div v-if="game.can.register || canUnregister || canOpenRoom || game.can.open_play || canEnterRoom" class="mt-4 flex flex-wrap justify-end gap-2">
+                <div v-if="game.can.register || canUnregister || canOpenRoom || game.can.open_play || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
                     <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
                         <AppIcon name="leave" />
                         {{ $t('games.registration.unregister') }}
@@ -466,6 +468,10 @@ const hasActions = computed(
                         <AppIcon name="play" />
                         {{ $t('room.join.open') }}
                     </button>
+                    <RouterLink v-if="canWatchRoom" :to="{ name: 'games.watch', params: { id: game.id } }" :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass">
+                        <AppIcon name="eye" />
+                        {{ $t('room.join.watch') }}
+                    </RouterLink>
                     <RouterLink v-if="canEnterRoom" :to="{ name: 'games.play', params: { id: game.id } }" :class="primaryButtonClass">
                         <AppIcon name="play" />
                         {{ $t('room.join.enter') }}

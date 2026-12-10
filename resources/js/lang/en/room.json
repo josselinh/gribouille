@@ -65,7 +65,26 @@
         "vote": "Vote to exclude {name}: {votes}/{needed}",
         "excluded": "{name} was excluded from the room",
         "paused": "The organizer paused the game",
-        "resumed": "The game goes on"
+        "resumed": "The game goes on",
+        "spectator": "spectator",
+        "toEveryone": "Message to everyone",
+        "toSpectators": "Comment for the spectators"
+    },
+    "spectators": {
+        "title": "Spectators ({count})",
+        "exclude": "Exclude {name} from the spectators",
+        "excludeTitle": "Exclude {name} from the spectators?",
+        "excludeMessage": "{name} stops watching the room and cannot watch it again. If they are registered, they can still play.",
+        "excluded": "{name} no longer watches the room."
+    },
+    "watch": {
+        "badge": "Spectator",
+        "unavailable": {
+            "not-found": "The room of this game is not open.",
+            "forbidden": "The room of this game cannot be watched.",
+            "failed": "The room could not be loaded. Please try again.",
+            "excluded": "You can no longer watch the room of this game."
+        }
     },
     "players": {
         "ranking": "Ranking",
@@ -82,9 +101,10 @@
         "message": "The room closes for everyone, and the ranking and drawings are kept on the page of the game."
     },
     "join": {
-        "how": "The organizer opens the room up to {minutes} minutes before the start; otherwise it opens by itself 5 minutes after. Only the registered players enter it.",
+        "how": "The organizer opens the room up to {minutes} minutes before the start; otherwise it opens by itself 5 minutes after. Only the registered players play; whoever sees the game can watch it, on a TV for example.",
         "open": "Open the room",
-        "enter": "Enter the room",
+        "enter": "Join to play",
+        "watch": "Join to watch",
         "notYet": "Room not open yet"
     },
     "results": {

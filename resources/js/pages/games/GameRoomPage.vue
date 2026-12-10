@@ -13,6 +13,7 @@ import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
 import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
+import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import GameRoomWordChoice from '@/components/GameRoomWordChoice.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { useGameRoom } from '@/composables/useGameRoom';
@@ -23,7 +24,7 @@ import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/
 import { DRAWING_COLORS } from '@/lib/drawing';
 import { deviceTimeZone, formatGameStart } from '@/lib/games';
 import { unlockRoomSounds } from '@/lib/roomSounds';
-import type { Game, GamePlayParticipant } from '@/types/models';
+import type { Game, GamePlayParticipant, GamePlaySpectator } from '@/types/models';
 
 /**
  * The room of a game played on Gribouille, on a page of its own (under the site's header, without breadcrumb nor
@@ -31,7 +32,8 @@ import type { Game, GamePlayParticipant } from '@/types/models';
  * play itself, portrait first (the canvas on top, the drawer's tools or the chat under it) and side by side in
  * landscape. Once the play is over, the
  * players go back to the page of the game, which shows its ranking and gallery. The organizer excludes a player, the
- * others vote to (from the ranking, or the waiting room), and the players report the drawing being drawn.
+ * others vote to (from the ranking, or the waiting room), and the players report the drawing being drawn. The
+ * spectators watching the room are listed under its players, the organizer excluding one.
  */
 const route = useRoute();
 const router = useRouter();
@@ -133,6 +135,31 @@ async function confirmModeration(): Promise<void> {
     if (actionError.value === null) {
         isConfirmingModeration.value = false;
         showToast(isOrganizer.value ? t('room.moderation.excluded', { name: participant.name }) : t('room.moderation.voted', { name: participant.name }));
+    }
+}
+
+/* The spectators, listed for everyone; the organizer excludes one, confirmed. */
+const spectators = computed(() => play.value?.spectators ?? []);
+const excludedSpectator = ref<GamePlaySpectator | null>(null);
+const isConfirmingSpectatorExclusion = ref(false);
+
+function askSpectatorExclusion(spectator: GamePlaySpectator): void {
+    actionError.value = null;
+    excludedSpectator.value = spectator;
+    isRankingOpen.value = false;
+    isLobbyPlayersOpen.value = false;
+    isConfirmingSpectatorExclusion.value = true;
+}
+
+async function confirmSpectatorExclusion(): Promise<void> {
+    const spectator = excludedSpectator.value;
+    if (spectator === null) {
+        return;
+    }
+    await act(() => room.excludeSpectator(spectator.id));
+    if (actionError.value === null) {
+        isConfirmingSpectatorExclusion.value = false;
+        showToast(t('room.spectators.excluded', { name: spectator.name }));
     }
 }
 
@@ -347,6 +374,7 @@ watch(
                 <div class="hidden rounded-lg border border-zinc-200 bg-white p-4 sm:block dark:border-zinc-800 dark:bg-zinc-900">
                     <h2 class="font-semibold">{{ lobbyPlayersTitle }}</h2>
                     <GameRoomLobbyPlayers class="mt-2" :players="lobbyPlayers" :my-id="myId" :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
+                    <GameRoomSpectators class="mt-3" :spectators="spectators" :can-exclude="isOrganizer" @exclude="askSpectatorExclusion" />
                 </div>
                 <div v-if="isOrganizer" class="flex flex-col gap-2">
                     <button type="button" :class="primaryButtonClass" :disabled="isActing || connectedCount < 2" @click="act(room.start)">
@@ -557,6 +585,7 @@ watch(
                 </button>
             </template>
             <GameRoomLobbyPlayers :players="lobbyPlayers" :my-id="myId" :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
+            <GameRoomSpectators class="mt-3" :spectators="spectators" :can-exclude="isOrganizer" @exclude="askSpectatorExclusion" />
         </ModalDialog>
         <ModalDialog v-model:open="isChatOpen" :title="$t('room.chat.title')" is-wide>
             <template #title-end>
@@ -583,6 +612,7 @@ watch(
                 </button>
             </template>
             <GameRoomRanking :participants="participants" :turn="turn" :my-id="myId" can-moderate :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
+            <GameRoomSpectators class="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800" :spectators="spectators" :can-exclude="isOrganizer" @exclude="askSpectatorExclusion" />
             <template v-if="isOrganizer" #actions>
                 <button type="button" :class="secondaryButtonClass" @click="isRankingOpen = false; isConfirmingEnd = true">
                     <AppIcon name="stop" />
@@ -599,6 +629,16 @@ watch(
             :is-processing="isActing"
             :error="actionError"
             @confirm="confirmModeration"
+        />
+
+        <ConfirmDialog
+            v-model:open="isConfirmingSpectatorExclusion"
+            :title="$t('room.spectators.excludeTitle', { name: excludedSpectator?.name ?? '' })"
+            :message="$t('room.spectators.excludeMessage', { name: excludedSpectator?.name ?? '' })"
+            :confirm-label="$t('room.moderation.excludeConfirm')"
+            :is-processing="isActing"
+            :error="actionError"
+            @confirm="confirmSpectatorExclusion"
         />
 
         <ConfirmDialog

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Policies;
 
 use App\Models\Game;
+use App\Models\GamePlay;
 use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,6 +77,30 @@ class GamePolicyTest extends TestCase
         $this->assertFalse(User::factory()->create()->can('play', $game));
         $this->assertFalse($cancelled->organizer->can('play', $cancelled));
         $this->assertFalse($skribbl->organizer->can('play', $skribbl));
+    }
+
+    public function test_whoever_sees_a_game_played_on_gribouille_watches_its_room_unless_excluded_from_it(): void
+    {
+        $game = Game::factory()->onGribouille()->create();
+        $play = GamePlay::factory()->for($game)->create();
+        $game->players()->attach($player = User::factory()->create());
+        $excludedPlayer = User::factory()->create();
+        $play->participants()->attach($excludedPlayer, ['turn_order' => 1, 'excluded_at' => now()]);
+        $excludedSpectator = User::factory()->create();
+        $play->spectators()->attach($excludedSpectator, ['excluded_at' => now()]);
+        $game->players()->attach($excludedSpectator);
+        $hidden = Game::factory()->onGribouille()->private()->create();
+        $cancelled = Game::factory()->onGribouille()->cancelled()->create();
+        $skribbl = Game::factory()->create();
+
+        $this->assertTrue(User::factory()->create()->can('watch', $game));
+        $this->assertTrue($player->can('watch', $game));
+        $this->assertFalse($excludedPlayer->can('watch', $game));
+        $this->assertFalse($excludedSpectator->can('watch', $game));
+        $this->assertTrue($excludedSpectator->can('play', $game));
+        $this->assertFalse(User::factory()->create()->can('watch', $hidden));
+        $this->assertFalse($cancelled->organizer->can('watch', $cancelled));
+        $this->assertFalse($skribbl->organizer->can('watch', $skribbl));
     }
 
     public function test_the_organizer_publishes_the_link_from_the_planning_until_the_end(): void

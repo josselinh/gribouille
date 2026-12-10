@@ -73,7 +73,7 @@ onUnmounted(() => timers.forEach((timer) => window.clearTimeout(timer)));
             class="max-w-72 rounded-lg bg-white/90 px-3 py-1.5 text-sm break-words shadow-md ring-1 ring-zinc-200 dark:bg-zinc-900/90 dark:ring-zinc-700"
         >
             <template v-if="bubble.kind === 'message'">
-                <span class="font-medium">{{ displayName(bubble.userId) }}</span>
+                <span class="font-medium">{{ displayName(bubble.userId) || bubble.userName }}</span>
                 {{ ' ' }}<span>{{ bubble.text }}</span>
             </template>
             <span v-else-if="bubble.kind === 'close'" class="font-medium text-amber-700 dark:text-amber-400">{{ $t('room.chat.close', { text: bubble.text }) }}</span>

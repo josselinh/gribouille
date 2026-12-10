@@ -94,7 +94,8 @@
         "audit": {
             "ignore": {
                 "PKSA-4hy6-m98j-dz9f": "Malformed range \">=12.45.0|<13.27.0\" covering every version: fixed in laravel/framework 13.27.0.",
-                "PKSA-8qx3-n5y5-vvnd": "Malformed range \"<11.44.1|>=12|<12.1.1\" covering every version: fixed in laravel/framework 12.1.1."
+                "PKSA-8qx3-n5y5-vvnd": "Malformed range \"<11.44.1|>=12|<12.1.1\" covering every version: fixed in laravel/framework 12.1.1.",
+                "PKSA-88pq-9bwm-q4nh": "Malformed range \">=1.0.0|>=0.8.0\" covering every version: fixed in laravel/mcp 1.1.0 (GHSA-m25c-38v7-94p8)."
             }
         }
     },

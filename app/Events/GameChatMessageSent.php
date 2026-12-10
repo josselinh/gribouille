@@ -9,14 +9,15 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * A message of the chat of a room (see `GamePlay::say()`), sent to the room.
+ * A message of the chat of a room (see `GamePlay::say()`), sent to the room: its players and its spectators. A
+ * spectator's comment comes in it too while the room waits for its play or the play is paused (`GamePlay::comment()`).
  */
 class GameChatMessageSent implements ShouldBroadcastNow, ShouldDispatchAfterCommit
 {
     use Dispatchable;
 
     /**
-     * @param  array{id: string, user_id: string, text: string, sent_at: string}  $message
+     * @param  array{id: string, user_id: string, user_name: string, is_spectator: bool, text: string, sent_at: string}  $message
      */
     public function __construct(public GamePlay $gamePlay, public array $message) {}
 
@@ -31,7 +32,7 @@ class GameChatMessageSent implements ShouldBroadcastNow, ShouldDispatchAfterComm
     }
 
     /**
-     * @return array{id: string, user_id: string, text: string, sent_at: string}
+     * @return array{id: string, user_id: string, user_name: string, is_spectator: bool, text: string, sent_at: string}
      */
     public function broadcastWith(): array
     {

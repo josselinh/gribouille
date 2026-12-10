@@ -14,7 +14,7 @@ export interface LobbyPlayer {
 /**
  * The registered players of the waiting room of a game, those connected first: those not there yet and those
  * excluded, the votes against each player, and a button to exclude them (the organizer) or vote to (the others), never
- * for the organizer.
+ * for the organizer, nor for a spectator (`readOnly`).
  */
 defineProps<{
     players: LobbyPlayer[];
@@ -23,6 +23,8 @@ defineProps<{
     isOrganizer: boolean;
     /** The players the current user votes to exclude. */
     myVotes: string[];
+    /** For a spectator, who never excludes a player. */
+    readOnly?: boolean;
 }>();
 
 defineEmits<{
@@ -42,7 +44,7 @@ defineEmits<{
                 {{ $t('room.players.votes', { votes: player.participant.exclusion_votes, needed: player.participant.exclusion_votes_needed }) }}
             </span>
             <button
-                v-if="player.participant && player.id !== myId && !player.participant.is_organizer && !player.participant.is_excluded"
+                v-if="!readOnly && player.participant && player.id !== myId && !player.participant.is_organizer && !player.participant.is_excluded"
                 type="button"
                 class="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-red-400"
                 :class="[focusRingClass, { 'text-red-700 dark:text-red-400': myVotes.includes(player.id) }]"

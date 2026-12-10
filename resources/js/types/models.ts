@@ -384,6 +384,8 @@ export interface Game {
         open_play: boolean;
         /** A player enters the room of a game played on Gribouille. */
         play: boolean;
+        /** Whoever sees a game played on Gribouille watches its room, a player too (on another screen). */
+        watch: boolean;
         /** The organizer launches or ends the play of the open room. */
         manage_play: boolean;
     };
@@ -442,8 +444,18 @@ export interface GameTurn {
 export interface GameChatMessage {
     id: string;
     user_id: string;
+    /** Its author's name, as a spectator is not among the players. */
+    user_name?: string;
+    /** Written by a spectator: in the chat of everyone while the room waits or the play is paused, else for the spectators only. */
+    is_spectator?: boolean;
     text: string;
     sent_at: string;
+}
+
+/** A spectator watching a room: never one of its players. */
+export interface GamePlaySpectator {
+    id: string;
+    name: string;
 }
 
 export interface GameGalleryItem {
@@ -468,6 +480,8 @@ export interface GamePlay {
     /** When a player froze the time of the play, in development; null while it goes on. */
     frozen_at: string | null;
     participants: GamePlayParticipant[];
+    /** The spectators watching the room, its players left out. */
+    spectators: GamePlaySpectator[];
     /** The players the current user votes to exclude (not broadcast). */
     my_exclusion_votes?: string[];
     turn: GameTurn | null;
