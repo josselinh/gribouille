@@ -39,7 +39,28 @@ const props = defineProps<{
     isPaused?: boolean;
     /** Where the tools go on a phone in landscape (a selector), beside the canvas rather than under it. */
     toolsTarget?: string;
+    /**
+     * The canvas fits the room the page gives it (a size container giving `--canvas-width`: on a wider screen, and for
+     * the drawer everywhere), its tools in a column on its right or, with `toolsBelow`, under it.
+     */
+    fitted?: boolean;
+    /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
+    toolsBelow?: boolean;
+    /** In a column, the tools stand on this many columns of `TOOLS_CELL_PX` (more when the room is low). */
+    toolsColumns?: number;
 }>();
+
+/** The width of a column of the tools beside the canvas, a button with its gap. */
+const TOOLS_CELL_PX = 40;
+/** The grid of the tools in a column beside the canvas. */
+const columnGrid = computed(() =>
+    props.fitted && !props.toolsBelow ? { gridTemplateColumns: `repeat(${props.toolsColumns ?? 3}, minmax(0, 1fr))` } : undefined,
+);
+
+/** Classes of the tools that only apply while they stand in a column beside the fitted canvas. */
+const inColumn = (classes: string): string => (props.fitted && !props.toolsBelow ? classes : '');
+/** Classes of the tools that only apply while they stand under the fitted canvas. */
+const inRow = (classes: string): string => (props.fitted && props.toolsBelow ? classes : '');
 
 /** The tools move beside the canvas on a phone in landscape (the `phone-landscape` variant of `app.css`). */
 const phoneLandscapeQuery = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
@@ -489,17 +510,21 @@ const toolButtonClass = (isActive: boolean): string =>
 </script>
 
 <template>
-    <!-- In portrait, the tools stand under the canvas; on a wider screen, in a column on its right, kept empty for those
-         who do not draw, so that the drawing has the same size for everyone, the canvas taking the width the page gives
-         it (`--canvas-width`); on a phone in landscape, the canvas takes the whole height, keeping its proportions (size
-         container), and its tools move to the place the page gives them (`toolsTarget`, above the chat). -->
-    <div class="flex flex-col gap-2 wide-landscape:h-full wide-landscape:flex-row wide-landscape:items-start phone-landscape:h-full phone-landscape:[container-type:size]">
+    <!-- Fitted, the canvas takes the width the page gives it (`--canvas-width`), its tools in a column on its right, kept
+         empty for those who do not draw, so that the drawing has the same size for everyone, or under it; otherwise, in
+         portrait, the tools stand under the canvas, and on a phone in landscape, the canvas takes the whole height,
+         keeping its proportions (size container), and its tools move to the place the page gives them (`toolsTarget`,
+         above the chat). -->
+    <div
+        class="flex flex-col gap-2"
+        :class="[fitted ? 'h-full' : 'phone-landscape:h-full phone-landscape:[container-type:size]', inColumn('flex-row items-start')]"
+    >
         <canvas
             ref="canvas"
             :width="CANVAS_WIDTH"
             :height="CANVAS_HEIGHT"
-            class="mx-auto aspect-[4/3] w-full min-w-0 touch-none phone-landscape:w-[min(100cqw,calc(100cqh*4/3))] wide-landscape:mx-0 wide-landscape:w-(--canvas-width) rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
-            :class="{ 'cursor-crosshair': canDraw }"
+            class="aspect-[4/3] min-w-0 touch-none rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
+            :class="[fitted ? 'w-(--canvas-width)' : 'mx-auto w-full phone-landscape:w-[min(100cqw,calc(100cqh*4/3))]', { 'cursor-crosshair': canDraw }]"
             :aria-label="$t('room.canvas.label')"
             role="img"
             @pointerdown="onPointerDown"
@@ -509,12 +534,22 @@ const toolButtonClass = (isActive: boolean): string =>
             @lostpointercapture="onPointerUp"
         />
 
-        <!-- The column on the right of the canvas on a wider screen, with the tools of the drawer; on a phone in landscape,
-             they have moved out of it. -->
-        <div class="flex flex-col phone-landscape:hidden wide-landscape:w-30 wide-landscape:shrink-0" :class="{ 'hidden wide-landscape:flex': !canDraw }">
-            <Teleport v-if="canDraw" :to="toolsTarget" :disabled="!toolsTarget || !isPhoneLandscape" defer>
+        <!-- The tools of the drawer, then what the page puts after them, once fitted (in a column centred between the canvas
+             and the edge of the room, or under it); not fitted, on a phone in landscape, they have moved out of it. -->
+        <div
+            class="flex flex-col"
+            :class="[
+                fitted ? (toolsBelow ? '' : 'mx-auto shrink-0') : 'phone-landscape:hidden',
+                { hidden: !canDraw && !(fitted && !toolsBelow) },
+            ]"
+            :style="fitted && !toolsBelow ? { width: `${(toolsColumns ?? 3) * TOOLS_CELL_PX - 4}px` } : undefined"
+        >
+            <Teleport v-if="canDraw" :to="toolsTarget" :disabled="!toolsTarget || !isPhoneLandscape || fitted" defer>
                 <div class="flex flex-col gap-2" :aria-label="$t('room.tools.label')" role="toolbar">
-                    <div class="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-1.5 phone-landscape:flex-wrap phone-landscape:overflow-visible wide-landscape:grid! wide-landscape:grid-cols-3 wide-landscape:overflow-visible">
+                    <div class="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-1.5 phone-landscape:flex-wrap phone-landscape:overflow-visible"
+                        :class="[inColumn('grid! gap-1! overflow-visible'), inRow('flex-wrap overflow-visible')]"
+                        :style="columnGrid"
+                    >
                         <button
                             type="button"
                             :class="toolButtonClass(tool === 'brush')"
@@ -545,7 +580,7 @@ const toolButtonClass = (isActive: boolean): string =>
                             <AppIcon name="fill" />
                             <span class="sr-only">{{ $t('room.tools.fill') }}</span>
                         </button>
-                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden wide-landscape:hidden dark:bg-zinc-700" aria-hidden="true" />
+                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden dark:bg-zinc-700" :class="inColumn('hidden')" aria-hidden="true" />
                         <button
                             v-for="brushSize in BRUSH_SIZES"
                             :key="brushSize"
@@ -564,7 +599,7 @@ const toolButtonClass = (isActive: boolean): string =>
                             />
                             <span class="sr-only">{{ $t('room.tools.size', { size: brushSize }) }}</span>
                         </button>
-                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden wide-landscape:hidden dark:bg-zinc-700" aria-hidden="true" />
+                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden dark:bg-zinc-700" :class="inColumn('hidden')" aria-hidden="true" />
                         <button type="button" :class="toolButtonClass(false)" :disabled="operationsCount === 0" :title="$t('room.tools.undo')" @click="undo">
                             <AppIcon name="undo" />
                             <span class="sr-only">{{ $t('room.tools.undo') }}</span>
@@ -580,7 +615,11 @@ const toolButtonClass = (isActive: boolean): string =>
                             <span class="sr-only">{{ $t('room.tools.clear') }}</span>
                         </button>
                     </div>
-                    <div class="grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap wide-landscape:grid! wide-landscape:grid-cols-3" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                    <div
+                        class="grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap"
+                        :class="[inColumn('grid! gap-1!'), inRow('flex! flex-wrap')]"
+                        :style="columnGrid"
+                        role="radiogroup" :aria-label="$t('room.tools.colors')">
                         <button
                             v-for="swatch in DRAWING_COLORS"
                             :key="swatch"
@@ -588,12 +627,14 @@ const toolButtonClass = (isActive: boolean): string =>
                             role="radio"
                             :aria-checked="color === swatch"
                             :aria-label="swatch"
-                            class="h-8 rounded-md border sm:w-8 wide-landscape:w-auto"
-                            :class="
+                            class="h-8 rounded-md border sm:w-8"
+                            :class="[
+                                inColumn('w-auto!'),
+                                inRow('w-8'),
                                 color === swatch
                                     ? 'border-brand-600 ring-2 ring-brand-600 dark:border-brand-400 dark:ring-brand-400'
-                                    : 'border-zinc-300 dark:border-zinc-600'
-                            "
+                                    : 'border-zinc-300 dark:border-zinc-600',
+                            ]"
                             :style="{ backgroundColor: swatch }"
                             @click="
                                 color = swatch;
@@ -603,6 +644,10 @@ const toolButtonClass = (isActive: boolean): string =>
                     </div>
                 </div>
             </Teleport>
+            <!-- What the page puts under the tools of the drawer, on a wider screen only. -->
+            <div v-if="canDraw && fitted && $slots['tools-end']" class="flex gap-2" :class="toolsBelow ? 'mt-2' : 'mt-3 flex-col'">
+                <slot name="tools-end" />
+            </div>
         </div>
     </div>
 </template>

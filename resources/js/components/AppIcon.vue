@@ -10,6 +10,7 @@ export type IconName =
     | 'bell'
     | 'brush'
     | 'calendar'
+    | 'chat'
     | 'check'
     | 'chevron-down'
     | 'clock'
@@ -211,6 +212,9 @@ defineProps<{
         </template>
         <template v-else-if="name === 'undo'">
             <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </template>
+        <template v-else-if="name === 'chat'">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
         </template>
         <template v-else-if="name === 'send'">
             <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11zM21.854 2.147l-10.94 10.939" />

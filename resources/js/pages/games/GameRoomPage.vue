@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios';
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
 import AppHeader from '@/components/AppHeader.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import GameRoomBubbles from '@/components/GameRoomBubbles.vue';
 import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
@@ -19,6 +20,7 @@ import { usePageTitle } from '@/composables/usePageTitle';
 import { useRoomDevice } from '@/composables/useRoomDevice';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { DRAWING_COLORS } from '@/lib/drawing';
 import { deviceTimeZone, formatGameStart } from '@/lib/games';
 import { unlockRoomSounds } from '@/lib/roomSounds';
 import type { Game, GamePlayParticipant } from '@/types/models';
@@ -152,6 +154,82 @@ async function reportDrawing(): Promise<void> {
 }
 
 const isRankingOpen = ref(false);
+
+/**
+ * The drawer reads the chat in a modal, opened from their tools, which counts the lines arrived since they last saw it;
+ * meanwhile, the messages of the others come as bubbles in the bottom right corner of the room.
+ */
+const isChatOpen = ref(false);
+
+/** On a wider screen (the `wide-landscape` variant of `app.css`), the canvas fits the room, for everyone. */
+const wideLandscapeQuery = window.matchMedia('(orientation: landscape) and (min-height: 501px)');
+const isWideLandscape = ref(wideLandscapeQuery.matches);
+const onWideLandscapeChange = (event: MediaQueryListEvent): void => {
+    isWideLandscape.value = event.matches;
+};
+wideLandscapeQuery.addEventListener('change', onWideLandscapeChange);
+onUnmounted(() => wideLandscapeQuery.removeEventListener('change', onWideLandscapeChange));
+
+/** The canvas fits the room left under the line of the turn: on a wider screen, and for the drawer on every screen. */
+const isFitted = computed(() => isWideLandscape.value || isDrawer.value);
+
+/**
+ * Once fitted, the drawer's tools stand where they leave the canvas the most room, as the room of the canvas is
+ * measured: in a column on its right, on as few columns of 40 px as the height allows (`toolsColumns`, from 3), or
+ * under it, their height (`toolsRowHeight`) depending on the lines the colours take, the buttons of the ranking and of
+ * the chat under them.
+ */
+const TOOLS_CELL_PX = 40;
+const TOOL_ACTIONS_COUNT = 8;
+const TOOL_PX = 36;
+const SWATCH_PX = 38;
+/** The buttons of the ranking and of the chat: stacked under the column of the tools, or side by side under them. */
+const BUTTONS_HEIGHT_PX = 88;
+const BUTTON_HEIGHT_PX = 34;
+const canvasArea = ref<HTMLElement | null>(null);
+const leavesMoreRoomBelow = ref(false);
+const toolsRowHeight = ref(0);
+const toolsColumns = ref(3);
+function toolsColumnHeight(columns: number): number {
+    return (
+        Math.ceil(TOOL_ACTIONS_COUNT / columns) * TOOLS_CELL_PX - 4 + 8 + Math.ceil(DRAWING_COLORS.length / columns) * (TOOLS_CELL_PX - 4) - 4 + BUTTONS_HEIGHT_PX
+    );
+}
+const canvasAreaObserver = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    const swatchesPerLine = Math.max(1, Math.floor((width + 6) / SWATCH_PX));
+    toolsRowHeight.value = TOOL_PX + 8 + Math.ceil(DRAWING_COLORS.length / swatchesPerLine) * SWATCH_PX - 6 + 8 + BUTTON_HEIGHT_PX + 8;
+    toolsColumns.value = [3, 4, 5, 6].find((columns) => toolsColumnHeight(columns) <= height) ?? 6;
+    const columnWidth = toolsColumns.value * TOOLS_CELL_PX + 4;
+    leavesMoreRoomBelow.value = Math.min(width, ((height - toolsRowHeight.value) * 4) / 3) > Math.min(width - columnWidth, (height * 4) / 3);
+});
+watch(canvasArea, (element) => {
+    canvasAreaObserver.disconnect();
+    if (element) {
+        canvasAreaObserver.observe(element);
+    }
+});
+onUnmounted(() => canvasAreaObserver.disconnect());
+const isToolsBelow = computed(() => isDrawer.value && leavesMoreRoomBelow.value);
+/**
+ * The buttons of the ranking and of the chat stand after the tools while the drawer draws on a fitted canvas (the
+ * ranking leaving the controls of the line of the turn meanwhile).
+ */
+const hasToolsEnd = computed(() => isFitted.value && isDrawer.value && turn.value?.status === 'drawing' && !isPaused.value);
+const seenLinesCount = ref(0);
+const unseenLinesCount = computed(() => (isChatOpen.value ? 0 : Math.max(0, lines.value.length - seenLinesCount.value)));
+watch([isChatOpen, () => lines.value.length], () => {
+    if (isChatOpen.value) {
+        seenLinesCount.value = lines.value.length;
+    }
+});
+watch(isDrawer, (drawing) => {
+    if (drawing) {
+        seenLinesCount.value = lines.value.length;
+    } else {
+        isChatOpen.value = false;
+    }
+});
 /** The players of the waiting room, in a dialog on phones (the column shows them from `sm`). */
 const isLobbyPlayersOpen = ref(false);
 const lobbyPlayersTitle = computed(() => t('room.lobby.players', { connected: connectedCount.value, registered: lobbyPlayers.value.length }));
@@ -299,7 +377,7 @@ watch(
                 <GameRoomControls
                     :timer="timer"
                     :is-last-seconds="isLastSeconds"
-                    shows-ranking
+                    :shows-ranking="!hasToolsEnd"
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-freeze="canFreeze"
@@ -316,22 +394,54 @@ watch(
                 <!-- While the player picks their word, the words take the whole room. -->
                 <section
                     class="flex flex-col gap-2 landscape:min-h-0 landscape:shrink"
-                    :class="isChoosingWord ? 'min-h-0 flex-1 landscape:w-full' : 'shrink-0 phone-landscape:w-3/5 wide-landscape:min-w-0 wide-landscape:flex-1'"
+                    :class="isChoosingWord ? 'min-h-0 flex-1 landscape:w-full' : isFitted ? 'min-h-0 min-w-0 flex-1' : 'shrink-0 phone-landscape:w-3/5'"
                 >
-                    <!-- The canvas makes way for the words to pick (kept mounted, so is the drawing received meanwhile). On a
-                         wider screen, it takes the room its column of tools leaves, keeping its proportions (size container:
-                         its width is `--canvas-width`, which the veils over it take too). -->
+                    <!-- The canvas makes way for the words to pick (kept mounted, so is the drawing received meanwhile). Fitted,
+                         it takes the room its tools leave, keeping its proportions (size container: its width is
+                         `--canvas-width`, which the veils over it take too). -->
                     <div
-                        class="relative landscape:min-h-0 landscape:flex-1 wide-landscape:[--canvas-width:min(calc(100cqw-8rem),calc(100cqh*4/3))] wide-landscape:[container-type:size]"
-                        :class="{ hidden: isChoosingWord }"
+                        ref="canvasArea"
+                        class="relative landscape:min-h-0 landscape:flex-1"
+                        :class="[
+                            isFitted && 'min-h-0 flex-1 [container-type:size]',
+                            isFitted &&
+                                (isToolsBelow
+                                    ? '[--canvas-width:min(100cqw,calc((100cqh-var(--tools-row))*4/3))]'
+                                    : '[--canvas-width:min(calc(100cqw-var(--tools-column)),calc(100cqh*4/3))]'),
+                            { hidden: isChoosingWord },
+                        ]"
+                        :style="{ '--tools-row': `${toolsRowHeight}px`, '--tools-column': `${toolsColumns * TOOLS_CELL_PX + 4}px` }"
                     >
-                        <GameRoomCanvas ref="canvasRef" :game-id="gameId" :channel="channel" :turn="turn" :my-id="myId" :is-paused="isPaused" tools-target="#room-tools" />
+                        <GameRoomCanvas
+                            ref="canvasRef"
+                            :game-id="gameId"
+                            :channel="channel"
+                            :turn="turn"
+                            :my-id="myId"
+                            :is-paused="isPaused"
+                            tools-target="#room-tools"
+                            :fitted="isFitted"
+                            :tools-below="isToolsBelow"
+                            :tools-columns="toolsColumns"
+                        >
+                            <template #tools-end>
+                                <button type="button" :class="secondaryButtonClass" class="w-full px-3 py-1.5! text-sm" aria-haspopup="dialog" @click="isRankingOpen = true">
+                                    <AppIcon name="ranking" />
+                                    {{ $t('room.players.ranking') }}
+                                </button>
+                                <button type="button" :class="secondaryButtonClass" class="w-full px-3 py-1.5! text-sm" @click="isChatOpen = true">
+                                    <AppIcon name="chat" />
+                                    {{ $t('room.chat.open') }}
+                                    <span v-if="unseenLinesCount > 0" class="rounded-full bg-brand-600 px-1.5 text-xs text-white dark:bg-brand-500">{{ unseenLinesCount }}</span>
+                                </button>
+                            </template>
+                        </GameRoomCanvas>
                         <!-- A guesser reports the drawing being drawn. -->
                         <button
                             v-if="canReport"
                             type="button"
-                            class="absolute top-2 right-2 z-20 flex size-8 wide-landscape:right-auto wide-landscape:left-[calc(var(--canvas-width)-2.5rem)] items-center justify-center rounded-lg bg-white/80 text-zinc-500 shadow-xs hover:text-red-700 disabled:opacity-60 dark:bg-zinc-900/80 dark:text-zinc-400 dark:hover:text-red-400"
-                            :class="[focusRingClass, { 'text-red-700 dark:text-red-400': turn?.reported_by_me }]"
+                            class="absolute top-2 right-2 z-20 flex size-8 items-center justify-center rounded-lg bg-white/80 text-zinc-500 shadow-xs hover:text-red-700 disabled:opacity-60 dark:bg-zinc-900/80 dark:text-zinc-400 dark:hover:text-red-400"
+                            :class="[focusRingClass, { 'right-auto left-[calc(var(--canvas-width)-2.5rem)]': isFitted, 'text-red-700 dark:text-red-400': turn?.reported_by_me }]"
                             :disabled="turn?.reported_by_me"
                             @click="actionError = null; isConfirmingReport = true"
                         >
@@ -341,14 +451,16 @@ watch(
                         <!-- A reported drawing is hidden once its turn is cancelled. -->
                         <div
                             v-if="turn?.status === 'ended' && turn.end_reason === 'reported'"
-                            class="absolute inset-0 wide-landscape:right-auto wide-landscape:w-(--canvas-width) wide-landscape:h-[calc(var(--canvas-width)*3/4)] flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                            :class="{ 'right-auto bottom-auto h-[calc(var(--canvas-width)*3/4)] w-(--canvas-width)': isFitted }"
+                            class="absolute inset-0 flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
                         >
                             {{ $t('room.report.cancelled') }}
                         </div>
                         <!-- While the play is paused, the drawing and the words offered are hidden from everyone. -->
                         <div
                             v-if="isPaused"
-                            class="absolute inset-0 wide-landscape:right-auto wide-landscape:w-(--canvas-width) wide-landscape:h-[calc(var(--canvas-width)*3/4)] z-10 flex flex-col items-center justify-center gap-2 rounded-lg bg-zinc-100 p-4 text-center font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                            :class="{ 'right-auto bottom-auto h-[calc(var(--canvas-width)*3/4)] w-(--canvas-width)': isFitted }"
+                            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-lg bg-zinc-100 p-4 text-center font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                             role="status"
                         >
                             <AppIcon name="pause" class="size-8!" />
@@ -364,16 +476,25 @@ watch(
                 </section>
 
                 <!-- The chat makes way for the words while the player picks theirs (kept mounted, so is what they typed); on a
-                     phone in landscape, the drawer's tools come above it; on a wider screen, it floats in the bottom right
-                     corner of the room. -->
+                     phone in landscape, the tools of a drawer whose canvas does not fit come above it; on a wider screen, it
+                     floats in the bottom right corner of the room; the drawer reads it in a modal. -->
                 <section
                     class="flex min-h-0 flex-1 flex-col gap-2 wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80"
-                    :class="{ hidden: isChoosingWord }"
+                    :class="{ hidden: isChoosingWord || isDrawer }"
                 >
                     <div id="room-tools" class="empty:hidden" />
                     <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" floats />
                 </section>
             </div>
+
+            <!-- The messages of the others, for the drawer, in the bottom right corner of the room. -->
+            <GameRoomBubbles
+                v-if="isDrawer && !isChatOpen"
+                class="absolute right-2 bottom-2 z-30 flex sm:right-4 sm:bottom-3"
+                :lines="lines"
+                :participants="participants"
+                :my-id="myId"
+            />
         </main>
 
         <ModalDialog v-model:open="isLobbyPlayersOpen" :title="lobbyPlayersTitle">
@@ -390,6 +511,18 @@ watch(
             </template>
             <GameRoomLobbyPlayers :players="lobbyPlayers" :my-id="myId" :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
         </ModalDialog>
+        <ModalDialog v-model:open="isChatOpen" :title="$t('room.chat.title')" is-wide>
+            <template #title-end>
+                <button type="button" class="flex size-9 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800" :class="focusRingClass" @click="isChatOpen = false">
+                    <AppIcon name="close" />
+                    <span class="sr-only">{{ $t('common.close') }}</span>
+                </button>
+            </template>
+            <div class="flex h-[min(28rem,60dvh)] flex-col">
+                <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" />
+            </div>
+        </ModalDialog>
+
         <ModalDialog v-model:open="isRankingOpen" :title="$t('room.players.ranking')">
             <template #title-end>
                 <button

@@ -52,6 +52,7 @@
         "title": "Chat",
         "expand": "Expand the chat",
         "minimize": "Minimize the chat",
+        "open": "Chat",
         "guess": "Your guess",
         "message": "Message",
         "send": "Send",
