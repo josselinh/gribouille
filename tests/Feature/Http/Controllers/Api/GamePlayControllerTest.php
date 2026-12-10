@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Http\Controllers\Api;
 
+use App\Enums\GamePlayEndReason;
 use App\Models\Game;
+use App\Models\GameDrawingReport;
 use App\Models\GamePlay;
 use App\Models\User;
 use App\Models\Word;
@@ -233,6 +235,101 @@ class GamePlayControllerTest extends TestCase
         [$play] = $this->launchedPlay($otherGame);
 
         $this->actingAs($game->organizer)->get("/api/games/{$game->id}/play/turns/{$play->currentTurn()->id}/drawing")->assertNotFound();
+    }
+
+    public function test_the_organizer_excludes_a_player_whose_turn_ends_and_who_keeps_their_points_but_never_enters_again(): void
+    {
+        $game = $this->gameWithWords(['apple', 'pear']);
+        [$play, $player] = $this->launchedPlay($game);
+        $third = $this->registeredPlayer($game);
+        $play->markPresent($third);
+        $play->choose($game->organizer, $play->currentTurn()->choices[0]);
+        $play->say($player, (string) $play->currentTurn()->word);
+        $play->say($third, (string) $play->currentTurn()->word);
+        $this->travel(GamePlay::PAUSE_SECONDS + 1)->seconds();
+        $play->progress();
+        $this->assertSame($player->id, $play->currentTurn()->drawer_id);
+
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play/participants/{$game->organizer_id}/exclusion")
+            ->assertJsonValidationErrors(['user' => __('games.play.cannot_exclude')]);
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play/participants/{$player->id}/exclusion")->assertUnprocessable();
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play/participants/{$player->id}/exclusion")
+            ->assertOk()
+            ->assertJsonPath('data.participants.1.id', $player->id)
+            ->assertJsonPath('data.participants.1.is_excluded', true)
+            ->assertJsonPath('data.participants.1.is_connected', false)
+            ->assertJsonPath('data.turn.end_reason', 'drawer_left');
+
+        $this->assertGreaterThan(0, $play->participationOf($player)->score);
+        $this->actingAs($player)->getJson("/api/games/{$game->id}/play")->assertStatus(410)->assertJsonPath('message', __('games.play.excluded'));
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play/presence")->assertStatus(410);
+        $this->assertTrue($game->isPlayedBy($player));
+    }
+
+    public function test_players_exclude_one_of_them_once_more_than_half_of_the_other_connected_players_vote_so(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $voter] = $this->launchedPlay($game);
+        [$secondVoter, $target] = [$this->registeredPlayer($game), $this->registeredPlayer($game)];
+        $play->markPresent($secondVoter);
+        $play->markPresent($target);
+        $exclusion = "/api/games/{$game->id}/play/participants/{$target->id}/exclusion";
+
+        $this->actingAs($voter)->postJson($exclusion)
+            ->assertOk()
+            ->assertJsonPath('data.participants.3.is_excluded', false)
+            ->assertJsonPath('data.participants.3.exclusion_votes', 1)
+            ->assertJsonPath('data.participants.3.exclusion_votes_needed', 2)
+            ->assertJsonPath('data.my_exclusion_votes', [$target->id]);
+        $this->actingAs($voter)->deleteJson($exclusion)
+            ->assertJsonPath('data.participants.3.exclusion_votes', 0)
+            ->assertJsonPath('data.my_exclusion_votes', []);
+        $this->actingAs($voter)->postJson($exclusion);
+        $play->participants()->updateExistingPivot($voter->id, ['last_seen_at' => now()->subSeconds(GamePlay::CONNECTED_SECONDS + 1)]);
+        $this->actingAs($secondVoter)->postJson($exclusion)
+            ->assertJsonPath('data.participants.3.is_excluded', false)
+            ->assertJsonPath('data.participants.3.exclusion_votes', 1);
+
+        $play->markPresent($voter);
+        $this->actingAs($secondVoter)->postJson($exclusion)
+            ->assertJsonPath('data.participants.3.is_excluded', true)
+            ->assertJsonPath('data.my_exclusion_votes', []);
+    }
+
+    public function test_players_report_a_drawing_whose_turn_is_cancelled_once_half_of_those_guessing_did(): void
+    {
+        Storage::fake('local');
+        $game = $this->gameWithWords(['apple']);
+        [$play, $finder] = $this->launchedPlay($game);
+        [$second, $third] = [$this->registeredPlayer($game), $this->registeredPlayer($game)];
+        $play->markPresent($second);
+        $play->markPresent($third);
+        $play->choose($game->organizer, $play->words()->value('id'));
+        $play->say($finder, 'apple');
+        $turn = $play->currentTurn();
+        $report = fn (User $user) => $this->actingAs($user)->post(
+            "/api/games/{$game->id}/play/turns/{$turn->id}/report",
+            ['drawing' => UploadedFile::fake()->create('drawing.webp', 20, 'image/webp')],
+            ['Accept' => 'application/json'],
+        );
+
+        $report($finder)->assertOk()->assertJsonPath('data.turn.status', 'drawing')->assertJsonPath('data.turn.reported_by_me', true);
+        $report($finder)->assertJsonValidationErrors(['drawing' => __('games.play.cannot_report')]);
+        $report($game->organizer)->assertUnprocessable();
+        $report($second)->assertOk()
+            ->assertJsonPath('data.turn.end_reason', 'reported')
+            ->assertJsonPath('data.turn.guesses', [])
+            ->assertJsonPath('data.turn.drawer_points', 0);
+
+        $this->assertSame(0, $play->participationOf($finder)->score);
+        $reports = GameDrawingReport::query()->where('game_turn_id', $turn->id)->get();
+        $this->assertCount(2, $reports);
+        $this->assertSame('apple', $reports->first()->word);
+        Storage::disk('local')->assertExists($reports->pluck('drawing_path')->all());
+        $this->actingAs($game->organizer)->put("/api/games/{$game->id}/play/turns/{$turn->id}/drawing", ['drawing' => UploadedFile::fake()->create('drawing.webp', 20, 'image/webp')], ['Accept' => 'application/json'])
+            ->assertUnprocessable();
+        $play->finish(GamePlayEndReason::Organizer);
+        $this->actingAs($third)->getJson("/api/games/{$game->id}/play")->assertJsonPath('data.gallery', []);
     }
 
     /**

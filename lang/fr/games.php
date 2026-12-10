@@ -21,6 +21,9 @@ return [
         'no_words' => 'Les groupes de cette partie n’ont aucun mot à dessiner.',
         'not_choosing' => 'Ce mot ne peut plus être choisi.',
         'drawing_refused' => 'Ce dessin ne peut plus être envoyé.',
+        'excluded' => 'Vous avez été exclu du salon de cette partie.',
+        'cannot_exclude' => 'Ce joueur ne peut plus être exclu.',
+        'cannot_report' => 'Ce dessin ne peut plus être signalé.',
     ],
     'validation' => [
         'period_too_long' => 'La période ne peut pas dépasser :days jours.',

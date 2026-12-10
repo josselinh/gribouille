@@ -128,6 +128,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('progress', 'progress')->name('progress');
             Route::post('choice', 'choose')->name('choice');
             Route::post('messages', 'say')->middleware('throttle:60,1')->name('messages');
+            Route::post('participants/{user}/exclusion', 'exclude')->name('exclusion');
+            Route::delete('participants/{user}/exclusion', 'withdrawExclusionVote')->name('exclusion.withdraw');
+            Route::post('turns/{turn}/report', 'report')->middleware('throttle:10,1')->name('report');
         });
         Route::controller(GameDrawingController::class)->prefix('games/{game}/play/turns/{turn}/drawing')->name('games.play.drawing.')->group(function () {
             Route::get('/', 'show')->name('show');

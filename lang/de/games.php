@@ -21,6 +21,9 @@ return [
         'no_words' => 'Die Gruppen dieses Spiels haben kein Wort zum Zeichnen.',
         'not_choosing' => 'Dieses Wort kann nicht mehr gewählt werden.',
         'drawing_refused' => 'Diese Zeichnung kann nicht mehr gesendet werden.',
+        'excluded' => 'Du wurdest aus dem Raum dieses Spiels ausgeschlossen.',
+        'cannot_exclude' => 'Dieser Spieler kann nicht mehr ausgeschlossen werden.',
+        'cannot_report' => 'Diese Zeichnung kann nicht mehr gemeldet werden.',
     ],
     'validation' => [
         'period_too_long' => 'Der Zeitraum darf nicht länger als :days Tage sein.',

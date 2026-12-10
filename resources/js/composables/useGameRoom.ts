@@ -4,16 +4,19 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import {
     chooseGameWord,
     endGamePlay,
+    excludeFromGamePlay,
     fetchGamePlay,
     markAbsentFromGamePlay,
     markPresentInGamePlay,
     progressGamePlay,
+    reportGameDrawing,
     sendGameMessage,
     startGamePlay,
+    withdrawGameExclusionVote,
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
-import type { GameChatMessage, GamePlay, GameTurn, GuessOutcome } from '@/types/models';
+import type { GameChatMessage, GamePlay, GamePlayParticipant, GameTurn, GuessOutcome } from '@/types/models';
 
 /** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
 export const ROOM_PRESENCE_INTERVAL_MS = 15000;
@@ -34,7 +37,10 @@ export type RoomLine =
     | { id: string; kind: 'close'; text: string }
     | { id: string; kind: 'withheld' }
     | { id: string; kind: 'word'; word: string; drawerId: string | null }
-    | { id: string; kind: 'drawing'; drawerId: string };
+    | { id: string; kind: 'drawing'; drawerId: string }
+    | { id: string; kind: 'reported'; drawerId: string | null }
+    | { id: string; kind: 'vote'; userId: string; votes: number; needed: number }
+    | { id: string; kind: 'excluded'; userId: string };
 
 /** A line to add, whose identifier is generated unless it is a message's. */
 type WithOptionalId<Line> = Line extends unknown ? Omit<Line, 'id'> & { id?: string } : never;
@@ -46,13 +52,13 @@ type NewRoomLine = WithOptionalId<RoomLine>;
  * chat and what happens (`lines`), the server's clock (`serverNow`, to count the time left), and the player's actions.
  * Entering it joins its presence channel and tells the server the player is there, again every few seconds; a deadline
  * seen passing (end of the choice, of the turn, of the pause) asks the server to move on, which the delayed jobs also do.
- * Leaving it (or closing the page) tells the server at once.
+ * Leaving it (or closing the page) tells the server at once. A player excluded from it leaves it at once.
  */
 export function useGameRoom(gameId: string) {
     const auth = useAuthStore();
     const myId = computed(() => auth.user?.id ?? '');
     const play = ref<GamePlay | null>(null);
-    const loadStatus = ref<'loading' | 'loaded' | 'not-found' | 'forbidden' | 'failed'>('loading');
+    const loadStatus = ref<'loading' | 'loaded' | 'not-found' | 'forbidden' | 'excluded' | 'failed'>('loading');
     const lines = ref<RoomLine[]>([]);
     const clockOffset = ref(0);
     const deviceNow = ref(Date.now());
@@ -65,6 +71,7 @@ export function useGameRoom(gameId: string) {
     const hasGuessed = computed(() => turn.value?.guesses.some((guess) => guess.user_id === myId.value) ?? false);
     const isOrganizer = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_organizer) ?? false);
     const connectedCount = computed(() => play.value?.participants.filter((participant) => participant.is_connected).length ?? 0);
+    const isExcluded = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_excluded) ?? false);
 
     /** The moment the current phase ends: the choice, the turn, or the pause after it. */
     const deadline = computed<number | null>(() => {
@@ -111,6 +118,10 @@ export function useGameRoom(gameId: string) {
                 nextTurn.word = previousTurn.word;
             }
             state.choices = isSameTurn && nextTurn.status === 'choosing' ? previous?.choices : [];
+            state.my_exclusion_votes = previous?.my_exclusion_votes ?? [];
+            if (isSameTurn) {
+                nextTurn.reported_by_me = previousTurn.reported_by_me;
+            }
         }
         clockOffset.value = Date.parse(state.server_time) - Date.now();
         // The messages come first: on entering the room, they were written before the turn being announced.
@@ -118,7 +129,22 @@ export function useGameRoom(gameId: string) {
             state.messages.forEach(addMessage);
         }
         announceChanges(previousTurn, nextTurn, isSameTurn);
+        if (previous !== null) {
+            announceModeration(previous.participants, state.participants);
+        }
         play.value = state;
+    }
+
+    /** Tells the chat of the votes to exclude a player (not who votes) and of the players excluded. */
+    function announceModeration(previous: GamePlayParticipant[], next: GamePlayParticipant[]): void {
+        for (const participant of next) {
+            const before = previous.find((candidate) => candidate.id === participant.id);
+            if (participant.is_excluded && before !== undefined && !before.is_excluded) {
+                addLine({ kind: 'excluded', userId: participant.id });
+            } else if (!participant.is_excluded && participant.exclusion_votes > (before?.exclusion_votes ?? 0)) {
+                addLine({ kind: 'vote', userId: participant.id, votes: participant.exclusion_votes, needed: participant.exclusion_votes_needed });
+            }
+        }
     }
 
     function announceChanges(previousTurn: GameTurn | null, nextTurn: GameTurn | null, isSameTurn: boolean): void {
@@ -142,7 +168,7 @@ export function useGameRoom(gameId: string) {
             }
         }
         if (nextTurn.status === 'ended' && nextTurn.word !== null && (!isSameTurn || previousTurn!.status !== 'ended')) {
-            addLine({ kind: 'word', word: nextTurn.word, drawerId: nextTurn.drawer_id });
+            addLine(nextTurn.end_reason === 'reported' ? { kind: 'reported', drawerId: nextTurn.drawer_id } : { kind: 'word', word: nextTurn.word, drawerId: nextTurn.drawer_id });
             playRoomSound('turnEnd');
         }
     }
@@ -179,8 +205,10 @@ export function useGameRoom(gameId: string) {
             apply(await markPresentInGamePlay(gameId), true);
             loadStatus.value = 'loaded';
         } catch (error) {
-            if (loadStatus.value === 'loading') {
-                const status = isAxiosError(error) ? error.response?.status : undefined;
+            const status = isAxiosError(error) ? error.response?.status : undefined;
+            if (status === 410) {
+                loadStatus.value = 'excluded';
+            } else if (loadStatus.value === 'loading') {
                 loadStatus.value = status === 404 ? 'not-found' : status === 403 ? 'forbidden' : status === 409 ? 'not-found' : 'failed';
             }
         }
@@ -229,6 +257,23 @@ export function useGameRoom(gameId: string) {
         apply(await chooseGameWord(gameId, wordId), true);
     }
 
+    /** The organizer excludes the player; another player votes to. */
+    async function exclude(userId: string): Promise<void> {
+        apply(await excludeFromGamePlay(gameId, userId), true);
+    }
+
+    async function withdrawExclusionVote(userId: string): Promise<void> {
+        apply(await withdrawGameExclusionVote(gameId, userId), true);
+    }
+
+    /** Reports the drawing of the turn being drawn, with a copy of it as the device shows it. */
+    async function report(drawing: Blob): Promise<void> {
+        if (turn.value === null) {
+            return;
+        }
+        apply(await reportGameDrawing(gameId, turn.value.id, drawing), true);
+    }
+
     async function start(): Promise<void> {
         apply(await startGamePlay(gameId), true);
     }
@@ -266,6 +311,24 @@ export function useGameRoom(gameId: string) {
         window.addEventListener('pagehide', leave);
     });
 
+    /** Excluded, the player leaves the room at once: no more presence, nor channel. */
+    function stopListening(): void {
+        window.clearInterval(presenceTimer);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        window.removeEventListener('pagehide', leave);
+        if (channel.value !== null) {
+            echo().leave(channelName);
+            channel.value = null;
+        }
+    }
+
+    watch([isExcluded, loadStatus], ([excluded, status]) => {
+        if (excluded || status === 'excluded') {
+            loadStatus.value = 'excluded';
+            stopListening();
+        }
+    });
+
     onUnmounted(() => {
         window.clearInterval(presenceTimer);
         window.clearInterval(clockTimer);
@@ -292,6 +355,9 @@ export function useGameRoom(gameId: string) {
         isOrganizer,
         connectedCount,
         secondsLeft,
+        exclude,
+        withdrawExclusionVote,
+        report,
         say,
         choose,
         start,

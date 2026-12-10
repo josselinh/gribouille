@@ -14,7 +14,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The drawings of the turns of a play, kept for its gallery: sent once by the drawer's device when their turn is over,
- * stored out of the public folder and shown to whoever may see the room (see `GamePolicy::viewPlay()`).
+ * stored out of the public folder and shown to whoever may see the room (see `GamePolicy::viewPlay()`); never those of
+ * the turns cancelled by reports.
  */
 class GameDrawingController extends Controller
 {
@@ -27,7 +28,7 @@ class GameDrawingController extends Controller
     {
         Gate::authorize('viewPlay', $game);
         $this->ensureTurnOf($game, $turn);
-        abort_if($turn->drawing_path === null, 404);
+        abort_if($turn->drawing_path === null || $turn->isReported(), 404);
 
         return Storage::disk(self::DISK)->response($turn->drawing_path, null, [
             'Content-Type' => str_ends_with($turn->drawing_path, '.png') ? 'image/png' : 'image/webp',
@@ -41,7 +42,7 @@ class GameDrawingController extends Controller
     public function store(UploadGameDrawingRequest $request, Game $game, GameTurn $turn): Response
     {
         $this->ensureTurnOf($game, $turn);
-        if (! $turn->isEnded() || $turn->word === null || ! $turn->isDrawnBy($request->user()) || $turn->drawing_path !== null) {
+        if (! $turn->isEnded() || $turn->isReported() || $turn->word === null || ! $turn->isDrawnBy($request->user()) || $turn->drawing_path !== null) {
             throw ValidationException::withMessages(['drawing' => __('games.play.drawing_refused')]);
         }
 

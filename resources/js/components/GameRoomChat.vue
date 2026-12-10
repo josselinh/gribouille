@@ -8,7 +8,7 @@ import type { GamePlayParticipant } from '@/types/models';
 
 /**
  * The chat of the room, where the players guess: its messages and what happens (a player drawing, finding the word,
- * the word of the turn), then the field to write in, which stays above the on-screen keyboard.
+ * the word of the turn, a drawing reported, the votes to exclude a player and their exclusion), then the field to write in, which stays above the on-screen keyboard.
  */
 const props = defineProps<{
     lines: RoomLine[];
@@ -76,7 +76,12 @@ watch(
                 </span>
                 <span v-else-if="line.kind === 'withheld'" class="text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.withheld') }}</span>
                 <span v-else-if="line.kind === 'word'" class="font-medium text-brand-700 dark:text-brand-300">{{ $t('room.chat.word', { word: line.word }) }}</span>
-                <span v-else class="text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.drawing', { name: displayName(line.drawerId) }) }}</span>
+                <span v-else-if="line.kind === 'reported'" class="font-medium text-red-700 dark:text-red-400">{{ $t('room.chat.reported', { name: displayName(line.drawerId) }) }}</span>
+                <span v-else-if="line.kind === 'vote'" class="text-zinc-500 dark:text-zinc-400">
+                    {{ $t('room.chat.vote', { name: displayName(line.userId), votes: line.votes, needed: line.needed }) }}
+                </span>
+                <span v-else-if="line.kind === 'excluded'" class="font-medium text-red-700 dark:text-red-400">{{ $t('room.chat.excluded', { name: displayName(line.userId) }) }}</span>
+                <span v-else-if="line.kind === 'drawing'" class="text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.drawing', { name: displayName(line.drawerId) }) }}</span>
             </li>
         </ol>
         <form class="flex items-center gap-2 border-t border-zinc-200 p-2 dark:border-zinc-800" @submit.prevent="submit">

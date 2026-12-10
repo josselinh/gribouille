@@ -47,6 +47,8 @@ export type IconName =
     | 'shuffle'
     | 'sound'
     | 'stop'
+    | 'flag'
+    | 'exclude'
     | 'thumbs-down'
     | 'thumbs-up'
     | 'undo'
@@ -230,6 +232,14 @@ defineProps<{
         </template>
         <template v-else-if="name === 'stop'">
             <rect x="5" y="5" width="14" height="14" rx="2" />
+        </template>
+        <template v-else-if="name === 'flag'">
+            <path d="M5 21V4" />
+            <path d="M5 4h11l-2 4 2 4H5" />
+        </template>
+        <template v-else-if="name === 'exclude'">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M5.6 5.6l12.8 12.8" />
         </template>
     </svg>
 </template>

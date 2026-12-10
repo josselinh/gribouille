@@ -88,6 +88,29 @@ export async function uploadGameDrawing(gameId: string, turnId: string, drawing:
     await http.post(`/api/games/${gameId}/play/turns/${turnId}/drawing`, form);
 }
 
+/** The organizer excludes a player from the room; another player votes to. */
+export async function excludeFromGamePlay(gameId: string, userId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/participants/${userId}/exclusion`);
+
+    return data.data;
+}
+
+/** The player takes back their vote to exclude another one. */
+export async function withdrawGameExclusionVote(gameId: string, userId: string): Promise<GamePlay> {
+    const { data } = await http.delete<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/participants/${userId}/exclusion`);
+
+    return data.data;
+}
+
+/** A player reports the drawing of the turn being drawn, with a copy of it as their device shows it. */
+export async function reportGameDrawing(gameId: string, turnId: string, drawing: Blob): Promise<GamePlay> {
+    const form = new FormData();
+    form.append('drawing', drawing, drawing.type === 'image/png' ? 'drawing.png' : 'drawing.webp');
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/turns/${turnId}/report`, form);
+
+    return data.data;
+}
+
 /** Address of the drawing of a turn, for the gallery. */
 export function gameDrawingUrl(gameId: string, turnId: string): string {
     return `/api/games/${gameId}/play/turns/${turnId}/drawing`;

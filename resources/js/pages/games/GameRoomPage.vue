@@ -17,13 +17,14 @@ import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { deviceTimeZone, formatGameStart } from '@/lib/games';
 import { areRoomSoundsMuted, setRoomSoundsMuted, unlockRoomSounds } from '@/lib/roomSounds';
-import type { Game } from '@/types/models';
+import type { Game, GamePlayParticipant } from '@/types/models';
 
 /**
  * The room of a game played on Gribouille, on a page of its own (no header nor footer, so that the canvas gets the
  * room it needs on a phone): its waiting room until the play is launched, then the play itself, portrait first (the
  * canvas on top, the drawer's tools or the chat under it) and side by side in landscape. Once the play is over, the
- * players go back to the page of the game, which shows its ranking and gallery.
+ * players go back to the page of the game, which shows its ranking and gallery. The organizer excludes a player, the
+ * others vote to (from the ranking, or the waiting room), and the players report the drawing being drawn.
  */
 const route = useRoute();
 const router = useRouter();
@@ -60,7 +61,9 @@ const lobbyPlayers = computed(() => {
     const connected = new Set(participants.value.filter((participant) => participant.is_connected).map((participant) => participant.id));
     const players = game.value?.players ?? participants.value.map(({ id, name }) => ({ id, name }));
 
-    return [...players].sort((first, second) => Number(connected.has(second.id)) - Number(connected.has(first.id))).map((player) => ({ ...player, isConnected: connected.has(player.id) }));
+    return [...players]
+        .sort((first, second) => Number(connected.has(second.id)) - Number(connected.has(first.id)))
+        .map((player) => ({ ...player, isConnected: connected.has(player.id), participant: participants.value.find((participant) => participant.id === player.id) }));
 });
 const automaticStart = computed(() => {
     if (!game.value) {
@@ -69,6 +72,73 @@ const automaticStart = computed(() => {
 
     return formatGameStart(new Date(Date.parse(game.value.scheduled_at) + 5 * 60 * 1000).toISOString(), deviceTimeZone());
 });
+
+/* Excluding a player (the organizer) or voting to (the others), confirmed; taking back a vote is not. */
+const moderated = ref<GamePlayParticipant | null>(null);
+const isConfirmingModeration = ref(false);
+const myVotes = computed(() => play.value?.my_exclusion_votes ?? []);
+const moderationTexts = computed(() => {
+    const participant = moderated.value;
+    if (participant === null) {
+        return { title: '', message: '', confirm: '' };
+    }
+    if (isOrganizer.value) {
+        return {
+            title: t('room.moderation.excludeTitle', { name: participant.name }),
+            message: t('room.moderation.excludeMessage', { name: participant.name }),
+            confirm: t('room.moderation.excludeConfirm'),
+        };
+    }
+
+    return {
+        title: t('room.moderation.voteTitle', { name: participant.name }),
+        message: t('room.moderation.voteMessage', { name: participant.name, needed: participant.exclusion_votes_needed }),
+        confirm: t('room.moderation.voteConfirm'),
+    };
+});
+
+function moderate(participant: GamePlayParticipant): void {
+    actionError.value = null;
+    if (!isOrganizer.value && myVotes.value.includes(participant.id)) {
+        void act(() => room.withdrawExclusionVote(participant.id));
+
+        return;
+    }
+    moderated.value = participant;
+    isRankingOpen.value = false;
+    isConfirmingModeration.value = true;
+}
+
+async function confirmModeration(): Promise<void> {
+    const participant = moderated.value;
+    if (participant === null) {
+        return;
+    }
+    await act(() => room.exclude(participant.id));
+    if (actionError.value === null) {
+        isConfirmingModeration.value = false;
+        showToast(isOrganizer.value ? t('room.moderation.excluded', { name: participant.name }) : t('room.moderation.voted', { name: participant.name }));
+    }
+}
+
+/* Reporting the drawing being drawn, with a copy of it as the device shows it. */
+const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
+const isConfirmingReport = ref(false);
+const canReport = computed(() => turn.value?.status === 'drawing' && !isDrawer.value);
+
+async function reportDrawing(): Promise<void> {
+    await act(async () => {
+        const drawing = await canvasRef.value?.snapshot();
+        if (!drawing) {
+            throw new Error('No drawing');
+        }
+        await room.report(drawing);
+    });
+    if (actionError.value === null) {
+        isConfirmingReport.value = false;
+        showToast(t('room.report.done'));
+    }
+}
 
 const isRankingOpen = ref(false);
 const isConfirmingEnd = ref(false);
@@ -118,7 +188,7 @@ watch(
             </RouterLink>
             <h1 class="min-w-0 flex-1 truncate text-sm font-semibold">{{ game?.title ?? $t('room.title') }}</h1>
             <span
-                v-if="timer && play?.status === 'playing'"
+                v-if="timer && play?.status === 'playing' && room.loadStatus.value === 'loaded'"
                 class="rounded-md px-2 py-1 text-sm font-semibold tabular-nums"
                 :class="isLastSeconds ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' : 'bg-zinc-100 dark:bg-zinc-800'"
                 role="timer"
@@ -126,7 +196,7 @@ watch(
                 {{ timer }}
             </span>
             <button
-                v-if="play?.status === 'playing'"
+                v-if="play?.status === 'playing' && room.loadStatus.value === 'loaded'"
                 type="button"
                 class="flex size-9 items-center justify-center rounded-lg landscape:xl:hidden"
                 :class="focusRingClass"
@@ -189,10 +259,31 @@ watch(
                         {{ $t('room.lobby.players', { connected: connectedCount, registered: lobbyPlayers.length }) }}
                     </h2>
                     <ul class="mt-2 space-y-1 text-sm">
-                        <li v-for="player in lobbyPlayers" :key="player.id" class="flex items-center gap-2" :class="{ 'text-zinc-400 dark:text-zinc-500': !player.isConnected }">
+                        <li v-for="player in lobbyPlayers" :key="player.id" class="flex min-h-8 items-center gap-2" :class="{ 'text-zinc-400 dark:text-zinc-500': !player.isConnected }">
                             <span class="size-2 rounded-full" :class="player.isConnected ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'" aria-hidden="true" />
                             <span class="min-w-0 flex-1 truncate">{{ player.id === myId ? $t('room.players.me', { name: player.name }) : player.name }}</span>
-                            <span v-if="!player.isConnected" class="text-xs">{{ $t('room.lobby.notThere') }}</span>
+                            <span v-if="player.participant?.is_excluded" class="text-xs">{{ $t('room.players.excluded') }}</span>
+                            <span v-else-if="!player.isConnected" class="text-xs">{{ $t('room.lobby.notThere') }}</span>
+                            <span v-if="player.participant && player.participant.exclusion_votes > 0 && !player.participant.is_excluded" class="text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ $t('room.players.votes', { votes: player.participant.exclusion_votes, needed: player.participant.exclusion_votes_needed }) }}
+                            </span>
+                            <button
+                                v-if="player.participant && player.id !== myId && !player.participant.is_organizer && !player.participant.is_excluded"
+                                type="button"
+                                class="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-red-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-red-400"
+                                :class="[focusRingClass, { 'text-red-700 dark:text-red-400': myVotes.includes(player.id) }]"
+                                :aria-pressed="isOrganizer ? undefined : myVotes.includes(player.id)"
+                                @click="moderate(player.participant)"
+                            >
+                                <AppIcon name="exclude" />
+                                <span class="sr-only">
+                                    {{
+                                        isOrganizer
+                                            ? $t('room.moderation.exclude', { name: player.name })
+                                            : $t(myVotes.includes(player.id) ? 'room.moderation.withdraw' : 'room.moderation.vote', { name: player.name })
+                                    }}
+                                </span>
+                            </button>
                         </li>
                     </ul>
                 </div>
@@ -230,6 +321,9 @@ watch(
                         </template>
                         <span v-if="turn.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.category', { name: turn.word_group_name }) }}</span>
                     </template>
+                    <span v-else-if="turn?.status === 'ended' && turn.end_reason === 'reported'" class="font-medium text-red-700 dark:text-red-400">
+                        {{ $t('room.turn.reported', { name: drawerName }) }}
+                    </span>
                     <span v-else-if="turn?.status === 'ended'" class="font-medium text-brand-700 dark:text-brand-300">
                         {{ turn.word ? $t('room.chat.word', { word: turn.word }) : $t('room.turn.skipped', { name: drawerName }) }}
                     </span>
@@ -237,7 +331,26 @@ watch(
                 </div>
 
                 <div class="relative landscape:min-h-0 landscape:flex-1">
-                    <GameRoomCanvas :game-id="gameId" :channel="channel" :turn="turn" :my-id="myId" />
+                    <GameRoomCanvas ref="canvasRef" :game-id="gameId" :channel="channel" :turn="turn" :my-id="myId" />
+                    <!-- A guesser reports the drawing being drawn. -->
+                    <button
+                        v-if="canReport"
+                        type="button"
+                        class="absolute top-2 right-2 flex size-8 items-center justify-center rounded-lg bg-white/80 text-zinc-500 shadow-xs hover:text-red-700 disabled:opacity-60 dark:bg-zinc-900/80 dark:text-zinc-400 dark:hover:text-red-400"
+                        :class="[focusRingClass, { 'text-red-700 dark:text-red-400': turn?.reported_by_me }]"
+                        :disabled="turn?.reported_by_me"
+                        @click="actionError = null; isConfirmingReport = true"
+                    >
+                        <AppIcon name="flag" />
+                        <span class="sr-only">{{ turn?.reported_by_me ? $t('room.report.done') : $t('room.report.button') }}</span>
+                    </button>
+                    <!-- A reported drawing is hidden once its turn is cancelled. -->
+                    <div
+                        v-if="turn?.status === 'ended' && turn.end_reason === 'reported'"
+                        class="absolute inset-0 flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                    >
+                        {{ $t('room.report.cancelled') }}
+                    </div>
                     <!-- The drawer picks their word over the canvas. -->
                     <div v-if="isDrawer && turn?.status === 'choosing'" class="absolute inset-0 flex items-start justify-center rounded-lg bg-white/90 p-4 dark:bg-zinc-900/90">
                         <div class="flex w-full max-w-sm flex-col gap-2">
@@ -266,7 +379,7 @@ watch(
 
             <aside class="hidden w-64 shrink-0 flex-col gap-2 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-3 landscape:xl:flex dark:border-zinc-800 dark:bg-zinc-900">
                 <h2 class="font-semibold">{{ $t('room.players.ranking') }}</h2>
-                <GameRoomRanking :participants="participants" :turn="turn" :my-id="myId" />
+                <GameRoomRanking :participants="participants" :turn="turn" :my-id="myId" can-moderate :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
                 <button v-if="isOrganizer" type="button" :class="secondaryButtonClass" class="mt-2" @click="isConfirmingEnd = true">
                     <AppIcon name="stop" />
                     {{ $t('room.end.button') }}
@@ -275,7 +388,7 @@ watch(
         </main>
 
         <ModalDialog v-model:open="isRankingOpen" :title="$t('room.players.ranking')">
-            <GameRoomRanking :participants="participants" :turn="turn" :my-id="myId" />
+            <GameRoomRanking :participants="participants" :turn="turn" :my-id="myId" can-moderate :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
             <template v-if="isOrganizer" #actions>
                 <button type="button" :class="secondaryButtonClass" @click="isRankingOpen = false; isConfirmingEnd = true">
                     <AppIcon name="stop" />
@@ -283,6 +396,26 @@ watch(
                 </button>
             </template>
         </ModalDialog>
+
+        <ConfirmDialog
+            v-model:open="isConfirmingModeration"
+            :title="moderationTexts.title"
+            :message="moderationTexts.message"
+            :confirm-label="moderationTexts.confirm"
+            :is-processing="isActing"
+            :error="actionError"
+            @confirm="confirmModeration"
+        />
+
+        <ConfirmDialog
+            v-model:open="isConfirmingReport"
+            :title="$t('room.report.title')"
+            :message="$t('room.report.message')"
+            :confirm-label="$t('room.report.confirm')"
+            :is-processing="isActing"
+            :error="actionError"
+            @confirm="reportDrawing"
+        />
 
         <ConfirmDialog
             v-model:open="isConfirmingEnd"

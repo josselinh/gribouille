@@ -80,6 +80,18 @@ const size = ref<number>(BRUSH_SIZES[1]);
 const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
 const turnId = computed(() => props.turn?.id ?? null);
 
+/** The drawing as this device shows it, for a report. */
+async function snapshot(): Promise<Blob | null> {
+    if (!canvas.value) {
+        return null;
+    }
+    render();
+
+    return exportDrawing(canvas.value);
+}
+
+defineExpose({ snapshot });
+
 function render(): void {
     if (context) {
         renderOperations(context, operations);

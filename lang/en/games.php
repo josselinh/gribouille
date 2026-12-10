@@ -21,6 +21,9 @@ return [
         'no_words' => 'The groups of this game have no word to draw.',
         'not_choosing' => 'This word can no longer be chosen.',
         'drawing_refused' => 'This drawing can no longer be sent.',
+        'excluded' => 'You were excluded from the room of this game.',
+        'cannot_exclude' => 'This player can no longer be excluded.',
+        'cannot_report' => 'This drawing can no longer be reported.',
     ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',

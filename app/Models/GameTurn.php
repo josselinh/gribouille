@@ -9,13 +9,14 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * A turn of a play: its drawer picks the word among those offered (`choices`, ids of `GamePlayWord`), then draws it while
  * the others guess (`guessers`, with the points each one scored), the letters at `revealed_positions` being shown one by
  * one as time goes by (`revealed_count` of them so far). Kept once the play is over, with the drawing sent by the drawer's
- * device (`drawing_path`), for the gallery.
+ * device (`drawing_path`), for the gallery, unless the players reported it (`reports`, see `GamePlay::report()`).
  *
  * @property int $number
  * @property ?string $drawer_id
@@ -91,6 +92,16 @@ class GameTurn extends Model
             ->orderByPivot('created_at');
     }
 
+    /**
+     * The reports of its drawing by the players (see `GamePlay::report()`).
+     *
+     * @return HasMany<GameDrawingReport, $this>
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(GameDrawingReport::class);
+    }
+
     public function isChoosing(): bool
     {
         return $this->status === GameTurnStatus::Choosing;
@@ -104,6 +115,11 @@ class GameTurn extends Model
     public function isEnded(): bool
     {
         return $this->status === GameTurnStatus::Ended;
+    }
+
+    public function isReported(): bool
+    {
+        return $this->end_reason === GameTurnEndReason::Reported;
     }
 
     public function isDrawnBy(User $user): bool

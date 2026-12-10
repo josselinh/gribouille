@@ -21,6 +21,9 @@ return [
         'no_words' => '这场游戏的词组中没有可画的词。',
         'not_choosing' => '这个词已无法选择。',
         'drawing_refused' => '这幅画已无法发送。',
+        'excluded' => '你已被移出此游戏的房间。',
+        'cannot_exclude' => '无法再将此玩家移出。',
+        'cannot_report' => '无法再举报此画作。',
     ],
     'validation' => [
         'period_too_long' => '时间段不能超过 :days 天。',

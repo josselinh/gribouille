@@ -10,7 +10,8 @@
     "unavailable": {
         "not-found": "Der Raum dieses Spiels ist nicht geöffnet.",
         "forbidden": "Nur angemeldete Spieler betreten den Raum dieses Spiels.",
-        "failed": "Der Raum konnte nicht geladen werden. Versuch es noch einmal."
+        "failed": "Der Raum konnte nicht geladen werden. Versuch es noch einmal.",
+        "excluded": "Du wurdest aus dem Raum dieses Spiels ausgeschlossen."
     },
     "lobby": {
         "title": "Warteraum",
@@ -29,7 +30,8 @@
         "letters": "{n} Buchstabe | {n} Buchstaben",
         "category": "Kategorie: {name}",
         "skipped": "Die Runde von {name} wurde übersprungen",
-        "waiting": "Warten auf Spieler…"
+        "waiting": "Warten auf Spieler…",
+        "reported": "Die Runde von {name} ist abgebrochen: Die Zeichnung wurde gemeldet"
     },
     "choice": {
         "title": "Wähle ein Wort",
@@ -56,7 +58,10 @@
         "close": "„{text}“ ist knapp daneben! Nur du siehst das.",
         "withheld": "Deine Nachricht würde das Wort verraten: Sie wurde nicht gesendet.",
         "word": "Das Wort war „{word}“",
-        "drawing": "{name} zeichnet"
+        "drawing": "{name} zeichnet",
+        "reported": "Die Zeichnung von {name} wurde gemeldet: Die Runde ist abgebrochen",
+        "vote": "Abstimmung, {name} auszuschließen: {votes}/{needed}",
+        "excluded": "{name} wurde aus dem Raum ausgeschlossen"
     },
     "players": {
         "ranking": "Rangliste",
@@ -64,7 +69,9 @@
         "organizer": "Organisator",
         "disconnected": "getrennt",
         "drawing": "Zeichnet",
-        "found": "Hat das Wort gefunden"
+        "found": "Hat das Wort gefunden",
+        "excluded": "ausgeschlossen",
+        "votes": "Ausschluss: {votes}/{needed}"
     },
     "end": {
         "button": "Spiel beenden",
@@ -83,5 +90,26 @@
         "gallery": "Zeichnungen",
         "noDrawing": "Keine Zeichnung",
         "drawnBy": "von {name}"
+    },
+    "moderation": {
+        "exclude": "{name} ausschließen",
+        "vote": "Für den Ausschluss von {name} stimmen",
+        "withdraw": "Meine Stimme für den Ausschluss von {name} zurücknehmen",
+        "excludeTitle": "{name} ausschließen?",
+        "excludeMessage": "{name} verlässt den Raum und kann nicht zurückkommen. Die Punkte bleiben in der Rangliste.",
+        "excludeConfirm": "Ausschließen",
+        "voteTitle": "Für den Ausschluss von {name} stimmen?",
+        "voteMessage": "{name} wird aus dem Raum ausgeschlossen, sobald {needed} der anderen verbundenen Spieler dafür gestimmt haben. Deine Stimme bleibt anonym.",
+        "voteConfirm": "Abstimmen",
+        "excluded": "{name} wurde aus dem Raum ausgeschlossen.",
+        "voted": "Deine Stimme für den Ausschluss von {name} wurde gezählt."
+    },
+    "report": {
+        "button": "Zeichnung melden",
+        "done": "Zeichnung gemeldet",
+        "title": "Diese Zeichnung melden?",
+        "message": "Eine Kopie der Zeichnung, wie du sie siehst, wird für die Moderation aufbewahrt. Die Runde wird abgebrochen, sobald die Hälfte der ratenden Spieler sie gemeldet hat.",
+        "confirm": "Melden",
+        "cancelled": "Zeichnung gemeldet: Die Runde ist abgebrochen."
     }
 }

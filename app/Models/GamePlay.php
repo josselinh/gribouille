@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -35,6 +36,8 @@ use Illuminate\Support\Str;
  * start (otherwise it opens by itself a little after, see `ManageGameRooms`) and launches the play once two players are
  * there; not launched a little after the start, it launches by itself as soon as two players are connected. The players
  * then take turns drawing, in order of arrival (the absent ones skipped), and guessing, until the organizer ends the play;
+ * the organizer excludes a player from the room, the others vote to (`excludeBy()`), and the players report a drawing
+ * (`report()`), cancelling its turn when they are enough;
  * it also ends by itself when the organizer is absent a while after the end of the game, in any case some hours after,
  * and when a single player has been left for some minutes. Its ranking and the drawings of its turns are kept; the words
  * it could offer and its chat are not.
@@ -165,7 +168,7 @@ class GamePlay extends Model
         return $this->belongsToMany(User::class, 'game_play_participants')
             ->using(GamePlayParticipant::class)
             ->as('participation')
-            ->withPivot(['score', 'turn_order', 'last_seen_at'])
+            ->withPivot(['score', 'turn_order', 'last_seen_at', 'excluded_at'])
             ->withTimestamps();
     }
 
@@ -372,6 +375,148 @@ class GamePlay extends Model
     }
 
     /**
+     * The organizer excludes a player from the room at once; another player votes to exclude them, who is excluded once
+     * more than half of the other players connected (the voter among them) voted so (see `exclusionVotesNeeded()`).
+     * Never the organizer, oneself, a player who did not enter the room nor one already excluded: returns false then.
+     * An excluded player keeps their points and place in the ranking, but never enters the room again; their turn ends.
+     */
+    public function excludeBy(User $user, User $target): bool
+    {
+        return $this->withLock(function () use ($user, $target): bool {
+            $participation = $this->participationOf($target);
+            if ($this->isEnded() || $participation === null || $participation->excluded_at !== null || $user->is($target)
+                || $this->game->isOrganizedBy($target) || $this->participationOf($user) === null) {
+                return false;
+            }
+            if (! $this->game->isOrganizedBy($user)) {
+                DB::table('game_play_exclusion_votes')->insertOrIgnore([
+                    'game_play_id' => $this->getKey(),
+                    'user_id' => $target->getKey(),
+                    'voter_id' => $user->getKey(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                if (($this->exclusionVoteCounts()[$target->getKey()] ?? 0) < $this->exclusionVotesNeeded($target->getKey())) {
+                    GamePlayUpdated::dispatch($this);
+
+                    return true;
+                }
+            }
+            $this->participants()->updateExistingPivot($target->getKey(), ['excluded_at' => now(), 'last_seen_at' => null]);
+            DB::table('game_play_exclusion_votes')
+                ->where('game_play_id', $this->getKey())
+                ->where(fn ($query) => $query->where('user_id', $target->getKey())->orWhere('voter_id', $target->getKey()))
+                ->delete();
+            $this->applyRules();
+            GamePlayUpdated::dispatch($this);
+
+            return true;
+        });
+    }
+
+    /**
+     * The player takes back their vote to exclude another one.
+     */
+    public function withdrawExclusionVote(User $user, User $target): void
+    {
+        $this->withLock(function () use ($user, $target): void {
+            $deleted = DB::table('game_play_exclusion_votes')
+                ->where('game_play_id', $this->getKey())
+                ->where('user_id', $target->getKey())
+                ->where('voter_id', $user->getKey())
+                ->delete();
+            if ($deleted > 0) {
+                GamePlayUpdated::dispatch($this);
+            }
+        });
+    }
+
+    /**
+     * How many players connected vote to exclude each player, by their id (the votes of the absent ones wait for them).
+     *
+     * @return array<string, int>
+     */
+    public function exclusionVoteCounts(): array
+    {
+        return DB::table('game_play_exclusion_votes')
+            ->where('game_play_id', $this->getKey())
+            ->whereIn('voter_id', $this->connectedParticipants()->modelKeys())
+            ->groupBy('user_id')
+            ->selectRaw('user_id, count(*) as votes')
+            ->pluck('votes', 'user_id')
+            ->map(fn (mixed $votes): int => (int) $votes)
+            ->all();
+    }
+
+    /**
+     * How many votes exclude a player: more than half of the other players connected.
+     *
+     * @param  ?list<string>  $connectedIds  the players connected, when already known
+     */
+    public function exclusionVotesNeeded(string $userId, ?array $connectedIds = null): int
+    {
+        $connectedIds ??= $this->connectedParticipants()->modelKeys();
+        $others = count($connectedIds) - (in_array($userId, $connectedIds, true) ? 1 : 0);
+
+        return intdiv($others, 2) + 1;
+    }
+
+    /**
+     * The players the user votes to exclude.
+     *
+     * @return list<string>
+     */
+    public function exclusionVotesOf(User $user): array
+    {
+        return DB::table('game_play_exclusion_votes')
+            ->where('game_play_id', $this->getKey())
+            ->where('voter_id', $user->getKey())
+            ->pluck('user_id')
+            ->all();
+    }
+
+    public function hasExcluded(User $user): bool
+    {
+        return $this->participants()->whereKey($user->getKey())->wherePivotNotNull('excluded_at')->exists();
+    }
+
+    /**
+     * A player reports the drawing of the turn being drawn, once, with the copy of it their device sent, kept apart for
+     * the moderation (`GameDrawingReport`); the turn is cancelled once half of the players who could guess (those
+     * connected but its drawer) reported it (see `cancelTurn()`). Returns false when they cannot: not the turn being
+     * drawn, its drawer, or already reported.
+     */
+    public function report(User $user, GameTurn $turn, UploadedFile $drawing): bool
+    {
+        return $this->withLock(function () use ($user, $turn, $drawing): bool {
+            $current = $this->currentTurn();
+            if ($this->isEnded() || $current === null || ! $current->is($turn) || ! $current->isDrawing() || $current->isDrawnBy($user)
+                || $this->participationOf($user) === null || $current->reports()->where('reporter_id', $user->getKey())->exists()) {
+                return false;
+            }
+            $extension = $drawing->guessExtension() === 'png' ? 'png' : 'webp';
+            $report = new GameDrawingReport([
+                'word' => (string) $current->word,
+                'drawing_path' => $drawing->storeAs(GameDrawingReport::FOLDER, Str::uuid7().".{$extension}", GameDrawingReport::DISK),
+            ]);
+            $report->forceFill([
+                'game_id' => $this->game_id,
+                'game_turn_id' => $current->getKey(),
+                'drawer_id' => $current->drawer_id,
+                'reporter_id' => $user->getKey(),
+            ])->save();
+
+            $guessingCount = $this->connectedParticipants()->reject(fn (User $player): bool => $current->isDrawnBy($player))->count();
+            if ($current->reports()->count() * 2 >= max(1, $guessingCount)) {
+                $this->cancelTurn($current);
+                GamePlayUpdated::dispatch($this);
+            }
+
+            return true;
+        });
+    }
+
+    /**
      * The last messages of the chat, oldest first.
      *
      * @return list<array{id: string, user_id: string, text: string, sent_at: string}>
@@ -398,13 +543,15 @@ class GamePlay extends Model
     {
         return $this->participants()
             ->wherePivot('last_seen_at', '>=', now()->subSeconds(self::CONNECTED_SECONDS))
+            ->wherePivotNull('excluded_at')
             ->orderByPivot('turn_order')
             ->get();
     }
 
     public function isConnected(GamePlayParticipant $participation): bool
     {
-        return $participation->last_seen_at !== null && $participation->last_seen_at->gte(now()->subSeconds(self::CONNECTED_SECONDS));
+        return $participation->excluded_at === null && $participation->last_seen_at !== null
+            && $participation->last_seen_at->gte(now()->subSeconds(self::CONNECTED_SECONDS));
     }
 
     public function participationOf(User $user): ?GamePlayParticipant
@@ -679,6 +826,29 @@ class GamePlay extends Model
         if ($reason !== GameTurnEndReason::PlayEnded) {
             AdvanceGamePlay::dispatch($this)->delay($turn->ended_at->copy()->addSeconds(self::PAUSE_SECONDS));
         }
+    }
+
+    /**
+     * Cancels a turn whose drawing was reported: the players who found its word lose the points they scored, its drawer
+     * scores none, and its drawing stays out of the gallery.
+     */
+    private function cancelTurn(GameTurn $turn): void
+    {
+        foreach ($turn->guessers as $guesser) {
+            DB::table('game_play_participants')
+                ->where('game_play_id', $this->getKey())
+                ->where('user_id', $guesser->getKey())
+                ->decrement('score', $guesser->guess->points);
+        }
+        $turn->guessers()->detach();
+        $turn->update([
+            'status' => GameTurnStatus::Ended,
+            'ended_at' => now(),
+            'end_reason' => GameTurnEndReason::Reported,
+            'drawer_points' => 0,
+        ]);
+        $turn->setRelation('guessers', new EloquentCollection);
+        AdvanceGamePlay::dispatch($this)->delay($turn->ended_at->copy()->addSeconds(self::PAUSE_SECONDS));
     }
 
     /**

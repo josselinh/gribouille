@@ -10,7 +10,8 @@
     "unavailable": {
         "not-found": "Le salon de cette partie n’est pas ouvert.",
         "forbidden": "Seuls les joueurs inscrits entrent dans le salon de cette partie.",
-        "failed": "Le salon n’a pas pu être chargé. Réessayez."
+        "failed": "Le salon n’a pas pu être chargé. Réessayez.",
+        "excluded": "Vous avez été exclu du salon de cette partie."
     },
     "lobby": {
         "title": "Salle d’attente",
@@ -29,7 +30,8 @@
         "letters": "{n} lettre | {n} lettres",
         "category": "Catégorie : {name}",
         "skipped": "Le tour de {name} est passé",
-        "waiting": "En attente de joueurs…"
+        "waiting": "En attente de joueurs…",
+        "reported": "Le tour de {name} est annulé : son dessin a été signalé"
     },
     "choice": {
         "title": "Choisissez un mot",
@@ -56,7 +58,10 @@
         "close": "« {text} », presque ! Vous seul le voyez.",
         "withheld": "Votre message donnerait le mot : il n’a pas été envoyé.",
         "word": "Le mot était « {word} »",
-        "drawing": "{name} dessine"
+        "drawing": "{name} dessine",
+        "reported": "Le dessin de {name} a été signalé : le tour est annulé",
+        "vote": "Vote pour exclure {name} : {votes}/{needed}",
+        "excluded": "{name} a été exclu du salon"
     },
     "players": {
         "ranking": "Classement",
@@ -64,7 +69,9 @@
         "organizer": "Organisateur",
         "disconnected": "déconnecté",
         "drawing": "Dessine",
-        "found": "A trouvé le mot"
+        "found": "A trouvé le mot",
+        "excluded": "exclu",
+        "votes": "Exclusion : {votes}/{needed}"
     },
     "end": {
         "button": "Terminer la partie",
@@ -83,5 +90,26 @@
         "gallery": "Dessins",
         "noDrawing": "Pas de dessin",
         "drawnBy": "par {name}"
+    },
+    "moderation": {
+        "exclude": "Exclure {name}",
+        "vote": "Voter pour exclure {name}",
+        "withdraw": "Retirer mon vote pour exclure {name}",
+        "excludeTitle": "Exclure {name} ?",
+        "excludeMessage": "{name} quitte le salon et ne peut plus y revenir. Ses points restent au classement.",
+        "excludeConfirm": "Exclure",
+        "voteTitle": "Voter pour exclure {name} ?",
+        "voteMessage": "{name} est exclu du salon dès que {needed} des autres joueurs connectés l’ont voté. Votre vote reste anonyme.",
+        "voteConfirm": "Voter",
+        "excluded": "{name} a été exclu du salon.",
+        "voted": "Votre vote pour exclure {name} est compté."
+    },
+    "report": {
+        "button": "Signaler le dessin",
+        "done": "Dessin signalé",
+        "title": "Signaler ce dessin ?",
+        "message": "Une copie du dessin tel que vous le voyez est gardée pour la modération. Le tour est annulé dès que la moitié des joueurs qui devinent l’a signalé.",
+        "confirm": "Signaler",
+        "cancelled": "Dessin signalé : le tour est annulé."
     }
 }

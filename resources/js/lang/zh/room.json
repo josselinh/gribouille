@@ -10,7 +10,8 @@
     "unavailable": {
         "not-found": "这场游戏的房间尚未开放。",
         "forbidden": "只有报名的玩家才能进入这场游戏的房间。",
-        "failed": "房间加载失败，请重试。"
+        "failed": "房间加载失败，请重试。",
+        "excluded": "你已被移出此游戏的房间。"
     },
     "lobby": {
         "title": "等候室",
@@ -29,7 +30,8 @@
         "letters": "{n} 个字母",
         "category": "类别：{name}",
         "skipped": "{name} 的回合已跳过",
-        "waiting": "正在等待玩家…"
+        "waiting": "正在等待玩家…",
+        "reported": "{name} 的回合已取消：其画作被举报"
     },
     "choice": {
         "title": "选择一个词",
@@ -56,7 +58,10 @@
         "close": "“{text}” 很接近了！只有你能看到。",
         "withheld": "你的消息会泄露答案：未发送。",
         "word": "答案是“{word}”",
-        "drawing": "{name} 正在画"
+        "drawing": "{name} 正在画",
+        "reported": "{name} 的画作被举报：本回合已取消",
+        "vote": "投票移出 {name}：{votes}/{needed}",
+        "excluded": "{name} 已被移出房间"
     },
     "players": {
         "ranking": "排名",
@@ -64,7 +69,9 @@
         "organizer": "组织者",
         "disconnected": "已断开",
         "drawing": "正在画",
-        "found": "已猜中"
+        "found": "已猜中",
+        "excluded": "已移出",
+        "votes": "移出投票：{votes}/{needed}"
     },
     "end": {
         "button": "结束游戏",
@@ -83,5 +90,26 @@
         "gallery": "画作",
         "noDrawing": "没有画作",
         "drawnBy": "作者：{name}"
+    },
+    "moderation": {
+        "exclude": "移出 {name}",
+        "vote": "投票移出 {name}",
+        "withdraw": "撤回移出 {name} 的投票",
+        "excludeTitle": "移出 {name}？",
+        "excludeMessage": "{name} 将离开房间且无法返回。其积分保留在排名中。",
+        "excludeConfirm": "移出",
+        "voteTitle": "投票移出 {name}？",
+        "voteMessage": "当其他在线玩家中有 {needed} 人投票后，{name} 将被移出房间。你的投票是匿名的。",
+        "voteConfirm": "投票",
+        "excluded": "{name} 已被移出房间。",
+        "voted": "你移出 {name} 的投票已计入。"
+    },
+    "report": {
+        "button": "举报画作",
+        "done": "已举报画作",
+        "title": "举报这幅画作？",
+        "message": "你所看到的画作副本将被保留以供审核。当一半的猜词玩家举报后，本回合将被取消。",
+        "confirm": "举报",
+        "cancelled": "画作已被举报：本回合已取消。"
     }
 }

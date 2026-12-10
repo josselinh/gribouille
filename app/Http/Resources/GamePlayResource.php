@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\GameTurnEndReason;
 use App\Models\GamePlay;
 use App\Models\GameTurn;
 use App\Models\User;
@@ -13,8 +14,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * in the order of the turns, and whether they are connected) and its current turn. The word of a turn being played is
  * only given to its drawer and to the players who found it (`turn.word`), the words offered to the drawer only to them
  * (`choices`); the others get its letters revealed so far (`turn.hint`, a hidden letter being null), and the name of its
- * group when the room shows it. `messages` holds the last messages of the chat. Once the play is over, `gallery` lists
- * its turns with their word and whether their drawing was kept. `server_time` lets the devices count the time left.
+ * group when the room shows it. `messages` holds the last messages of the chat. Each player tells whether they were
+ * excluded and how many votes would exclude them, out of how many needed (`exclusion_votes`, `exclusion_votes_needed`),
+ * the user the players they vote to exclude (`my_exclusion_votes`) and whether they reported the drawing of the turn
+ * (`turn.reported_by_me`). Once the play is over, `gallery` lists its turns with their word and whether their drawing
+ * was kept, without the turns cancelled by reports. `server_time` lets the devices count the time left.
  *
  * `forRoom()` gives what anyone in the room may know, broadcast to all of them.
  *
@@ -49,6 +53,7 @@ class GamePlayResource extends JsonResource
         $game = $this->game;
         $turn = $this->currentTurn();
         $connectedIds = $this->connectedParticipants()->modelKeys();
+        $exclusionVotes = $this->isEnded() ? [] : $this->exclusionVoteCounts();
 
         return [
             'id' => $this->id,
@@ -71,8 +76,12 @@ class GamePlayResource extends JsonResource
                     'turn_order' => $participant->participation->turn_order,
                     'is_connected' => in_array($participant->id, $connectedIds, true),
                     'is_organizer' => $game->isOrganizedBy($participant),
+                    'is_excluded' => $participant->participation->excluded_at !== null,
+                    'exclusion_votes' => $exclusionVotes[$participant->id] ?? 0,
+                    'exclusion_votes_needed' => $this->exclusionVotesNeeded($participant->id, $connectedIds),
                 ])
                 ->all(),
+            'my_exclusion_votes' => $this->when(! $this->isForRoom && $viewer !== null && ! $this->isEnded(), fn (): array => $this->exclusionVotesOf($viewer)),
             'turn' => $turn === null ? null : $this->turnState($turn, $viewer),
             'choices' => $this->when(! $this->isForRoom, fn (): array => $this->choicesFor($turn, $viewer)),
             'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages()),
@@ -105,6 +114,7 @@ class GamePlayResource extends JsonResource
                 ->map(fn (User $guesser): array => ['user_id' => $guesser->id, 'points' => $guesser->guess->points])
                 ->all(),
             'drawer_points' => $turn->drawer_points,
+            'reported_by_me' => $this->when($viewer !== null, fn (): bool => $turn->reports()->where('reporter_id', $viewer->getKey())->exists()),
         ];
     }
 
@@ -135,7 +145,7 @@ class GamePlayResource extends JsonResource
      */
     private function gallery(): array
     {
-        return $this->turns()->with('drawer')->whereNotNull('word')->orderBy('number')->get()
+        return $this->turns()->with('drawer')->whereNotNull('word')->where('end_reason', '!=', GameTurnEndReason::Reported)->orderBy('number')->get()
             ->map(fn (GameTurn $turn): array => [
                 'id' => $turn->id,
                 'number' => $turn->number,

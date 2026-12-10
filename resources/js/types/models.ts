@@ -394,7 +394,7 @@ export type GamePlayEndReason = 'organizer' | 'organizer_absent' | 'time_limit' 
 
 export type GameTurnStatus = 'choosing' | 'drawing' | 'ended';
 
-export type GameTurnEndReason = 'all_guessed' | 'time_up' | 'drawer_left' | 'play_ended';
+export type GameTurnEndReason = 'all_guessed' | 'time_up' | 'drawer_left' | 'reported' | 'play_ended';
 
 /** What became of a message sent in the room (`App\Enums\GuessOutcome`). */
 export type GuessOutcome = 'correct' | 'close' | 'sent' | 'withheld';
@@ -407,6 +407,11 @@ export interface GamePlayParticipant {
     turn_order: number;
     is_connected: boolean;
     is_organizer: boolean;
+    /** Excluded from the room, by its organizer or a vote: still ranked, never back. */
+    is_excluded: boolean;
+    /** Votes of the players connected to exclude them, out of how many would. */
+    exclusion_votes: number;
+    exclusion_votes_needed: number;
 }
 
 export interface GameTurn {
@@ -428,6 +433,8 @@ export interface GameTurn {
     /** The players who found the word, in the order they did. */
     guesses: { user_id: string; points: number }[];
     drawer_points: number;
+    /** Whether the current user reported its drawing (not broadcast). */
+    reported_by_me?: boolean;
 }
 
 export interface GameChatMessage {
@@ -455,6 +462,8 @@ export interface GamePlay {
     ended_at: string | null;
     end_reason: GamePlayEndReason | null;
     participants: GamePlayParticipant[];
+    /** The players the current user votes to exclude (not broadcast). */
+    my_exclusion_votes?: string[];
     turn: GameTurn | null;
     /** Only to the drawer while they choose. */
     choices?: { id: string; name: string; word_group_name: string | null }[];

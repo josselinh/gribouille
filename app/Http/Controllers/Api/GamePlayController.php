@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Enums\GamePlayEndReason;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChooseGameWordRequest;
+use App\Http\Requests\ReportGameDrawingRequest;
 use App\Http\Requests\SendGameMessageRequest;
 use App\Http\Resources\GamePlayResource;
 use App\Models\Game;
 use App\Models\GamePlay;
+use App\Models\GameTurn;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,8 +20,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The room of a game played on Gribouille and its play (see `GamePlay`): opened, launched and ended by the organizer;
- * its players tell it they are there, pick their word, guess and chat. Each answer is the state of the room as the
- * user sees it.
+ * its players tell it they are there, pick their word, guess and chat, exclude a player (the organizer) or vote to, and
+ * report a drawing. Each answer is the state of the room as the user sees it.
  */
 class GamePlayController extends Controller
 {
@@ -137,6 +140,47 @@ class GamePlayController extends Controller
             'outcome' => $result['outcome']->value,
             'play' => (new GamePlayResource($play))->resolve($request),
         ]);
+    }
+
+    /**
+     * The organizer excludes a player from the room; another player votes to (see `GamePlay::excludeBy()`).
+     */
+    public function exclude(Request $request, Game $game, User $user): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->excludeBy($request->user(), $user)) {
+            throw ValidationException::withMessages(['user' => __('games.play.cannot_exclude')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * The player takes back their vote to exclude another one.
+     */
+    public function withdrawExclusionVote(Request $request, Game $game, User $user): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        $play->withdrawExclusionVote($request->user(), $user);
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * A player reports the drawing of the turn being drawn, with a copy of it (see `GamePlay::report()`).
+     */
+    public function report(ReportGameDrawingRequest $request, Game $game, GameTurn $turn): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->report($request->user(), $turn, $request->file('drawing'))) {
+            throw ValidationException::withMessages(['drawing' => __('games.play.cannot_report')]);
+        }
+
+        return new GamePlayResource($play);
     }
 
     private function playOf(Game $game): GamePlay

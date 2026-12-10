@@ -89,7 +89,7 @@ class GamePolicy
 
     /**
      * A player, the organizer included, joins the room of a game played on Gribouille unless it is cancelled (see the
-     * `games.{game}.play` channel).
+     * `games.{game}.play` channel) or they were excluded from it (410, which their page tells apart).
      */
     public function play(User $user, Game $game): Response
     {
@@ -97,6 +97,7 @@ class GamePolicy
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isPlayedBy($user) => Response::deny(__('games.not_registered')),
             $game->location !== GameLocation::Gribouille, $game->isCancelled() => Response::deny(__('games.not_active')),
+            $game->play?->hasExcluded($user) === true => Response::denyWithStatus(410, __('games.play.excluded')),
             default => Response::allow(),
         };
     }
