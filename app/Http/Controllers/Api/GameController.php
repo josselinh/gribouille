@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Visibility;
 use App\Http\Controllers\Controller;
 use App\Http\Pages\IndexedLocales;
 use App\Http\Requests\ListGamesRequest;
@@ -9,6 +10,7 @@ use App\Http\Requests\PlanGameRequest;
 use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
 use App\Http\Requests\UpdateGameRequest;
+use App\Http\Requests\UpdateGameVisibilityRequest;
 use App\Http\Resources\GameResource;
 use App\Models\Builders\GameBuilder;
 use App\Models\Game;
@@ -73,6 +75,16 @@ class GameController extends Controller
     public function update(UpdateGameRequest $request, Game $game): GameResource
     {
         $game->edit($request->gameAttributes());
+
+        return new GameResource($this->loadDetail($game, $request->user()));
+    }
+
+    /**
+     * Changes the visibility of a game, once over too, without telling its players.
+     */
+    public function updateVisibility(UpdateGameVisibilityRequest $request, Game $game): GameResource
+    {
+        $game->update(['visibility' => $request->enum('visibility', Visibility::class)]);
 
         return new GameResource($this->loadDetail($game, $request->user()));
     }

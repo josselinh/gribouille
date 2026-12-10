@@ -3,26 +3,27 @@ import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { cancelGame, deleteGame, fetchGame } from '@/api/games';
+import { cancelGame, deleteGame, fetchGame, updateGameVisibility } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameForm from '@/components/GameForm.vue';
 import LoadError from '@/components/LoadError.vue';
 import ShareButton from '@/components/ShareButton.vue';
+import VisibilityField from '@/components/VisibilityField.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
 import { dangerButtonClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
-import type { Game } from '@/types/models';
+import type { Game, Visibility } from '@/types/models';
 
 /**
  * Page managing a game, for its organizer, like the edit pages of groups and collections: its details, dates, place,
  * link and rules (`GameForm`) until it starts, then its details, seats, link and duration until it ends; changing its
  * start or duration before it starts reschedules it, which the page warns about. A private game still to be played with
- * seats left is shared from its "Sharing" section, as groups and collections are. Its last section cancels the game
+ * seats left is shared from its "Sharing" section, as groups and collections are. Once over, only its visibility changes. Its last section cancels the game
  * while it is to come or ongoing, and deletes it at any time, its players being told while it is still to be played.
  * Saving goes back to the page of the game (of the new one when rescheduled).
  */
@@ -34,6 +35,8 @@ const { t } = useI18n();
 const gameId = computed(() => String(route.params.id));
 const game = ref<Game | null>(null);
 const status = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
+/** The visibility chosen for a game over (see saveVisibility()). */
+const visibility = ref<Visibility>('public');
 
 const title = computed(() => t('games.edit.title'));
 useBreadcrumb(
@@ -46,6 +49,7 @@ async function load(): Promise<void> {
     status.value = 'loading';
     try {
         game.value = await fetchGame(gameId.value);
+        visibility.value = game.value.visibility;
         await moveToSiteVersionOf(router, game.value.language);
         status.value = 'loaded';
     } catch (error) {
@@ -70,6 +74,29 @@ function backToGame(id: string): void {
 async function onSaved(savedGame: Game, wasRescheduled: boolean): Promise<void> {
     await router.push({ name: 'games.show', params: { id: savedGame.id } });
     showToast(wasRescheduled ? t('games.form.rescheduled') : t('games.form.edited'));
+}
+
+/* The visibility of a game over, the only thing that still changes. */
+const isSavingVisibility = ref(false);
+const visibilityError = ref<string | null>(null);
+/** Once over, the visibility alone still changes, unless the game was cancelled. */
+const changesVisibilityOnly = computed(() => game.value !== null && !game.value.can.update && game.value.can.change_visibility);
+
+async function saveVisibility(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isSavingVisibility.value = true;
+    visibilityError.value = null;
+    try {
+        await updateGameVisibility(game.value.id, visibility.value);
+        await router.push({ name: 'games.show', params: { id: game.value.id } });
+        showToast(t('games.form.edited'));
+    } catch (error) {
+        visibilityError.value = errorMessage(error, t('games.form.failed'));
+    } finally {
+        isSavingVisibility.value = false;
+    }
 }
 
 /* Cancelling and deleting. */
@@ -192,6 +219,26 @@ const endingSectionClass = `mt-6 ${listPanelClass}`;
                             </button>
                         </div>
                     </div>
+                </template>
+                <template v-else-if="changesVisibilityOnly">
+                    <p role="status" class="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+                        {{ $t('games.edit.over') }}
+                    </p>
+                    <form class="mt-6 text-sm" :class="listPanelClass" @submit.prevent="saveVisibility">
+                        <VisibilityField
+                            v-model="visibility"
+                            :error="visibilityError ?? undefined"
+                            :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
+                        />
+                        <div class="mt-6 flex justify-end gap-2">
+                            <button type="button" :class="secondaryButtonClass" :disabled="isSavingVisibility" @click="backToGame(game.id)">
+                                {{ $t('common.cancel') }}
+                            </button>
+                            <button type="submit" :disabled="isSavingVisibility || visibility === game.visibility" :class="primaryButtonClass">
+                                {{ isSavingVisibility ? $t('games.form.processing') : $t('games.form.submit.edit') }}
+                            </button>
+                        </div>
+                    </form>
                 </template>
                 <p v-else class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('games.edit.closed') }}</p>
 

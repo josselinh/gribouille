@@ -305,6 +305,7 @@
         "forbidden": "Only the organizer can manage this game.",
         "started": "The game has started: its date, place and rules no longer change. Its duration can still be adjusted.",
         "closed": "This game is over or cancelled: it can no longer be changed.",
+        "over": "This game is over: only its visibility can still change.",
         "sections": {
             "ending": "Cancel or delete the game",
             "sharing": "Sharing"

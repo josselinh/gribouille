@@ -681,6 +681,39 @@ class GameControllerTest extends TestCase
         $this->assertSame('Animal night', $game->fresh()->title);
     }
 
+    public function test_the_organizer_changes_the_visibility_of_a_game_over_but_nothing_else(): void
+    {
+        $game = Game::factory()->past()->create(['title' => 'Animal night']);
+
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")
+            ->assertJsonPath('data.can.update', false)
+            ->assertJsonPath('data.can.change_visibility', true);
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", ['title' => 'Food night', 'visibility' => 'private', 'capacity' => 8])
+            ->assertForbidden();
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/visibility", ['visibility' => 'private'])
+            ->assertOk()
+            ->assertJsonPath('data.visibility', 'private')
+            ->assertJsonPath('data.title', 'Animal night');
+        $this->assertTrue($game->fresh()->isPrivate());
+    }
+
+    public function test_the_visibility_of_a_cancelled_game_or_by_a_player_does_not_change(): void
+    {
+        $cancelled = Game::factory()->cancelled()->create();
+        $this->actingAs($cancelled->organizer)->putJson("/api/games/{$cancelled->id}/visibility", ['visibility' => 'private'])
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.not_active'));
+
+        $over = Game::factory()->past()->create();
+        $over->players()->attach($player = User::factory()->create());
+        $this->actingAs($player)->putJson("/api/games/{$over->id}/visibility", ['visibility' => 'private'])
+            ->assertForbidden();
+        $this->actingAs($over->organizer)->putJson("/api/games/{$over->id}/visibility", ['visibility' => 'hidden'])
+            ->assertJsonValidationErrors('visibility');
+        $this->assertFalse($over->fresh()->isPrivate());
+    }
+
     public function test_rescheduling_cancels_the_game_and_plans_another_one_without_its_players_who_still_see_it(): void
     {
         $game = Game::factory()->elsewhere()->private()->withCapacity(6)->create(['title' => 'Animal night', 'room_url' => 'https://example.com/room']);

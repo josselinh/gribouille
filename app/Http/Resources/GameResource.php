@@ -89,6 +89,7 @@ class GameResource extends JsonResource
                 'cancel' => Gate::allows('cancel', $this->resource),
                 'update' => Gate::allows('update', $this->resource),
                 'reschedule' => Gate::allows('reschedule', $this->resource),
+                'change_visibility' => Gate::allows('changeVisibility', $this->resource),
                 'edit_rules' => Gate::allows('update', $this->resource) && ! $this->hasLockedRules(),
                 'delete' => Gate::allows('delete', $this->resource),
                 'share' => Gate::allows('share', $this->resource),
