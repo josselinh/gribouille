@@ -65,7 +65,26 @@
         "vote": "Abstimmung, {name} auszuschließen: {votes}/{needed}",
         "excluded": "{name} wurde aus dem Raum ausgeschlossen",
         "paused": "Der Organisator hat das Spiel pausiert",
-        "resumed": "Das Spiel geht weiter"
+        "resumed": "Das Spiel geht weiter",
+        "spectator": "Zuschauer",
+        "toEveryone": "Nachricht an alle",
+        "toSpectators": "Kommentar für die Zuschauer"
+    },
+    "spectators": {
+        "title": "Zuschauer ({count})",
+        "exclude": "{name} von den Zuschauern ausschließen",
+        "excludeTitle": "{name} von den Zuschauern ausschließen?",
+        "excludeMessage": "{name} schaut dem Raum nicht mehr zu und kann ihm nicht mehr zuschauen. Ist die Person angemeldet, kann sie weiterhin spielen.",
+        "excluded": "{name} schaut dem Raum nicht mehr zu."
+    },
+    "watch": {
+        "badge": "Zuschauer",
+        "unavailable": {
+            "not-found": "Der Raum dieses Spiels ist nicht geöffnet.",
+            "forbidden": "Dem Raum dieses Spiels kann nicht zugeschaut werden.",
+            "failed": "Der Raum konnte nicht geladen werden. Bitte versuche es erneut.",
+            "excluded": "Du kannst dem Raum dieses Spiels nicht mehr zuschauen."
+        }
     },
     "players": {
         "ranking": "Rangliste",
@@ -82,9 +101,10 @@
         "message": "Der Raum schließt sich für alle; Rangliste und Zeichnungen bleiben auf der Seite des Spiels."
     },
     "join": {
-        "how": "Der Organisator öffnet den Raum bis zu {minutes} Minuten vor dem Start; sonst öffnet er sich 5 Minuten danach von selbst. Nur angemeldete Spieler betreten ihn.",
+        "how": "Der Organisator öffnet den Raum bis zu {minutes} Minuten vor dem Start; sonst öffnet er sich 5 Minuten danach von selbst. Nur angemeldete Spieler spielen; wer das Spiel sieht, kann zuschauen, zum Beispiel auf einem Fernseher.",
         "open": "Raum öffnen",
-        "enter": "Raum betreten",
+        "enter": "Mitspielen",
+        "watch": "Zuschauen",
         "notYet": "Raum noch nicht geöffnet"
     },
     "results": {

@@ -5,6 +5,7 @@ import {
     chooseGameWord,
     endGamePlay,
     excludeFromGamePlay,
+    excludeGameSpectator,
     fetchGamePlay,
     freezeGamePlay,
     markAbsentFromGamePlay,
@@ -13,9 +14,12 @@ import {
     progressGamePlay,
     reportGameDrawing,
     resumeGamePlay,
+    sendGameComment,
     sendGameMessage,
     startGamePlay,
+    stopWatchingGamePlay,
     unfreezeGamePlay,
+    watchGamePlay,
     withdrawGameExclusionVote,
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
@@ -36,7 +40,7 @@ export type RoomChannel = ReturnType<ReturnType<typeof echo>['join']>;
 
 /** A line of the chat: a message, or what happened in the room. */
 export type RoomLine =
-    | { id: string; kind: 'message'; userId: string; text: string }
+    | { id: string; kind: 'message'; userId: string; userName?: string; isSpectator?: boolean; text: string }
     | { id: string; kind: 'found'; userId: string; points: number }
     | { id: string; kind: 'close'; text: string }
     | { id: string; kind: 'withheld' }
@@ -61,10 +65,15 @@ type NewRoomLine = WithOptionalId<RoomLine>;
  * while the organizer pauses the play (`isPaused`), or a player freezes its time in development (`isFrozen`), the time
  * left stands still.
  * Leaving it (or closing the page) tells the server at once. A player excluded from it leaves it at once.
+ *
+ * A spectator (`watching`) lives it as a player who did not find the word, whoever they are (a player of the room too,
+ * watching on another screen): `myId` is empty, so that nothing of a player's own turn shows; their screen tells the
+ * room they watch it, never asks it to move on, and also listens to the comments of the spectators, which they write in
+ * the chat (`say`). Excluded, they leave it at once.
  */
-export function useGameRoom(gameId: string) {
+export function useGameRoom(gameId: string, { watching = false }: { watching?: boolean } = {}) {
     const auth = useAuthStore();
-    const myId = computed(() => auth.user?.id ?? '');
+    const myId = computed(() => (watching ? '' : (auth.user?.id ?? '')));
     const play = ref<GamePlay | null>(null);
     const loadStatus = ref<'loading' | 'loaded' | 'not-found' | 'forbidden' | 'excluded' | 'failed'>('loading');
     const lines = ref<RoomLine[]>([]);
@@ -123,7 +132,7 @@ export function useGameRoom(gameId: string) {
         if (lines.value.some((line) => line.id === message.id)) {
             return;
         }
-        addLine({ id: message.id, kind: 'message', userId: message.user_id, text: message.text });
+        addLine({ id: message.id, kind: 'message', userId: message.user_id, userName: message.user_name, isSpectator: message.is_spectator, text: message.text });
     }
 
     /**
@@ -221,14 +230,14 @@ export function useGameRoom(gameId: string) {
         const needsOwnState =
             state.status === 'ended' ||
             (next !== null && (next.id !== previousTurn?.id || next.status !== previousTurn.status) && (next.drawer_id === myId.value || hasGuessed.value));
-        if (needsOwnState) {
+        if (needsOwnState && !watching) {
             refreshSoon();
         }
     }
 
     async function markPresent(): Promise<void> {
         try {
-            apply(await markPresentInGamePlay(gameId), true);
+            apply(await (watching ? watchGamePlay(gameId) : markPresentInGamePlay(gameId)), true);
             loadStatus.value = 'loaded';
         } catch (error) {
             const status = isAxiosError(error) ? error.response?.status : undefined;
@@ -244,7 +253,7 @@ export function useGameRoom(gameId: string) {
     let requestedDeadline: number | null = null;
     watch(serverNow, (now) => {
         const due = deadline.value;
-        if (due === null || stillSince.value !== null || now < due + 500 || requestedDeadline === due) {
+        if (watching || due === null || stillSince.value !== null || now < due + 500 || requestedDeadline === due) {
             return;
         }
         requestedDeadline = due;
@@ -266,6 +275,16 @@ export function useGameRoom(gameId: string) {
     });
 
     async function say(text: string): Promise<GuessOutcome | null> {
+        if (watching) {
+            const commented = await sendGameComment(gameId, text);
+            apply(commented.play, true);
+            if (commented.outcome === 'hidden') {
+                // During a pause, a comment that would be a guess is shown to its author only, as if sent.
+                addLine({ kind: 'message', userId: auth.user?.id ?? '', userName: auth.user?.name, isSpectator: true, text });
+            }
+
+            return commented.outcome;
+        }
         const result = await sendGameMessage(gameId, text);
         apply(result.play, true);
         if (result.outcome === 'correct') {
@@ -289,6 +308,11 @@ export function useGameRoom(gameId: string) {
     /** The organizer excludes the player; another player votes to. */
     async function exclude(userId: string): Promise<void> {
         apply(await excludeFromGamePlay(gameId, userId), true);
+    }
+
+    /** The organizer excludes a spectator. */
+    async function excludeSpectator(userId: string): Promise<void> {
+        apply(await excludeGameSpectator(gameId, userId), true);
     }
 
     async function withdrawExclusionVote(userId: string): Promise<void> {
@@ -328,7 +352,11 @@ export function useGameRoom(gameId: string) {
     }
 
     function leave(): void {
-        markAbsentFromGamePlay(gameId);
+        if (watching) {
+            stopWatchingGamePlay(gameId);
+        } else {
+            markAbsentFromGamePlay(gameId);
+        }
     }
 
     function onVisibilityChange(): void {
@@ -340,6 +368,7 @@ export function useGameRoom(gameId: string) {
     let presenceTimer: number | undefined;
     let clockTimer: number | undefined;
     const channelName = `games.${gameId}.play`;
+    const spectatorsChannelName = `games.${gameId}.spectators`;
 
     onMounted(async () => {
         clockTimer = window.setInterval(() => (deviceNow.value = Date.now()), 250);
@@ -351,6 +380,11 @@ export function useGameRoom(gameId: string) {
             .join(channelName)
             .listen('.play.updated', (state: GamePlay) => onBroadcast(state))
             .listen('.chat.message', (message: GameChatMessage) => addMessage(message));
+        if (watching) {
+            echo()
+                .private(spectatorsChannelName)
+                .listen('.spectator.comment', (message: GameChatMessage) => addMessage(message));
+        }
         presenceTimer = window.setInterval(() => void markPresent(), ROOM_PRESENCE_INTERVAL_MS);
         document.addEventListener('visibilitychange', onVisibilityChange);
         window.addEventListener('pagehide', leave);
@@ -365,7 +399,20 @@ export function useGameRoom(gameId: string) {
             echo().leave(channelName);
             channel.value = null;
         }
+        if (watching) {
+            echo().leave(spectatorsChannelName);
+        }
     }
+
+    /* A spectator no longer listed may have been excluded: their screen asks at once (410 then). */
+    watch(
+        () => play.value?.spectators.some((spectator) => spectator.id === auth.user?.id) ?? false,
+        (isListed, wasListed) => {
+            if (watching && wasListed && !isListed && loadStatus.value === 'loaded') {
+                void markPresent();
+            }
+        },
+    );
 
     watch([isExcluded, loadStatus], ([excluded, status]) => {
         if (excluded || status === 'excluded') {
@@ -383,6 +430,9 @@ export function useGameRoom(gameId: string) {
         if (channel.value !== null) {
             echo().leave(channelName);
             leave();
+        }
+        if (watching) {
+            echo().leave(spectatorsChannelName);
         }
     });
 
@@ -403,6 +453,7 @@ export function useGameRoom(gameId: string) {
         isFrozen,
         secondsLeft,
         exclude,
+        excludeSpectator,
         withdrawExclusionVote,
         report,
         say,

@@ -94,6 +94,7 @@ class GameResource extends JsonResource
                 'share' => Gate::allows('share', $this->resource),
                 'open_play' => Gate::allows('openPlay', $this->resource),
                 'play' => Gate::allows('play', $this->resource),
+                'watch' => Gate::allows('watch', $this->resource),
                 'manage_play' => Gate::allows('managePlay', $this->resource),
             ],
         ];

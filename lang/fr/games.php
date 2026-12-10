@@ -27,6 +27,8 @@ return [
         'drawing_refused' => 'Ce dessin ne peut plus être envoyé.',
         'excluded' => 'Vous avez été exclu du salon de cette partie.',
         'cannot_exclude' => 'Ce joueur ne peut plus être exclu.',
+        'excluded_spectator' => 'Vous avez été exclu des spectateurs de cette partie.',
+        'cannot_exclude_spectator' => 'Ce spectateur ne peut plus être exclu.',
         'cannot_report' => 'Ce dessin ne peut plus être signalé.',
     ],
     'validation' => [

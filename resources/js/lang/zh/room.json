@@ -65,7 +65,26 @@
         "vote": "投票移出 {name}：{votes}/{needed}",
         "excluded": "{name} 已被移出房间",
         "paused": "组织者暂停了游戏",
-        "resumed": "游戏继续"
+        "resumed": "游戏继续",
+        "spectator": "观众",
+        "toEveryone": "发给所有人的消息",
+        "toSpectators": "给观众的评论"
+    },
+    "spectators": {
+        "title": "观众（{count}）",
+        "exclude": "将 {name} 移出观众",
+        "excludeTitle": "将 {name} 移出观众？",
+        "excludeMessage": "{name} 将不再观看此房间，也无法再次观看。如果已报名，仍然可以参加游戏。",
+        "excluded": "{name} 不再观看此房间。"
+    },
+    "watch": {
+        "badge": "观众",
+        "unavailable": {
+            "not-found": "这场游戏的房间尚未开放。",
+            "forbidden": "无法观看这场游戏的房间。",
+            "failed": "无法加载房间，请重试。",
+            "excluded": "你已无法再观看这场游戏的房间。"
+        }
     },
     "players": {
         "ranking": "排名",
@@ -82,9 +101,10 @@
         "message": "房间将对所有人关闭；排名和画作会保留在游戏页面上。"
     },
     "join": {
-        "how": "组织者最早可在开始前 {minutes} 分钟开放房间；否则房间会在开始 5 分钟后自动开放。只有报名的玩家才能进入。",
+        "how": "组织者最早可在开始前 {minutes} 分钟开放房间；否则房间会在开始 5 分钟后自动开放。只有报名的玩家参加游戏；能看到这场游戏的人都可以观看，例如在电视上。",
         "open": "开放房间",
-        "enter": "进入房间",
+        "enter": "加入游戏",
+        "watch": "加入观看",
         "notYet": "房间尚未开放"
     },
     "results": {

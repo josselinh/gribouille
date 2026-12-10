@@ -130,6 +130,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('presence', 'markPresent')->name('presence');
             Route::delete('presence', 'markAbsent')->name('absence');
             Route::post('progress', 'progress')->name('progress');
+            Route::post('spectating', 'watch')->name('spectating');
+            Route::delete('spectating', 'stopWatching')->name('spectating.stop');
+            Route::post('comments', 'comment')->middleware('throttle:60,1')->name('comments');
+            Route::post('spectators/{user}/exclusion', 'excludeSpectator')->name('spectators.exclusion');
             Route::post('choice', 'choose')->name('choice');
             Route::post('messages', 'say')->middleware('throttle:60,1')->name('messages');
             Route::post('participants/{user}/exclusion', 'exclude')->name('exclusion');

@@ -11,7 +11,8 @@ import type { GamePlayParticipant } from '@/types/models';
  * the word of the turn, a drawing reported, the votes to exclude a player and their exclusion, the pauses), then the
  * field to write in, which stays above the on-screen keyboard. When it floats over the canvas (`floats`, on a wider
  * screen), it is minimized to its last lines and its field, with the number of lines arrived meanwhile, and expanded
- * on demand. In portrait, its lines may make way for the field while the player types (`hidesLinesInPortrait`).
+ * on demand. In portrait, its lines may make way for the field while the player types (`hidesLinesInPortrait`). The
+ * messages of the spectators are told apart, named after their author as they are not among the players.
  */
 const props = defineProps<{
     lines: RoomLine[];
@@ -128,7 +129,8 @@ watch(
         >
             <li v-for="line in lines" :key="line.id" class="break-words">
                 <template v-if="line.kind === 'message'">
-                    <span class="font-medium">{{ displayName(line.userId) }}</span>
+                    <span class="font-medium">{{ displayName(line.userId) || line.userName }}</span>
+                    <span v-if="line.isSpectator" class="ml-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.spectator') }}</span>
                     {{ ' ' }}<span>{{ line.text }}</span>
                 </template>
                 <span v-else-if="line.kind === 'found'" class="font-medium text-emerald-700 dark:text-emerald-400">

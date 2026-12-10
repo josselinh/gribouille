@@ -9,6 +9,7 @@ use App\Enums\GameTurnStatus;
 use App\Enums\GuessOutcome;
 use App\Events\GameChatMessageSent;
 use App\Events\GamePlayUpdated;
+use App\Events\GameSpectatorCommentSent;
 use App\Jobs\AdvanceGamePlay;
 use App\Models\Builders\GamePlayBuilder;
 use App\Notifications\Games\GameRoomOpened;
@@ -45,6 +46,12 @@ use Illuminate\Support\Str;
  * it also ends by itself when the organizer is absent a while after the end of the game, in any case some hours after,
  * and when a single player has been left for some minutes. Its ranking and the drawings of its turns are kept; the words
  * it could offer and its chat are not.
+ *
+ * Whoever sees the game also watches the room (`markWatching()`), registered or not, a player too on another screen:
+ * a spectator is never one of its players (nor counted among them or the seats of the game), sees what a player who did
+ * not find the word sees, and reads the chat of the players; their comments (`comment()`) go to the chat of everyone
+ * while the room waits for its play or the play is paused, otherwise to the other spectators only. The organizer
+ * excludes a spectator (`excludeSpectatorBy()`).
  *
  * The server decides everything (`progress()`, under a lock): the drawings travel between the players through the
  * WebSocket, but the word, the guesses and the points never leave it but to whom they belong. Every change is broadcast
@@ -184,6 +191,20 @@ class GamePlay extends Model
     }
 
     /**
+     * The users who watched the room, connected while recent, with when they were excluded from it.
+     *
+     * @return BelongsToMany<User, $this, GamePlaySpectator, 'spectating'>
+     */
+    public function spectators(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'game_play_spectators')
+            ->using(GamePlaySpectator::class)
+            ->as('spectating')
+            ->withPivot(['last_seen_at', 'excluded_at'])
+            ->withTimestamps();
+    }
+
+    /**
      * @return HasMany<GamePlayWord, $this>
      */
     public function words(): HasMany
@@ -276,6 +297,121 @@ class GamePlay extends Model
                 $this->participants()->updateExistingPivot($user->getKey(), ['last_seen_at' => $leavesAt]);
             }
             AdvanceGamePlay::dispatch($this, announcesPresence: true)->delay(now()->addSeconds(self::LEAVING_GRACE_SECONDS + 1));
+        });
+    }
+
+    /**
+     * Tells the room the spectator watches it (their screen does every few seconds); the room learns it when they arrive,
+     * unless they are one of its players (watching on another screen), who are never listed among its spectators.
+     */
+    public function markWatching(User $user): void
+    {
+        $this->withLock(function () use ($user): void {
+            $spectating = $this->spectators()->whereKey($user->getKey())->first()?->spectating;
+            if ($spectating === null) {
+                $this->spectators()->attach($user->getKey(), ['last_seen_at' => now()]);
+            } else {
+                $this->spectators()->updateExistingPivot($user->getKey(), ['last_seen_at' => now()]);
+            }
+            if (! $this->isWatching($spectating) && $this->participationOf($user) === null) {
+                GamePlayUpdated::dispatch($this);
+            }
+        });
+    }
+
+    /**
+     * The spectator stopped watching (closed or reloaded their page): they stay listed for a few more seconds, in which
+     * a reloaded page comes back, then the room is told.
+     */
+    public function stopWatching(User $user): void
+    {
+        $this->withLock(function () use ($user): void {
+            $spectating = $this->spectators()->whereKey($user->getKey())->first()?->spectating;
+            if (! $this->isWatching($spectating)) {
+                return;
+            }
+            $leavesAt = now()->subSeconds(self::CONNECTED_SECONDS - self::LEAVING_GRACE_SECONDS);
+            if ($spectating->last_seen_at->gt($leavesAt)) {
+                $this->spectators()->updateExistingPivot($user->getKey(), ['last_seen_at' => $leavesAt]);
+            }
+            AdvanceGamePlay::dispatch($this, announcesPresence: true)->delay(now()->addSeconds(self::LEAVING_GRACE_SECONDS + 1));
+        });
+    }
+
+    /**
+     * The spectators watching now, in order of arrival: neither excluded nor players of the room.
+     *
+     * @return EloquentCollection<int, User>
+     */
+    public function watchingSpectators(): EloquentCollection
+    {
+        return $this->spectators()
+            ->wherePivot('last_seen_at', '>=', now()->subSeconds(self::CONNECTED_SECONDS))
+            ->wherePivotNull('excluded_at')
+            ->whereNotIn('users.id', $this->participants()->allRelatedIds())
+            ->orderByPivot('created_at')
+            ->get();
+    }
+
+    /**
+     * The organizer excludes a spectator from the room at once: they never watch it again, but still play it when
+     * registered. Never once the play is over, nor a user who is not watching it as a spectator: returns false then.
+     */
+    public function excludeSpectatorBy(User $user, User $target): bool
+    {
+        return $this->withLock(function () use ($user, $target): bool {
+            $spectating = $this->spectators()->whereKey($target->getKey())->first()?->spectating;
+            if ($this->isEnded() || ! $this->game->isOrganizedBy($user) || $spectating === null || $spectating->excluded_at !== null
+                || $this->participationOf($target) !== null) {
+                return false;
+            }
+            $this->spectators()->updateExistingPivot($target->getKey(), ['excluded_at' => now(), 'last_seen_at' => null]);
+            GamePlayUpdated::dispatch($this);
+
+            return true;
+        });
+    }
+
+    public function hasExcludedSpectator(User $user): bool
+    {
+        return $this->spectators()->whereKey($user->getKey())->wherePivotNotNull('excluded_at')->exists();
+    }
+
+    /**
+     * A comment of a spectator: in the chat of everyone while the room waits for its play or the play is paused,
+     * otherwise for the other spectators only (`GameSpectatorCommentSent`). While the play is paused, a comment that
+     * would be a guess (the word, or one letter off), as a player could write from a screen watching the room, is only
+     * shown to its author, as if sent, so that the players do not see it.
+     *
+     * @return array{outcome: GuessOutcome}
+     */
+    public function comment(User $user, string $text): array
+    {
+        return $this->withLock(function () use ($user, $text): array {
+            if ($this->status === GamePlayStatus::Lobby) {
+                $this->postMessage($user, $text, isSpectator: true);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
+            if ($this->isPaused()) {
+                $turn = $this->currentTurn();
+                if ($turn !== null && $turn->isDrawing()) {
+                    $guess = self::normalize($text);
+                    $word = self::normalize((string) $turn->word);
+                    if (str_contains($guess, $word) || (mb_strlen($word) >= 3 && levenshtein($guess, $word) === 1)) {
+                        return ['outcome' => GuessOutcome::Hidden];
+                    }
+                }
+                $this->postMessage($user, $text, isSpectator: true);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
+            $comment = $this->messageOf($user, $text, isSpectator: true);
+            $comments = [...Cache::get($this->commentsKey(), []), $comment];
+            Cache::put($this->commentsKey(), array_slice($comments, -self::KEPT_MESSAGES), now()->addHours(self::MAX_HOURS_AFTER + 1));
+            GameSpectatorCommentSent::dispatch($this, $comment);
+
+            return ['outcome' => GuessOutcome::Sent];
         });
     }
 
@@ -635,13 +771,22 @@ class GamePlay extends Model
     }
 
     /**
-     * The last messages of the chat, oldest first.
+     * The last messages of the chat, oldest first, with the last comments the spectators wrote for each other when
+     * asked (for a spectator).
      *
-     * @return list<array{id: string, user_id: string, text: string, sent_at: string}>
+     * @return list<array{id: string, user_id: string, user_name?: string, is_spectator?: bool, text: string, sent_at: string}>
      */
-    public function recentMessages(): array
+    public function recentMessages(bool $withSpectatorComments = false): array
     {
-        return Cache::get($this->messagesKey(), []);
+        $messages = Cache::get($this->messagesKey(), []);
+        if (! $withSpectatorComments) {
+            return $messages;
+        }
+
+        return collect([...$messages, ...Cache::get($this->commentsKey(), [])])
+            ->sortBy('id')
+            ->values()
+            ->all();
     }
 
     /**
@@ -664,6 +809,15 @@ class GamePlay extends Model
             ->wherePivotNull('excluded_at')
             ->orderByPivot('turn_order')
             ->get();
+    }
+
+    /**
+     * Whether a spectator watches the room now.
+     */
+    public function isWatching(?GamePlaySpectator $spectating): bool
+    {
+        return $spectating !== null && $spectating->excluded_at === null && $spectating->last_seen_at !== null
+            && $spectating->last_seen_at->gte(now()->subSeconds(self::CONNECTED_SECONDS));
     }
 
     public function isConnected(GamePlayParticipant $participation): bool
@@ -1076,22 +1230,39 @@ class GamePlay extends Model
     /**
      * Shows the message to the room and keeps it among the last ones, for the players entering it.
      */
-    private function postMessage(User $user, string $text): void
+    private function postMessage(User $user, string $text, bool $isSpectator = false): void
     {
-        $message = [
-            'id' => (string) Str::uuid7(),
-            'user_id' => $user->getKey(),
-            'text' => $text,
-            'sent_at' => now()->toIso8601String(),
-        ];
+        $message = $this->messageOf($user, $text, $isSpectator);
         $messages = [...$this->recentMessages(), $message];
         Cache::put($this->messagesKey(), array_slice($messages, -self::KEPT_MESSAGES), now()->addHours(self::MAX_HOURS_AFTER + 1));
         GameChatMessageSent::dispatch($this, $message);
     }
 
+    /**
+     * A message of the chat, named after its author, as a spectator may not be among the players.
+     *
+     * @return array{id: string, user_id: string, user_name: string, is_spectator: bool, text: string, sent_at: string}
+     */
+    private function messageOf(User $user, string $text, bool $isSpectator): array
+    {
+        return [
+            'id' => (string) Str::uuid7(),
+            'user_id' => $user->getKey(),
+            'user_name' => $user->name,
+            'is_spectator' => $isSpectator,
+            'text' => $text,
+            'sent_at' => now()->toIso8601String(),
+        ];
+    }
+
     private function messagesKey(): string
     {
         return "game-plays.{$this->getKey()}.messages";
+    }
+
+    private function commentsKey(): string
+    {
+        return "game-plays.{$this->getKey()}.spectator-comments";
     }
 
     /**

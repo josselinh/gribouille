@@ -103,6 +103,22 @@ class GamePolicy
     }
 
     /**
+     * Whoever sees a game played on Gribouille watches its room, registered or not, unless it is cancelled or they were
+     * excluded from it, as a player or as a spectator (410, which their page tells apart). A player may also watch it,
+     * on another screen.
+     */
+    public function watch(User $user, Game $game): Response
+    {
+        return match (true) {
+            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
+            $game->location !== GameLocation::Gribouille, $game->isCancelled() => Response::deny(__('games.not_active')),
+            $game->play?->hasExcluded($user) === true => Response::denyWithStatus(410, __('games.play.excluded')),
+            $game->play?->hasExcludedSpectator($user) === true => Response::denyWithStatus(410, __('games.play.excluded_spectator')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
      * The organizer opens the room of a game played on Gribouille from shortly before its start until its end, unless it
      * is cancelled or the room already is (it also opens by itself, see `ManageGameRooms`).
      */

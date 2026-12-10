@@ -27,6 +27,8 @@ return [
         'drawing_refused' => 'Diese Zeichnung kann nicht mehr gesendet werden.',
         'excluded' => 'Du wurdest aus dem Raum dieses Spiels ausgeschlossen.',
         'cannot_exclude' => 'Dieser Spieler kann nicht mehr ausgeschlossen werden.',
+        'excluded_spectator' => 'Du wurdest von den Zuschauern dieses Spiels ausgeschlossen.',
+        'cannot_exclude_spectator' => 'Dieser Zuschauer kann nicht mehr ausgeschlossen werden.',
         'cannot_report' => 'Diese Zeichnung kann nicht mehr gemeldet werden.',
     ],
     'validation' => [

@@ -27,6 +27,8 @@ return [
         'drawing_refused' => '这幅画已无法发送。',
         'excluded' => '你已被移出此游戏的房间。',
         'cannot_exclude' => '无法再将此玩家移出。',
+        'excluded_spectator' => '你已被移出此游戏的观众。',
+        'cannot_exclude_spectator' => '无法再将此观众移出。',
         'cannot_report' => '无法再举报此画作。',
     ],
     'validation' => [

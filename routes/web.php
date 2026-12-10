@@ -47,6 +47,7 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/games/new', 'application');
     Route::get('/games/{id}/edit', 'application');
     Route::get('/games/{id}/play', 'application');
+    Route::get('/games/{id}/watch', 'application');
     Route::get('/users/{id}', 'application');
     Route::get('/user/profile', 'application');
     Route::get('/user/security', 'application');

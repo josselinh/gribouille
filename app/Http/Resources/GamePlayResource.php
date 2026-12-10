@@ -22,13 +22,19 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * goes on), the time of its turn standing still since, and `frozen_at` when a player froze its time (in development).
  * `server_time` lets the devices count the time left.
  *
- * `forRoom()` gives what anyone in the room may know, broadcast to all of them.
+ * `spectators` lists the spectators watching the room (never its players), for everyone.
+ *
+ * `forRoom()` gives what anyone in the room may know, broadcast to all of them. `forSpectator()` gives a spectator
+ * what a player who did not find the word sees, even when they play it on another screen, with the last comments of
+ * the spectators among the messages.
  *
  * @mixin GamePlay
  */
 class GamePlayResource extends JsonResource
 {
     private bool $isForRoom = false;
+
+    private bool $isForSpectator = false;
 
     /**
      * The state broadcast to the room: nothing only some players may know.
@@ -44,6 +50,17 @@ class GamePlayResource extends JsonResource
     }
 
     /**
+     * The state of the room as a spectator sees it: nothing only some players may know.
+     */
+    public static function forSpectator(GamePlay $gamePlay): self
+    {
+        $resource = new self($gamePlay);
+        $resource->isForSpectator = true;
+
+        return $resource;
+    }
+
+    /**
      * Transform the resource into an array.
      *
      * @return array<string, mixed>
@@ -51,7 +68,7 @@ class GamePlayResource extends JsonResource
     public function toArray(Request $request): array
     {
         /** @var ?User $viewer */
-        $viewer = $this->isForRoom ? null : $request->user();
+        $viewer = $this->isForRoom || $this->isForSpectator ? null : $request->user();
         $game = $this->game;
         $turn = $this->currentTurn();
         $connectedIds = $this->connectedParticipants()->modelKeys();
@@ -86,10 +103,13 @@ class GamePlayResource extends JsonResource
                     'exclusion_votes_needed' => $this->exclusionVotesNeeded($participant->id, $connectedIds),
                 ])
                 ->all(),
+            'spectators' => $this->isEnded() ? [] : $this->watchingSpectators()
+                ->map(fn (User $spectator): array => ['id' => $spectator->id, 'name' => $spectator->name])
+                ->all(),
             'my_exclusion_votes' => $this->when(! $this->isForRoom && $viewer !== null && ! $this->isEnded(), fn (): array => $this->exclusionVotesOf($viewer)),
             'turn' => $turn === null ? null : $this->turnState($turn, $viewer),
             'choices' => $this->when(! $this->isForRoom, fn (): array => $this->choicesFor($turn, $viewer)),
-            'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages()),
+            'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages(withSpectatorComments: $this->isForSpectator)),
             'gallery' => $this->when(! $this->isForRoom && $this->isEnded(), fn (): array => $this->gallery()),
             'server_time' => now()->toIso8601String(),
         ];

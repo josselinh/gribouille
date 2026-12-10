@@ -1,0 +1,303 @@
+<script setup lang="ts">
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { fetchGame } from '@/api/games';
+import AppHeader from '@/components/AppHeader.vue';
+import AppIcon from '@/components/AppIcon.vue';
+import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
+import GameRoomChat from '@/components/GameRoomChat.vue';
+import GameRoomControls from '@/components/GameRoomControls.vue';
+import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
+import GameRoomRanking from '@/components/GameRoomRanking.vue';
+import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
+import ModalDialog from '@/components/ModalDialog.vue';
+import { useGameRoom } from '@/composables/useGameRoom';
+import { usePageTitle } from '@/composables/usePageTitle';
+import { useRoomDevice } from '@/composables/useRoomDevice';
+import { useToasts } from '@/composables/useToasts';
+import { secondaryButtonClass } from '@/lib/buttons';
+import { deviceTimeZone, formatGameStart } from '@/lib/games';
+import { unlockRoomSounds } from '@/lib/roomSounds';
+import type { Game } from '@/types/models';
+
+/**
+ * The room of a game played on Gribouille, as a spectator watches it (on a TV, a computer or a phone; a player of the
+ * room too, on another screen): the screen of a guesser who did not find the word, never the word before the end of its
+ * turn, without reporting the drawing nor guessing (no bubbles about their guesses), a badge telling it. Its waiting
+ * room shows the players and the spectators, and its chat is everyone's; during the play, the chat mixes the messages
+ * of the players and the comments of the spectators, which only the spectators read but while the play is paused. The
+ * ranking, with the spectators, opens in a dialog. Once the play is over, the spectator goes to the page of the game,
+ * which shows its ranking and gallery.
+ */
+const route = useRoute();
+const router = useRouter();
+const { t } = useI18n();
+const { showToast } = useToasts();
+
+const gameId = String(route.params.id);
+const game = ref<Game | null>(null);
+const room = useGameRoom(gameId, { watching: true });
+const { play, turn, lines, isPaused, secondsLeft, channel, connectionStatus } = room;
+useRoomDevice();
+
+usePageTitle(() => game.value?.title);
+
+fetchGame(gameId)
+    .then((loaded) => (game.value = loaded))
+    .catch(() => undefined);
+
+const participants = computed(() => play.value?.participants ?? []);
+const spectators = computed(() => play.value?.spectators ?? []);
+const drawerName = computed(() => participants.value.find((participant) => participant.id === turn.value?.drawer_id)?.name ?? '');
+const timer = computed(() => {
+    if (secondsLeft.value === null) {
+        return null;
+    }
+
+    return `${Math.floor(secondsLeft.value / 60)}:${String(secondsLeft.value % 60).padStart(2, '0')}`;
+});
+const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10);
+const lettersCount = computed(() => turn.value?.hint?.filter((character) => character === null || /[\p{L}\p{N}]/u.test(character)).length ?? 0);
+
+/** The comments of the spectators reach everyone while the room waits or the play is paused, else the spectators only. */
+const isTalkingToEveryone = computed(() => play.value?.status === 'lobby' || isPaused.value);
+const chatFieldLabel = computed(() => (isTalkingToEveryone.value ? t('room.chat.toEveryone') : t('room.chat.toSpectators')));
+
+/* The waiting room: the registered players, those connected first. */
+const lobbyPlayers = computed(() => {
+    const connected = new Set(participants.value.filter((participant) => participant.is_connected).map((participant) => participant.id));
+    const players = game.value?.players ?? participants.value.map(({ id, name }) => ({ id, name }));
+
+    return [...players]
+        .sort((first, second) => Number(connected.has(second.id)) - Number(connected.has(first.id)))
+        .map((player) => ({ ...player, isConnected: connected.has(player.id), participant: participants.value.find((participant) => participant.id === player.id) }));
+});
+const connectedCount = computed(() => participants.value.filter((participant) => participant.is_connected).length);
+const lobbyPlayersTitle = computed(() => t('room.lobby.players', { connected: connectedCount.value, registered: lobbyPlayers.value.length }));
+const isLobbyPlayersOpen = ref(false);
+const isRankingOpen = ref(false);
+
+/** On a wider screen (a TV, a computer: the `wide-landscape` variant of `app.css`), the canvas fits the room. */
+const wideLandscapeQuery = window.matchMedia('(orientation: landscape) and (min-height: 501px)');
+const isFitted = ref(wideLandscapeQuery.matches);
+const onWideLandscapeChange = (event: MediaQueryListEvent): void => {
+    isFitted.value = event.matches;
+};
+wideLandscapeQuery.addEventListener('change', onWideLandscapeChange);
+onUnmounted(() => wideLandscapeQuery.removeEventListener('change', onWideLandscapeChange));
+
+/** While the drawer picks their word, the canvas makes way for the whole chat. */
+const isWaitingForWord = computed(() => turn.value?.status === 'choosing');
+/** On a fitted canvas, the chat stands in a column on its right (20 rem at least), taking the room it leaves. */
+const hasChatByCanvas = computed(() => isFitted.value && !isWaitingForWord.value);
+/**
+ * On a phone in portrait, while the spectator types in the field of the chat, its lines make way for the on-screen
+ * keyboard: the canvas keeps its size, and the field stands at the bottom of the room, over it if need be.
+ */
+const isTypingInChat = ref(false);
+function onChatFocusOut(event: FocusEvent): void {
+    const section = event.currentTarget as HTMLElement;
+    if (!(event.relatedTarget instanceof Node && section.contains(event.relatedTarget))) {
+        isTypingInChat.value = false;
+    }
+}
+const hidesChatLines = computed(() => isTypingInChat.value && !isWaitingForWord.value);
+
+/* Once the play is over, the room closes: the spectator goes to the page of the game. */
+watch(
+    () => play.value?.status,
+    (status) => {
+        if (status !== 'lobby') {
+            isLobbyPlayersOpen.value = false;
+        }
+        if (status === 'ended') {
+            void router.replace({ name: 'games.show', params: { id: gameId } });
+            showToast(t('room.ended'), 'info');
+        }
+    },
+);
+</script>
+
+<template>
+    <div
+        class="flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
+        style="height: var(--room-height, 100dvh)"
+        @pointerdown.once="unlockRoomSounds"
+        @keydown.once="unlockRoomSounds"
+    >
+        <AppHeader class="shrink-0" />
+        <h1 class="sr-only">{{ game?.title ?? $t('room.title') }} — {{ $t('room.watch.badge') }}</h1>
+
+        <p v-if="connectionStatus === 'reconnecting' || connectionStatus === 'disconnected'" class="shrink-0 bg-amber-100 px-3 py-1 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
+            {{ $t('room.reconnecting') }}
+        </p>
+
+        <!-- Loading, or a room the user cannot watch. -->
+        <div v-if="room.loadStatus.value !== 'loaded' || play === null" class="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+            <p v-if="room.loadStatus.value === 'loading'" class="text-zinc-500 dark:text-zinc-400">{{ $t('room.loading') }}</p>
+            <template v-else>
+                <p>{{ $t(`room.watch.unavailable.${room.loadStatus.value}`) }}</p>
+                <RouterLink :to="{ name: 'games.show', params: { id: gameId } }" :class="secondaryButtonClass">{{ $t('room.backToGame') }}</RouterLink>
+            </template>
+        </div>
+
+        <!-- The waiting room, whose chat is everyone's. -->
+        <main v-else-if="play.status === 'lobby'" class="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-3 overflow-y-auto p-3 landscape:flex-row sm:px-4">
+            <section class="flex flex-col gap-3 landscape:w-1/2">
+                <div class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                    <div class="-mt-1 -mr-2 flex items-center justify-between gap-2">
+                        <h2 class="flex items-center gap-2 text-lg font-semibold">
+                            {{ $t('room.lobby.title') }}
+                            <span class="inline-flex items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+                                <AppIcon name="eye" />
+                                {{ $t('room.watch.badge') }}
+                            </span>
+                        </h2>
+                        <GameRoomControls :players-label="lobbyPlayersTitle" @open-players="isLobbyPlayersOpen = true" />
+                    </div>
+                    <p v-if="game" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                        {{ $t('room.lobby.scheduled', { date: formatGameStart(game.scheduled_at, deviceTimeZone()) }) }}
+                    </p>
+                    <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                        {{ $t('room.lobby.settings', { seconds: play.settings.turn_seconds, choices: play.settings.word_choices, letters: play.settings.revealed_letters }) }}
+                    </p>
+                </div>
+                <div class="hidden rounded-lg border border-zinc-200 bg-white p-4 sm:block dark:border-zinc-800 dark:bg-zinc-900">
+                    <h2 class="font-semibold">{{ lobbyPlayersTitle }}</h2>
+                    <GameRoomLobbyPlayers class="mt-2" :players="lobbyPlayers" my-id="" :is-organizer="false" :my-votes="[]" read-only />
+                    <GameRoomSpectators class="mt-3" :spectators="spectators" />
+                </div>
+            </section>
+            <section class="flex min-h-64 flex-1 flex-col landscape:w-1/2">
+                <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" />
+            </section>
+        </main>
+
+        <!-- The play, as a guesser sees it: the line of the turn, then the canvas and the chat. -->
+        <main v-else class="relative mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-2 sm:px-4 sm:pb-3">
+            <!-- What the turn is about, never its word before the end, on the whole width of the room. -->
+            <div class="flex min-h-9 shrink-0 items-center gap-2">
+                <span class="inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+                    <AppIcon name="eye" />
+                    <span class="sr-only sm:not-sr-only">{{ $t('room.watch.badge') }}</span>
+                </span>
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3" aria-live="polite">
+                    <span v-if="turn?.status === 'choosing'" class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.choosing', { name: drawerName }) }}</span>
+                    <template v-else-if="turn?.status === 'drawing'">
+                        <span class="font-mono text-xl font-semibold tracking-[0.3em]" :aria-label="$t('room.turn.letters', lettersCount)">
+                            <span v-for="(character, index) in turn.hint ?? []" :key="index">{{ character ?? '_' }}</span>
+                        </span>
+                        <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.letters', lettersCount) }}</span>
+                        <span v-if="turn.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.category', { name: turn.word_group_name }) }}</span>
+                    </template>
+                    <span v-else-if="turn?.status === 'ended' && turn.end_reason === 'reported'" class="font-medium text-red-700 dark:text-red-400">
+                        {{ $t('room.turn.reported', { name: drawerName }) }}
+                    </span>
+                    <span v-else-if="turn?.status === 'ended'" class="font-medium text-brand-700 dark:text-brand-300">
+                        {{ turn.word ? $t('room.chat.word', { word: turn.word }) : $t('room.turn.skipped', { name: drawerName }) }}
+                    </span>
+                    <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.waiting') }}</span>
+                </div>
+                <GameRoomControls :timer="timer" :is-last-seconds="isLastSeconds" shows-ranking @open-ranking="isRankingOpen = true" />
+            </div>
+
+            <!-- On a phone in landscape, the chat stands beside the canvas; in portrait, under it; on a wider screen, on its
+                 right. -->
+            <div class="flex min-h-0 flex-1 flex-col gap-2 landscape:flex-row">
+                <!-- While the drawer picks their word, the canvas makes way for the chat (kept mounted, so is the drawing
+                     received meanwhile). -->
+                <section
+                    class="flex flex-col gap-2 landscape:min-h-0 landscape:shrink"
+                    :class="[isFitted ? 'min-h-0 min-w-0 flex-1' : 'shrink-0 phone-landscape:w-3/5', { hidden: isWaitingForWord }]"
+                >
+                    <!-- Fitted, the canvas takes the room the chat leaves, keeping its proportions (size container: its width
+                         is `--canvas-width`, which the veils over it take too). -->
+                    <div
+                        class="relative landscape:min-h-0 landscape:flex-1"
+                        :class="isFitted && 'min-h-0 flex-1 [container-type:size] [--canvas-width:min(calc(100cqw-20.75rem),calc(100cqh*4/3))]'"
+                    >
+                        <GameRoomCanvas :game-id="gameId" :channel="channel" :turn="turn" my-id="" :is-paused="isPaused" :fitted="isFitted" />
+                        <!-- The chat on the right of a fitted canvas, in the room it leaves. -->
+                        <div v-if="hasChatByCanvas" class="absolute top-0 right-0 bottom-0 left-[calc(var(--canvas-width)+0.75rem)] flex">
+                            <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" />
+                        </div>
+                        <!-- A reported drawing is hidden once its turn is cancelled. -->
+                        <div
+                            v-if="turn?.status === 'ended' && turn.end_reason === 'reported'"
+                            :class="{ 'right-auto bottom-auto h-[calc(var(--canvas-width)*3/4)] w-(--canvas-width)': isFitted }"
+                            class="absolute inset-0 flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                        >
+                            {{ $t('room.report.cancelled') }}
+                        </div>
+                        <!-- While the play is paused, the drawing is hidden from everyone. -->
+                        <div
+                            v-if="isPaused"
+                            :class="{ 'right-auto bottom-auto h-[calc(var(--canvas-width)*3/4)] w-(--canvas-width)': isFitted }"
+                            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-lg bg-zinc-100 p-4 text-center font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                            role="status"
+                        >
+                            <AppIcon name="pause" class="size-8!" />
+                            {{ $t('room.pause.veil') }}
+                        </div>
+                    </div>
+                </section>
+
+                <!-- The chat under the canvas (beside it on a phone in landscape), or taking the whole room while the drawer
+                     picks their word; on a wider screen, it floats in the bottom right corner of the room otherwise. -->
+                <section
+                    class="flex min-h-0 flex-1 flex-col gap-2"
+                    :class="[
+                        { hidden: hasChatByCanvas },
+                        !isWaitingForWord && 'wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80',
+                        hidesChatLines && 'portrait:absolute portrait:inset-x-2 portrait:bottom-2 portrait:z-30 portrait:flex-none portrait:shadow-lg sm:portrait:inset-x-4',
+                    ]"
+                    @focusin="isTypingInChat = ($event.target as HTMLElement).tagName === 'INPUT' || isTypingInChat"
+                    @focusout="onChatFocusOut"
+                >
+                    <GameRoomChat
+                        :lines="lines"
+                        :participants="participants"
+                        my-id=""
+                        :field-label="chatFieldLabel"
+                        :send="room.say"
+                        :floats="!isWaitingForWord"
+                        :hides-lines-in-portrait="hidesChatLines"
+                    />
+                </section>
+            </div>
+        </main>
+
+        <ModalDialog v-model:open="isLobbyPlayersOpen" :title="lobbyPlayersTitle">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isLobbyPlayersOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <GameRoomLobbyPlayers :players="lobbyPlayers" my-id="" :is-organizer="false" :my-votes="[]" read-only />
+            <GameRoomSpectators class="mt-3" :spectators="spectators" />
+        </ModalDialog>
+
+        <ModalDialog v-model:open="isRankingOpen" :title="$t('room.players.ranking')">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isRankingOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <GameRoomRanking :participants="participants" :turn="turn" my-id="" />
+            <GameRoomSpectators class="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800" :spectators="spectators" />
+        </ModalDialog>
+    </div>
+</template>

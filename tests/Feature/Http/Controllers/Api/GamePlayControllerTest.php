@@ -3,6 +3,8 @@
 namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\GamePlayEndReason;
+use App\Events\GameChatMessageSent;
+use App\Events\GameSpectatorCommentSent;
 use App\Models\Game;
 use App\Models\GameDrawingReport;
 use App\Models\GamePlay;
@@ -12,6 +14,7 @@ use App\Models\WordGroup;
 use App\Notifications\Games\GameRoomOpened;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -330,6 +333,116 @@ class GamePlayControllerTest extends TestCase
             ->assertUnprocessable();
         $play->finish(GamePlayEndReason::Organizer);
         $this->actingAs($third)->getJson("/api/games/{$game->id}/play")->assertJsonPath('data.gallery', []);
+    }
+
+    public function test_whoever_sees_the_game_watches_its_room_without_being_one_of_its_players(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        $player = $this->registeredPlayer($game);
+        $spectator = User::factory()->create();
+        GamePlay::open($game)->markPresent($player);
+
+        $this->postJson("/api/games/{$game->id}/play/spectating")->assertUnauthorized();
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/spectating")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.participants')
+            ->assertJsonPath('data.spectators', [['id' => $spectator->id, 'name' => $spectator->name]]);
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play/spectating")->assertOk();
+
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play/presence")
+            ->assertJsonCount(1, 'data.participants')
+            ->assertJsonPath('data.spectators', [['id' => $spectator->id, 'name' => $spectator->name]]);
+        $this->assertSame(1, $game->fresh()->players()->whereKeyNot($game->organizer_id)->count());
+    }
+
+    public function test_the_room_must_be_open_to_watch_it(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        $hiddenGame = Game::factory()->onGribouille()->ongoing()->private()->create();
+        GamePlay::factory()->for($hiddenGame)->create();
+
+        $this->actingAs(User::factory()->create())->postJson("/api/games/{$game->id}/play/spectating")->assertNotFound();
+        $this->actingAs(User::factory()->create())->postJson("/api/games/{$hiddenGame->id}/play/spectating")->assertNotFound();
+    }
+
+    public function test_a_spectator_never_gets_the_word_of_the_turn_even_its_drawer_on_another_screen(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play] = $this->launchedPlay($game);
+        $play->choose($game->organizer, $play->words()->value('id'));
+
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play/spectating")
+            ->assertOk()
+            ->assertJsonPath('data.turn.word', null)
+            ->assertJsonPath('data.turn.hint', [null, null, null, null, null])
+            ->assertJsonPath('data.choices', []);
+    }
+
+    public function test_spectators_comment_to_everyone_in_the_waiting_room_then_to_each_other_during_the_play(): void
+    {
+        Event::fake([GameChatMessageSent::class, GameSpectatorCommentSent::class]);
+        $game = $this->gameWithWords(['apple']);
+        $spectator = User::factory()->create();
+        $play = GamePlay::open($game);
+
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/comments", ['text' => 'Good luck!'])
+            ->assertOk()
+            ->assertJsonPath('outcome', 'sent');
+        Event::assertDispatched(GameChatMessageSent::class, fn (GameChatMessageSent $event): bool => $event->message['is_spectator'] && $event->message['user_name'] === $spectator->name);
+
+        $player = $this->registeredPlayer($game);
+        $play->markPresent($game->organizer);
+        $play->markPresent($player);
+        $play->launchByOrganizer();
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/comments", ['text' => 'Nice drawing'])
+            ->assertOk()
+            ->assertJsonPath('play.messages.1.text', 'Nice drawing');
+
+        Event::assertDispatchedTimes(GameChatMessageSent::class, 1);
+        Event::assertDispatched(GameSpectatorCommentSent::class, fn (GameSpectatorCommentSent $event): bool => $event->message['text'] === 'Nice drawing');
+        $this->actingAs($player)->getJson("/api/games/{$game->id}/play")
+            ->assertJsonCount(1, 'data.messages')
+            ->assertJsonPath('data.messages.0.text', 'Good luck!');
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/comments", ['text' => str_repeat('a', GamePlay::MESSAGE_MAX_LENGTH + 1)])
+            ->assertJsonValidationErrors('text');
+    }
+
+    public function test_during_a_pause_a_comment_that_would_be_a_guess_is_only_shown_to_its_author(): void
+    {
+        Event::fake([GameChatMessageSent::class]);
+        $game = $this->gameWithWords(['apple']);
+        [$play] = $this->launchedPlay($game);
+        $play->choose($game->organizer, $play->words()->value('id'));
+        $play->pause();
+        $spectator = User::factory()->create();
+
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/comments", ['text' => 'Aple'])
+            ->assertJsonPath('outcome', 'hidden');
+        Event::assertNotDispatched(GameChatMessageSent::class);
+
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/comments", ['text' => 'Take your time'])
+            ->assertJsonPath('outcome', 'sent');
+        Event::assertDispatched(GameChatMessageSent::class, fn (GameChatMessageSent $event): bool => $event->message['text'] === 'Take your time');
+    }
+
+    public function test_the_organizer_excludes_a_spectator_who_never_watches_again_but_still_plays(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        $player = $this->registeredPlayer($game);
+        $spectator = $this->registeredPlayer($game);
+        GamePlay::open($game)->markWatching($spectator);
+
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play/spectators/{$spectator->id}/exclusion")->assertForbidden();
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play/spectators/{$player->id}/exclusion")
+            ->assertJsonValidationErrors(['user' => __('games.play.cannot_exclude_spectator')]);
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play/spectators/{$spectator->id}/exclusion")
+            ->assertOk()
+            ->assertJsonPath('data.spectators', []);
+
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/spectating")
+            ->assertStatus(410)
+            ->assertJsonPath('message', __('games.play.excluded_spectator'));
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/presence")->assertOk();
     }
 
     /**

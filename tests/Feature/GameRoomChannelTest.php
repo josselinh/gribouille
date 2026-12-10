@@ -8,8 +8,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Authorization of the room of a game played on Gribouille, the `games.{game}.play` presence channel, through
- * `POST /api/broadcasting/auth` with Reverb (whose signature is computed locally: no server is reached).
+ * Authorization of the room of a game played on Gribouille, the `games.{game}.play` presence channel and the
+ * `games.{game}.spectators` private channel, through `POST /api/broadcasting/auth` with Reverb (whose signature is
+ * computed locally: no server is reached).
  */
 class GameRoomChannelTest extends TestCase
 {
@@ -45,13 +46,15 @@ class GameRoomChannelTest extends TestCase
         $this->actingAs($game->organizer)->postJson('/api/broadcasting/auth', $this->subscription($game))->assertOk();
     }
 
-    public function test_only_the_players_of_a_game_played_on_gribouille_and_not_cancelled_join_its_room(): void
+    public function test_whoever_sees_a_game_played_on_gribouille_and_not_cancelled_joins_its_room_to_watch_it(): void
     {
         $game = Game::factory()->onGribouille()->create();
+        $privateGame = Game::factory()->onGribouille()->private()->create();
         $skribblGame = Game::factory()->create();
         $cancelledGame = Game::factory()->onGribouille()->cancelled()->create();
 
-        $this->actingAs(User::factory()->create())->postJson('/api/broadcasting/auth', $this->subscription($game))->assertForbidden();
+        $this->actingAs(User::factory()->create())->postJson('/api/broadcasting/auth', $this->subscription($game))->assertOk();
+        $this->actingAs(User::factory()->create())->postJson('/api/broadcasting/auth', $this->subscription($privateGame))->assertForbidden();
         $this->actingAs($skribblGame->organizer)->postJson('/api/broadcasting/auth', $this->subscription($skribblGame))->assertForbidden();
         $this->actingAs($cancelledGame->organizer)->postJson('/api/broadcasting/auth', $this->subscription($cancelledGame))->assertForbidden();
     }
@@ -64,6 +67,16 @@ class GameRoomChannelTest extends TestCase
 
         $this->postJson('/api/broadcasting/auth', $this->subscription($game))->assertUnauthorized();
         $this->actingAs($unverified)->postJson('/api/broadcasting/auth', $this->subscription($game))->assertForbidden();
+    }
+
+    public function test_whoever_watches_the_room_listens_to_the_comments_of_its_spectators(): void
+    {
+        $game = Game::factory()->onGribouille()->create();
+        $privateGame = Game::factory()->onGribouille()->private()->create();
+        $spectators = fn (Game $game): array => ['socket_id' => '1234.5678', 'channel_name' => "private-games.{$game->id}.spectators"];
+
+        $this->actingAs(User::factory()->create())->postJson('/api/broadcasting/auth', $spectators($game))->assertOk();
+        $this->actingAs(User::factory()->create())->postJson('/api/broadcasting/auth', $spectators($privateGame))->assertForbidden();
     }
 
     /**

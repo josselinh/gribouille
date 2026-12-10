@@ -106,6 +106,13 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
+                    /* The room of a game played on Gribouille, watched by a spectator (a player too, on another screen). */
+                    path: 'games/:id/watch',
+                    name: 'games.watch',
+                    component: () => import('@/pages/games/GameWatchPage.vue'),
+                    meta: { requiresVerified: true },
+                },
+                {
                     path: 'games/:id',
                     name: 'games.show',
                     component: () => import('@/pages/games/ShowGamePage.vue'),

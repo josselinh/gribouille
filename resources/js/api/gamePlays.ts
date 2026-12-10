@@ -70,8 +70,13 @@ export async function markPresentInGamePlay(gameId: string): Promise<GamePlay> {
  * cannot send).
  */
 export function markAbsentFromGamePlay(gameId: string): void {
+    sendWhileClosing(`/api/games/${gameId}/play/presence`);
+}
+
+/** A `DELETE` request that outlives the page being closed. */
+function sendWhileClosing(url: string): void {
     const token = document.cookie.split('; ').find((cookie) => cookie.startsWith('XSRF-TOKEN='))?.slice('XSRF-TOKEN='.length);
-    void fetch(`/api/games/${gameId}/play/presence`, {
+    void fetch(url, {
         method: 'DELETE',
         keepalive: true,
         credentials: 'same-origin',
@@ -142,4 +147,36 @@ export async function reportGameDrawing(gameId: string, turnId: string, drawing:
 /** Address of the drawing of a turn, for the gallery. */
 export function gameDrawingUrl(gameId: string, turnId: string): string {
     return `/api/games/${gameId}/play/turns/${turnId}/drawing`;
+}
+
+/** Tells the room the spectator watches it: on arrival, then every few seconds (as the state a spectator sees). */
+export async function watchGamePlay(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spectating`);
+
+    return data.data;
+}
+
+/** Tells the room the spectator stopped watching it, even while the page is being closed. */
+export function stopWatchingGamePlay(gameId: string): void {
+    sendWhileClosing(`/api/games/${gameId}/play/spectating`);
+}
+
+export interface GameCommentResult {
+    /** `hidden`: during a pause, a comment that would be a guess, shown to its author only. */
+    outcome: Extract<GuessOutcome, 'sent' | 'hidden'>;
+    play: GamePlay;
+}
+
+/** A comment of a spectator: for everyone while the room waits or the play is paused, else for the spectators only. */
+export async function sendGameComment(gameId: string, text: string): Promise<GameCommentResult> {
+    const { data } = await http.post<GameCommentResult>(`/api/games/${gameId}/play/comments`, { text });
+
+    return data;
+}
+
+/** The organizer excludes a spectator from the room. */
+export async function excludeGameSpectator(gameId: string, userId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spectators/${userId}/exclusion`);
+
+    return data.data;
 }

@@ -26,6 +26,7 @@ class RobotsTxtController extends Controller
         '/games/new',
         '/games/*/edit',
         '/games/*/play',
+        '/games/*/watch',
         '/email/',
         '/reset-password/',
     ];
