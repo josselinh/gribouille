@@ -170,8 +170,8 @@ class PageController extends Controller
         $name = $game->title;
 
         return $this->render(new PageMeta(
-            title: __('seo.game.title', ['name' => $name]),
-            description: __('seo.game.description', ['name' => $name, 'date' => $game->formattedStart()]),
+            title: __("seo.game.title.{$game->location->value}", ['name' => $name]),
+            description: __("seo.game.description.{$game->location->value}", ['name' => $name, 'date' => $game->formattedStart()]),
         ));
     }
 

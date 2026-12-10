@@ -11,6 +11,7 @@ use App\Events\GameChatMessageSent;
 use App\Events\GamePlayUpdated;
 use App\Jobs\AdvanceGamePlay;
 use App\Models\Builders\GamePlayBuilder;
+use App\Notifications\Games\GameRoomOpened;
 use Closure;
 use Database\Factories\GamePlayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -26,6 +27,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
@@ -186,18 +188,21 @@ class GamePlay extends Model
     /**
      * Opens the room of the game, unless it already is, with the words its groups the organizer sees offer as its rules
      * export them: those scored too low left out, duplicates removed (regardless of case), and a number of them drawn at
-     * random when asked; the separator and the limit of characters, made for other sites, do not apply.
+     * random when asked; the separator and the limit of characters, made for other sites, do not apply. It takes the
+     * settings of the room chosen with the game, and its players are told.
      */
     public static function open(Game $game): self
     {
-        $play = DB::transaction(function () use ($game): self {
+        $isOpening = false;
+        $play = DB::transaction(function () use ($game, &$isOpening): self {
             Game::query()->whereKey($game->getKey())->lockForUpdate()->first();
             $play = self::query()->where('game_id', $game->getKey())->first();
             if ($play !== null) {
                 return $play;
             }
 
-            $play = new self;
+            $isOpening = true;
+            $play = new self($game->only(Game::ROOM_SETTINGS));
             $play->game()->associate($game)->save();
             $words = $play->wordsOf($game)->map(fn (array $word): array => [
                 'id' => (string) Str::uuid7(),
@@ -211,6 +216,9 @@ class GamePlay extends Model
             return $play;
         });
         GamePlayUpdated::dispatch($play);
+        if ($isOpening) {
+            Notification::send($game->playersToNotify(), new GameRoomOpened($game));
+        }
 
         return $play;
     }

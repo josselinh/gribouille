@@ -47,7 +47,6 @@
         "location": {
             "legend": "Where is the game played?",
             "help": "They can change until the game starts.",
-            "soon": "Soon",
             "gribouille": {
                 "label": "Here, on Gribouille",
                 "description": "Draw and guess right on the site."
@@ -82,10 +81,25 @@
         },
         "inMinutes": "In {n} minutes",
         "inAnHour": "In 1 hour",
-        "thisEvening": "This evening"
+        "thisEvening": "This evening",
+        "room": {
+            "help": "How the room of the game plays, then which words it plays.",
+            "turnSeconds": "Duration of a turn",
+            "seconds": "{n} s",
+            "wordChoices": "Words offered to the drawer",
+            "words": "{n} word | {n} words",
+            "revealedLetters": "Letters revealed during a turn",
+            "letters": "None | {n} letter | {n} letters",
+            "showsWordGroup": "Show the name of the word's group",
+            "showsWordGroupHint": "A category hint for the guessers, shown even to those who cannot see the group."
+        }
     },
     "show": {
-        "pageTitle": "Skribbl.io game: {name}",
+        "pageTitle": {
+            "gribouille": "Gribouille game: {name}",
+            "skribbl": "Skribbl.io game: {name}",
+            "other": "Drawing game: {name}"
+        },
         "notFound": {
             "title": "Game not found",
             "description": "This game does not exist, or it is private and you did not open its link."
@@ -143,7 +157,11 @@
         "title": "Add to my calendar",
         "google": "Google Calendar",
         "ics": "Other calendar (.ics)",
-        "eventTitle": "Skribbl.io game: {name}",
+        "eventTitle": {
+            "gribouille": "Gribouille game: {name}",
+            "skribbl": "Skribbl.io game: {name}",
+            "other": "Drawing game: {name}"
+        },
         "eventDetails": "The link to the game will be available on its page shortly before it starts: {url}"
     },
     "cancel": {
@@ -292,7 +310,8 @@
         },
         "cancelHelp": "Cancelling the game tells its players. It stays listed as cancelled.",
         "deleteHelp": "Deleting the game removes it for good.",
-        "deleteHelpActive": "Deleting the game removes it for good. Its players are told."
+        "deleteHelpActive": "Deleting the game removes it for good. Its players are told.",
+        "roomOpen": "The room of the game is open: its place and rules no longer change."
     },
     "replan": {
         "button": "Plan again"
@@ -303,6 +322,10 @@
         "drawCount": "{n} word drawn at random from the groups | {n} words drawn at random from the groups",
         "lowScored": "Words scored {threshold} or less left out",
         "deduplicated": "Duplicates removed",
-        "none": "Every word of the groups is played."
+        "none": "Every word of the groups is played.",
+        "turnSeconds": "{n} seconds per turn",
+        "wordChoices": "The drawer picks from {n} word | The drawer picks from {n} words",
+        "revealedLetters": "No letter revealed during a turn | {n} letter revealed during a turn | {n} letters revealed during a turn",
+        "showsWordGroup": "The name of the word's group is shown as a hint"
     }
 }

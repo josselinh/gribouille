@@ -7,8 +7,10 @@ use App\Models\GamePlay;
 use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
+use App\Notifications\Games\GameRoomOpened;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -29,6 +31,25 @@ class GamePlayControllerTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.status', 'lobby');
         $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.play.status', 'lobby');
+    }
+
+    public function test_the_room_takes_the_settings_of_the_game_and_its_players_are_told_once_it_opens(): void
+    {
+        Notification::fake();
+        $game = $this->gameWithWords(['apple']);
+        $game->update(['turn_seconds' => 45, 'word_choices' => 5, 'revealed_letters' => 0, 'shows_word_group' => true]);
+        $player = $this->registeredPlayer($game);
+
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play")
+            ->assertCreated()
+            ->assertJsonPath('data.settings.turn_seconds', 45)
+            ->assertJsonPath('data.settings.word_choices', 5)
+            ->assertJsonPath('data.settings.revealed_letters', 0)
+            ->assertJsonPath('data.settings.shows_word_group', true);
+        GamePlay::open($game);
+
+        Notification::assertSentToTimes($player, GameRoomOpened::class, 1);
+        Notification::assertNotSentTo($game->organizer, GameRoomOpened::class);
     }
 
     public function test_only_the_organizer_of_a_game_played_on_gribouille_opens_its_room(): void

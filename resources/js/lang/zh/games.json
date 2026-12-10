@@ -47,7 +47,6 @@
         "location": {
             "legend": "游戏在哪里进行？",
             "help": "在游戏开始前都可以修改。",
-            "soon": "即将推出",
             "gribouille": {
                 "label": "这里，在 Gribouille 上",
                 "description": "直接在网站上画画和猜词。"
@@ -82,10 +81,25 @@
         },
         "inMinutes": "{n} 分钟后",
         "inAnHour": "1 小时后",
-        "thisEvening": "今晚"
+        "thisEvening": "今晚",
+        "room": {
+            "help": "游戏房间的玩法，以及它使用的词语。",
+            "turnSeconds": "每轮时长",
+            "seconds": "{n} 秒",
+            "wordChoices": "提供给画手的词数",
+            "words": "{n} 个词",
+            "revealedLetters": "每轮揭示的字母数",
+            "letters": "不揭示 | {n} 个字母 | {n} 个字母",
+            "showsWordGroup": "显示词语所属组的名称",
+            "showsWordGroupHint": "为猜词玩家提供类别提示，即使他们看不到该组也会显示。"
+        }
     },
     "show": {
-        "pageTitle": "Skribbl.io 游戏：{name}",
+        "pageTitle": {
+            "gribouille": "Gribouille 游戏：{name}",
+            "skribbl": "Skribbl.io 游戏：{name}",
+            "other": "绘画游戏：{name}"
+        },
         "notFound": {
             "title": "未找到游戏",
             "description": "这场游戏不存在，或者它是私密的而你没有打开过它的链接。"
@@ -143,7 +157,11 @@
         "title": "添加到我的日历",
         "google": "Google 日历",
         "ics": "其他日历（.ics）",
-        "eventTitle": "Skribbl.io 游戏：{name}",
+        "eventTitle": {
+            "gribouille": "Gribouille 游戏：{name}",
+            "skribbl": "Skribbl.io 游戏：{name}",
+            "other": "绘画游戏：{name}"
+        },
         "eventDetails": "游戏链接将在游戏开始前不久显示在其页面上：{url}"
     },
     "cancel": {
@@ -292,7 +310,8 @@
         },
         "cancelHelp": "取消游戏会通知它的玩家。它仍会显示为已取消。",
         "deleteHelp": "删除游戏会将其永久移除。",
-        "deleteHelpActive": "删除游戏会将其永久移除，并通知它的玩家。"
+        "deleteHelpActive": "删除游戏会将其永久移除，并通知它的玩家。",
+        "roomOpen": "游戏房间已开放：地点和规则不再更改。"
     },
     "replan": {
         "button": "再次安排"
@@ -303,6 +322,10 @@
         "drawCount": "从词组中随机抽取 {n} 个词语",
         "lowScored": "排除评分为 {threshold} 或更低的词语",
         "deduplicated": "已去除重复词语",
-        "none": "词组中的所有词语都会被使用。"
+        "none": "词组中的所有词语都会被使用。",
+        "turnSeconds": "每轮 {n} 秒",
+        "wordChoices": "画手从 {n} 个词中选择",
+        "revealedLetters": "每轮不揭示字母 | 每轮揭示 {n} 个字母 | 每轮揭示 {n} 个字母",
+        "showsWordGroup": "显示词语所属组的名称作为提示"
     }
 }

@@ -10,7 +10,7 @@
     "unavailable": {
         "not-found": "Le salon de cette partie n’est pas ouvert.",
         "forbidden": "Seuls les joueurs inscrits entrent dans le salon de cette partie.",
-        "failed": "Le salon n’a pas pu être chargé. Réessaie."
+        "failed": "Le salon n’a pas pu être chargé. Réessayez."
     },
     "lobby": {
         "title": "Salle d’attente",
@@ -22,9 +22,9 @@
         "automaticStart": "Sinon, la partie se lance seule à partir de {date}, dès que 2 joueurs sont là."
     },
     "turn": {
-        "yourChoice": "C’est ton tour de dessiner",
+        "yourChoice": "C’est votre tour de dessiner",
         "choosing": "{name} choisit un mot",
-        "draw": "Dessine : {word}",
+        "draw": "Dessinez : {word}",
         "found": "Trouvé : {word}",
         "letters": "{n} lettre | {n} lettres",
         "category": "Catégorie : {name}",
@@ -32,7 +32,7 @@
         "waiting": "En attente de joueurs…"
     },
     "choice": {
-        "title": "Choisis un mot",
+        "title": "Choisissez un mot",
         "automatic": "Sans choix dans {seconds} s, un mot est pris au hasard."
     },
     "canvas": {
@@ -49,12 +49,12 @@
         "colors": "Couleurs"
     },
     "chat": {
-        "guess": "Ta proposition",
+        "guess": "Votre proposition",
         "message": "Message",
         "send": "Envoyer",
         "found": "{name} a trouvé le mot (+{points})",
-        "close": "« {text} », presque ! Toi seul le vois.",
-        "withheld": "Ton message donnerait le mot : il n’a pas été envoyé.",
+        "close": "« {text} », presque ! Vous seul le voyez.",
+        "withheld": "Votre message donnerait le mot : il n’a pas été envoyé.",
         "word": "Le mot était « {word} »",
         "drawing": "{name} dessine"
     },

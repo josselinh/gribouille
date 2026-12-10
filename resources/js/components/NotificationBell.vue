@@ -71,6 +71,8 @@ function keypath(notification: AppNotification): string {
             return 'notifications.games.registered';
         case 'game_link_published':
             return 'notifications.games.linkPublished';
+        case 'game_room_opened':
+            return 'notifications.games.roomOpened';
         case 'game_cancelled':
             return notification.game?.rescheduled_to_id ? 'notifications.games.rescheduled' : 'notifications.games.cancelled';
         case 'game_deleted':
@@ -95,6 +97,8 @@ function icon(notification: AppNotification): IconName {
             return 'invite';
         case 'game_link_published':
             return 'link';
+        case 'game_room_opened':
+            return 'play';
         case 'game_cancelled':
             return notification.game?.rescheduled_to_id ? 'calendar' : 'close';
         case 'game_deleted':
@@ -114,7 +118,9 @@ function destination(notification: AppNotification): RouteLocationRaw | null {
         return null;
     }
     if (item.kind === 'games') {
-        return inSiteVersion({ name: 'games.show', params: { id: notification.game?.rescheduled_to_id ?? item.id } }, item.language);
+        const name = notification.type === 'game_room_opened' ? 'games.play' : 'games.show';
+
+        return inSiteVersion({ name, params: { id: notification.game?.rescheduled_to_id ?? item.id } }, item.language);
     }
 
     return inSiteVersion({ name: item.kind === 'word-groups' ? 'word-groups.show' : 'group-collections.show', params: { id: item.id } }, item.language);

@@ -90,8 +90,23 @@ const wordRules = computed(() => {
         settings.removes_duplicates ? t('games.rules.deduplicated') : null,
     ].filter((rule): rule is string => rule !== null);
 });
+/** On Gribouille, how its room plays, before what its settings change of the words. */
+const roomRules = computed(() => {
+    const room = game.value?.room;
+    if (!room) {
+        return [];
+    }
+
+    return [
+        t('games.rules.turnSeconds', { n: room.turn_seconds }),
+        t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),
+        t('games.rules.revealedLetters', { n: room.revealed_letters }, room.revealed_letters),
+        room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+    ].filter((rule): rule is string => rule !== null);
+});
+const rules = computed(() => [...roomRules.value, ...(wordRules.value.length > 0 || roomRules.value.length === 0 ? wordRules.value : [t('games.rules.none')])]);
 /** Like the title the server gives the page (`seo.game.title`), for the previews of a shared link. */
-usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.title }) : null));
+usePageTitle(() => (game.value ? t(`games.show.pageTitle.${game.value.location}`, { name: game.value.title }) : null));
 useBreadcrumb(() => game.value?.title ?? null);
 
 const isStillToBePlayed = computed(() => game.value !== null && ['upcoming', 'ongoing'].includes(game.value.status));
@@ -460,13 +475,13 @@ const hasActions = computed(
             <!-- Once the play of its room is over: its ranking and its drawings. -->
             <GamePlayResults v-if="isOnGribouille && game.play?.status === 'ended' && isMember" class="mt-4" :game-id="game.id" />
 
-            <!-- The rules of the game: what its export settings change for the players. -->
+            <!-- The rules of the game: how its room plays on Gribouille, and what its export settings change for the players. -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-rules-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="game-rules-title" class="text-lg font-semibold">{{ $t('games.rules.title') }}</h2>
                 </div>
-                <ul v-if="wordRules.length > 0" class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
-                    <li v-for="rule in wordRules" :key="rule">{{ rule }}</li>
+                <ul v-if="rules.length > 0" class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+                    <li v-for="rule in rules" :key="rule">{{ rule }}</li>
                 </ul>
                 <p v-else class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.rules.none') }}</p>
             </section>
@@ -487,7 +502,7 @@ const hasActions = computed(
                         <WordGroupCard :word-group="wordGroup" />
                     </li>
                 </ul>
-                <div v-if="isOrganizer && game.word_groups.length > 0" class="mt-4 flex justify-end">
+                <div v-if="isOrganizer && game.word_groups.length > 0 && !isOnGribouille" class="mt-4 flex justify-end">
                     <WordsExportButton
                         :words="exportedWords"
                         :settings="game.export"

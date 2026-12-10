@@ -67,6 +67,7 @@
         "reminder": {
             "day": "提醒：游戏 {item} 将于 {date} 开始",
             "hour": "提醒：游戏 {item} 将在一小时内开始，{date}"
-        }
+        },
+        "roomOpened": "{date} 的游戏 {item} 的房间已开放"
     }
 }

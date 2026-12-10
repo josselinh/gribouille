@@ -20,7 +20,15 @@ return [
         'description' => '适用于 Skribbl.io 的 :count 个词语组合集：:groups',
     ],
     'game' => [
-        'title' => 'Skribbl.io 游戏：:name',
-        'description' => 'Skribbl.io 游戏“:name”，时间为 :date。报名即可在游戏开放时获得链接。',
+        'title' => [
+            'gribouille' => 'Gribouille 游戏：:name',
+            'skribbl' => 'Skribbl.io 游戏：:name',
+            'other' => '绘画游戏：:name',
+        ],
+        'description' => [
+            'gribouille' => 'Gribouille 游戏“:name”，时间为 :date。报名即可在其房间中游玩。',
+            'skribbl' => 'Skribbl.io 游戏“:name”，时间为 :date。报名即可在游戏开放时获得链接。',
+            'other' => '绘画游戏“:name”，时间为 :date。报名即可在游戏开放时获得链接。',
+        ],
     ],
 ];

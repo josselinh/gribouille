@@ -2,12 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Enums\GameLocation;
 use App\Enums\InterfaceLocale;
 use App\Enums\Locale;
 use App\Enums\ShareType;
 use App\Enums\Visibility;
 use App\Enums\WordVote;
+use App\Events\GamePlayUpdated;
 use App\Models\Game;
+use App\Models\GamePlay;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
 use Database\Seeders\Concerns\SeedsCommunity;
@@ -15,6 +18,7 @@ use DateTimeInterface;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
 
 /**
  * Brings the seeded community to life, after it: the demo account (test@example.com, password "password") with its
@@ -223,7 +227,8 @@ class CommunityActivitySeeder extends Seeder
 
     /**
      * Games the demo account organizes or plays, each telling it something: registrations to its game, a link
-     * published, a game rescheduled, a private game shared with it through its link, one deleted, and a reminder.
+     * published, the room of a game on Gribouille opened, a game rescheduled, a private game shared with it through its
+     * link, one deleted, and a reminder.
      */
     private function seedGames(): void
     {
@@ -237,6 +242,12 @@ class CommunityActivitySeeder extends Seeder
         $movies = $this->plan('Movie night', [$this->wordGroup('Movies', Locale::En)], 'jack', now()->addMinutes(10), 'America/New_York');
         $movies->register($test, remindHourBefore: true);
         $movies->publishLink('https://skribbl.io/?MoViEs42');
+
+        $space = $this->plan('Space doodles', [$this->wordGroup('Space', Locale::En)], 'oliver', now()->addMinutes(15), 'Europe/London');
+        $space->update(['location' => GameLocation::Gribouille, 'shows_word_group' => true]);
+        $space->register($test);
+        // Opened without telling a WebSocket server, which may not run while seeding.
+        Event::fakeFor(fn (): GamePlay => GamePlay::open($space), [GamePlayUpdated::class]);
 
         $farm = $this->plan('On the farm', [$this->wordGroup('Farm animals', Locale::En)], 'emma', now()->addDays(2)->setTime(18, 0), 'Europe/London');
         $farm->register($test, remindDayBefore: true);

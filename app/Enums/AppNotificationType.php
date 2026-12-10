@@ -25,6 +25,9 @@ enum AppNotificationType: string
     /** To the players of a game: its organizer published the link of the room. */
     case GameLinkPublished = 'game_link_published';
 
+    /** To the players of a game played on Gribouille: its room opened. */
+    case GameRoomOpened = 'game_room_opened';
+
     /** To the players of a game: its organizer cancelled it, possibly to reschedule it. */
     case GameCancelled = 'game_cancelled';
 

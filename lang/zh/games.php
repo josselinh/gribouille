@@ -48,8 +48,16 @@ return [
         'one_and_others' => ':first等 :n 个',
     ],
     'calendar' => [
-        'title' => 'Skribbl.io 游戏：:name',
-        'description' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
+        'title' => [
+            'gribouille' => 'Gribouille 游戏：:name',
+            'skribbl' => 'Skribbl.io 游戏：:name',
+            'other' => '绘画游戏：:name',
+        ],
+        'description' => [
+            'gribouille' => '游戏房间将在开始前不久在其页面上开放：:url',
+            'skribbl' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
+            'other' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
+        ],
     ],
     'mail' => [
         'greeting' => ':name，你好：',
@@ -59,6 +67,11 @@ return [
             'subject' => '游戏“:name”即将开始',
             'line' => ':date 的游戏“:name”的组织者已发布加入链接。',
             'action' => '加入游戏',
+        ],
+        'room_opened' => [
+            'subject' => '游戏“:name”的房间已开放',
+            'line' => ':date 的游戏“:name”的房间已开放：组织者开始后游戏即开始。',
+            'action' => '进入房间',
         ],
         'cancelled' => [
             'subject' => '游戏“:name”已取消',

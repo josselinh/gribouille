@@ -1,7 +1,7 @@
 import type { GamePlacePayload } from '@/api/games';
 import { i18n, intlLocale } from '@/lib/i18n';
 import { SCORE_THRESHOLD_MAX, SKRIBBL_MAX_CHARACTERS } from '@/lib/wordExport';
-import type { Game, GameLocation, WordSeparator } from '@/types/models';
+import type { Game, GameLocation, GameRoomSettings, WordSeparator } from '@/types/models';
 
 /** Limits of a game, matching `App\Models\Game`. */
 export const GAME_MIN_CAPACITY = 2;
@@ -12,8 +12,14 @@ export const GAME_DURATIONS_MINUTES = [15, 30, 45, 60, 90, 120, 180, 240] as con
 export const GAME_DEFAULT_DURATION_MINUTES = 60;
 export const GAME_MAX_MONTHS_AHEAD = 3;
 export const GAME_DESCRIPTION_MAX_LENGTH = 500;
-/** How long before the start the organizer can publish the link of the room. */
+/** How long before the start the organizer can publish the link of the room, or open the room on Gribouille. */
 export const GAME_LINK_OPENS_MINUTES_BEFORE = 30;
+
+/** The settings of a room on Gribouille offered, matching `App\Models\GamePlay`. */
+export const ROOM_TURN_SECONDS = [30, 45, 60, 80, 100, 120, 150, 180, 240] as const;
+export const ROOM_MAX_WORD_CHOICES = 5;
+export const ROOM_MAX_REVEALED_LETTERS = 5;
+export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, word_choices: 3, revealed_letters: 2, shows_word_group: false };
 /** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
 export const GAME_MAX_WORD_GROUPS = 50;
 export const GAME_TITLE_MAX_LENGTH = 80;
@@ -111,7 +117,7 @@ function googleDates(game: Pick<Game, 'scheduled_at' | 'ends_at'>): string {
 export function googleCalendarUrl(game: Game, pageUrl: string): string {
     const params = new URLSearchParams({
         action: 'TEMPLATE',
-        text: i18n.global.t('games.calendar.eventTitle', { name: game.title }),
+        text: i18n.global.t(`games.calendar.eventTitle.${game.location}`, { name: game.title }),
         dates: googleDates(game),
         details: [game.description, i18n.global.t('games.calendar.eventDetails', { url: pageUrl })].filter(Boolean).join('\n\n'),
         ctz: game.timezone,
@@ -121,7 +127,7 @@ export function googleCalendarUrl(game: Game, pageUrl: string): string {
 }
 
 /** The place of a game and its export settings as the planning form edits them. */
-export interface GamePlaceSettings {
+export interface GamePlaceSettings extends GameRoomSettings {
     location: GameLocation;
     room_url: string;
     word_separator: WordSeparator;
@@ -145,7 +151,7 @@ export const DEFAULT_DRAW_COUNT = 50;
  */
 export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSettings {
     const settings = game?.export;
-    const location = game?.location === 'other' ? 'other' : 'skribbl';
+    const location: GameLocation = game?.location ?? 'skribbl';
 
     return {
         location,
@@ -159,21 +165,34 @@ export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSetting
         score_threshold: settings?.score_threshold ?? SCORE_THRESHOLD_MAX,
         removes_duplicates: settings?.removes_duplicates ?? true,
         shuffles_words: settings?.shuffles_words ?? true,
+        ...(game?.room ?? DEFAULT_ROOM_SETTINGS),
     };
 }
 
-/** What planning sends of the place and export settings: Skribbl.io always takes commas and a limit of characters. */
+/**
+ * What planning sends of the place and export settings: Skribbl.io always takes commas and a limit of characters;
+ * Gribouille, no link nor list to export, but the settings of its room.
+ */
 export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
     const isSkribbl = settings.location === 'skribbl';
+    const isOnGribouille = settings.location === 'gribouille';
 
     return {
         location: settings.location,
-        room_url: settings.room_url.trim() || null,
-        word_separator: isSkribbl ? 'comma' : settings.word_separator,
-        max_characters: isSkribbl || settings.limits_characters ? Number(settings.max_characters) : null,
+        room_url: isOnGribouille ? null : settings.room_url.trim() || null,
+        word_separator: settings.location === 'other' ? settings.word_separator : 'comma',
+        max_characters: !isOnGribouille && (isSkribbl || settings.limits_characters) ? Number(settings.max_characters) : null,
         draw_count: settings.draws_words ? Number(settings.draw_count) : null,
         score_threshold: settings.excludes_low_scored ? settings.score_threshold : null,
         removes_duplicates: settings.removes_duplicates,
-        shuffles_words: settings.shuffles_words,
+        shuffles_words: isOnGribouille || settings.shuffles_words,
+        ...(isOnGribouille
+            ? {
+                  turn_seconds: settings.turn_seconds,
+                  word_choices: settings.word_choices,
+                  revealed_letters: settings.revealed_letters,
+                  shows_word_group: settings.shows_word_group,
+              }
+            : {}),
     };
 }

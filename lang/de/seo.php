@@ -20,7 +20,15 @@ return [
         'description' => 'Eine Sammlung mit einer Wortgruppe für Skribbl.io: :groups|Eine Sammlung mit :count Wortgruppen für Skribbl.io: :groups',
     ],
     'game' => [
-        'title' => 'Skribbl.io-Spiel: :name',
-        'description' => 'Das Skribbl.io-Spiel „:name“, :date. Melde dich an, um den Link zu erhalten, sobald es öffnet.',
+        'title' => [
+            'gribouille' => 'Gribouille-Spiel: :name',
+            'skribbl' => 'Skribbl.io-Spiel: :name',
+            'other' => 'Zeichenspiel: :name',
+        ],
+        'description' => [
+            'gribouille' => 'Das Gribouille-Spiel „:name“, :date. Melde dich an, um in seinem Raum zu spielen.',
+            'skribbl' => 'Das Skribbl.io-Spiel „:name“, :date. Melde dich an, um den Link zu erhalten, sobald es öffnet.',
+            'other' => 'Das Zeichenspiel „:name“, :date. Melde dich an, um den Link zu erhalten, sobald es öffnet.',
+        ],
     ],
 ];

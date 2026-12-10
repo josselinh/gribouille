@@ -48,8 +48,16 @@ return [
         'one_and_others' => '{1} :first and :n other|[2,*] :first and :n others',
     ],
     'calendar' => [
-        'title' => 'Skribbl.io game: :name',
-        'description' => 'The link to the game will be available on its page shortly before it starts: :url',
+        'title' => [
+            'gribouille' => 'Gribouille game: :name',
+            'skribbl' => 'Skribbl.io game: :name',
+            'other' => 'Drawing game: :name',
+        ],
+        'description' => [
+            'gribouille' => 'The room of the game opens on its page shortly before it starts: :url',
+            'skribbl' => 'The link to the game will be available on its page shortly before it starts: :url',
+            'other' => 'The link to the game will be available on its page shortly before it starts: :url',
+        ],
     ],
     'mail' => [
         'greeting' => 'Hello :name,',
@@ -59,6 +67,11 @@ return [
             'subject' => 'The game “:name” is opening',
             'line' => 'The organizer of the game “:name” of :date published the link to join it.',
             'action' => 'Join the game',
+        ],
+        'room_opened' => [
+            'subject' => 'The room of the game “:name” is open',
+            'line' => 'The room of the game “:name” of :date is open: the play starts as soon as the organizer launches it.',
+            'action' => 'Enter the room',
         ],
         'cancelled' => [
             'subject' => 'Game “:name” cancelled',

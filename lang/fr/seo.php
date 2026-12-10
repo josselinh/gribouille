@@ -20,7 +20,15 @@ return [
         'description' => 'Collection d’un groupe de mots pour Skribbl.io : :groups|Collection de :count groupes de mots pour Skribbl.io : :groups',
     ],
     'game' => [
-        'title' => 'Partie de Skribbl.io : :name',
-        'description' => 'La partie de Skribbl.io « :name », le :date. Inscrivez-vous pour recevoir le lien à son ouverture.',
+        'title' => [
+            'gribouille' => 'Partie sur Gribouille : :name',
+            'skribbl' => 'Partie de Skribbl.io : :name',
+            'other' => 'Partie de dessin : :name',
+        ],
+        'description' => [
+            'gribouille' => 'La partie sur Gribouille « :name », le :date. Inscrivez-vous pour jouer dans son salon.',
+            'skribbl' => 'La partie de Skribbl.io « :name », le :date. Inscrivez-vous pour recevoir le lien à son ouverture.',
+            'other' => 'La partie de dessin « :name », le :date. Inscrivez-vous pour recevoir le lien à son ouverture.',
+        ],
     ],
 ];

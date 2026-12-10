@@ -48,8 +48,16 @@ return [
         'one_and_others' => '{1} :first et :n autre|[2,*] :first et :n autres',
     ],
     'calendar' => [
-        'title' => 'Partie de Skribbl.io : :name',
-        'description' => 'Le lien vers la partie sera disponible sur sa page peu avant son début : :url',
+        'title' => [
+            'gribouille' => 'Partie sur Gribouille : :name',
+            'skribbl' => 'Partie de Skribbl.io : :name',
+            'other' => 'Partie de dessin : :name',
+        ],
+        'description' => [
+            'gribouille' => 'Le salon de la partie s’ouvre sur sa page peu avant son début : :url',
+            'skribbl' => 'Le lien vers la partie sera disponible sur sa page peu avant son début : :url',
+            'other' => 'Le lien vers la partie sera disponible sur sa page peu avant son début : :url',
+        ],
     ],
     'mail' => [
         'greeting' => 'Bonjour :name,',
@@ -59,6 +67,11 @@ return [
             'subject' => 'La partie « :name » ouvre',
             'line' => 'L’organisateur de la partie « :name » du :date a publié le lien pour la rejoindre.',
             'action' => 'Rejoindre la partie',
+        ],
+        'room_opened' => [
+            'subject' => 'Le salon de la partie « :name » est ouvert',
+            'line' => 'Le salon de la partie « :name » du :date est ouvert : la partie commence dès que l’organisateur la lance.',
+            'action' => 'Entrer dans le salon',
         ],
         'cancelled' => [
             'subject' => 'Partie « :name » annulée',

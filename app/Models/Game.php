@@ -40,7 +40,8 @@ use Illuminate\Support\Str;
  * game is played in a place chosen when it is planned (`location`): on Skribbl.io or another site, the organizer
  * publishes the link of the room when planning it or later, and only the players see it, from shortly before the game
  * (see LINK_OPENS_MINUTES_BEFORE). Its words are exported with the settings chosen when it was planned
- * (EXPORT_SETTINGS); its place and those settings never change.
+ * (EXPORT_SETTINGS); on Gribouille, its room (`play`) takes them, with the settings of the room (ROOM_SETTINGS), when
+ * it opens. Its place and those settings change until it starts or its room opens (`hasLockedRules()`).
  *
  * Its organizer edits its title, visibility, number of seats (never below the players registered) and text, but its
  * dates never change: to change them, the organizer reschedules the game, which cancels it and creates another one
@@ -62,12 +63,16 @@ use Illuminate\Support\Str;
  * @property ?int $score_threshold
  * @property bool $removes_duplicates
  * @property bool $shuffles_words
+ * @property int $turn_seconds
+ * @property int $word_choices
+ * @property int $revealed_letters
+ * @property bool $shows_word_group
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -97,6 +102,9 @@ class Game extends Model
     /** Columns of the settings of the export of its words, chosen when the game is planned and never changed. */
     public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
 
+    /** The settings of the room of a game played on Gribouille (see GamePlay). */
+    public const array ROOM_SETTINGS = ['turn_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'];
+
     public const int MIN_DURATION_MINUTES = 15;
 
     public const int MAX_DURATION_MINUTES = 240;
@@ -124,7 +132,8 @@ class Game extends Model
     public const int IMMINENT_WITHIN_HOURS = 3;
 
     /**
-     * The defaults of the database: a game played on Skribbl.io, its words separated by commas.
+     * The defaults of the database: a game played on Skribbl.io, its words separated by commas, and the settings of a
+     * room on Gribouille.
      *
      * @var array<string, mixed>
      */
@@ -133,6 +142,10 @@ class Game extends Model
         'word_separator' => 'comma',
         'removes_duplicates' => true,
         'shuffles_words' => true,
+        'turn_seconds' => 80,
+        'word_choices' => 3,
+        'revealed_letters' => 2,
+        'shows_word_group' => false,
     ];
 
     /**
@@ -154,6 +167,10 @@ class Game extends Model
             'score_threshold' => 'integer',
             'removes_duplicates' => 'boolean',
             'shuffles_words' => 'boolean',
+            'turn_seconds' => 'integer',
+            'word_choices' => 'integer',
+            'revealed_letters' => 'integer',
+            'shows_word_group' => 'boolean',
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',
         ];
@@ -388,6 +405,14 @@ class Game extends Model
     public function hasStarted(): bool
     {
         return ! $this->scheduled_at->isFuture();
+    }
+
+    /**
+     * Whether its place and rules no longer change: once it started, or once its room opened, which took them.
+     */
+    public function hasLockedRules(): bool
+    {
+        return $this->hasStarted() || $this->play()->exists();
     }
 
     public function isActive(): bool

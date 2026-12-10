@@ -121,6 +121,7 @@ class GamePlayTest extends TestCase
 
     public function test_letters_are_revealed_as_time_goes_by_always_leaving_one_hidden(): void
     {
+        $this->freezeSecond();
         $game = $this->gameWithWords(['cat']);
         [$play, $player] = $this->launchedPlay($game, settings: ['revealed_letters' => 5]);
         $play->choose($game->organizer, $play->currentTurn()->choices[0]);

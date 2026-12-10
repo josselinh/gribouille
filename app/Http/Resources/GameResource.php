@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Gate;
  * are never given to guests, who are not told either whether they organize the game (`is_organizer`). On the detail endpoint, `registration` holds the current user's reminders (null when they
  * are not registered) and `room_url` the link of the room, given to the organizer as soon as it is published and to the
  * players while the game is on. `location` tells where it is played and `export` how its words are exported; a game played
- * on Gribouille also tells, on the detail endpoint, where its room stands (`play`, null until it opens).
+ * on Gribouille also gives the settings of its room (`room`) and, on the detail endpoint, where its room stands (`play`,
+ * null until it opens). `can.edit_rules` tells whether its place and rules still change.
  *
  * @mixin Game
  */
@@ -50,6 +51,7 @@ class GameResource extends JsonResource
                 'removes_duplicates' => $this->removes_duplicates,
                 'shuffles_words' => $this->shuffles_words,
             ],
+            'room' => $this->when($this->location === GameLocation::Gribouille, fn (): array => $this->only(Game::ROOM_SETTINGS)),
             'scheduled_at' => $this->scheduled_at->toIso8601String(),
             'ends_at' => $this->ends_at->toIso8601String(),
             'duration_minutes' => (int) $this->scheduled_at->diffInMinutes($this->ends_at),
@@ -87,6 +89,7 @@ class GameResource extends JsonResource
                 'cancel' => Gate::allows('cancel', $this->resource),
                 'update' => Gate::allows('update', $this->resource),
                 'reschedule' => Gate::allows('reschedule', $this->resource),
+                'edit_rules' => Gate::allows('update', $this->resource) && ! $this->hasLockedRules(),
                 'delete' => Gate::allows('delete', $this->resource),
                 'share' => Gate::allows('share', $this->resource),
                 'open_play' => Gate::allows('openPlay', $this->resource),

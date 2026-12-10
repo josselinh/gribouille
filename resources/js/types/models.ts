@@ -201,6 +201,7 @@ export type AppNotificationType =
     | 'item_favorited'
     | 'game_registered'
     | 'game_link_published'
+    | 'game_room_opened'
     | 'game_cancelled'
     | 'game_deleted'
     | 'game_reminder';
@@ -311,6 +312,15 @@ export interface GameExportSettings {
     shuffles_words: boolean;
 }
 
+/** The settings of the room of a game played on Gribouille, chosen with its rules. */
+export interface GameRoomSettings {
+    turn_seconds: number;
+    word_choices: number;
+    revealed_letters: number;
+    /** The name of the word's group is shown to the guessers as a hint. */
+    shows_word_group: boolean;
+}
+
 export interface Game {
     id: string;
     title: string;
@@ -321,6 +331,8 @@ export interface Game {
     language: Locale;
     location: GameLocation;
     export: GameExportSettings;
+    /** Only for a game played on Gribouille. */
+    room?: GameRoomSettings;
     scheduled_at: string;
     ends_at: string;
     duration_minutes: number;
@@ -361,6 +373,8 @@ export interface Game {
         /** The organizer edits a game still to be played, or reschedules it. */
         update: boolean;
         reschedule: boolean;
+        /** Its place and rules still change: until it starts or its room opens. */
+        edit_rules: boolean;
         delete: boolean;
         /** The organizer of a private game gets its share link. */
         share: boolean;
