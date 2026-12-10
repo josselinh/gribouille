@@ -265,6 +265,11 @@ export interface ItemMember extends Pick<User, 'id' | 'name'> {
     granted_at: string | null;
 }
 
+/** A user of the share list of a private game (players included), for its organizer. */
+export interface GameViewer extends Pick<User, 'id' | 'name'> {
+    granted_at: string | null;
+}
+
 /** Pending requests and members of a shared item, for its creator. */
 export interface ItemAccess {
     pending_requests: AccessRequest[];
@@ -380,8 +385,10 @@ export interface Game {
         /** Its place and rules still change: until it starts or its room opens. */
         edit_rules: boolean;
         delete: boolean;
-        /** The organizer of a private game gets its share link. */
+        /** The organizer of a private game gets its share link: not cancelled, nor full while to be played. */
         share: boolean;
+        /** The organizer of a private game not cancelled manages its share list, the users who see it. */
+        manage_viewers: boolean;
         /** The organizer opens the room of a game played on Gribouille, from shortly before its start. */
         open_play: boolean;
         /** A player enters the room of a game played on Gribouille. */

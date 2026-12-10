@@ -45,8 +45,10 @@ class SendGameReminders extends Command
                     ->get();
                 foreach ($players as $player) {
                     $game->players()->updateExistingPivot($player->getKey(), ["{$reminder}_reminder_sent_at" => now()]);
-                    $player->notify(new GameReminder($game, $reminder));
-                    $sent++;
+                    if ($game->isVisibleTo($player)) {
+                        $player->notify(new GameReminder($game, $reminder));
+                        $sent++;
+                    }
                 }
             }
         }

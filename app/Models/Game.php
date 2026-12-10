@@ -34,9 +34,9 @@ use Illuminate\Support\Str;
 /**
  * A game prepared by its organizer: a title, a language, and the groups in that language its words come
  * from (only the organizer needs to see them, to export the words; a group deleted or no longer visible is just left
- * out). A public game is seen by everyone; a private one by its organizer, its players and the users who opened its
- * share link (its viewers), which the organizer can replace so that it stops working. The users who see the game
- * register while seats are left, until the game ends; the organizer is registered from the start and takes a seat. The
+ * out). A public game is seen by everyone; a private one by its organizer and its share list (its viewers: the users who
+ * opened its share link, which the organizer can replace so that it stops working, and its players when it became
+ * private), registered or not: the organizer takes it away from any of them. The users who see the game register while seats are left, until the game ends; the organizer is registered from the start and takes a seat. The
  * game is played in a place chosen when it is planned (`location`): on Skribbl.io or another site, the organizer
  * publishes the link of the room when planning it or later, and only the players see it, from shortly before the game
  * (see LINK_OPENS_MINUTES_BEFORE). Its words are exported with the settings chosen when it was planned
@@ -187,13 +187,25 @@ class Game extends Model
     }
 
     /**
-     * The users who opened the share link of the private game: they see it, without being registered.
+     * The share list of the private game: the users who see it besides its organizer, registered or not.
      *
      * @return BelongsToMany<User, $this>
      */
     public function viewers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'game_viewers')->withTimestamps();
+    }
+
+    /**
+     * A game becoming private shares itself with its players, so that they keep seeing it.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (self $game): void {
+            if ($game->wasChanged('visibility') && $game->isPrivate()) {
+                $game->shareWithPlayers();
+            }
+        });
     }
 
     /**
@@ -360,6 +372,55 @@ class Game extends Model
     }
 
     /**
+     * The share list of the private game: the users who see it besides its organizer, players or not, the most recent
+     * first.
+     *
+     * @return EloquentCollection<int, User>
+     */
+    public function revocableViewers(): EloquentCollection
+    {
+        return $this->viewers()->whereKeyNot($this->organizer_id)->orderByPivot('created_at', 'desc')->get();
+    }
+
+    /**
+     * Takes the game away from a user of its share list (404 for another one): a player of a game not over yet is also
+     * unregistered, freeing their seat; once over, they stay registered, so that its ranking and gallery stay as they
+     * are. They see it again by opening its share link anew, unless it was replaced meanwhile.
+     */
+    public function revokeViewer(User $user): void
+    {
+        abort_unless($this->revocableViewers()->contains($user), 404);
+
+        DB::transaction(function () use ($user): void {
+            $this->viewers()->detach($user->getKey());
+            if (! $this->isOver()) {
+                $this->players()->detach($user->getKey());
+            }
+        });
+    }
+
+    /**
+     * The players who do not see the private game, its organizer apart.
+     *
+     * @return EloquentCollection<int, User>
+     */
+    public function playersWithoutView(): EloquentCollection
+    {
+        $keptIds = $this->viewers()->pluck('users.id')->push($this->organizer_id)->all();
+
+        return $this->players()->whereKeyNot($keptIds)->get();
+    }
+
+    /**
+     * Adds to the share list the players who do not see the game yet, whenever it becomes private, so that they keep
+     * seeing it.
+     */
+    public function shareWithPlayers(): void
+    {
+        $this->viewers()->attach($this->playersWithoutView()->modelKeys());
+    }
+
+    /**
      * Lets the user who opened the share link see the game, unless they already do.
      */
     public function grantAccessByLink(User $user): void
@@ -429,7 +490,8 @@ class Game extends Model
     }
 
     /**
-     * Everyone when it is public, guests included; otherwise its organizer, its players and its viewers.
+     * Everyone when it is public, guests included; otherwise its organizer and its viewers (the share list): being
+     * registered is not enough, the organizer may take the game away from a player.
      */
     public function isVisibleTo(?User $user): bool
     {
@@ -440,9 +502,7 @@ class Game extends Model
             return false;
         }
 
-        return $this->isOrganizedBy($user)
-            || $this->players()->whereKey($user->getKey())->exists()
-            || $this->viewers()->whereKey($user->getKey())->exists();
+        return $this->isOrganizedBy($user) || $this->viewers()->whereKey($user->getKey())->exists();
     }
 
     /**
@@ -501,7 +561,7 @@ class Game extends Model
     }
 
     /**
-     * The players to tell about the game, its organizer unless left out.
+     * The players to tell about the game, its organizer unless left out, among those who see it.
      *
      * @return EloquentCollection<int, User>
      */
@@ -509,6 +569,7 @@ class Game extends Model
     {
         return $this->players()
             ->when(! $withOrganizer, fn ($query) => $query->whereKeyNot($this->organizer_id))
+            ->when($this->isPrivate(), fn ($query) => $query->whereKey($this->viewers()->pluck('users.id')->push($this->organizer_id)->all()))
             ->get();
     }
 

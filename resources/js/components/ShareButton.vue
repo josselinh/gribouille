@@ -13,7 +13,7 @@ import type { AccessPurpose, FavoriteKind } from '@/types/models';
 /**
  * "Invite" button of a private group or collection, or of a public one open to its members only, opening a
  * modal with the access (or contribution) request link and its copy and regenerate actions; of a private game
- * (`kind` "games"), with the link that lets whoever opens it see the game. The link is loaded on the first opening.
+ * (`kind` "games"), with the link that lets whoever opens it see the game (and register for it until it is over). The link is loaded on the first opening.
  * `prominent` styles it as the primary action (nobody was invited yet).
  */
 const props = defineProps<{
@@ -21,13 +21,15 @@ const props = defineProps<{
     id: string;
     /** Groups and collections only. */
     purpose?: AccessPurpose;
+    /** Games only: the game is over, so the link only lets whoever opens it see the game. */
+    isOver?: boolean;
     prominent?: boolean;
 }>();
 
 /** Where the texts of the modal are: `games.share` for a game, `sharing.invite` with the purpose otherwise. */
 const texts = computed(() =>
     props.kind === 'games'
-        ? { title: 'games.share.title', description: 'games.share.description', link: 'games.share.link' }
+        ? { title: 'games.share.title', description: props.isOver ? 'games.share.descriptionOver' : 'games.share.description', link: 'games.share.link' }
         : {
               title: `sharing.invite.title.${props.purpose}`,
               description: `sharing.invite.description.${props.purpose}`,

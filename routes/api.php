@@ -114,6 +114,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('link', 'publishLink')->name('link.update');
             Route::get('share-link', 'shareLink')->name('share-link');
             Route::post('share-link/regenerate', 'regenerateShareLink')->name('share-link.regenerate');
+            Route::get('viewers', 'viewers')->name('viewers.index');
+            Route::delete('viewers/{user}', 'revokeViewer')->name('viewers.destroy');
             Route::post('cancel', 'cancel')->name('cancel');
             Route::post('reschedule', 'reschedule')->name('reschedule');
             Route::delete('/', 'destroy')->name('destroy');

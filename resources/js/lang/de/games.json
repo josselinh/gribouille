@@ -191,7 +191,19 @@
     "share": {
         "title": "Spiel teilen",
         "description": "Wer diesen Link angemeldet öffnet, kann das Spiel sehen und sich dafür anmelden.",
-        "link": "Link zum Spiel"
+        "link": "Link zum Spiel",
+        "descriptionOver": "Wer diesen Link angemeldet öffnet, kann das Spiel sehen.",
+        "full": "Das Spiel ist voll: Sein Link zum Teilen kommt zurück, sobald ein Platz frei wird.",
+        "viewers": {
+            "title": "Wer das Spiel sieht",
+            "help": "Außer dir sehen nur diese Personen das Spiel, angemeldete Spieler eingeschlossen.",
+            "none": "Niemand außer dir sieht das Spiel.",
+            "loadFailed": "Die Personen, die das Spiel sehen, konnten nicht geladen werden.",
+            "confirmTitle": "Zugriff entfernen?",
+            "confirmMessage": "{name} sieht das Spiel nicht mehr. Die Person kann es wieder sehen, wenn sie den Link zum Teilen erneut öffnet, außer du erneuerst ihn.",
+            "revoked": "{name} sieht das Spiel nicht mehr.",
+            "confirmMessageToCome": "{name} sieht das Spiel nicht mehr und wird, falls angemeldet, abgemeldet. Die Person kann es wieder sehen, wenn sie den Link zum Teilen erneut öffnet, außer du erneuerst ihn."
+        }
     },
     "prepare": {
         "title": "Spiel erstellen",

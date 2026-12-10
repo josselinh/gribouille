@@ -248,15 +248,18 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.can.unregister', true);
     }
 
-    public function test_a_private_game_answers_404_to_whoever_neither_organizes_plays_nor_opened_its_link(): void
+    public function test_a_private_game_answers_404_to_whoever_is_neither_its_organizer_nor_in_its_share_list(): void
     {
         $game = Game::factory()->private()->create();
         $player = User::factory()->create();
         $game->players()->attach($player);
+        $viewer = User::factory()->create();
+        $game->viewers()->attach($viewer);
 
         $this->actingAs(User::factory()->create())->getJson("/api/games/{$game->id}")->assertNotFound();
         $this->getJson("/api/games/{$game->id}")->assertNotFound();
-        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertOk();
+        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertNotFound();
+        $this->actingAs($viewer)->getJson("/api/games/{$game->id}")->assertOk();
         $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertOk();
     }
 
@@ -315,6 +318,7 @@ class GameControllerTest extends TestCase
         $public = Game::factory()->create();
         $player = User::factory()->create();
         $private->players()->attach($player);
+        $private->viewers()->attach($player);
 
         $this->postJson('/api/share/games/'.$private->ensureShareToken())->assertUnauthorized();
         $this->actingAs($player)->getJson("/api/games/{$private->id}/share-link")->assertForbidden();
@@ -323,18 +327,94 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('message', __('games.share_public'));
     }
 
-    public function test_the_share_link_of_a_finished_or_cancelled_game_is_refused(): void
+    public function test_the_share_link_of_a_cancelled_game_is_refused(): void
     {
-        $finished = Game::factory()->private()->past()->create();
-        $cancelled = Game::factory()->private()->cancelled()->create();
+        $game = Game::factory()->private()->cancelled()->create();
 
-        foreach ([$finished, $cancelled] as $game) {
-            $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/share-link")
-                ->assertForbidden()
-                ->assertJsonPath('message', __('games.not_active'));
-            $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/share-link/regenerate")->assertForbidden();
-            $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.share', false);
-        }
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/share-link")
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.not_active'));
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/share-link/regenerate")->assertForbidden();
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/viewers")->assertForbidden();
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")
+            ->assertJsonPath('data.can.share', false)
+            ->assertJsonPath('data.can.manage_viewers', false);
+    }
+
+    public function test_a_finished_game_is_still_shared_even_when_it_was_full(): void
+    {
+        $game = Game::factory()->private()->past()->withCapacity(2)->create();
+        $game->players()->attach(User::factory()->create());
+        $friend = User::factory()->create();
+
+        $url = $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/share-link")->assertOk()->json('data.url');
+        $this->actingAs($friend)->postJson('/api/share/games/'.basename($url))->assertOk();
+
+        $this->actingAs($friend)->getJson("/api/games/{$game->id}")->assertOk()->assertJsonPath('data.can.register', false);
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")
+            ->assertJsonPath('data.can.share', true)
+            ->assertJsonPath('data.can.manage_viewers', true);
+    }
+
+    public function test_revoking_a_player_of_a_finished_game_keeps_their_registration(): void
+    {
+        $game = Game::factory()->private()->past()->create();
+        $viewer = User::factory()->create(['name' => 'Viewer']);
+        $player = User::factory()->create();
+        $game->viewers()->attach([$viewer->id, $player->id]);
+        $game->players()->attach($player);
+
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/viewers")
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}/viewers/{$player->id}")->assertNoContent();
+        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}/viewers/{$game->organizer->id}")->assertNotFound();
+
+        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertNotFound();
+        $this->assertTrue($game->isPlayedBy($player));
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}/viewers")
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Viewer');
+    }
+
+    public function test_revoking_a_player_of_a_game_to_come_unregisters_them(): void
+    {
+        $game = Game::factory()->private()->create();
+        $player = User::factory()->create();
+        $game->viewers()->attach($player);
+        $game->players()->attach($player);
+
+        $this->actingAs($game->organizer)->deleteJson("/api/games/{$game->id}/viewers/{$player->id}")->assertNoContent();
+
+        $this->assertFalse($game->isPlayedBy($player));
+        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertNotFound();
+    }
+
+    public function test_making_a_game_private_shares_it_with_its_players(): void
+    {
+        $game = Game::factory()->past()->create();
+        $game->players()->attach($player = User::factory()->create());
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/visibility", ['visibility' => 'private'])->assertOk();
+
+        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertOk();
+        $this->assertFalse($game->viewers()->whereKey($game->organizer_id)->exists());
+    }
+
+    public function test_only_the_organizer_of_a_private_game_manages_its_viewers(): void
+    {
+        $private = Game::factory()->private()->create();
+        $public = Game::factory()->create();
+        $viewer = User::factory()->create();
+        $private->viewers()->attach($viewer);
+
+        $this->actingAs($viewer)->getJson("/api/games/{$private->id}/viewers")->assertForbidden();
+        $this->actingAs($viewer)->deleteJson("/api/games/{$private->id}/viewers/{$viewer->id}")->assertForbidden();
+        $this->actingAs(User::factory()->create())->getJson("/api/games/{$private->id}/viewers")->assertNotFound();
+        $this->actingAs($public->organizer)->getJson("/api/games/{$public->id}/viewers")
+            ->assertForbidden()
+            ->assertJsonPath('message', __('games.share_public'));
     }
 
     public function test_the_share_link_of_a_full_game_is_refused_until_a_seat_frees_up(): void
@@ -806,17 +886,16 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?language=zh')->assertUnprocessable()->assertJsonValidationErrors('language');
     }
 
-    public function test_lists_the_private_games_the_user_organizes_plays_or_opened_the_link_of(): void
+    public function test_lists_the_private_games_the_user_organizes_or_is_in_the_share_list_of(): void
     {
         $user = User::factory()->create();
         $organized = Game::factory()->private()->organizedBy($user)->startingAt(now()->addDays(1))->create();
-        $played = Game::factory()->private()->startingAt(now()->addDays(2))->create();
-        $played->players()->attach($user);
+        Game::factory()->private()->startingAt(now()->addDays(2))->create()->players()->attach($user);
         $opened = Game::factory()->private()->startingAt(now()->addDays(3))->create();
         $opened->grantAccessByLink($user);
         Game::factory()->private()->create();
 
-        $this->actingAs($user)->getJson('/api/games')->assertJsonPath('data.*.id', [$organized->id, $played->id, $opened->id]);
+        $this->actingAs($user)->getJson('/api/games')->assertJsonPath('data.*.id', [$organized->id, $opened->id]);
     }
 
     public function test_the_calendar_event_gives_the_dates_in_utc_and_the_page_of_the_game(): void

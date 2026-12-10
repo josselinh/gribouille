@@ -15,7 +15,7 @@ class GamePolicyTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_public_game_is_visible_to_everyone_and_a_private_one_to_its_organizer_players_and_viewers(): void
+    public function test_a_public_game_is_visible_to_everyone_and_a_private_one_to_its_organizer_and_its_share_list(): void
     {
         $game = Game::factory()->private()->create();
         $player = User::factory()->create();
@@ -24,7 +24,7 @@ class GamePolicyTest extends TestCase
         $game->viewers()->attach($viewer);
 
         $this->assertTrue($game->organizer->can('view', $game));
-        $this->assertTrue($player->can('view', $game));
+        $this->assertFalse($player->can('view', $game));
         $this->assertTrue($viewer->can('view', $game));
         $this->assertFalse(User::factory()->create()->can('view', $game));
         $this->assertFalse(Gate::forUser(null)->allows('view', $game));
