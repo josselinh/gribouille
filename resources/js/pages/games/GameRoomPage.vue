@@ -63,6 +63,8 @@ const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (second
 const lettersCount = computed(() => turn.value?.hint?.filter((character) => character === null || /[\p{L}\p{N}]/u.test(character)).length ?? 0);
 /** The current player picks the word of their turn (not during a pause, which hides the words offered). */
 const isChoosingWord = computed(() => isDrawer.value && turn.value?.status === 'choosing' && !isPaused.value);
+/** Another player picks the word of their turn: the canvas makes way for the whole chat. */
+const isWaitingForWord = computed(() => !isDrawer.value && turn.value?.status === 'choosing');
 /* While the play is paused, the players chat but do not guess. */
 const chatFieldLabel = computed(() =>
     turn.value?.status === 'drawing' && !isDrawer.value && !hasGuessed.value && !isPaused.value ? t('room.chat.guess') : t('room.chat.message'),
@@ -391,10 +393,14 @@ watch(
             <!-- On a phone in landscape, the chat stands beside the canvas; in portrait, under it; on a wider screen, it
                  floats in the corner of the room. -->
             <div class="flex min-h-0 flex-1 flex-col gap-2 landscape:flex-row">
-                <!-- While the player picks their word, the words take the whole room. -->
+                <!-- While the player picks their word, the words take the whole room; while another player picks theirs, the
+                     canvas makes way for the chat (kept mounted, so is the drawing received meanwhile). -->
                 <section
                     class="flex flex-col gap-2 landscape:min-h-0 landscape:shrink"
-                    :class="isChoosingWord ? 'min-h-0 flex-1 landscape:w-full' : isFitted ? 'min-h-0 min-w-0 flex-1' : 'shrink-0 phone-landscape:w-3/5'"
+                    :class="[
+                        isChoosingWord ? 'min-h-0 flex-1 landscape:w-full' : isFitted ? 'min-h-0 min-w-0 flex-1' : 'shrink-0 phone-landscape:w-3/5',
+                        { hidden: isWaitingForWord },
+                    ]"
                 >
                     <!-- The canvas makes way for the words to pick (kept mounted, so is the drawing received meanwhile). Fitted,
                          it takes the room its tools leave, keeping its proportions (size container: its width is
@@ -477,13 +483,24 @@ watch(
 
                 <!-- The chat makes way for the words while the player picks theirs (kept mounted, so is what they typed); on a
                      phone in landscape, the tools of a drawer whose canvas does not fit come above it; on a wider screen, it
-                     floats in the bottom right corner of the room; the drawer reads it in a modal. -->
+                     floats in the bottom right corner of the room, unless it takes the whole room while another player picks
+                     their word; the drawer reads it in a modal. -->
                 <section
-                    class="flex min-h-0 flex-1 flex-col gap-2 wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80"
-                    :class="{ hidden: isChoosingWord || isDrawer }"
+                    class="flex min-h-0 flex-1 flex-col gap-2"
+                    :class="[
+                        { hidden: isChoosingWord || isDrawer },
+                        !isWaitingForWord && 'wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80',
+                    ]"
                 >
                     <div id="room-tools" class="empty:hidden" />
-                    <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" floats />
+                    <GameRoomChat
+                        :lines="lines"
+                        :participants="participants"
+                        :my-id="myId"
+                        :field-label="chatFieldLabel"
+                        :send="room.say"
+                        :floats="!isWaitingForWord"
+                    />
                 </section>
             </div>
 
