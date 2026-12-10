@@ -4,27 +4,29 @@
 
 # Gribouille
 
-**Gribouille** helps you prepare [Skribbl.io](https://skribbl.io) games: build lists of custom words, alone or with others, and export them ready to paste as the custom words of a game.
+**Gribouille** is about drawing and guessing games: build lists of custom words, alone or with others, then plan a game on them and play it right on Gribouille, or export its words, ready to paste as the custom words of a [Skribbl.io](https://skribbl.io) game.
 
 It runs at <https://gribouille.josselinh.fr/>.
 
 ## Features
 
 - **Word groups and collections**: gather words in groups, and groups in collections, in English, French or German.
-- **Prepare a game**: pick a language, add groups one by one or whole collections, and export their words for Skribbl.io: a comma-separated list ready to paste, with word and character counters, duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
 - **Collaboration**: open a group or a collection to contributions from everyone, or only from the people you invite; the words you add stay yours to rename or delete.
-- **Planned games**: plan a prepared game on a date, public or shared by a private link; players register, get reminders and the link of the Skribbl.io room shortly before it starts, and the home page shows the games of the month in a calendar.
+- **Planned games**: plan a game on a group or a collection, on a date, public or shared by a private link, to be played on Gribouille, on Skribbl.io or elsewhere; players register, get reminders and the link of the room shortly before it starts, and the home page shows the next games.
+- **Play on Gribouille**: the room of a game opens on the site, in real time: players take turns drawing a word they pick while the others guess in the chat, with points, a ranking, a gallery of the drawings, a pause, and votes to exclude a player or report a drawing. Each player gets a screen made for their role, on a computer as on a phone.
+- **Export for Skribbl.io and elsewhere**: the organizer exports the words of a game, a comma-separated list ready to paste, with duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
 - **Votes**: give each word a thumb up or down, so that contributors see which ones work.
 - **Sharing private lists** through a secret link: people ask for access, you accept or refuse, and you can revoke it later.
 - **Explorer**: browse and search what others share, your own lists, your favorites and the lists shared with you.
-- **No account needed to browse**: visitors can open public groups and collections and prepare a game with them; an account is only needed to create, contribute, vote, favorite and plan a game.
-- **Notifications** in the app, and by email if you want them.
-- **Interface in English, French and Simplified Chinese**, light and dark themes, two styles, installable as a web app.
+- **No account needed to browse**: visitors can open public groups and collections and their games; an account is only needed to create, contribute, vote, favorite, plan and play a game.
+- **Notifications** in the app, updated in real time, and by email if you want them.
+- **Interface in English, French, German and Simplified Chinese**, a version of the site per language of the content (English, French, German), light and dark themes, six styles, installable as a web app.
 
 ## Tech stack
 
 - [Laravel](https://laravel.com) 13 (PHP 8.5): JSON API
 - [Laravel Sanctum](https://laravel.com/docs/sanctum) (SPA mode) and [Laravel Fortify](https://laravel.com/docs/fortify) (headless) for authentication
+- [Laravel Reverb](https://reverb.laravel.com) (WebSocket server) and [Laravel Echo](https://laravel.com/docs/broadcasting) for real time: the rooms of the games and the notifications
 - [Vue 3](https://vuejs.org) + [TypeScript](https://www.typescriptlang.org), with [Vue Router](https://router.vuejs.org), [Pinia](https://pinia.vuejs.org), [vue-i18n](https://vue-i18n.intlify.dev) and [axios](https://axios-http.com): single-page application
 - [Vite](https://vite.dev) and [Tailwind CSS](https://tailwindcss.com) 4 for the build and the styles
 - [Laravel Lang](https://laravel-lang.com) for the framework's translations
@@ -78,12 +80,15 @@ PHP, Composer and Node do not need to be installed on your machine: everything r
 
    The `sail-8.5/app` image is not published on any registry: it is built locally from `vendor/laravel/sail/runtimes/8.5`. Without `sail build`, `sail up -d` first tries to download it and fails with `failed to resolve reference "sail-8.5/app:latest"`. The first build takes about ten minutes. Run `./vendor/bin/sail build` again after updating `laravel/sail`.
 
-5. Generate the application key and create the tables:
+5. Generate the application key and the Reverb credentials, then create the tables:
 
    ```sh
    ./vendor/bin/sail artisan key:generate
+   ./vendor/bin/sail artisan reverb:install
    ./vendor/bin/sail artisan migrate --seed
    ```
+
+   `reverb:install` fills `REVERB_APP_ID`, `REVERB_APP_KEY` and `REVERB_APP_SECRET` in `.env` (answer no if it offers to install the front-end packages again: they are already in `package.json`).
 
 6. Install the front-end dependencies and start Vite:
 
@@ -96,13 +101,17 @@ PHP, Composer and Node do not need to be installed on your machine: everything r
 
 The application is then available at <http://localhost:8000>.
 
-### Processing jobs
+### Real time, jobs and scheduled tasks
 
-Jobs (such as emails) go to a queue stored in the database (`jobs` table). To run them, start a worker in a dedicated terminal:
+The rooms of the games and the notifications need three more processes besides Vite, each in its own terminal:
 
 ```sh
-./vendor/bin/sail artisan queue:work
+./vendor/bin/sail artisan reverb:start      # WebSocket server, published on port 8080
+./vendor/bin/sail artisan queue:work        # Jobs: emails, notifications, deadlines of the rooms
+./vendor/bin/sail artisan schedule:work     # Scheduled tasks: reminders, digests, opening and moving on the rooms
 ```
+
+Jobs go to a queue stored in the database (`jobs` table). `./vendor/bin/sail composer run dev` starts Reverb, a queue worker, the logs and Vite in a single terminal instead (not the scheduler), if none of them is running yet. Without Reverb, the pages still work, but the rooms of the games stay on "Reconnecting" and the bell's badge only updates when the page is reloaded.
 
 ### Services
 
@@ -110,10 +119,11 @@ Jobs (such as emails) go to a queue stored in the database (`jobs` table). To ru
 | ------------------- | --------------------------- |
 | Application         | <http://localhost:8000>     |
 | Vite (dev server)   | <http://localhost:5173>     |
+| Reverb (WebSocket)  | `localhost:8080`            |
 | Mailpit (web)       | <http://localhost:8025>     |
 | MySQL               | `localhost:3306`            |
 
-Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_DB_PORT`, `FORWARD_MAILPIT_DASHBOARD_PORT`).
+Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_REVERB_PORT` with `REVERB_PORT`, `FORWARD_DB_PORT`, `FORWARD_MAILPIT_DASHBOARD_PORT`).
 
 ### Useful commands
 
@@ -131,7 +141,7 @@ Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_DB_PO
 
 Every change goes through a pull request; the `Tests` workflow (code style, dependency audit, type-check, build and PHPUnit) must pass before it is merged into `main`.
 
-Publishing a [release](https://github.com/josselinh/gribouille/releases) (a `vX.Y.Z` tag on `main`, notes generated from the pull requests) deploys it to production through the `Deploy` workflow. On the server, the deploy key can only run `deploy.sh`. A release can be deployed again by running the workflow from its tag in the Actions tab.
+Publishing a [release](https://github.com/josselinh/gribouille/releases) (a `vX.Y.Z` tag on `main`, notes generated from the pull requests) deploys it to production through the `Deploy` workflow. On the server, the deploy key can only run `deploy.sh`, which also restarts Reverb; Reverb runs as its own program at its own address, and the scheduler (`schedule:run` every minute) and a queue worker must be running too. A release can be deployed again by running the workflow from its tag in the Actions tab.
 
 ## Security
 
