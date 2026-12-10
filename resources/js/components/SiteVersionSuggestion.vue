@@ -43,9 +43,6 @@ function dismiss(): void {
     rememberSiteVersionChoice();
     isDismissed.value = true;
 }
-
-/** Whether the strip is shown: the layout then leaves out the one announcing the games about to start. */
-defineExpose({ isShown: computed(() => suggestedVersion.value !== null) });
 </script>
 
 <template>

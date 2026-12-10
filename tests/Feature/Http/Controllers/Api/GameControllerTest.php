@@ -772,35 +772,6 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?language=zh')->assertUnprocessable()->assertJsonValidationErrors('language');
     }
 
-    public function test_lists_the_visible_games_ongoing_or_starting_within_three_hours_soonest_first(): void
-    {
-        $ongoing = Game::factory()->ongoing()->create();
-        $soon = Game::factory()->startingAt(now()->addHours(3))->create();
-        $private = Game::factory()->private()->startingAt(now()->addHour())->create();
-        Game::factory()->startingAt(now()->addHours(3)->addMinute())->create();
-        Game::factory()->cancelled()->startingAt(now()->addHour())->create();
-        Game::factory()->past()->create();
-        Game::factory()->startingAt(now()->addHour())->create(['language' => Locale::Fr]);
-
-        $this->getJson('/api/games/imminent?language=en')
-            ->assertOk()
-            ->assertJsonPath('data.*.id', [$ongoing->id, $soon->id]);
-        $this->actingAs($private->organizer)->getJson('/api/games/imminent?language=en')
-            ->assertJsonPath('data.*.id', [$ongoing->id, $private->id, $soon->id])
-            ->assertJsonPath('data.1.is_registered', true);
-    }
-
-    public function test_leaves_out_the_full_imminent_games_except_for_their_players(): void
-    {
-        $player = User::factory()->create();
-        $full = Game::factory()->withCapacity(2)->startingAt(now()->addHour())->create();
-        $full->players()->attach($player);
-
-        $this->getJson('/api/games/imminent')->assertOk()->assertJsonCount(0, 'data');
-        $this->actingAs(User::factory()->create())->getJson('/api/games/imminent')->assertJsonCount(0, 'data');
-        $this->actingAs($player)->getJson('/api/games/imminent')->assertJsonPath('data.*.id', [$full->id]);
-    }
-
     public function test_lists_the_private_games_the_user_organizes_plays_or_opened_the_link_of(): void
     {
         $user = User::factory()->create();

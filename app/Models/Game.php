@@ -128,9 +128,6 @@ class Game extends Model
     /** How long before the start the players see the link of the room. */
     public const int LINK_OPENS_MINUTES_BEFORE = 30;
 
-    /** How soon a game must start to be announced under the header (see `GameBuilder::imminent()`). */
-    public const int IMMINENT_WITHIN_HOURS = 3;
-
     /**
      * The defaults of the database: a game played on Skribbl.io, its words separated by commas, and the settings of a
      * room on Gribouille.

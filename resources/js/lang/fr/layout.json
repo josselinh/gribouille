@@ -93,22 +93,5 @@
             "groupCollection": "Cette collection réunira des groupes {inLanguage}, la langue de cette version du site. Elle ne pourra plus être changée.",
             "game": "Cette partie se jouera avec des groupes {inLanguage}, la langue de cette version du site. Elle ne pourra plus être changée."
         }
-    },
-    "imminentGames": {
-        "title": "Parties sur le point de commencer",
-        "own": {
-            "ongoing": "Votre partie « {title} » est en cours.",
-            "upcoming": "Votre partie « {title} » commence à {time}."
-        },
-        "one": {
-            "ongoing": "« {title} » est en cours et a encore des places.",
-            "upcoming": "« {title} » commence à {time} et a encore des places."
-        },
-        "several": "{n} parties avec des places libres sont en cours ou sur le point de commencer.",
-        "otherGames": "1 autre partie est en cours ou sur le point de commencer. | {n} autres parties sont en cours ou sur le point de commencer.",
-        "goToGame": "Aller à la partie",
-        "seeGame": "Voir la partie",
-        "seeGames": "Voir les parties",
-        "dismiss": "Masquer ces parties"
     }
 }
