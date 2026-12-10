@@ -20,3 +20,8 @@ Broadcast::channel('games.{game}.play', function (User $user, Game $game): array
 
     return ['id' => $user->getKey(), 'name' => $user->name];
 });
+
+/*
+ * The notifications of the app of a user: their devices are told when one is stored (`AppNotificationStored`).
+ */
+Broadcast::channel('users.{userId}.notifications', fn (User $user, string $userId): bool => $user->getKey() === $userId);

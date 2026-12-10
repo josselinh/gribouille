@@ -1,3 +1,4 @@
+import { echo } from '@laravel/echo-vue';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { fetchNotifications, fetchUnreadNotificationCount, markAllNotificationsAsRead, markNotificationAsRead } from '@/api/notifications';
@@ -5,15 +6,20 @@ import { useToasts } from '@/composables/useToasts';
 import { i18n } from '@/lib/i18n';
 import type { AppNotification } from '@/types/models';
 
-/** How often the number of unread notifications is asked while the page is visible. */
-const POLL_INTERVAL_MS = 60_000;
+/**
+ * How often the number of unread notifications is asked again while the page is visible, in case the device missed
+ * what the user's channel told it (sleep, network, Reverb restarted) or the number changed without a new notification
+ * (read on another device, item deleted).
+ */
+const POLL_INTERVAL_MS = 10 * 60_000;
 /** `sessionStorage` key telling that the unread notifications were announced in this session, per user. */
 const ANNOUNCED_KEY = 'notifications-announced';
 
 /**
- * Notifications of the app (bell of the header) of a verified user: the number of unread ones, asked every minute
- * while the page is visible and as soon as it is shown again, and the list, loaded when the bell is opened. Once
- * per session, a toast announces the unread notifications found when the app starts.
+ * Notifications of the app (bell of the header) of a verified user: the number of unread ones, asked again as soon as
+ * the user's private channel (`users.{id}.notifications`, Reverb) tells that one was stored, when Echo reconnects, when
+ * the page is shown again and, as a safety net, every ten minutes while it is visible; and the list, loaded when the
+ * bell is opened. Once per session, a toast announces the unread notifications found when the app starts.
  */
 export const useNotificationsStore = defineStore('notifications', () => {
     const unreadCount = ref(0);
@@ -23,6 +29,25 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
     let currentUserId: string | null = null;
     let pollTimer: ReturnType<typeof setInterval> | undefined;
+    let stopWatchingConnection: (() => void) | undefined;
+
+    function channelName(userId: string): string {
+        return `users.${userId}.notifications`;
+    }
+
+    /** Listens to the user's channel; a reconnection asks for the number again, as notifications may have been missed. */
+    function listen(userId: string): void {
+        echo()
+            .private(channelName(userId))
+            .listen('.notification.stored', () => void refreshCount());
+        let previous = echo().connectionStatus();
+        stopWatchingConnection = echo().connector.onConnectionChange((status) => {
+            if (status === 'connected' && previous !== 'connected') {
+                void refreshCount();
+            }
+            previous = status;
+        });
+    }
 
     async function refreshCount(): Promise<void> {
         try {
@@ -102,6 +127,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
         stop();
         currentUserId = userId;
         void announceOnce(userId);
+        listen(userId);
         pollTimer = setInterval(() => {
             if (document.visibilityState === 'visible') {
                 void refreshCount();
@@ -113,6 +139,11 @@ export const useNotificationsStore = defineStore('notifications', () => {
     /** Stops following them and forgets them (logout, email not verified). */
     function stop(): void {
         clearInterval(pollTimer);
+        stopWatchingConnection?.();
+        stopWatchingConnection = undefined;
+        if (currentUserId !== null) {
+            echo().leave(channelName(currentUserId));
+        }
         document.removeEventListener('visibilitychange', onVisibilityChange);
         currentUserId = null;
         unreadCount.value = 0;

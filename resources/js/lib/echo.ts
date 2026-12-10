@@ -8,8 +8,9 @@ interface ChannelAuthorization {
 }
 
 /**
- * Configures Laravel Echo for the real-time features (the rooms of the games played on Gribouille), served by Reverb.
- * Echo only connects when a page first uses a channel (`useEcho()`, `echo()`), so visitors never open a WebSocket.
+ * Configures Laravel Echo for the real-time features (the rooms of the games played on Gribouille, the notifications of
+ * a verified user), served by Reverb. Echo only connects when a channel is first used (`useEcho()`, `echo()`), so
+ * visitors never open a WebSocket.
  * Private and presence channels are authorized by `POST /api/broadcasting/auth` through the shared `http` client,
  * which sends the session cookie and the XSRF token (Sanctum SPA mode).
  */
