@@ -2,8 +2,11 @@ import { onMounted, onUnmounted } from 'vue';
 
 /**
  * What the room of a game asks of the device: the screen kept on while it is shown (Wake Lock, where supported), the
- * height left above the on-screen keyboard (`--room-height`, from `visualViewport`, so that the guess field stays in
- * view).
+ * visible part of the screen, above the on-screen keyboard (`--room-top` and `--room-height`, from `visualViewport`, on
+ * which the fixed room is laid so that the guess field stays in view, even when the browser pans that part to show the
+ * focused field; `--room-bottom`, the height hidden under it, on which its bottom sheets stand), and the page itself
+ * kept still (`room-shown` on `<html>`: the body, at least `100vh` high, would otherwise scroll by the height of the
+ * address bar of phones).
  */
 export function useRoomDevice() {
     let wakeLock: WakeLockSentinel | null = null;
@@ -19,12 +22,13 @@ export function useRoomDevice() {
         }
     }
 
-    function updateHeight(): void {
+    function updateVisibleArea(): void {
         const height = window.visualViewport?.height ?? window.innerHeight;
+        const top = window.visualViewport?.offsetTop ?? 0;
+        const bottom = Math.max(0, document.documentElement.clientHeight - top - height);
         document.documentElement.style.setProperty('--room-height', `${height}px`);
-        if (window.visualViewport && window.visualViewport.offsetTop > 0) {
-            window.scrollTo(0, 0);
-        }
+        document.documentElement.style.setProperty('--room-top', `${top}px`);
+        document.documentElement.style.setProperty('--room-bottom', `${bottom}px`);
     }
 
     function onVisibilityChange(): void {
@@ -33,19 +37,23 @@ export function useRoomDevice() {
 
     onMounted(() => {
         void keepScreenOn();
-        updateHeight();
-        window.visualViewport?.addEventListener('resize', updateHeight);
-        window.visualViewport?.addEventListener('scroll', updateHeight);
-        window.addEventListener('resize', updateHeight);
+        document.documentElement.classList.add('room-shown');
+        updateVisibleArea();
+        window.visualViewport?.addEventListener('resize', updateVisibleArea);
+        window.visualViewport?.addEventListener('scroll', updateVisibleArea);
+        window.addEventListener('resize', updateVisibleArea);
         document.addEventListener('visibilitychange', onVisibilityChange);
     });
 
     onUnmounted(() => {
         void wakeLock?.release();
-        window.visualViewport?.removeEventListener('resize', updateHeight);
-        window.visualViewport?.removeEventListener('scroll', updateHeight);
-        window.removeEventListener('resize', updateHeight);
+        window.visualViewport?.removeEventListener('resize', updateVisibleArea);
+        window.visualViewport?.removeEventListener('scroll', updateVisibleArea);
+        window.removeEventListener('resize', updateVisibleArea);
         document.removeEventListener('visibilitychange', onVisibilityChange);
         document.documentElement.style.removeProperty('--room-height');
+        document.documentElement.style.removeProperty('--room-top');
+        document.documentElement.style.removeProperty('--room-bottom');
+        document.documentElement.classList.remove('room-shown');
     });
 }

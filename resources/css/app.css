@@ -94,6 +94,28 @@
 }
 
 /*
+ * The room of a game (`useRoomDevice`) fills the visible screen and scrolls inside itself: the page around it stays
+ * still, its body no longer at least `100vh` high, which is taller than the screen while a phone shows its address bar.
+ * Outside the layers, so that it wins over `min-h-screen`.
+ */
+html.room-shown,
+html.room-shown body {
+    min-height: 0;
+    overflow: hidden;
+}
+
+/*
+ * On phones, the bottom sheets of the room stand on the on-screen keyboard and fit the visible part of the screen
+ * (`--room-bottom`, `--room-height`), so that their title stays in view with the field they hold.
+ */
+@media (width < 40rem) {
+    html.room-shown .modal-sheet {
+        bottom: var(--room-bottom, 0);
+        max-height: calc(var(--room-height, 100dvh) - 1rem);
+    }
+}
+
+/*
  * Bottom sheets (`ModalDialog` on phones) slide up from the bottom of the screen while their backdrop fades in, and slide
  * back down when closed. `@starting-style` gives the state they enter from; `display` and `overlay` change at the end of
  * the closing transition (`allow-discrete`), so that the sheet stays visible while it leaves. Browsers without these
