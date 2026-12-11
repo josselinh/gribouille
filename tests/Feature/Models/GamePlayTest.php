@@ -45,13 +45,6 @@ class GamePlayTest extends TestCase
         $this->assertTrue(GamePlay::open($game)->is($play));
     }
 
-    public function test_the_room_draws_the_number_of_words_the_game_asks_for(): void
-    {
-        $game = $this->gameWithWords(['apple', 'banana', 'cherry', 'date'], ['draw_count' => 2]);
-
-        $this->assertSame(2, GamePlay::open($game)->words()->count());
-    }
-
     public function test_the_play_launches_by_itself_a_little_after_the_start_when_two_players_wait_without_the_organizer(): void
     {
         $game = $this->gameWithWords(['apple']);
@@ -214,6 +207,33 @@ class GamePlayTest extends TestCase
         $turn = $play->currentTurn();
         $this->assertSame(2, $turn->number);
         $this->assertTrue($turn->isDrawnBy($player));
+    }
+
+    public function test_a_room_asking_for_no_choice_starts_drawing_with_a_word_picked_at_random(): void
+    {
+        $game = $this->gameWithWords(['apple', 'banana']);
+        [$play] = $this->launchedPlay($game, settings: ['word_choices' => 0]);
+
+        $turn = $play->currentTurn();
+        $this->assertTrue($turn->isDrawing());
+        $this->assertContains($turn->word, ['apple', 'banana']);
+        $this->assertCount(1, $turn->choices);
+    }
+
+    public function test_a_room_can_always_show_the_first_letter_of_the_word(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play] = $this->launchedPlay($game, settings: ['word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true]);
+
+        $this->assertSame(['a', null, null, null, null], $play->currentTurn()->hint());
+    }
+
+    public function test_the_first_letter_is_not_shown_when_the_word_has_a_single_letter(): void
+    {
+        $game = $this->gameWithWords(['a']);
+        [$play] = $this->launchedPlay($game, settings: ['word_choices' => 0, 'shows_first_letter' => true]);
+
+        $this->assertSame([null], $play->currentTurn()->hint());
     }
 
     public function test_the_words_offered_the_longest_ago_come_back_once_every_word_was_offered(): void

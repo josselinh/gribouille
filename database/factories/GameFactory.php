@@ -43,7 +43,6 @@ class GameFactory extends Factory
             'location' => GameLocation::Skribbl,
             'word_separator' => WordSeparator::Comma,
             'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
-            'draw_count' => null,
             'score_threshold' => Game::MAX_SCORE_THRESHOLD,
             'removes_duplicates' => true,
             'shuffles_words' => true,

@@ -15,6 +15,7 @@
         "title": "Warteraum",
         "scheduled": "Geplant für {date}",
         "settings": "{seconds} s pro Runde · {choices} Wörter zur Wahl · {letters} Buchstaben aufgedeckt",
+        "settingsRandomWord": "{seconds} s pro Runde · zufälliges Wort · {letters} Buchstaben aufgedeckt",
         "players": "Spieler: {connected} verbunden von {registered} angemeldeten",
         "notThere": "noch nicht da",
         "start": "Spiel starten",
@@ -118,6 +119,9 @@
         "ranking": "Rangliste",
         "gallery": "Zeichnungen",
         "noDrawing": "Keine Zeichnung",
+        "enlarge": "Zeichnung von {word} vergrößern",
+        "previous": "Vorherige Zeichnung",
+        "next": "Nächste Zeichnung",
         "drawnBy": "von {name}"
     },
     "moderation": {

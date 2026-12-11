@@ -30,7 +30,6 @@ trait ValidatesGamePlace
             'max_characters' => $this->location() === GameLocation::Skribbl
                 ? ['required', 'integer', 'min:1', 'max:'.Game::SKRIBBL_MAX_CHARACTERS]
                 : ['nullable', 'integer', 'min:1', 'max:'.Game::MAX_CHARACTERS],
-            'draw_count' => ['nullable', 'integer', 'min:1', 'max:'.Game::MAX_DRAW_COUNT],
             'score_threshold' => ['nullable', 'integer', 'min:-'.Game::MAX_SCORE_THRESHOLD_DISTANCE, 'max:'.Game::MAX_SCORE_THRESHOLD],
             'removes_duplicates' => ['required', 'boolean'],
             'shuffles_words' => ['required', 'boolean'],
@@ -48,8 +47,9 @@ trait ValidatesGamePlace
         return [
             'turn_seconds' => ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
             'choosing_seconds' => ['required', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)],
-            'word_choices' => ['required', 'integer', 'min:1', 'max:'.GamePlay::MAX_WORD_CHOICES],
+            'word_choices' => ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES],
             'revealed_letters' => ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
+            'shows_first_letter' => ['required', 'boolean'],
             'shows_word_group' => ['required', 'boolean'],
         ];
     }
@@ -77,12 +77,12 @@ trait ValidatesGamePlace
             'room_url' => __('fields.skribbl_url'),
             'word_separator' => __('fields.word_separator'),
             'max_characters' => __('fields.max_characters'),
-            'draw_count' => __('fields.draw_count'),
             'score_threshold' => __('fields.score_threshold'),
             'turn_seconds' => __('fields.turn_seconds'),
             'choosing_seconds' => __('fields.choosing_seconds'),
             'word_choices' => __('fields.word_choices'),
             'revealed_letters' => __('fields.revealed_letters'),
+            'shows_first_letter' => __('fields.shows_first_letter'),
             'shows_word_group' => __('fields.shows_word_group'),
         ];
     }
@@ -115,7 +115,6 @@ trait ValidatesGamePlace
             'room_url' => $isOnGribouille ? null : $this->validated('room_url'),
             'word_separator' => $location === GameLocation::Other ? WordSeparator::from($this->validated('word_separator')) : WordSeparator::Comma,
             'max_characters' => $isOnGribouille ? null : $optionalNumber('max_characters'),
-            'draw_count' => $optionalNumber('draw_count'),
             'score_threshold' => $optionalNumber('score_threshold'),
             'removes_duplicates' => $this->boolean('removes_duplicates'),
             'shuffles_words' => $isOnGribouille || $this->boolean('shuffles_words'),
@@ -124,6 +123,7 @@ trait ValidatesGamePlace
                 'choosing_seconds' => (int) $this->validated('choosing_seconds'),
                 'word_choices' => (int) $this->validated('word_choices'),
                 'revealed_letters' => (int) $this->validated('revealed_letters'),
+                'shows_first_letter' => $this->boolean('shows_first_letter'),
                 'shows_word_group' => $this->boolean('shows_word_group'),
             ] : []),
         ];

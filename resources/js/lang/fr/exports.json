@@ -13,7 +13,6 @@
         "copyFailed": "Copie impossible : sélectionnez la liste et copiez-la.",
         "wordCount": "{count} mot | {count} mots",
         "characterCount": "{count} caractère | {count} caractères",
-        "drawLabel": "Nombre de mots à garder",
         "drawAgain": "Nouveau tirage",
         "deduplicate": "Retirer les doublons",
         "shuffle": "Mélanger l'ordre",

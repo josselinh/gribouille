@@ -15,6 +15,7 @@
         "title": "等候室",
         "scheduled": "计划于 {date}",
         "settings": "每轮 {seconds} 秒 · 提供 {choices} 个词 · 揭示 {letters} 个字母",
+        "settingsRandomWord": "每轮 {seconds} 秒 · 随机词语 · 揭示 {letters} 个字母",
         "players": "玩家：{registered} 名报名者中 {connected} 名已连接",
         "notThere": "尚未到场",
         "start": "开始游戏",
@@ -118,6 +119,9 @@
         "ranking": "排名",
         "gallery": "画作",
         "noDrawing": "没有画作",
+        "enlarge": "放大 {word} 的绘画",
+        "previous": "上一幅绘画",
+        "next": "下一幅绘画",
         "drawnBy": "作者：{name}"
     },
     "moderation": {

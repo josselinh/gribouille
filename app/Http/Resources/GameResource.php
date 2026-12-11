@@ -48,7 +48,6 @@ class GameResource extends JsonResource
             'export' => [
                 'word_separator' => $this->word_separator->value,
                 'max_characters' => $this->max_characters,
-                'draw_count' => $this->draw_count,
                 'score_threshold' => $this->score_threshold,
                 'removes_duplicates' => $this->removes_duplicates,
                 'shuffles_words' => $this->shuffles_words,

@@ -83,6 +83,7 @@ class GamePlayResource extends JsonResource
                 'choosing_seconds' => $this->choosing_seconds,
                 'word_choices' => $this->word_choices,
                 'revealed_letters' => $this->revealed_letters,
+                'shows_first_letter' => $this->shows_first_letter,
                 'shows_word_group' => $this->shows_word_group,
             ],
             'launches_at' => $this->launches_at?->toIso8601String(),

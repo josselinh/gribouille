@@ -28,9 +28,10 @@ export const ROOM_LAUNCHES_MINUTES_AFTER = 5;
 export const ROOM_TURN_SECONDS = [30, 45, 60, 80, 100, 120, 150, 180, 240] as const;
 /** The times the drawer may have to pick their word (`GamePlay::CHOOSING_SECONDS`). */
 export const ROOM_CHOOSING_SECONDS = [10, 15, 20, 30, 45, 60] as const;
+/** A number of words offered of 0 is "random": the drawer gets one word, picked at random, without choosing. */
 export const ROOM_MAX_WORD_CHOICES = 5;
 export const ROOM_MAX_REVEALED_LETTERS = 5;
-export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, choosing_seconds: 15, word_choices: 3, revealed_letters: 2, shows_word_group: true };
+export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, choosing_seconds: 15, word_choices: 3, revealed_letters: 2, shows_first_letter: true, shows_word_group: true };
 /** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
 export const GAME_MAX_WORD_GROUPS = 50;
 export const GAME_TITLE_MAX_LENGTH = 80;
@@ -149,17 +150,14 @@ export interface GamePlaceSettings extends GameRoomSettings {
     word_separator: WordSeparator;
     limits_characters: boolean;
     max_characters: number;
-    draws_words: boolean;
-    draw_count: number;
     excludes_low_scored: boolean;
     score_threshold: number;
     removes_duplicates: boolean;
     shuffles_words: boolean;
 }
 
-/** Limit of characters (elsewhere) and number of words to draw offered when the organizer turns them on. */
+/** Limit of characters (elsewhere) offered when the organizer turns it on. */
 export const DEFAULT_MAX_CHARACTERS = 5000;
-export const DEFAULT_DRAW_COUNT = 50;
 
 /**
  * The settings of a new game (played on Gribouille, the options on, no drawing), a former game planned
@@ -175,8 +173,6 @@ export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSetting
         word_separator: location === 'other' ? (settings?.word_separator ?? 'comma') : 'comma',
         limits_characters: location === 'skribbl' || settings?.max_characters != null,
         max_characters: settings?.max_characters ?? (location === 'skribbl' ? SKRIBBL_MAX_CHARACTERS : DEFAULT_MAX_CHARACTERS),
-        draws_words: settings?.draw_count != null,
-        draw_count: settings?.draw_count ?? DEFAULT_DRAW_COUNT,
         excludes_low_scored: settings ? settings.score_threshold !== null : true,
         score_threshold: settings?.score_threshold ?? SCORE_THRESHOLD_MAX,
         removes_duplicates: settings?.removes_duplicates ?? true,
@@ -198,7 +194,6 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
         room_url: isOnGribouille ? null : settings.room_url.trim() || null,
         word_separator: settings.location === 'other' ? settings.word_separator : 'comma',
         max_characters: !isOnGribouille && (isSkribbl || settings.limits_characters) ? Number(settings.max_characters) : null,
-        draw_count: settings.draws_words ? Number(settings.draw_count) : null,
         score_threshold: settings.excludes_low_scored ? settings.score_threshold : null,
         removes_duplicates: settings.removes_duplicates,
         shuffles_words: isOnGribouille || settings.shuffles_words,
@@ -208,6 +203,7 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
                   choosing_seconds: settings.choosing_seconds,
                   word_choices: settings.word_choices,
                   revealed_letters: settings.revealed_letters,
+                  shows_first_letter: settings.shows_first_letter,
                   shows_word_group: settings.shows_word_group,
               }
             : {}),

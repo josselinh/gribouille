@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { fetchGamePlay, gameDrawingUrl } from '@/api/gamePlays';
+import AppIcon from '@/components/AppIcon.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
+import ModalDialog from '@/components/ModalDialog.vue';
+import { focusRingClass, secondaryButtonClass } from '@/lib/buttons';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
 import type { GamePlay } from '@/types/models';
@@ -22,6 +25,48 @@ fetchGamePlay(props.gameId)
     .catch(() => undefined);
 
 const gallery = computed(() => play.value?.gallery ?? []);
+
+/** The drawings that can be browsed in the dialog: those that were sent. */
+const drawings = computed(() => gallery.value.filter((item) => item.has_drawing));
+
+/** The drawing shown larger in a dialog, until it is closed. */
+const enlarged = ref<(typeof gallery.value)[number] | null>(null);
+const enlargedIndex = computed(() => drawings.value.findIndex((item) => item.id === enlarged.value?.id));
+
+/** Shows the previous (-1) or next (1) drawing, looping around the gallery. */
+function browse(step: -1 | 1): void {
+    const count = drawings.value.length;
+    if (count > 1 && enlargedIndex.value !== -1) {
+        enlarged.value = drawings.value[(enlargedIndex.value + step + count) % count]!;
+    }
+}
+
+function onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        browse(event.key === 'ArrowLeft' ? -1 : 1);
+    }
+}
+
+watch(enlarged, (item, previous) => {
+    if (item !== null && previous === null) {
+        window.addEventListener('keydown', onKeydown);
+    } else if (item === null) {
+        window.removeEventListener('keydown', onKeydown);
+    }
+});
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+
+const arrowClass =
+    'absolute top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-900/60 text-white shadow-sm transition-colors hover:bg-zinc-900/80 focus-visible:outline-2 focus-visible:outline-brand-600';
+
+const isEnlarged = computed({
+    get: () => enlarged.value !== null,
+    set: (open: boolean) => {
+        if (!open) {
+            enlarged.value = null;
+        }
+    },
+});
 </script>
 
 <template>
@@ -37,13 +82,15 @@ const gallery = computed(() => play.value?.gallery ?? []);
             <h3 class="mt-6 font-semibold">{{ $t('room.results.gallery') }}</h3>
             <ul class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <li v-for="item in gallery" :key="item.id" class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
-                    <img
+                    <button
                         v-if="item.has_drawing"
-                        :src="gameDrawingUrl(gameId, item.id)"
-                        :alt="item.word"
-                        loading="lazy"
-                        class="aspect-[4/3] w-full bg-white object-contain"
-                    />
+                        type="button"
+                        :class="['block w-full cursor-zoom-in', focusRingClass]"
+                        :aria-label="$t('room.results.enlarge', { word: item.word })"
+                        @click="enlarged = item"
+                    >
+                        <img :src="gameDrawingUrl(gameId, item.id)" :alt="item.word" loading="lazy" class="aspect-[4/3] w-full bg-white object-contain" />
+                    </button>
                     <div v-else class="flex aspect-[4/3] items-center justify-center bg-zinc-50 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
                         {{ $t('room.results.noDrawing') }}
                     </div>
@@ -54,5 +101,25 @@ const gallery = computed(() => play.value?.gallery ?? []);
                 </li>
             </ul>
         </template>
+
+        <ModalDialog v-model:open="isEnlarged" :title="enlarged?.word ?? ''" is-wide>
+            <template v-if="enlarged">
+                <div class="relative">
+                    <img :src="gameDrawingUrl(gameId, enlarged.id)" :alt="enlarged.word" class="aspect-[4/3] w-full rounded-lg bg-white object-contain" />
+                    <template v-if="drawings.length > 1">
+                        <button type="button" :class="[arrowClass, 'left-2']" :aria-label="$t('room.results.previous')" @click="browse(-1)">
+                            <AppIcon name="chevron-left" class="size-6" />
+                        </button>
+                        <button type="button" :class="[arrowClass, 'right-2']" :aria-label="$t('room.results.next')" @click="browse(1)">
+                            <AppIcon name="chevron-right" class="size-6" />
+                        </button>
+                    </template>
+                </div>
+                <p v-if="enlarged.drawer" class="mt-2">{{ $t('room.results.drawnBy', { name: enlarged.drawer.name }) }}</p>
+            </template>
+            <template #actions>
+                <button type="button" :class="secondaryButtonClass" @click="isEnlarged = false">{{ $t('common.close') }}</button>
+            </template>
+        </ModalDialog>
     </section>
 </template>

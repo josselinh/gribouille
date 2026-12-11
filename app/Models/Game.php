@@ -71,7 +71,6 @@ use Illuminate\Support\Str;
  * @property ?string $room_url
  * @property WordSeparator $word_separator
  * @property ?int $max_characters
- * @property ?int $draw_count
  * @property ?int $score_threshold
  * @property bool $removes_duplicates
  * @property bool $shuffles_words
@@ -79,13 +78,14 @@ use Illuminate\Support\Str;
  * @property int $choosing_seconds
  * @property int $word_choices
  * @property int $revealed_letters
+ * @property bool $shows_first_letter
  * @property bool $shows_word_group
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -103,9 +103,6 @@ class Game extends Model
     /** Highest limit of characters of the exported list the organizer can set. */
     public const int MAX_CHARACTERS = 1000000;
 
-    /** Most words the organizer can ask to draw at random. */
-    public const int MAX_DRAW_COUNT = 10000;
-
     /** Highest score threshold: words scored at or below it are left out of the export. */
     public const int MAX_SCORE_THRESHOLD = -1;
 
@@ -113,10 +110,10 @@ class Game extends Model
     public const int MAX_SCORE_THRESHOLD_DISTANCE = 1000;
 
     /** Columns of the settings of the export of its words, chosen when the game is planned and never changed. */
-    public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'draw_count', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
+    public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'];
+    public const array ROOM_SETTINGS = ['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -171,6 +168,7 @@ class Game extends Model
         'choosing_seconds' => 15,
         'word_choices' => 3,
         'revealed_letters' => 2,
+        'shows_first_letter' => false,
         'shows_word_group' => false,
     ];
 
@@ -193,7 +191,6 @@ class Game extends Model
             'location' => GameLocation::class,
             'word_separator' => WordSeparator::class,
             'max_characters' => 'integer',
-            'draw_count' => 'integer',
             'score_threshold' => 'integer',
             'removes_duplicates' => 'boolean',
             'shuffles_words' => 'boolean',
@@ -201,6 +198,7 @@ class Game extends Model
             'choosing_seconds' => 'integer',
             'word_choices' => 'integer',
             'revealed_letters' => 'integer',
+            'shows_first_letter' => 'boolean',
             'shows_word_group' => 'boolean',
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',

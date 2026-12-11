@@ -297,6 +297,9 @@ const inputClass =
                     {{ $t('games.form.timezone', { zone: timeZoneCity(timezone) }) }}
                 </p>
                 <div v-if="isPlanning" class="ml-auto flex flex-wrap justify-end gap-1.5">
+                    <button type="button" :class="listPillClass(false)" @click="startIn(0)">
+                        {{ $t('games.form.rightNow') }}
+                    </button>
                     <button type="button" :class="listPillClass(false)" @click="startIn(SOON_MINUTES)">
                         {{ $t('games.form.inMinutes', { n: SOON_MINUTES }) }}
                     </button>

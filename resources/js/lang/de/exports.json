@@ -13,7 +13,6 @@
         "copyFailed": "Kopieren fehlgeschlagen: Markiere die Liste und kopiere sie.",
         "wordCount": "{count} Wort | {count} Wörter",
         "characterCount": "{count} Zeichen | {count} Zeichen",
-        "drawLabel": "Anzahl der Wörter, die bleiben",
         "drawAgain": "Erneut ziehen",
         "deduplicate": "Duplikate entfernen",
         "shuffle": "Reihenfolge mischen",

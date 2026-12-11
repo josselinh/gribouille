@@ -13,7 +13,6 @@
         "copyFailed": "复制失败：请选中列表后手动复制。",
         "wordCount": "{count} 个词语",
         "characterCount": "{count} 个字符",
-        "drawLabel": "保留的词语数量",
         "drawAgain": "重新抽取",
         "deduplicate": "去除重复项",
         "shuffle": "打乱顺序",

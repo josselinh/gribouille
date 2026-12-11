@@ -83,7 +83,6 @@ const wordRules = computed(() => {
 
     return [
         settings.max_characters !== null ? t('games.rules.maxCharacters', { n: format.format(settings.max_characters) }) : null,
-        settings.draw_count !== null ? t('games.rules.drawCount', { n: format.format(settings.draw_count) }, settings.draw_count) : null,
         /* A true minus sign, as `Intl` writes a hyphen in some languages. */
         settings.score_threshold !== null ? t('games.rules.lowScored', { threshold: format.format(settings.score_threshold).replace('-', '\u2212') }) : null,
         settings.removes_duplicates ? t('games.rules.deduplicated') : null,
@@ -99,8 +98,9 @@ const roomRules = computed(() => {
     return [
         t('games.rules.turnSeconds', { n: room.turn_seconds }),
         t('games.rules.choosingSeconds', { n: room.choosing_seconds }),
-        t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),
+        room.word_choices === 0 ? t('games.rules.randomWord') : t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),
         t('games.rules.revealedLetters', { n: room.revealed_letters }, room.revealed_letters),
+        room.shows_first_letter ? t('games.rules.showsFirstLetter') : null,
         room.shows_word_group ? t('games.rules.showsWordGroup') : null,
     ].filter((rule): rule is string => rule !== null);
 });

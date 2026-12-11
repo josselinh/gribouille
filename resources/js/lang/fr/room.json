@@ -15,6 +15,7 @@
         "title": "Salle d’attente",
         "scheduled": "Prévue le {date}",
         "settings": "{seconds} s par tour · {choices} mots proposés · {letters} lettres révélées",
+        "settingsRandomWord": "{seconds} s par tour · mot aléatoire · {letters} lettres révélées",
         "players": "Joueurs : {connected} connectés sur {registered} inscrits",
         "notThere": "pas encore là",
         "start": "Lancer la partie",
@@ -118,6 +119,9 @@
         "ranking": "Classement",
         "gallery": "Dessins",
         "noDrawing": "Pas de dessin",
+        "enlarge": "Agrandir le dessin de {word}",
+        "previous": "Dessin précédent",
+        "next": "Dessin suivant",
         "drawnBy": "par {name}"
     },
     "moderation": {
