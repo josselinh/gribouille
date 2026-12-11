@@ -4,7 +4,7 @@ import { fetchGamePlay, gameDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
-import { focusRingClass, secondaryButtonClass } from '@/lib/buttons';
+import { focusRingClass } from '@/lib/buttons';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
 import type { GamePlay } from '@/types/models';
@@ -104,8 +104,8 @@ const isEnlarged = computed({
 
         <ModalDialog v-model:open="isEnlarged" :title="enlarged?.word ?? ''" is-wide>
             <template v-if="enlarged">
-                <div class="relative">
-                    <img :src="gameDrawingUrl(gameId, enlarged.id)" :alt="enlarged.word" class="aspect-[4/3] w-full rounded-lg bg-white object-contain" />
+                <div class="relative mx-auto aspect-[4/3] w-full max-w-[min(100%,calc((100dvh-14rem)*4/3))]">
+                    <img :src="gameDrawingUrl(gameId, enlarged.id)" :alt="enlarged.word" class="size-full rounded-lg bg-white object-contain" />
                     <template v-if="drawings.length > 1">
                         <button type="button" :class="[arrowClass, 'left-2']" :aria-label="$t('room.results.previous')" @click="browse(-1)">
                             <AppIcon name="chevron-left" class="size-6" />
@@ -117,8 +117,15 @@ const isEnlarged = computed({
                 </div>
                 <p v-if="enlarged.drawer" class="mt-2">{{ $t('room.results.drawnBy', { name: enlarged.drawer.name }) }}</p>
             </template>
-            <template #actions>
-                <button type="button" :class="secondaryButtonClass" @click="isEnlarged = false">{{ $t('common.close') }}</button>
+            <template #title-end>
+                <button
+                    type="button"
+                    :class="['rounded-md p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200', focusRingClass]"
+                    :aria-label="$t('common.close')"
+                    @click="isEnlarged = false"
+                >
+                    <AppIcon name="close" class="size-5" />
+                </button>
             </template>
         </ModalDialog>
     </section>
