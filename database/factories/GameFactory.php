@@ -81,7 +81,7 @@ class GameFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (Game $game): void {
-            $game->players()->syncWithoutDetaching([$game->organizer_id]);
+            $game->players()->syncWithoutDetaching([$game->organizer_id => ['reminder' => Game::DEFAULT_REMINDER]]);
             if (! $game->wordGroups()->exists()) {
                 $game->wordGroups()->attach(WordGroup::factory()->public()->create([
                     'created_by' => $game->organizer_id,
@@ -136,11 +136,13 @@ class GameFactory extends Factory
     }
 
     /**
-     * Over since yesterday.
+     * Ended by its organizer yesterday, at its estimated end.
      */
     public function past(): static
     {
-        return $this->startingAt(now()->subDay());
+        return $this->startingAt(now()->subDay())->state(fn (array $attributes) => [
+            'ended_at' => $attributes['ends_at'],
+        ]);
     }
 
     public function cancelled(): static

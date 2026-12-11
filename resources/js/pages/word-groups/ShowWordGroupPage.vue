@@ -34,8 +34,8 @@ import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup } from '@/types/models';
 
 /**
- * Page of a group, made for reading: its title, the pending access requests (creator only), the actions that do not change it (prepare
- * a game with it, duplicate, add to a collection, leave), its words with their votes. Changing it happens on its edit page (`EditWordGroupPage`),
+ * Page of a group, made for reading: its title, the pending access requests (creator only), the actions that do not change it
+ * (duplicate, add to a collection, leave), its words with their votes. Changing it happens on its edit page (`EditWordGroupPage`),
  * reached through "Manage" (creator) or "Contribute" (contributors).
  */
 const route = useRoute();

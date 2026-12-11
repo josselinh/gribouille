@@ -117,13 +117,13 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('viewers', 'viewers')->name('viewers.index');
             Route::delete('viewers/{user}', 'revokeViewer')->name('viewers.destroy');
             Route::post('cancel', 'cancel')->name('cancel');
+            Route::post('end', 'end')->name('end');
             Route::post('reschedule', 'reschedule')->name('reschedule');
             Route::delete('/', 'destroy')->name('destroy');
         });
         // The room of a game played on Gribouille, its play, and the drawings of its gallery.
         Route::controller(GamePlayController::class)->prefix('games/{game}/play')->name('games.play.')->group(function () {
             Route::get('/', 'show')->name('show');
-            Route::post('/', 'store')->name('store');
             Route::post('start', 'start')->name('start');
             Route::post('end', 'end')->name('end');
             Route::post('pause', 'pause')->name('pause');

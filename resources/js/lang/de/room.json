@@ -18,7 +18,9 @@
         "players": "Spieler: {connected} verbunden von {registered} angemeldeten",
         "notThere": "noch nicht da",
         "start": "Spiel starten",
-        "automaticStart": "Sonst startet das Spiel ab {date} von selbst, sobald 2 Spieler da sind."
+        "countdown": "Das Spiel beginnt in {time}",
+        "waitingForOrganizer": "Warten, bis der Organisator das Spiel startet",
+        "waitingForPlayer": "Warten auf einen zweiten Spieler"
     },
     "turn": {
         "yourChoice": "Du bist mit Zeichnen dran",
@@ -101,11 +103,13 @@
         "message": "Der Raum schließt sich für alle; Rangliste und Zeichnungen bleiben auf der Seite des Spiels."
     },
     "join": {
-        "how": "Der Organisator öffnet den Raum bis zu {minutes} Minuten vor dem Start; sonst öffnet er sich 5 Minuten danach von selbst. Nur angemeldete Spieler spielen; wer das Spiel sieht, kann zuschauen, zum Beispiel auf einem Fernseher.",
-        "open": "Raum öffnen",
+        "how": "Der Raum öffnet sich {minutes} Minuten vor dem Start von selbst. Nur angemeldete Spieler spielen; wer das Spiel sieht, kann zuschauen, zum Beispiel auf einem Fernseher.",
+        "howWords": "Die Wörter der Gruppen können sich bis zum Öffnen des Raums ändern.",
         "enter": "Mitspielen",
         "watch": "Zuschauen",
-        "notYet": "Raum noch nicht geöffnet"
+        "notYet": "Raum noch nicht geöffnet",
+        "howLaunch": "Das Spiel beginnt, wenn der Organisator es startet. Ist er nicht da, startet es von selbst {minutes} Minuten nach der Startzeit, sobald zwei Spieler da sind, nach einem Countdown.",
+        "howNotified": "Angemeldete Spieler werden benachrichtigt, wenn der Raum öffnet, zusätzlich zu der Erinnerung, die sie wählen."
     },
     "results": {
         "title": "Ergebnisse",

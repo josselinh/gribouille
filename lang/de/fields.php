@@ -35,8 +35,7 @@ return [
     'word_choices' => 'Anzahl der angebotenen Wörter',
     'revealed_letters' => 'Anzahl der aufgedeckten Buchstaben',
     'shows_word_group' => 'Name der Gruppe als Hinweis',
-    'remind_day_before' => 'Erinnerung am Vortag',
-    'remind_hour_before' => 'Erinnerung eine Stunde vorher',
+    'reminder' => 'Erinnerung',
     'message' => 'Nachricht',
     'drawing' => 'Zeichnung',
 ];

@@ -23,51 +23,27 @@ class GamePlayControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_organizer_opens_the_room_from_shortly_before_the_start(): void
-    {
-        $game = $this->gameWithWords(['apple'], startsIn: Game::LINK_OPENS_MINUTES_BEFORE + 1);
-
-        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play")
-            ->assertForbidden()
-            ->assertJsonPath('message', __('games.play.too_early', ['minutes' => Game::LINK_OPENS_MINUTES_BEFORE]));
-
-        $this->travel(1)->minutes();
-        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play")
-            ->assertCreated()
-            ->assertJsonPath('data.status', 'lobby');
-        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.play.status', 'lobby');
-    }
-
     public function test_the_room_takes_the_settings_of_the_game_and_its_players_are_told_once_it_opens(): void
     {
         Notification::fake();
         $game = $this->gameWithWords(['apple']);
         $game->update(['turn_seconds' => 45, 'word_choices' => 5, 'revealed_letters' => 0, 'shows_word_group' => true]);
         $player = $this->registeredPlayer($game);
+        $withoutReminder = $this->registeredPlayer($game);
+        $game->players()->updateExistingPivot($withoutReminder->id, ['reminder' => null]);
 
-        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play")
-            ->assertCreated()
+        GamePlay::open($game);
+        GamePlay::open($game);
+
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play/presence")
+            ->assertOk()
             ->assertJsonPath('data.settings.turn_seconds', 45)
             ->assertJsonPath('data.settings.word_choices', 5)
             ->assertJsonPath('data.settings.revealed_letters', 0)
             ->assertJsonPath('data.settings.shows_word_group', true);
-        GamePlay::open($game);
-
         Notification::assertSentToTimes($player, GameRoomOpened::class, 1);
-        Notification::assertNotSentTo($game->organizer, GameRoomOpened::class);
-    }
-
-    public function test_only_the_organizer_of_a_game_played_on_gribouille_opens_its_room(): void
-    {
-        $game = $this->gameWithWords(['apple']);
-        $skribblGame = Game::factory()->ongoing()->create();
-        $hiddenGame = Game::factory()->onGribouille()->ongoing()->private()->create();
-        $player = $this->registeredPlayer($game);
-
-        $this->postJson("/api/games/{$game->id}/play")->assertUnauthorized();
-        $this->actingAs($player)->postJson("/api/games/{$game->id}/play")->assertForbidden();
-        $this->actingAs($skribblGame->organizer)->postJson("/api/games/{$skribblGame->id}/play")->assertForbidden();
-        $this->actingAs($player)->postJson("/api/games/{$hiddenGame->id}/play")->assertNotFound();
+        Notification::assertSentToTimes($game->organizer, GameRoomOpened::class, 1);
+        Notification::assertSentToTimes($withoutReminder, GameRoomOpened::class, 1);
     }
 
     public function test_only_its_players_enter_the_room(): void
@@ -179,6 +155,7 @@ class GamePlayControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'ended')
             ->assertJsonPath('data.end_reason', 'organizer');
+        $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertJsonPath('data.status', 'past');
 
         $this->actingAs(User::factory()->create())->getJson("/api/games/{$game->id}/play")
             ->assertOk()

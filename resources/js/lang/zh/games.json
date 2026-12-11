@@ -23,7 +23,7 @@
         "date": "日期",
         "time": "时间",
         "timezone": "使用你的时区（{zone}），并随游戏一起显示。",
-        "duration": "时长",
+        "duration": "预计时长",
         "capacity": "玩家人数",
         "capacityHint": "包括你在内，最多 {max} 人。",
         "description": "简短说明（可选）",
@@ -46,7 +46,7 @@
         "edited": "游戏已更新。",
         "location": {
             "legend": "游戏在哪里进行？",
-            "help": "在游戏开始前都可以修改。",
+            "help": "可以修改到开始前 {minutes} 分钟。",
             "gribouille": {
                 "label": "这里，在 Gribouille 上",
                 "description": "直接在网站上画画和猜词。"
@@ -106,7 +106,7 @@
             "description": "这场游戏不存在，或者它是私密的而你没有打开过它的链接。"
         },
         "loadFailed": "无法加载游戏。",
-        "duration": "时长 {duration}",
+        "until": "预计到 {time}",
         "cancelled": "这场游戏已被组织者取消。",
         "rescheduled": "这场游戏已改到其他日期。",
         "seeNewGame": "查看新的游戏",
@@ -126,7 +126,9 @@
             "other": "打开游戏"
         },
         "notYet": "链接暂不可用",
-        "opensAt": "预计 {time} 起可用"
+        "opensAt": "预计 {time} 起可用",
+        "howNotified": "链接可用时会通知已报名的玩家，此外还有他们选择的提醒。",
+        "howEnd": "结束时间只是估计：组织者可以随时结束游戏。"
     },
     "registration": {
         "guest": "注册或登录后即可报名参加这场游戏。",
@@ -140,19 +142,22 @@
         "failed": "无法更改你的报名，请重试。",
         "unregistered": "你已取消报名。",
         "confirmTitle": "取消报名这场游戏？",
-        "confirmMessage": "你的名额将被释放。只要还有名额，你可以再次报名。",
-        "dialogTitle": "报名参加游戏"
+        "confirmMessage": "你的名额将被释放。只要还有名额，你可以再次报名。"
     },
     "reminders": {
         "legend": "提醒我",
         "day": "前一天",
         "hour": "提前一小时",
-        "hint": "通过你的通知提醒；如果你在{preferences}中开启了，也会发送邮件。",
+        "hint": "在你的通知中，并根据你的{preferences}通过邮件发送。",
         "preferences": "邮件设置",
         "saved": "你的提醒已保存。",
         "failed": "无法保存你的提醒，请重试。",
-        "button": "我的提醒",
-        "save": "保存"
+        "prefix": "提醒我：",
+        "none": "不提醒",
+        "tooLate": {
+            "room": "提醒已来不及：房间开放时会通知你。",
+            "link": "提醒已来不及：链接可用时会通知你。"
+        }
     },
     "calendar": {
         "title": "添加到我的日历",
@@ -163,7 +168,8 @@
             "skribbl": "Skribbl.io 游戏：{name}",
             "other": "绘画游戏：{name}"
         },
-        "eventDetails": "游戏链接将在游戏开始前不久显示在其页面上：{url}"
+        "eventDetails": "游戏链接将在游戏开始前不久显示在其页面上：{url}",
+        "button": "日历"
     },
     "cancel": {
         "button": "取消游戏",
@@ -306,7 +312,7 @@
         "ongoing": {
             "title": "正在进行",
             "started": "开始于{date}",
-            "until": "到 {time}",
+            "until": "预计到 {time}",
             "seatsLeft": "剩余 {n} 个位置"
         }
     },
@@ -325,7 +331,14 @@
         "cancelHelp": "取消游戏会通知它的玩家。它仍会显示为已取消。",
         "deleteHelp": "删除游戏会将其永久移除。",
         "deleteHelpActive": "删除游戏会将其永久移除，并通知它的玩家。",
-        "roomOpen": "游戏房间已开放：地点和规则不再更改。"
+        "rulesLocked": "游戏即将开始：地点和规则不再更改。链接仍可发布。"
+    },
+    "end": {
+        "button": "结束游戏",
+        "title": "结束游戏？",
+        "message": "游戏将显示为已结束。不会通知其玩家。",
+        "messageRoom": "游戏将显示为已结束，其房间将对所有人关闭：排名和画作保留在此页面上。",
+        "ended": "游戏已结束。"
     },
     "replan": {
         "button": "再次安排"

@@ -81,12 +81,16 @@ const lobbyPlayers = computed(() => {
         .sort((first, second) => Number(connected.has(second.id)) - Number(connected.has(first.id)))
         .map((player) => ({ ...player, isConnected: connected.has(player.id), participant: participants.value.find((participant) => participant.id === player.id) }));
 });
-const automaticStart = computed(() => {
-    if (!game.value) {
-        return null;
+/** What the waiting room waits for, told to the players: the organizer, the countdown to the launch, or a second player. */
+const lobbyWait = computed(() => {
+    switch (room.lobbyWaitsFor.value) {
+        case 'organizer':
+            return t('room.lobby.waitingForOrganizer');
+        case 'countdown':
+            return t('room.lobby.countdown', { time: timer.value ?? '0:00' });
+        default:
+            return t('room.lobby.waitingForPlayer');
     }
-
-    return formatGameStart(new Date(Date.parse(game.value.scheduled_at) + 5 * 60 * 1000).toISOString(), deviceTimeZone());
 });
 
 /* Excluding a player (the organizer) or voting to (the others), confirmed; taking back a vote is not. */
@@ -383,7 +387,7 @@ watch(
                     </button>
                     <p v-if="actionError" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ actionError }}</p>
                 </div>
-                <p v-if="automaticStart" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('room.lobby.automaticStart', { date: automaticStart }) }}</p>
+                <p v-if="!isOrganizer" class="text-sm font-medium tabular-nums">{{ lobbyWait }}</p>
             </section>
             <section class="flex min-h-64 flex-1 flex-col landscape:w-1/2">
                 <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="$t('room.chat.message')" :send="room.say" />
@@ -426,9 +430,11 @@ watch(
                     :is-paused="isPaused"
                     :can-freeze="canFreeze"
                     :is-frozen="isFrozen"
+                    :can-end="isOrganizer"
                     @open-ranking="isRankingOpen = true"
                     @toggle-pause="togglePause"
                     @toggle-freeze="toggleFreeze"
+                    @end="isConfirmingEnd = true"
                 />
             </div>
 
@@ -626,12 +632,6 @@ watch(
             </template>
             <GameRoomRanking :participants="participants" :turn="turn" :my-id="myId" can-moderate :is-organizer="isOrganizer" :my-votes="myVotes" @moderate="moderate" />
             <GameRoomSpectators class="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800" :spectators="spectators" :can-exclude="isOrganizer" @exclude="askSpectatorExclusion" />
-            <template v-if="isOrganizer" #actions>
-                <button type="button" :class="secondaryButtonClass" @click="isRankingOpen = false; isConfirmingEnd = true">
-                    <AppIcon name="stop" />
-                    {{ $t('room.end.button') }}
-                </button>
-            </template>
         </ModalDialog>
 
         <ConfirmDialog

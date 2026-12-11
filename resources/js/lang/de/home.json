@@ -47,7 +47,7 @@
         },
         "games": {
             "question": "Kann ich ein Spiel mit anderen Spielern organisieren?",
-            "answer": "Ja: Bereite ein Spiel vor und plane es an einem Datum deiner Wahl, für bis zu {players} Spieler. Mach es öffentlich, oder privat und teile seinen Link. Die Spieler melden sich an, wählen ihre Erinnerungen und fügen es ihrem Kalender hinzu. Du veröffentlichst den Link des Skribbl.io-Raums ab {linkMinutes} Minuten vor Beginn, und nur die angemeldeten Spieler sehen ihn."
+            "answer": "Ja: Bereite ein Spiel vor und plane es an einem Datum deiner Wahl, für bis zu {players} Spieler. Mach es öffentlich, oder privat und teile seinen Link. Die Spieler melden sich an, wählen ihre Erinnerung und fügen es ihrem Kalender hinzu. Du veröffentlichst den Link des Skribbl.io-Raums, wann du willst: Nur die angemeldeten Spieler sehen ihn, ab {linkMinutes} Minuten vor Beginn."
         },
         "free": {
             "question": "Ist es kostenlos?",

@@ -79,6 +79,14 @@ function keypath(notification: AppNotification): string {
             return 'notifications.games.deleted';
         case 'game_reminder':
             return `notifications.games.reminder.${notification.game?.reminder ?? 'day'}`;
+        case 'game_overtime':
+            return 'notifications.games.overtime';
+        case 'game_link_missing':
+            return 'notifications.games.linkMissing';
+        case 'game_full':
+            return 'notifications.games.full';
+        case 'game_results':
+            return 'notifications.games.results';
     }
 }
 
@@ -105,6 +113,14 @@ function icon(notification: AppNotification): IconName {
             return 'delete';
         case 'game_reminder':
             return 'clock';
+        case 'game_overtime':
+            return 'stop';
+        case 'game_link_missing':
+            return 'link';
+        case 'game_full':
+            return 'check';
+        case 'game_results':
+            return 'favorites';
     }
 }
 
@@ -118,7 +134,7 @@ function destination(notification: AppNotification): RouteLocationRaw | null {
         return null;
     }
     if (item.kind === 'games') {
-        const name = notification.type === 'game_room_opened' ? 'games.play' : 'games.show';
+        const name = notification.type === 'game_room_opened' ? 'games.play' : notification.type === 'game_link_missing' ? 'games.edit' : 'games.show';
 
         return inSiteVersion({ name, params: { id: notification.game?.rescheduled_to_id ?? item.id } }, item.language);
     }

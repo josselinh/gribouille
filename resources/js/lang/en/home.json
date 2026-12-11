@@ -47,7 +47,7 @@
         },
         "games": {
             "question": "Can I organize a game with other players?",
-            "answer": "Yes: prepare a game, then plan it on the date of your choice, for up to {players} players. Make it public, or private and share its link. Players register, choose their reminders and add it to their calendar. You publish the link of the Skribbl.io room from {linkMinutes} minutes before the start, and only the registered players see it."
+            "answer": "Yes: prepare a game, then plan it on the date of your choice, for up to {players} players. Make it public, or private and share its link. Players register, choose their reminder and add it to their calendar. You publish the link of the Skribbl.io room whenever you like: only the registered players see it, from {linkMinutes} minutes before the start."
         },
         "free": {
             "question": "Is it free?",

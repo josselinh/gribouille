@@ -18,10 +18,18 @@ export type EmailNotification =
     | 'share_type_changed'
     | 'word_group_favorited'
     | 'group_collection_favorited'
-    | 'game_registrations'
-    | 'game_link_published'
-    | 'game_cancelled'
-    | 'game_reminders';
+    | 'game_reminders'
+    | 'game_joining'
+    | 'game_changes'
+    | 'game_organizing';
+
+/** The single reminder a player asks for before a game (`GameReminderTime`), none when null. */
+export type GameReminderTime = 'day' | 'hour';
+
+/** The current user's registration for a game. */
+export interface GameRegistration {
+    reminder: GameReminderTime | null;
+}
 
 /** The current user (GET /api/user). Other users are only exposed as `Pick<User, 'id' | 'name'>`. */
 export interface User {
@@ -204,7 +212,11 @@ export type AppNotificationType =
     | 'game_room_opened'
     | 'game_cancelled'
     | 'game_deleted'
-    | 'game_reminder';
+    | 'game_reminder'
+    | 'game_overtime'
+    | 'game_link_missing'
+    | 'game_full'
+    | 'game_results';
 
 /**
  * A notification of the app (bell of the header), with the current names of its item and of the user who acted
@@ -341,7 +353,10 @@ export interface Game {
     /** Only for a game played on Gribouille. */
     room?: GameRoomSettings;
     scheduled_at: string;
+    /** Its estimated end: the game is over once its organizer ends it, or some hours after it. */
     ends_at: string;
+    /** When its organizer (or its room) ended it. */
+    ended_at: string | null;
     duration_minutes: number;
     /** The organizer's time zone (IANA), in which the game is presented. */
     timezone: string;
@@ -360,11 +375,13 @@ export interface Game {
     /** Lists only, for logged-in users. */
     is_registered?: boolean;
     /** Detail only, for logged-in users: the user's reminders, null when they are not registered. */
-    registration?: { remind_day_before: boolean; remind_hour_before: boolean } | null;
+    registration?: GameRegistration | null;
     /** Detail only: the link of the room once published, given to the organizer, and to the players while the game is on. */
     room_url?: string | null;
     /** When the players start seeing the link. */
     link_opens_at: string;
+    /** On Gribouille: when its room opens by itself. */
+    room_opens_at?: string;
     /** The game replacing this one, when rescheduled. */
     rescheduled_to_id: string | null;
     cancelled_at: string | null;
@@ -377,6 +394,8 @@ export interface Game {
         unregister: boolean;
         publish_link: boolean;
         cancel: boolean;
+        /** Its organizer ends it, once started. */
+        end: boolean;
         /** The organizer edits a game still to be played, or reschedules it. */
         update: boolean;
         reschedule: boolean;
@@ -390,7 +409,6 @@ export interface Game {
         /** The organizer of a private game not cancelled manages its share list, the users who see it. */
         manage_viewers: boolean;
         /** The organizer opens the room of a game played on Gribouille, from shortly before its start. */
-        open_play: boolean;
         /** A player enters the room of a game played on Gribouille. */
         play: boolean;
         /** Whoever sees a game played on Gribouille watches its room, a player too (on another screen). */
@@ -403,7 +421,7 @@ export interface Game {
 /** Where the play of a room stands (`App\Enums\GamePlayStatus`). */
 export type GamePlayStatus = 'lobby' | 'playing' | 'ended';
 
-export type GamePlayEndReason = 'organizer' | 'organizer_absent' | 'time_limit' | 'alone';
+export type GamePlayEndReason = 'organizer' | 'deserted' | 'time_limit';
 
 export type GameTurnStatus = 'choosing' | 'drawing' | 'ended';
 
@@ -488,6 +506,8 @@ export interface GamePlay {
     paused_at: string | null;
     /** When a player froze the time of the play, in development; null while it goes on. */
     frozen_at: string | null;
+    /** When the waiting room launches its play by itself (its organizer absent, two players there); null otherwise. */
+    launches_at: string | null;
     participants: GamePlayParticipant[];
     /** The spectators watching the room, its players left out. */
     spectators: GamePlaySpectator[];

@@ -6,6 +6,8 @@ import type {
     GameInvolvement,
     GameLength,
     GameLocation,
+    GameRegistration,
+    GameReminderTime,
     GameRoomSettings,
     GameSize,
     GameSort,
@@ -202,6 +204,13 @@ export async function rescheduleGame(id: string, payload: GamePayload): Promise<
     return data.data;
 }
 
+/** The organizer ends a game being played, before or after its estimated end; its room on Gribouille closes. */
+export async function endGame(id: string): Promise<Game> {
+    const { data } = await http.post<ResourceResponse<Game>>(`/api/games/${id}/end`);
+
+    return data.data;
+}
+
 export async function cancelGame(id: string): Promise<Game> {
     const { data } = await http.post<ResourceResponse<Game>>(`/api/games/${id}/cancel`);
 
@@ -218,19 +227,15 @@ export async function publishGameLink(id: string, url: string): Promise<Game> {
     return data.data;
 }
 
-export interface GameReminders {
-    remind_day_before: boolean;
-    remind_hour_before: boolean;
-}
-
-export async function registerForGame(id: string, reminders: GameReminders): Promise<GameReminders> {
-    const { data } = await http.post<ResourceResponse<GameReminders>>(`/api/games/${id}/registration`, reminders);
+/** Registers for the game with the default reminder (`Game::DEFAULT_REMINDER`). */
+export async function registerForGame(id: string): Promise<GameRegistration> {
+    const { data } = await http.post<ResourceResponse<GameRegistration>>(`/api/games/${id}/registration`);
 
     return data.data;
 }
 
-export async function updateGameReminders(id: string, reminders: GameReminders): Promise<GameReminders> {
-    const { data } = await http.patch<ResourceResponse<GameReminders>>(`/api/games/${id}/registration`, reminders);
+export async function changeGameReminder(id: string, reminder: GameReminderTime | null): Promise<GameRegistration> {
+    const { data } = await http.patch<ResourceResponse<GameRegistration>>(`/api/games/${id}/registration`, { reminder });
 
     return data.data;
 }

@@ -18,7 +18,9 @@
         "players": "Joueurs : {connected} connectés sur {registered} inscrits",
         "notThere": "pas encore là",
         "start": "Lancer la partie",
-        "automaticStart": "Sinon, la partie se lance seule à partir de {date}, dès que 2 joueurs sont là."
+        "countdown": "La partie commence dans {time}",
+        "waitingForOrganizer": "En attente du lancement par l’organisateur",
+        "waitingForPlayer": "En attente d’un deuxième joueur"
     },
     "turn": {
         "yourChoice": "C’est votre tour de dessiner",
@@ -101,11 +103,13 @@
         "message": "Le salon se ferme pour tout le monde ; le classement et les dessins restent sur la page de la partie."
     },
     "join": {
-        "how": "L’organisateur ouvre le salon jusqu’à {minutes} minutes avant le début ; sinon il s’ouvre seul 5 minutes après. Seuls les joueurs inscrits jouent ; quiconque voit la partie peut la regarder, sur une télévision par exemple.",
-        "open": "Ouvrir le salon",
+        "how": "Le salon s’ouvre seul {minutes} minutes avant le début. Seuls les joueurs inscrits jouent ; quiconque voit la partie peut la regarder, sur une télévision par exemple.",
+        "howWords": "Les mots des groupes peuvent varier d’ici l’ouverture du salon.",
         "enter": "Rejoindre pour jouer",
         "watch": "Rejoindre pour regarder",
-        "notYet": "Salon pas encore ouvert"
+        "notYet": "Salon pas encore ouvert",
+        "howLaunch": "La partie démarre quand l’organisateur la lance. S’il est absent, elle démarre seule {minutes} minutes après l’heure de début, dès que deux joueurs sont là, après un compte à rebours.",
+        "howNotified": "Les inscrits sont prévenus à l’ouverture du salon, en plus du rappel qu’ils choisissent."
     },
     "results": {
         "title": "Résultats",

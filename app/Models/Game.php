@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\GameLocation;
 use App\Enums\GamePlayEndReason;
+use App\Enums\GameReminderTime;
 use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\Visibility;
@@ -13,6 +14,8 @@ use App\Models\Concerns\HasGeneratedTitle;
 use App\Models\Concerns\HasLanguage;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
+use App\Notifications\Games\GameFull;
+use App\Notifications\Games\GameLinkMissing;
 use App\Notifications\Games\GameLinkPublished;
 use App\Notifications\Games\GameRegistered;
 use Carbon\CarbonImmutable;
@@ -25,6 +28,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,17 +45,25 @@ use Illuminate\Support\Str;
  * publishes the link of the room when planning it or later, and only the players see it, from shortly before the game
  * (see LINK_OPENS_MINUTES_BEFORE). Its words are exported with the settings chosen when it was planned
  * (EXPORT_SETTINGS); on Gribouille, its room (`play`) takes them, with the settings of the room (ROOM_SETTINGS), when
- * it opens. Its place and those settings change until it starts or its room opens (`hasLockedRules()`).
+ * it opens. Its place and those settings change until shortly before it starts (`hasLockedRules()`).
  *
  * Its organizer edits its title, visibility, number of seats (never below the players registered) and text, but its
  * dates never change: to change them, the organizer reschedules the game, which cancels it and creates another one
  * (`rescheduled_to_id`).
+ *
+ * Its end (`ends_at`) is an estimate: the game is over once its organizer ends it (`ended_at`, see `end()`), or
+ * AUTOMATIC_END_HOURS_AFTER hours after its estimated end. Its organizer is told once when it goes past its estimated
+ * end (`overtime_notified_at`, see `SendGameOvertimeNotices`).
  *
  * @property string $title
  * @property Visibility $visibility
  * @property ?string $share_token
  * @property Carbon $scheduled_at
  * @property Carbon $ends_at
+ * @property ?Carbon $ended_at
+ * @property ?Carbon $overtime_notified_at
+ * @property ?Carbon $opening_reminded_at
+ * @property ?Carbon $link_missing_notified_at
  * @property string $timezone
  * @property int $capacity
  * @property ?string $description
@@ -126,8 +138,23 @@ class Game extends Model
     /** How many groups the words of a game come from, at most. */
     public const int MAX_WORD_GROUPS = 50;
 
-    /** How long before the start the players see the link of the room. */
-    public const int LINK_OPENS_MINUTES_BEFORE = 30;
+    /** How long after its estimated end a game its organizer did not end is over. */
+    public const int AUTOMATIC_END_HOURS_AFTER = 3;
+
+    /**
+     * How long before the start the players see the link of the room (its room on Gribouille opens then, see
+     * `GamePlay::OPENS_MINUTES_BEFORE`), and its place and rules no longer change.
+     */
+    public const int LINK_OPENS_MINUTES_BEFORE = 10;
+
+    /** How long before the start its organizer is told that the link of a game played elsewhere is missing. */
+    public const int LINK_MISSING_MINUTES_BEFORE = 60;
+
+    /**
+     * The reminder a player gets before the game unless they choose another one or none (`game_registrations.reminder`,
+     * see `SendGameReminders`), its organizer included.
+     */
+    public const GameReminderTime DEFAULT_REMINDER = GameReminderTime::Hour;
 
     /**
      * The defaults of the database: a game played on Skribbl.io, its words separated by commas, and the settings of a
@@ -157,6 +184,10 @@ class Game extends Model
         return [
             'scheduled_at' => 'datetime',
             'ends_at' => 'datetime',
+            'ended_at' => 'datetime',
+            'overtime_notified_at' => 'datetime',
+            'opening_reminded_at' => 'datetime',
+            'link_missing_notified_at' => 'datetime',
             'capacity' => 'integer',
             'visibility' => Visibility::class,
             'location' => GameLocation::class,
@@ -246,13 +277,13 @@ class Game extends Model
         return $this->belongsToMany(User::class, 'game_registrations')
             ->using(GameRegistration::class)
             ->as('registration')
-            ->withPivot(['remind_day_before', 'remind_hour_before', 'day_reminder_sent_at', 'hour_reminder_sent_at', 'digest_sent_at'])
+            ->withPivot(['reminder', 'day_reminder_sent_at', 'hour_reminder_sent_at', 'digest_sent_at'])
             ->withTimestamps();
     }
 
     /**
-     * Plans a game on these groups, in their language, organized by the user, who is registered for it with both
-     * reminders on (they can turn them off like any player). Without a title, it gets a generated one
+     * Plans a game on these groups, in their language, organized by the user, who is registered for it with the
+     * default reminder (DEFAULT_REMINDER, which they change like any player). Without a title, it gets a generated one
      * (generatedTitle()).
      *
      * @param  array<string, mixed>  $attributes  its details (see ScheduleGameRequest), place, link and export settings
@@ -269,28 +300,65 @@ class Game extends Model
             }
             $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $language])->save();
             $game->wordGroups()->attach($wordGroupIds);
-            $game->players()->attach($organizer->getKey(), ['remind_day_before' => true, 'remind_hour_before' => true]);
+            $game->players()->attach($organizer->getKey(), ['reminder' => self::DEFAULT_REMINDER]);
 
             return $game;
         });
     }
 
     /**
-     * Publishes (or replaces, or removes) the link of the room; the players are told when a link is published while
-     * they can see it.
+     * Publishes (or replaces, or removes) the link of the room; its players are told when a link is published while
+     * they can see it (when they start seeing it otherwise, see `remindOpening()`).
      */
     public function publishLink(?string $url): void
     {
         $this->forceFill(['room_url' => $url])->save();
         if ($url !== null && $this->wasChanged('room_url') && $this->isLinkTime()) {
+            $this->forceFill(['opening_reminded_at' => now()])->save();
             Notification::send($this->playersToNotify(), new GameLinkPublished($this));
         }
     }
 
     /**
+     * Tells the players that the link of the game played elsewhere, published before, is now theirs to
+     * see, once.
+     */
+    public function remindOpening(): void
+    {
+        if ($this->claimReminder('opening_reminded_at')) {
+            Notification::send($this->playersToNotify(), new GameLinkPublished($this));
+        }
+    }
+
+    /**
+     * Tells the organizer of a game played elsewhere, once, that its players should see its link, which is not
+     * published.
+     */
+    public function notifyMissingLink(): void
+    {
+        if ($this->claimReminder('link_missing_notified_at')) {
+            $this->organizer->notify(new GameLinkMissing($this));
+        }
+    }
+
+    /**
+     * Marks a reminder of the game as sent, unless it already was (by another process meanwhile); returns whether it
+     * is to be sent.
+     */
+    private function claimReminder(string $column): bool
+    {
+        $claimed = self::query()->whereKey($this->getKey())->whereNull($column)->toBase()->update([$column => now()]) === 1;
+        if ($claimed) {
+            $this->setRawAttributes([...$this->getAttributes(), $column => now()->format($this->getDateFormat())], sync: true);
+        }
+
+        return $claimed;
+    }
+
+    /**
      * Edits the details, place, link and export settings of a game before it starts, without telling its players,
      * except of a link published while they can see it (see publishLink()). An empty title is generated again
-     * (generatedTitle()).
+     * (generatedTitle()). Its organizer is told again when it goes past a new estimated end.
      *
      * @param  array<string, mixed>  $attributes  see UpdateGameRequest
      */
@@ -302,7 +370,11 @@ class Game extends Model
             $attributes['title'] = self::generatedTitle($this->language, $this->scheduled_at, $this->timezone, $this->wordGroups()->withCount('words')->get());
         }
         DB::transaction(function () use ($attributes, $roomUrl): void {
-            $this->update($attributes);
+            $this->fill($attributes);
+            if ($this->isDirty('ends_at')) {
+                $this->overtime_notified_at = null;
+            }
+            $this->save();
             $this->publishLink($roomUrl);
         });
     }
@@ -318,11 +390,21 @@ class Game extends Model
     }
 
     /**
+     * Its organizer ends the game, started and still to be played, whether before or after its estimated end; its room,
+     * if open, closes. Its players are not told.
+     */
+    public function end(): void
+    {
+        $this->forceFill(['ended_at' => now()])->save();
+        $this->play?->finish(GamePlayEndReason::Organizer);
+    }
+
+    /**
      * Plans the game replacing this one, with the same language and groups and by the same organizer, its details, place
      * and export settings given again as they may change at the same time (not the link of its room), and cancels this
      * one: its players are not registered
      * for the new game, but told where it is, and they and its viewers see it even when it is private. The organizer
-     * keeps the reminders they chose for this one.
+     * keeps the reminder they chose for this one.
      *
      * @param  array<string, mixed>  $attributes  see ScheduleGameRequest
      */
@@ -340,7 +422,7 @@ class Game extends Model
             $newGame->viewers()->attach($viewerIds->all());
             $organizerRegistration = $this->registrationOf($this->organizer);
             if ($organizerRegistration !== null) {
-                $newGame->updateReminders($this->organizer, $organizerRegistration->remind_day_before, $organizerRegistration->remind_hour_before);
+                $newGame->changeReminder($this->organizer, $organizerRegistration->reminder);
             }
 
             return $newGame;
@@ -394,7 +476,7 @@ class Game extends Model
         DB::transaction(function () use ($user): void {
             $this->viewers()->detach($user->getKey());
             if (! $this->isOver()) {
-                $this->players()->detach($user->getKey());
+                $this->unregister($user);
             }
         });
     }
@@ -445,9 +527,20 @@ class Game extends Model
         return $this->cancelled_at !== null;
     }
 
+    /**
+     * Whether the game is over: ended (by its organizer, or with its room), or long enough after its estimated end.
+     */
     public function isOver(): bool
     {
-        return $this->ends_at->isPast();
+        return $this->ended_at !== null || ! $this->automaticEndAt()->isFuture();
+    }
+
+    /**
+     * When the game is over if its organizer does not end it.
+     */
+    public function automaticEndAt(): CarbonImmutable
+    {
+        return $this->ends_at->toImmutable()->addHours(self::AUTOMATIC_END_HOURS_AFTER);
     }
 
     public function status(): GameStatus
@@ -469,11 +562,12 @@ class Game extends Model
     }
 
     /**
-     * Whether its place and rules no longer change: once it started, or once its room opened, which took them.
+     * Whether its place and rules no longer change: from shortly before the start, when its players see its link or its
+     * room opens (LINK_OPENS_MINUTES_BEFORE), or once its room opened, which took them.
      */
     public function hasLockedRules(): bool
     {
-        return $this->hasStarted() || $this->play()->exists();
+        return now()->greaterThanOrEqualTo($this->linkOpensAt()) || $this->play()->exists();
     }
 
     public function isActive(): bool
@@ -590,42 +684,69 @@ class Game extends Model
     }
 
     /**
-     * Registers the user (not already registered) with the reminders they asked for, unless the game is full: the game
-     * is locked meanwhile, so that two users cannot take the last seat. The organizer is told in the app. Returns whether
-     * they are registered.
+     * Registers the user (not already registered) with the reminder they asked for (none when null), unless the game is
+     * full: the game is locked meanwhile, so that two users cannot take the last seat. The organizer is told in the app,
+     * and when this player took the last seat. Returns whether they are registered.
      */
-    public function register(User $user, bool $remindDayBefore = false, bool $remindHourBefore = false): bool
+    public function register(User $user, ?GameReminderTime $reminder = self::DEFAULT_REMINDER): bool
     {
-        $isRegistered = DB::transaction(function () use ($user, $remindDayBefore, $remindHourBefore): bool {
+        $isFull = false;
+        $isRegistered = DB::transaction(function () use ($user, $reminder, &$isFull): bool {
             self::query()->whereKey($this->getKey())->lockForUpdate()->first();
             unset($this->players_count);
             if (! $this->hasSeatsLeft()) {
                 return false;
             }
 
-            $this->players()->syncWithoutDetaching([$user->getKey() => [
-                'remind_day_before' => $remindDayBefore,
-                'remind_hour_before' => $remindHourBefore,
-            ]]);
+            $this->players()->syncWithoutDetaching([$user->getKey() => ['reminder' => $reminder]]);
+            $isFull = ! $this->hasSeatsLeft();
 
             return true;
         });
         if ($isRegistered && ! $this->isOrganizedBy($user)) {
             $this->organizer->notify(new GameRegistered($this, $user));
+            if ($isFull) {
+                $this->organizer->notify(new GameFull($this));
+            }
         }
 
         return $isRegistered;
     }
 
     /**
-     * Changes the reminders of a registered user.
+     * Changes the reminder of a registered user (none when null).
      */
-    public function updateReminders(User $user, bool $remindDayBefore, bool $remindHourBefore): void
+    public function changeReminder(User $user, ?GameReminderTime $reminder): void
     {
-        $this->players()->updateExistingPivot($user->getKey(), [
-            'remind_day_before' => $remindDayBefore,
-            'remind_hour_before' => $remindHourBefore,
-        ]);
+        $this->players()->updateExistingPivot($user->getKey(), ['reminder' => $reminder]);
+    }
+
+    /**
+     * Unregisters the player; the organizer learns it in the next digest of the registrations when they were already
+     * told of their registration (`departures()`).
+     */
+    public function unregister(User $user): void
+    {
+        DB::transaction(function () use ($user): void {
+            $registration = $this->registrationOf($user);
+            if ($registration === null) {
+                return;
+            }
+            $this->players()->detach($user->getKey());
+            if ($registration->digest_sent_at !== null && ! $this->isOrganizedBy($user)) {
+                $this->departures()->create(['user_id' => $user->getKey()]);
+            }
+        });
+    }
+
+    /**
+     * The players who left the game since the last digest of its registrations.
+     *
+     * @return HasMany<GameDeparture, $this>
+     */
+    public function departures(): HasMany
+    {
+        return $this->hasMany(GameDeparture::class);
     }
 
     /**

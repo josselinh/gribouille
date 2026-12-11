@@ -85,6 +85,7 @@ class GamePlayResource extends JsonResource
                 'revealed_letters' => $this->revealed_letters,
                 'shows_word_group' => $this->shows_word_group,
             ],
+            'launches_at' => $this->launches_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
             'ended_at' => $this->ended_at?->toIso8601String(),
             'end_reason' => $this->end_reason?->value,

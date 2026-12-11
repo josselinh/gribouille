@@ -35,8 +35,7 @@ return [
     'word_choices' => 'number of words offered',
     'revealed_letters' => 'number of letters revealed',
     'shows_word_group' => 'name of the group as a hint',
-    'remind_day_before' => 'reminder the day before',
-    'remind_hour_before' => 'reminder the hour before',
+    'reminder' => 'reminder',
     'message' => 'message',
     'drawing' => 'drawing',
 ];

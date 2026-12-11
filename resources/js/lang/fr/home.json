@@ -47,7 +47,7 @@
         },
         "games": {
             "question": "Peut-on organiser une partie avec d’autres joueurs ?",
-            "answer": "Oui : préparez une partie, puis planifiez-la à la date de votre choix, jusqu’à {players} joueurs. Rendez-la publique, ou privée et partagez son lien. Les joueurs s’inscrivent, choisissent leurs rappels et l’ajoutent à leur agenda. Vous publiez le lien du salon Skribbl.io à partir de {linkMinutes} minutes avant le début, et seuls les inscrits le voient."
+            "answer": "Oui : préparez une partie, puis planifiez-la à la date de votre choix, jusqu’à {players} joueurs. Rendez-la publique, ou privée et partagez son lien. Les joueurs s’inscrivent, choisissent leur rappel et l’ajoutent à leur agenda. Vous publiez le lien du salon Skribbl.io quand vous voulez : seuls les inscrits le voient, à partir de {linkMinutes} minutes avant le début."
         },
         "free": {
             "question": "Est-ce gratuit ?",

@@ -68,6 +68,10 @@
             "day": "Rappel : la partie {item} commence le {date}",
             "hour": "Rappel : la partie {item} commence dans l’heure, le {date}"
         },
-        "roomOpened": "Le salon de la partie {item} du {date} est ouvert"
+        "roomOpened": "Le salon de la partie {item} du {date} est ouvert",
+        "overtime": "Votre partie {item} du {date} dépasse sa fin estimée : terminez-la une fois finie",
+        "linkMissing": "Publiez le lien de votre partie {item} du {date} : elle commence dans une heure",
+        "full": "Votre partie {item} du {date} est complète",
+        "results": "Le classement et la galerie de la partie {item} du {date} sont disponibles"
     }
 }

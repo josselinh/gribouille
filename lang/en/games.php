@@ -9,13 +9,12 @@ return [
     'full' => 'This game is full.',
     'not_active' => 'This game is over or cancelled.',
     'started' => 'The game has started: its date, place and rules no longer change.',
+    'not_started' => 'The game has not started yet: cancel it instead.',
     'organizer_stays' => 'The organizer of a game cannot leave it. Cancel it instead.',
     'organizer_only' => 'Only the organizer of the game can do this.',
     'share_public' => 'A public game needs no share link: everyone can see it.',
     'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
     'play' => [
-        'too_early' => 'The room opens :minutes minutes before the start of the game.',
-        'already_open' => 'The room of this game is already open.',
         'not_open' => 'The room of this game is not open.',
         'cannot_launch' => 'The game starts once two players are in the room.',
         'cannot_pause' => 'The game can only be paused while it is being played.',
@@ -77,10 +76,23 @@ return [
             'line' => 'The organizer of the game “:name” of :date published the link to join it.',
             'action' => 'Join the game',
         ],
+        'link_missing' => [
+            'subject' => 'Publish the link of your game “:name”',
+            'line' => 'Your game “:name” of :date starts in an hour and its link is not published yet: publish it on the page managing the game, so that its players can join it.',
+            'action' => 'Publish the link',
+        ],
         'room_opened' => [
             'subject' => 'The room of the game “:name” is open',
-            'line' => 'The room of the game “:name” of :date is open: the play starts as soon as the organizer launches it.',
+            'line' => 'The room of the game “:name” of :date is open: enter it to play.',
             'action' => 'Enter the room',
+        ],
+        'overtime' => [
+            'subject' => 'Your game “:name” is running past its estimated end',
+            'line' => 'Your game “:name” of :date was expected to end at :time. Once it is over, end it from its page: it stays ongoing until then, at most :hours hours after its estimated end.',
+        ],
+        'full' => [
+            'subject' => 'Your game “:name” is full',
+            'line' => 'All :capacity seats of your game “:name” of :date are taken.',
         ],
         'cancelled' => [
             'subject' => 'Game “:name” cancelled',
@@ -110,10 +122,13 @@ return [
             'subject' => 'A new player for your game “:name”|:count new players for your game “:name”',
             'line' => ':players registered for your game “:name” of :date.|:players registered for your game “:name” of :date.',
             'seats' => ':taken of the :capacity seats are now taken.',
+            'subject_changes' => 'Changes among the players of your game “:name”',
+            'left' => ':left left your game.|:left left your game.',
         ],
     ],
     'command' => [
         'reminders_sent' => ':count reminder(s) sent.',
         'digests_sent' => ':count game(s) summarized.',
+        'overtime_notices_sent' => ':count organizer(s) told.',
     ],
 ];

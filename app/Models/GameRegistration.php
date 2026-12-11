@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\GameReminderTime;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 
 /**
- * A user's registration for a game (`game_registrations`), with the reminders they asked for and when they were sent,
- * and whether the organizer's daily email already named them.
+ * A user's registration for a game (`game_registrations`), with the reminder they asked for and when it was sent, and
+ * whether the organizer's daily email already named them.
  *
- * @property bool $remind_day_before
- * @property bool $remind_hour_before
+ * @property ?GameReminderTime $reminder
  * @property ?Carbon $day_reminder_sent_at
  * @property ?Carbon $hour_reminder_sent_at
  * @property ?Carbon $digest_sent_at
@@ -28,8 +28,7 @@ class GameRegistration extends Pivot
     protected function casts(): array
     {
         return [
-            'remind_day_before' => 'boolean',
-            'remind_hour_before' => 'boolean',
+            'reminder' => GameReminderTime::class,
             'day_reminder_sent_at' => 'datetime',
             'hour_reminder_sent_at' => 'datetime',
             'digest_sent_at' => 'datetime',

@@ -4,6 +4,7 @@ namespace Tests\Feature\Models;
 
 use App\Enums\GamePlayEndReason;
 use App\Enums\GamePlayStatus;
+use App\Enums\GameStatus;
 use App\Enums\GameTurnEndReason;
 use App\Enums\GuessOutcome;
 use App\Models\Game;
@@ -12,7 +13,9 @@ use App\Models\GameTurn;
 use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
+use App\Notifications\Games\GameResults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
@@ -49,23 +52,81 @@ class GamePlayTest extends TestCase
         $this->assertSame(2, GamePlay::open($game)->words()->count());
     }
 
-    public function test_the_play_launches_by_itself_after_the_start_once_two_players_are_connected(): void
+    public function test_the_play_launches_by_itself_a_little_after_the_start_when_two_players_wait_without_the_organizer(): void
     {
-        $game = $this->gameWithWords(['apple'], startsIn: 10);
+        $game = $this->gameWithWords(['apple']);
         $play = GamePlay::open($game);
         $player = $this->registeredPlayer($game);
+        $other = $this->registeredPlayer($game);
+
+        $play->markPresent($player);
+        $this->assertNull($play->launches_at, 'A single player waits.');
+        $play->markPresent($other);
+        $launchesAt = $game->scheduled_at->copy()->addMinutes(GamePlay::AUTOMATIC_START_MINUTES_AFTER);
+        $this->assertTrue($play->launches_at->equalTo($launchesAt));
+
+        while (now()->lt($launchesAt)) {
+            $this->assertSame(GamePlayStatus::Lobby, $play->status);
+            $this->travel(30)->seconds();
+            $this->keepConnected($play, $player, $other);
+        }
+
+        $this->assertSame(GamePlayStatus::Playing, $play->status);
+        $this->assertNull($play->launches_at);
+    }
+
+    public function test_the_end_of_a_play_launched_tells_its_players_in_the_app_that_its_results_are_there(): void
+    {
+        Notification::fake();
+        $game = $this->gameWithWords(['apple']);
+        $away = $this->registeredPlayer($game);
+        [$play, $inRoom] = $this->launchedPlay($game);
+
+        $play->finish(GamePlayEndReason::Organizer);
+
+        foreach ([$away, $inRoom, $game->organizer] as $player) {
+            Notification::assertSentToTimes($player, GameResults::class, 1);
+        }
+        Notification::assertSentTo($away, GameResults::class, fn ($notification, array $channels): bool => $channels === ['database']);
+    }
+
+    public function test_a_play_never_launched_tells_nothing_when_it_ends(): void
+    {
+        Notification::fake();
+        $game = $this->gameWithWords(['apple']);
+        $this->registeredPlayer($game);
+
+        GamePlay::open($game)->finish(GamePlayEndReason::Organizer);
+
+        Notification::assertNotSentTo($game->players, GameResults::class);
+    }
+
+    public function test_the_countdown_lasts_a_minute_once_late_and_stops_when_the_organizer_comes_or_a_player_leaves(): void
+    {
+        $this->freezeSecond();
+        $game = $this->gameWithWords(['apple'], startsIn: -20);
+        $play = GamePlay::open($game);
+        $player = $this->registeredPlayer($game);
+        $other = $this->registeredPlayer($game);
+
+        $this->keepConnected($play, $player, $other);
+        $this->assertTrue($play->launches_at->equalTo(now()->addSeconds(GamePlay::LAUNCH_COUNTDOWN_SECONDS)));
 
         $play->markPresent($game->organizer);
-        $play->markPresent($player);
+        $this->assertNull($play->launches_at, 'The organizer launches the play.');
+        $this->travel(GamePlay::LAUNCH_COUNTDOWN_SECONDS)->seconds();
+        $this->keepConnected($play, $game->organizer, $player, $other);
         $this->assertSame(GamePlayStatus::Lobby, $play->status);
 
-        $this->travel(10 + GamePlay::AUTOMATIC_START_MINUTES_AFTER)->minutes();
-        $play->markPresent($player);
-        $this->assertSame(GamePlayStatus::Lobby, $play->status, 'The organizer is no longer connected.');
+        $this->travel(GamePlay::CONNECTED_SECONDS + 1)->seconds();
+        $this->keepConnected($play, $player, $other);
+        $this->assertNotNull($play->launches_at, 'The organizer left.');
 
-        $play->markPresent($game->organizer);
-        $this->assertSame(GamePlayStatus::Playing, $play->status);
-        $this->assertTrue($play->currentTurn()->isDrawnBy($game->organizer));
+        $play->markAbsent($other);
+        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
+        $this->keepConnected($play, $player);
+        $this->assertNull($play->launches_at);
+        $this->assertSame(GamePlayStatus::Lobby, $play->status);
     }
 
     public function test_the_organizer_launches_the_play_only_with_two_players_connected(): void
@@ -210,45 +271,56 @@ class GamePlayTest extends TestCase
         $this->assertSame(2, $play->participants()->count());
     }
 
-    public function test_the_play_ends_without_the_organizer_some_hours_after_the_game(): void
+    public function test_the_play_ends_once_its_room_is_deserted_for_some_minutes_after_the_estimated_end(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play, $player] = $this->launchedPlay($game);
+
+        $this->travel(30)->minutes();
+        $this->keepConnected($play, $player);
+        $this->assertNull($play->deserted_since, 'Nothing ends the play before the estimated end.');
+
+        $this->travelTo($game->ends_at);
+        $this->keepConnected($play, $player);
+        $this->assertNotNull($play->deserted_since);
+
+        $this->travel(GamePlay::DESERTED_MINUTES)->minutes();
+        $this->keepConnected($play, $player);
+
+        $this->assertSame(GamePlayEndReason::Deserted, $play->end_reason);
+        $this->assertSame(GameStatus::Past, $game->fresh()->status());
+    }
+
+    public function test_the_play_goes_on_after_the_estimated_end_while_the_organizer_or_two_players_are_there(): void
     {
         $game = $this->gameWithWords(['apple']);
         [$play, $player, $other] = $this->launchedPlay($game, players: 2);
 
-        $this->travelTo($game->ends_at->copy()->addHours(GamePlay::ENDS_WITHOUT_ORGANIZER_HOURS_AFTER));
-        $this->keepConnected($play, $game->organizer, $player, $other);
-        $this->assertFalse($play->isEnded(), 'The organizer is there.');
-
-        $this->travel(GamePlay::ORGANIZER_ABSENT_SECONDS + 1)->seconds();
+        $this->travelTo($game->ends_at->copy()->addHour());
         $this->keepConnected($play, $player, $other);
+        $this->travel(GamePlay::DESERTED_MINUTES + 1)->minutes();
+        $this->keepConnected($play, $player, $other);
+        $this->assertFalse($play->isEnded(), 'Two players are there.');
 
-        $this->assertSame(GamePlayEndReason::OrganizerAbsent, $play->end_reason);
+        $play->markAbsent($other);
+        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
+        $this->keepConnected($play, $game->organizer, $player);
+        $this->travel(GamePlay::DESERTED_MINUTES + 1)->minutes();
+        $this->keepConnected($play, $game->organizer, $player);
+
+        $this->assertFalse($play->isEnded(), 'The organizer is there.');
+        $this->assertNull($play->deserted_since);
     }
 
-    public function test_the_play_ends_in_any_case_some_hours_after_the_game(): void
+    public function test_the_play_ends_with_its_game_some_hours_after_the_estimated_end_whoever_is_there(): void
     {
         $game = $this->gameWithWords(['apple']);
         [$play, $player] = $this->launchedPlay($game);
 
-        $this->travelTo($game->ends_at->copy()->addHours(GamePlay::MAX_HOURS_AFTER));
+        $this->travelTo($game->automaticEndAt());
         $this->keepConnected($play, $game->organizer, $player);
 
         $this->assertSame(GamePlayEndReason::TimeLimit, $play->end_reason);
-    }
-
-    public function test_the_play_ends_when_a_single_player_was_left_for_some_minutes(): void
-    {
-        $game = $this->gameWithWords(['apple']);
-        [$play, $player] = $this->launchedPlay($game);
-        $play->markAbsent($player);
-        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
-        $play->markPresent($game->organizer);
-        $this->assertNotNull($play->alone_since);
-
-        $this->travel(GamePlay::ALONE_MINUTES)->minutes();
-        $this->keepConnected($play, $game->organizer);
-
-        $this->assertSame(GamePlayEndReason::Alone, $play->end_reason);
     }
 
     public function test_cancelling_the_game_closes_its_room(): void

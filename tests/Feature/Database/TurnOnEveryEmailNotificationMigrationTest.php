@@ -12,6 +12,24 @@ class TurnOnEveryEmailNotificationMigrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * The optional emails when the migration was written: those added since are on while missing.
+     *
+     * @var list<string>
+     */
+    private const array KINDS_OF_THE_MIGRATION = [
+        'word_group_access_requested',
+        'group_collection_access_requested',
+        'access_request_decided',
+        'share_type_changed',
+        'word_group_favorited',
+        'group_collection_favorited',
+        'game_registrations',
+        'game_link_published',
+        'game_cancelled',
+        'game_reminders',
+    ];
+
     public function test_turns_on_every_email_of_existing_users_but_those_they_turned_off(): void
     {
         $untouched = User::factory()->create(['email_notifications' => null]);
@@ -22,9 +40,9 @@ class TurnOnEveryEmailNotificationMigrationTest extends TestCase
 
         $this->migration()->up();
 
-        $this->assertPreferences(array_fill_keys(EmailNotification::values(), true), $untouched);
+        $this->assertPreferences(array_fill_keys(self::KINDS_OF_THE_MIGRATION, true), $untouched);
         $this->assertPreferences(
-            [...array_fill_keys(EmailNotification::values(), true), EmailNotification::WordGroupFavorited->value => false],
+            [...array_fill_keys(self::KINDS_OF_THE_MIGRATION, true), EmailNotification::WordGroupFavorited->value => false],
             $withChoices,
         );
     }

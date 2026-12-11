@@ -12,8 +12,17 @@ export const GAME_DURATIONS_MINUTES = [15, 30, 45, 60, 90, 120, 180, 240] as con
 export const GAME_DEFAULT_DURATION_MINUTES = 60;
 export const GAME_MAX_MONTHS_AHEAD = 3;
 export const GAME_DESCRIPTION_MAX_LENGTH = 500;
-/** How long before the start the organizer can publish the link of the room, or open the room on Gribouille. */
-export const GAME_LINK_OPENS_MINUTES_BEFORE = 30;
+/**
+ * How long before the start the players see the link of the game, the room on Gribouille opens by itself, and its
+ * place and rules no longer change (`Game::LINK_OPENS_MINUTES_BEFORE`).
+ */
+export const GAME_LINK_OPENS_MINUTES_BEFORE = 10;
+
+/** How long before the start the room of a game played on Gribouille opens by itself (`GamePlay::OPENS_MINUTES_BEFORE`). */
+export const ROOM_OPENS_MINUTES_BEFORE = GAME_LINK_OPENS_MINUTES_BEFORE;
+
+/** How long after the start the play launches by itself while its organizer is away (`GamePlay::AUTOMATIC_START_MINUTES_AFTER`). */
+export const ROOM_LAUNCHES_MINUTES_AFTER = 5;
 
 /** The settings of a room on Gribouille offered, matching `App\Models\GamePlay`. */
 export const ROOM_TURN_SECONDS = [30, 45, 60, 80, 100, 120, 150, 180, 240] as const;
@@ -76,6 +85,11 @@ function formatter(timeZone: string, withDate: boolean): Intl.DateTimeFormat {
 /** When a game starts, in the given time zone: "Saturday 12 December, 20:00". */
 export function formatGameStart(isoDate: string, timeZone: string): string {
     return formatter(timeZone, true).format(new Date(isoDate));
+}
+
+/** A time of a game in the given time zone, without its date: "21:30". */
+export function formatGameTime(isoDate: string, timeZone: string): string {
+    return formatter(timeZone, false).format(new Date(isoDate));
 }
 
 /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Api;
 
+use App\Enums\GameReminderTime;
 use App\Enums\Locale;
 use App\Models\Game;
 use App\Models\GamePlay;
@@ -94,7 +95,7 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.description', 'Bring your friends!')
             ->assertJsonPath('data.players_count', 1)
             ->assertJsonPath('data.players.0.id', $organizer->id)
-            ->assertJsonPath('data.registration', ['remind_day_before' => true, 'remind_hour_before' => true])
+            ->assertJsonPath('data.registration', ['reminder' => 'hour'])
             ->assertJsonPath('data.organizer.id', $organizer->id)
             ->assertJsonPath('data.can.share', true)
             ->assertJsonPath('data.location', 'skribbl')
@@ -243,7 +244,7 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.room_url', null)
             ->assertJsonPath('data.can.register', true);
         $this->actingAs($player)->getJson("/api/games/{$game->id}")
-            ->assertJsonPath('data.registration', ['remind_day_before' => false, 'remind_hour_before' => false])
+            ->assertJsonPath('data.registration', ['reminder' => null])
             ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234')
             ->assertJsonPath('data.can.unregister', true);
     }
@@ -616,6 +617,27 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.room.turn_seconds', 80);
     }
 
+    public function test_the_place_and_rules_of_a_game_played_elsewhere_lock_when_its_players_see_its_link_but_not_the_link(): void
+    {
+        $game = Game::factory()->startingAt(now()->addMinutes(Game::LINK_OPENS_MINUTES_BEFORE + 1))->create(['max_characters' => 1000]);
+        $edit = fn (): array => [
+            'title' => 'Renamed',
+            'visibility' => 'public',
+            'capacity' => 8,
+            ...$this->placePayload(['max_characters' => 2000, 'room_url' => 'https://skribbl.io/?AbCd1234']),
+        ];
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', true);
+
+        $this->travel(1)->minutes();
+
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', false);
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit())
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Renamed')
+            ->assertJsonPath('data.export.max_characters', 1000)
+            ->assertJsonPath('data.room_url', 'https://skribbl.io/?AbCd1234');
+    }
+
     public function test_the_organizer_cancels_a_game(): void
     {
         $game = Game::factory()->create();
@@ -624,6 +646,81 @@ class GameControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'cancelled');
         $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/cancel")->assertForbidden();
+    }
+
+    public function test_a_game_stays_ongoing_past_its_estimated_end_until_its_organizer_ends_it(): void
+    {
+        Notification::fake();
+        $game = Game::factory()->startingAt(now()->subHours(2))->create();
+        $game->players()->attach($player = User::factory()->create());
+
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")
+            ->assertJsonPath('data.status', 'ongoing')
+            ->assertJsonPath('data.can.end', true);
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/end")->assertForbidden();
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/end")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'past')
+            ->assertJsonPath('data.ended_at', now()->toIso8601String())
+            ->assertJsonPath('data.can.end', false);
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/end")->assertForbidden();
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_game_ends_before_its_estimated_end_but_not_before_it_starts(): void
+    {
+        $upcoming = Game::factory()->startingAt(now()->addHour())->create();
+        $ongoing = Game::factory()->ongoing()->create();
+
+        $this->actingAs($upcoming->organizer)->postJson("/api/games/{$upcoming->id}/end")
+            ->assertForbidden()
+            ->assertJsonPath('message', 'The game has not started yet: cancel it instead.');
+        $this->actingAs($ongoing->organizer)->postJson("/api/games/{$ongoing->id}/end")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'past');
+        $this->assertTrue($ongoing->fresh()->ends_at->isFuture());
+    }
+
+    public function test_ending_a_game_played_on_gribouille_closes_its_room(): void
+    {
+        $game = Game::factory()->onGribouille()->ongoing()->create();
+        GamePlay::open($game);
+
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/end")->assertOk();
+
+        $this->assertTrue($game->play()->firstOrFail()->isEnded());
+    }
+
+    public function test_a_game_its_organizer_does_not_end_is_over_hours_after_its_estimated_end(): void
+    {
+        $game = Game::factory()->startingAt(now()->subHour())->create();
+
+        $this->travelTo($game->ends_at->copy()->addHours(Game::AUTOMATIC_END_HOURS_AFTER)->subMinute());
+        $this->getJson('/api/games?status=ongoing')->assertJsonPath('data.*.id', [$game->id]);
+
+        $this->travel(1)->minutes();
+        $this->getJson('/api/games?status=ongoing')->assertJsonCount(0, 'data');
+        $this->getJson('/api/games?status=past')->assertJsonPath('data.*.id', [$game->id]);
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/end")->assertForbidden();
+    }
+
+    public function test_a_game_past_its_estimated_end_is_edited_without_changing_its_duration_and_told_again_after_a_new_one(): void
+    {
+        $game = Game::factory()->startingAt(now()->subMinutes(90))->create(['overtime_notified_at' => now()]);
+        $edit = fn (int $durationMinutes): array => [
+            'title' => 'Renamed',
+            'visibility' => 'public',
+            'capacity' => 8,
+            'duration_minutes' => $durationMinutes,
+            'room_url' => null,
+        ];
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit(60))->assertOk();
+        $this->assertNotNull($game->fresh()->overtime_notified_at);
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit(75))
+            ->assertJsonValidationErrors(['duration_minutes' => 'The game would already be over: choose a longer duration.']);
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit(120))->assertOk();
+        $this->assertNull($game->fresh()->overtime_notified_at);
     }
 
     public function test_the_organizer_edits_a_game_without_changing_its_dates_nor_telling_its_players(): void
@@ -821,14 +918,14 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.registration', null);
     }
 
-    public function test_rescheduling_keeps_the_reminders_the_organizer_chose(): void
+    public function test_rescheduling_keeps_the_reminder_the_organizer_chose(): void
     {
         $game = Game::factory()->create();
-        $game->updateReminders($game->organizer, remindDayBefore: false, remindHourBefore: true);
+        $game->changeReminder($game->organizer, GameReminderTime::Day);
 
         $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload())
             ->assertCreated()
-            ->assertJsonPath('data.registration', ['remind_day_before' => false, 'remind_hour_before' => true]);
+            ->assertJsonPath('data.registration', ['reminder' => 'day']);
     }
 
     public function test_rescheduling_does_not_count_the_rescheduled_game_in_the_limit(): void

@@ -9,9 +9,11 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * Sends the reminders the players asked for: the day before a game (in the hour before it starts in 24 hours) and the
- * hour before (in the quarter of an hour before it starts within the hour), each once. A reminder asked for too late
- * (the SPA does not offer it) is never sent. Runs every minute (`routes/console.php`).
+ * Sends the reminder each player asked for (`game_registrations.reminder`): the day before a game (in the hour before it
+ * starts in 24 hours) or the hour before (in the quarter of an hour before it starts within the hour), once. A reminder
+ * asked for too late (the SPA does not offer it) is never sent. Also, elsewhere than on Gribouille (whose room tells
+ * them when it opens), the link published coming to the players, and the link still missing shortly before the start
+ * to the organizer (Game::LINK_MISSING_MINUTES_BEFORE). Runs every minute (`routes/console.php`).
  */
 #[Signature('games:send-reminders')]
 #[Description('Remind the players of the games starting tomorrow or within the hour')]
@@ -40,7 +42,7 @@ class SendGameReminders extends Command
 
             foreach ($games as $game) {
                 $players = $game->players()
-                    ->wherePivot("remind_{$reminder}_before", true)
+                    ->wherePivot('reminder', $reminder)
                     ->wherePivotNull("{$reminder}_reminder_sent_at")
                     ->get();
                 foreach ($players as $player) {
@@ -52,6 +54,9 @@ class SendGameReminders extends Command
                 }
             }
         }
+
+        Game::query()->dueToRemindTheirLink()->each(fn (Game $game) => $game->remindOpening());
+        Game::query()->missingTheirLink()->with('organizer')->each(fn (Game $game) => $game->notifyMissingLink());
 
         $this->info(__('games.command.reminders_sent', ['count' => $sent]));
 

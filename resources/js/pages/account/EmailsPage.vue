@@ -31,7 +31,7 @@ const emailSections: { title: string; notifications: EmailNotification[] }[] = [
     },
     {
         title: 'profile.preferences.emails.games',
-        notifications: ['game_registrations', 'game_link_published', 'game_cancelled', 'game_reminders'],
+        notifications: ['game_reminders', 'game_joining', 'game_changes', 'game_organizing'],
     },
 ];
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\GameLocation;
 use App\Enums\Visibility;
 use App\Http\Requests\Concerns\ValidatesGamePlace;
 use App\Models\Game;
@@ -49,14 +50,16 @@ class UpdateGameRequest extends FormRequest
                     'room_url' => ['nullable', ...$this->game()->location->roomUrlRules()],
                     'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
                 ],
-                $this->game()->hasLockedRules() => [],
+                $this->game()->hasLockedRules() => $this->game()->location === GameLocation::Gribouille ? [] : [
+                    'room_url' => ['nullable', ...$this->game()->location->roomUrlRules()],
+                ],
                 default => $this->placeRules(),
             },
         ];
     }
 
     /**
-     * A game started cannot end before now.
+     * The estimated end of a game started cannot be moved before now; it stays as it is when already past.
      *
      * @return array<int, callable>
      */
@@ -64,7 +67,7 @@ class UpdateGameRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($this->game()->hasStarted() && ! $validator->errors()->has('duration_minutes') && ! $this->endsAt()->isFuture()) {
+                if ($this->game()->hasStarted() && ! $validator->errors()->has('duration_minutes') && ! $this->endsAt()->eq($this->game()->ends_at) && ! $this->endsAt()->isFuture()) {
                     $validator->errors()->add('duration_minutes', __('games.validation.ends_in_past'));
                 }
             },
@@ -102,7 +105,7 @@ class UpdateGameRequest extends FormRequest
     }
 
     /**
-     * The attributes of the game and the link of its room; before it starts, its place and export settings, once
+     * The attributes of the game and the link of its room; before its rules lock, its place and export settings, once
      * started, its end.
      *
      * @return array<string, mixed>
@@ -118,7 +121,7 @@ class UpdateGameRequest extends FormRequest
             'description' => $description === '' ? null : $description,
             ...match (true) {
                 $this->game()->hasStarted() => ['room_url' => $this->validated('room_url'), 'ends_at' => $this->endsAt()],
-                $this->game()->hasLockedRules() => [],
+                $this->game()->hasLockedRules() => $this->game()->location === GameLocation::Gribouille ? [] : ['room_url' => $this->validated('room_url')],
                 default => $this->placeAttributes(),
             },
         ];

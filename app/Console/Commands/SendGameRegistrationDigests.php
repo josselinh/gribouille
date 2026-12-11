@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Emails the organizers the players who registered for their games since the previous email: once a day, from 8 pm in
+ * Emails the organizers the players who registered for their games, and those who left them, since the previous email: once a day, from 8 pm in
  * the time zone of the game, or as soon as the game starts within the hour, so that the organizer knows before it
  * starts. Organizers who do not want these emails get none, but their registrations count as told, so that turning them
  * on does not send the old ones. Runs every quarter of an hour (`routes/console.php`).
@@ -32,9 +32,11 @@ class SendGameRegistrationDigests extends Command
     {
         $games = Game::query()
             ->active()
-            ->whereHas('players', fn ($query) => $query
-                ->whereNull('game_registrations.digest_sent_at')
-                ->whereColumn('users.id', '!=', 'games.organizer_id'))
+            ->where(fn ($query) => $query
+                ->whereHas('players', fn ($query) => $query
+                    ->whereNull('game_registrations.digest_sent_at')
+                    ->whereColumn('users.id', '!=', 'games.organizer_id'))
+                ->orWhereHas('departures'))
             ->with('organizer')
             ->get()
             ->filter(fn (Game $game): bool => $this->isDue($game));
@@ -47,13 +49,17 @@ class SendGameRegistrationDigests extends Command
                 ->pluck('users.name')
                 ->all();
 
-            DB::transaction(function () use ($game): void {
+            $departures = $game->departures()->with('user')->oldest()->get();
+            $leftNames = $departures->pluck('user.name')->filter()->unique()->values()->all();
+
+            DB::transaction(function () use ($game, $departures): void {
                 $game->players()->newPivotQuery()->whereNull('digest_sent_at')->update(['digest_sent_at' => now()]);
+                $game->departures()->whereKey($departures->modelKeys())->delete();
                 $game->forceFill(['registrations_digest_sent_at' => now()])->save();
             });
 
-            if ($playerNames !== [] && $game->organizer->wantsEmail(EmailNotification::GameRegistrations)) {
-                $game->organizer->notify(new GameRegistrationsDigest($game, $playerNames));
+            if (($playerNames !== [] || $leftNames !== []) && $game->organizer->wantsEmail(EmailNotification::GameOrganizing)) {
+                $game->organizer->notify(new GameRegistrationsDigest($game, $playerNames, $leftNames));
             }
         }
 

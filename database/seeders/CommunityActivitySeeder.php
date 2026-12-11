@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\GameLocation;
+use App\Enums\GameReminderTime;
 use App\Enums\InterfaceLocale;
 use App\Enums\Locale;
 use App\Enums\ShareType;
@@ -13,6 +14,7 @@ use App\Models\Game;
 use App\Models\GamePlay;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
+use App\Notifications\Games\GameResults;
 use Database\Seeders\Concerns\SeedsCommunity;
 use DateTimeInterface;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -228,7 +230,8 @@ class CommunityActivitySeeder extends Seeder
     /**
      * Games the demo account organizes or plays, each telling it something: registrations to its game, a link
      * published, the room of a game on Gribouille opened, a game rescheduled, a private game shared with it through its
-     * link, one deleted, and a reminder.
+     * link, one deleted, a reminder, the results of a game played on Gribouille, and its own games: one full, one whose
+     * link is missing and which goes past its estimated end.
      */
     private function seedGames(): void
     {
@@ -240,7 +243,7 @@ class CommunityActivitySeeder extends Seeder
         }
 
         $movies = $this->plan('Movie night', [$this->wordGroup('Movies', Locale::En)], 'jack', now()->addMinutes(10), 'America/New_York');
-        $movies->register($test, remindHourBefore: true);
+        $movies->register($test);
         $movies->publishLink('https://skribbl.io/?MoViEs42');
 
         $space = $this->plan('Space doodles', [$this->wordGroup('Space', Locale::En)], 'oliver', now()->addMinutes(15), 'Europe/London');
@@ -250,7 +253,7 @@ class CommunityActivitySeeder extends Seeder
         Event::fakeFor(fn (): GamePlay => GamePlay::open($space), [GamePlayUpdated::class]);
 
         $farm = $this->plan('On the farm', [$this->wordGroup('Farm animals', Locale::En)], 'emma', now()->addDays(2)->setTime(18, 0), 'Europe/London');
-        $farm->register($test, remindDayBefore: true);
+        $farm->register($test, GameReminderTime::Day);
         $farm->reschedule([
             ...$this->gameAttributes(now()->addDays(9)->setTime(18, 0), 'Europe/London'),
             'title' => $farm->title,
@@ -267,8 +270,23 @@ class CommunityActivitySeeder extends Seeder
         $fantasy->delete();
 
         $this->plan('Quick movie quiz', [$this->wordGroup('Movies', Locale::En)], 'emma', now()->addMinutes(50), 'Europe/London')
-            ->register($test, remindHourBefore: true);
+            ->register($test);
         Artisan::call('games:send-reminders');
+
+        $this->plan('Afternoon sketches', [$this->wordGroup('Farm animals', Locale::En)], 'test', now()->subMinutes(90), 'Europe/London')
+            ->register($this->user('emma'));
+        Artisan::call('games:send-overtime-notices');
+        Artisan::call('games:send-reminders');
+
+        $duo = $this->plan('Drawing duel', [$this->wordGroup('Movies', Locale::En)], 'test', now()->addDays(6)->setTime(20, 0), 'Europe/London');
+        $duo->forceFill(['capacity' => 2])->save();
+        $duo->register($this->user('jack'));
+
+        $quiz = $this->plan('Lunch quiz', [$this->wordGroup('Movies', Locale::En)], 'emma', now()->subHour(), 'Europe/London');
+        $quiz->update(['location' => GameLocation::Gribouille]);
+        $quiz->register($test);
+        $quiz->end();
+        $test->notify(new GameResults($quiz));
     }
 
     /**

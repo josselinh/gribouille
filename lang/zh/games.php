@@ -9,13 +9,12 @@ return [
     'full' => '这场游戏已满员。',
     'not_active' => '这场游戏已结束或已取消。',
     'started' => '游戏已经开始：日期、地点和规则不再更改。',
+    'not_started' => '游戏尚未开始：请改为取消它。',
     'organizer_stays' => '游戏的组织者不能退出游戏，请改为取消游戏。',
     'organizer_only' => '只有游戏的组织者可以这样做。',
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
     'play' => [
-        'too_early' => '房间在游戏开始前 :minutes 分钟开放。',
-        'already_open' => '这场游戏的房间已经开放。',
         'not_open' => '这场游戏的房间尚未开放。',
         'cannot_launch' => '房间里有两名玩家后游戏即可开始。',
         'cannot_pause' => '游戏只能在进行中暂停。',
@@ -77,10 +76,23 @@ return [
             'line' => ':date 的游戏“:name”的组织者已发布加入链接。',
             'action' => '加入游戏',
         ],
+        'link_missing' => [
+            'subject' => '请发布你的游戏“:name”的链接',
+            'line' => '你 :date 的游戏“:name”将在一小时后开始，但链接尚未发布：请在游戏管理页面上发布它，以便玩家加入。',
+            'action' => '发布链接',
+        ],
         'room_opened' => [
             'subject' => '游戏“:name”的房间已开放',
-            'line' => ':date 的游戏“:name”的房间已开放：组织者开始后游戏即开始。',
+            'line' => ':date 的游戏“:name”的房间已开放：进入房间即可开始游戏。',
             'action' => '进入房间',
+        ],
+        'overtime' => [
+            'subject' => '你的游戏“:name”已超过预计结束时间',
+            'line' => ':date 的游戏“:name”预计在 :time 结束。游戏结束后，请在其页面上结束它：在此之前它会一直进行，最多持续到预计结束后 :hours 小时。',
+        ],
+        'full' => [
+            'subject' => '你的游戏“:name”已满员',
+            'line' => '你 :date 的游戏“:name”的 :capacity 个名额已全部被占用。',
         ],
         'cancelled' => [
             'subject' => '游戏“:name”已取消',
@@ -110,10 +122,13 @@ return [
             'subject' => '你的游戏“:name”有新玩家|你的游戏“:name”有 :count 名新玩家',
             'line' => ':players 报名了你 :date 的游戏“:name”。|:players 报名了你 :date 的游戏“:name”。',
             'seats' => '现已占用 :capacity 个名额中的 :taken 个。',
+            'subject_changes' => '你的游戏“:name”的玩家有变动',
+            'left' => ':left 退出了你的游戏。|:left 退出了你的游戏。',
         ],
     ],
     'command' => [
         'reminders_sent' => '已发送 :count 条提醒。',
         'digests_sent' => '已汇总 :count 场游戏。',
+        'overtime_notices_sent' => '已通知 :count 位组织者。',
     ],
 ];

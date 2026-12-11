@@ -39,16 +39,6 @@ class GamePlayController extends Controller
     }
 
     /**
-     * The organizer opens the room, from shortly before the start.
-     */
-    public function store(Request $request, Game $game): JsonResponse
-    {
-        Gate::authorize('openPlay', $game);
-
-        return (new GamePlayResource(GamePlay::open($game)))->response()->setStatusCode(201);
-    }
-
-    /**
      * The organizer launches the play, once two players are in the room.
      */
     public function start(Request $request, Game $game): GamePlayResource

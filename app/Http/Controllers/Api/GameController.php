@@ -113,6 +113,18 @@ class GameController extends Controller
     }
 
     /**
+     * Ends a game being played, closing its room on Gribouille, without telling its players.
+     */
+    public function end(Request $request, Game $game): GameResource
+    {
+        Gate::authorize('end', $game);
+
+        $game->end();
+
+        return new GameResource($this->loadDetail($game, $request->user()));
+    }
+
+    /**
      * Cancels the game and plans the one replacing it, with the same groups, the new date and the details given again;
      * the players of the first one are not registered for the second, but told where it is.
      */

@@ -44,7 +44,7 @@ const errorClass = 'mt-1 text-sm text-red-600 dark:text-red-400';
 <template>
     <fieldset :disabled="isLocationLocked" :class="{ 'opacity-60': isLocationLocked }">
         <legend class="sr-only">{{ $t('games.form.location.legend') }}</legend>
-        <p v-if="isEditing" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.location.help') }}</p>
+        <p v-if="isEditing" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.location.help', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</p>
         <div class="grid gap-2" :class="{ 'mt-2': isEditing }">
             <label
                 v-for="location in locations"

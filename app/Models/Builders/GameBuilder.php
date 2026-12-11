@@ -48,11 +48,18 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games not over yet (ongoing included), or the past ones.
+     * Keeps the games not over yet (ongoing included), or the past ones, as `Game::isOver()` decides: ended, or long
+     * enough after their estimated end.
      */
     public function inPeriod(GamePeriod $period): static
     {
-        return $this->where($this->qualifyColumn('ends_at'), $period === GamePeriod::Upcoming ? '>' : '<=', now());
+        $automaticEndBefore = now()->subHours(Game::AUTOMATIC_END_HOURS_AFTER);
+
+        return $period === GamePeriod::Upcoming
+            ? $this->whereNull($this->qualifyColumn('ended_at'))->where($this->qualifyColumn('ends_at'), '>', $automaticEndBefore)
+            : $this->where(fn (self $query) => $query
+                ->whereNotNull($this->qualifyColumn('ended_at'))
+                ->orWhere($this->qualifyColumn('ends_at'), '<=', $automaticEndBefore));
     }
 
     /**
@@ -64,14 +71,50 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games played on Gribouille whose room should have opened by itself (see
-     * `GamePlay::AUTOMATIC_START_MINUTES_AFTER`) and did not, while they are on.
+     * Keeps the games still to be played whose estimated end passed and whose organizer was not told yet.
+     */
+    public function goingPastTheirEnd(): static
+    {
+        return $this->active()
+            ->where($this->qualifyColumn('ends_at'), '<=', now())
+            ->whereNull($this->qualifyColumn('overtime_notified_at'));
+    }
+
+    /**
+     * Keeps the games played elsewhere than on Gribouille whose link, published, the players now see, without the
+     * reminder sent yet.
+     */
+    public function dueToRemindTheirLink(): static
+    {
+        return $this->active()
+            ->where($this->qualifyColumn('location'), '!=', GameLocation::Gribouille->value)
+            ->whereNotNull($this->qualifyColumn('room_url'))
+            ->where($this->qualifyColumn('scheduled_at'), '<=', now()->addMinutes(Game::LINK_OPENS_MINUTES_BEFORE))
+            ->whereNull($this->qualifyColumn('opening_reminded_at'));
+    }
+
+    /**
+     * Keeps the games played elsewhere than on Gribouille starting soon (LINK_MISSING_MINUTES_BEFORE) whose link is not
+     * published, without their organizer told yet.
+     */
+    public function missingTheirLink(): static
+    {
+        return $this->active()
+            ->where($this->qualifyColumn('location'), '!=', GameLocation::Gribouille->value)
+            ->whereNull($this->qualifyColumn('room_url'))
+            ->where($this->qualifyColumn('scheduled_at'), '<=', now()->addMinutes(Game::LINK_MISSING_MINUTES_BEFORE))
+            ->whereNull($this->qualifyColumn('link_missing_notified_at'));
+    }
+
+    /**
+     * Keeps the games played on Gribouille whose room is due to open (see `GamePlay::OPENS_MINUTES_BEFORE`) and is not
+     * open yet, while they are still to be played.
      */
     public function awaitingTheirRoom(): static
     {
         return $this->active()
             ->where($this->qualifyColumn('location'), GameLocation::Gribouille->value)
-            ->where($this->qualifyColumn('scheduled_at'), '<=', now()->subMinutes(GamePlay::AUTOMATIC_START_MINUTES_AFTER))
+            ->where($this->qualifyColumn('scheduled_at'), '<=', now()->addMinutes(GamePlay::OPENS_MINUTES_BEFORE))
             ->whereDoesntHave('play');
     }
 
