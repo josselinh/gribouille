@@ -12,7 +12,7 @@ It runs at <https://gribouille.josselinh.fr/>.
 
 - **Word groups and collections**: gather words in groups, and groups in collections, in English, French or German.
 - **Collaboration**: open a group or a collection to contributions from everyone, or only from the people you invite; the words you add stay yours to rename or delete.
-- **Planned games**: plan a game on a group or a collection, on a date, public or shared by a private link, to be played on Gribouille, on Skribbl.io or elsewhere; players register, get reminders and the link of the room shortly before it starts, and the home page shows the next games.
+- **Planned games**: plan a game on groups of words, on a date, public or shared by a private link, to be played on Gribouille, on Skribbl.io or elsewhere; players find it in "Find a game", register, choose a reminder and are told when its room opens or its link comes, shortly before it starts; its organizer ends it when it is over.
 - **Play on Gribouille**: the room of a game opens on the site, in real time: players take turns drawing a word they pick while the others guess in the chat, with points, a ranking, a gallery of the drawings, a pause, and votes to exclude a player or report a drawing. Each player gets a screen made for their role, on a computer as on a phone.
 - **Export for Skribbl.io and elsewhere**: the organizer exports the words of a game, a comma-separated list ready to paste, with duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
 - **Votes**: give each word a thumb up or down, so that contributors see which ones work.
