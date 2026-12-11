@@ -74,6 +74,7 @@
     },
     "spectators": {
         "title": "Zuschauer ({count})",
+        "readOnly": "nur lesend",
         "exclude": "{name} von den Zuschauern ausschließen",
         "excludeTitle": "{name} von den Zuschauern ausschließen?",
         "excludeMessage": "{name} schaut dem Raum nicht mehr zu und kann ihm nicht mehr zuschauen. Ist die Person angemeldet, kann sie weiterhin spielen.",
@@ -107,6 +108,7 @@
         "howWords": "Die Wörter der Gruppen können sich bis zum Öffnen des Raums ändern.",
         "enter": "Mitspielen",
         "watch": "Zuschauen",
+        "watchTv": "Nur lesend zuschauen (TV)",
         "notYet": "Raum noch nicht geöffnet",
         "howLaunch": "Das Spiel beginnt, wenn der Organisator es startet. Ist er nicht da, startet es von selbst {minutes} Minuten nach der Startzeit, sobald zwei Spieler da sind, nach einem Countdown.",
         "howNotified": "Angemeldete Spieler werden benachrichtigt, wenn der Raum öffnet, zusätzlich zu der Erinnerung, die sie wählen."

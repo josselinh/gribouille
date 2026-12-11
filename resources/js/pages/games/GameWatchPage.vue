@@ -29,9 +29,15 @@ import type { Game } from '@/types/models';
  * turn, without reporting the drawing nor guessing (no bubbles about their guesses), a badge telling it. Its waiting
  * room shows the players and the spectators, and its chat is everyone's; during the play, the chat mixes the messages
  * of the players and the comments of the spectators, which only the spectators read but while the play is paused. The
- * ranking, with the spectators, opens in a dialog. Once the play is over, the spectator goes to the page of the game,
+ * ranking, with the spectators, opens in a dialog. At `/games/{id}/tv` (`readOnly`), the spectator only reads: no field
+ * to comment. Once the play is over, the spectator goes to the page of the game,
  * which shows its ranking and gallery.
  */
+const props = defineProps<{
+    /** The address for a TV (`/games/{id}/tv`): the same screen, without the field to comment. */
+    readOnly?: boolean;
+}>();
+
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
@@ -40,7 +46,7 @@ const auth = useAuthStore();
 
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
-const room = useGameRoom(gameId, { watching: true });
+const room = useGameRoom(gameId, { watching: true, readOnly: props.readOnly });
 const { play, turn, lines, isPaused, secondsLeft, channel, connectionStatus } = room;
 useRoomDevice();
 
@@ -185,7 +191,7 @@ watch(
                 </div>
             </section>
             <section class="flex min-h-64 flex-1 flex-col landscape:w-1/2">
-                <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" />
+                <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" :read-only="readOnly" />
             </section>
         </main>
 
@@ -235,7 +241,7 @@ watch(
                         <GameRoomCanvas :game-id="gameId" :channel="channel" :turn="turn" my-id="" :is-paused="isPaused" :fitted="isFitted" />
                         <!-- The chat on the right of a fitted canvas, in the room it leaves. -->
                         <div v-if="hasChatByCanvas" class="absolute top-0 right-0 bottom-0 left-[calc(var(--canvas-width)+0.75rem)] flex">
-                            <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" />
+                            <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" :read-only="readOnly" />
                         </div>
                         <!-- A reported drawing is hidden once its turn is cancelled. -->
                         <div
@@ -275,7 +281,7 @@ watch(
                         :participants="participants"
                         my-id=""
                         :field-label="chatFieldLabel"
-                        :send="room.say"
+                        :send="room.say" :read-only="readOnly"
                         :floats="!isWaitingForWord"
                         :hides-lines-in-portrait="hidesChatLines"
                     />

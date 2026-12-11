@@ -163,7 +163,7 @@ class GamePlayController extends Controller
         Gate::authorize('watch', $game);
 
         $play = $this->openPlayOf($game);
-        $play->markWatching($request->user());
+        $play->markWatching($request->user(), $request->boolean('read_only'));
 
         return GamePlayResource::forSpectator($play);
     }
@@ -186,6 +186,7 @@ class GamePlayController extends Controller
     public function comment(SendGameCommentRequest $request, Game $game): JsonResponse
     {
         $play = $this->openPlayOf($game);
+        abort_if($play->isReadOnlySpectator($request->user()), 403, __('games.play.read_only_spectator'));
         $result = $play->comment($request->user(), $request->validated('text'));
 
         return response()->json([

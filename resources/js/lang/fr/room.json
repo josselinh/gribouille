@@ -74,6 +74,7 @@
     },
     "spectators": {
         "title": "Spectateurs ({count})",
+        "readOnly": "lecture seule",
         "exclude": "Exclure {name} des spectateurs",
         "excludeTitle": "Exclure {name} des spectateurs ?",
         "excludeMessage": "{name} ne regarde plus le salon et ne pourra plus le regarder. S’il est inscrit, il peut toujours jouer.",
@@ -107,6 +108,7 @@
         "howWords": "Les mots des groupes peuvent varier d’ici l’ouverture du salon.",
         "enter": "Rejoindre pour jouer",
         "watch": "Rejoindre pour regarder",
+        "watchTv": "Regarder en lecture seule (TV)",
         "notYet": "Salon pas encore ouvert",
         "howLaunch": "La partie démarre quand l’organisateur la lance. S’il est absent, elle démarre seule {minutes} minutes après l’heure de début, dès que deux joueurs sont là, après un compte à rebours.",
         "howNotified": "Les inscrits sont prévenus à l’ouverture du salon, en plus du rappel qu’ils choisissent."

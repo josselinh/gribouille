@@ -27,6 +27,7 @@ return [
         'excluded' => 'Du wurdest aus dem Raum dieses Spiels ausgeschlossen.',
         'cannot_exclude' => 'Dieser Spieler kann nicht mehr ausgeschlossen werden.',
         'excluded_spectator' => 'Du wurdest von den Zuschauern dieses Spiels ausgeschlossen.',
+        'read_only_spectator' => 'Du schaust diesen Raum nur lesend zu: Du kannst nicht kommentieren.',
         'cannot_exclude_spectator' => 'Dieser Zuschauer kann nicht mehr ausgeschlossen werden.',
         'cannot_report' => 'Diese Zeichnung kann nicht mehr gemeldet werden.',
     ],

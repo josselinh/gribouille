@@ -28,6 +28,8 @@ const props = defineProps<{
     hidesLinesInPortrait?: boolean;
     /** Fills the bottom of a bottom sheet on phones, its field a bar on the whole width, right above the keyboard. */
     fillsSheet?: boolean;
+    /** Only reads: no field to write in (a spectator watching from a TV). */
+    readOnly?: boolean;
     /** Its field takes the focus when the dialog holding the chat opens (`autofocus`). */
     focusesField?: boolean;
 }>();
@@ -189,7 +191,7 @@ watch(
                 <span v-else-if="line.kind === 'drawing'" class="text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.drawing', { name: displayName(line.drawerId) }) }}</span>
             </li>
         </ol>
-        <form class="flex items-center gap-2 border-zinc-200 p-2 dark:border-zinc-800" :class="{
+        <form v-if="!readOnly" class="flex items-center gap-2 border-zinc-200 p-2 dark:border-zinc-800" :class="{
                 'border-t': !hidesLinesInPortrait,
                 'portrait:border-t-0 portrait:py-1': hidesLinesInPortrait,
                 'max-sm:pt-1 max-sm:pb-[max(0.25rem,env(safe-area-inset-bottom))]': fillsSheet,
@@ -222,6 +224,6 @@ watch(
                 <span class="sr-only">{{ $t('room.chat.send') }}</span>
             </button>
         </form>
-        <p v-if="error" :id="`${fieldId}-error`" class="px-3 pb-2 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+        <p v-if="error && !readOnly" :id="`${fieldId}-error`" class="px-3 pb-2 text-sm text-red-600 dark:text-red-400">{{ error }}</p>
     </div>
 </template>

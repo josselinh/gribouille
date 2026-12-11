@@ -323,13 +323,29 @@ class GamePlayControllerTest extends TestCase
         $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/spectating")
             ->assertOk()
             ->assertJsonCount(1, 'data.participants')
-            ->assertJsonPath('data.spectators', [['id' => $spectator->id, 'name' => $spectator->name]]);
+            ->assertJsonPath('data.spectators', [['id' => $spectator->id, 'name' => $spectator->name, 'is_read_only' => false]]);
         $this->actingAs($player)->postJson("/api/games/{$game->id}/play/spectating")->assertOk();
 
         $this->actingAs($player)->postJson("/api/games/{$game->id}/play/presence")
             ->assertJsonCount(1, 'data.participants')
-            ->assertJsonPath('data.spectators', [['id' => $spectator->id, 'name' => $spectator->name]]);
+            ->assertJsonPath('data.spectators', [['id' => $spectator->id, 'name' => $spectator->name, 'is_read_only' => false]]);
         $this->assertSame(1, $game->fresh()->players()->whereKeyNot($game->organizer_id)->count());
+    }
+
+    public function test_a_read_only_spectator_is_listed_as_such_and_cannot_comment(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        $spectator = User::factory()->create();
+        GamePlay::open($game);
+
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/spectating", ['read_only' => true])
+            ->assertOk()
+            ->assertJsonPath('data.spectators', [['id' => $spectator->id, 'name' => $spectator->name, 'is_read_only' => true]]);
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/comments", ['text' => 'Hello'])->assertForbidden();
+
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/spectating")
+            ->assertJsonPath('data.spectators.0.is_read_only', false);
+        $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/comments", ['text' => 'Hello'])->assertOk();
     }
 
     public function test_the_room_must_be_open_to_watch_it(): void
