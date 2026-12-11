@@ -2,7 +2,7 @@
 import { isAxiosError } from 'axios';
 import { nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
-import type { RoomLine } from '@/composables/useGameRoom';
+import { newRoomLines, type RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass } from '@/lib/buttons';
 import type { GamePlayParticipant } from '@/types/models';
 
@@ -121,10 +121,11 @@ async function submit(): Promise<void> {
 }
 
 watch(
-    () => props.lines.length,
-    (length, previous) => {
-        if (props.floats && !isExpanded.value && length > previous) {
-            unreadCount.value += length - previous;
+    () => props.lines,
+    (lines, previous) => {
+        const added = newRoomLines(lines, previous).length;
+        if (props.floats && !isExpanded.value) {
+            unreadCount.value += added;
         }
         void scrollToEnd();
     },
