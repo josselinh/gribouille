@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, useRoute, useRouter } from 'vue-router';
+import AppIcon from '@/components/AppIcon.vue';
 import AuthCard from '@/components/AuthCard.vue';
 import FormField from '@/components/FormField.vue';
 import GoogleButton from '@/components/GoogleButton.vue';
@@ -7,6 +8,7 @@ import PrimaryButton from '@/components/PrimaryButton.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import { useForm } from '@/composables/useForm';
 import { useGoogleAuthResult } from '@/composables/useGoogleAuthResult';
+import { secondaryButtonClass } from '@/lib/buttons';
 import { consumeHistoryStatus } from '@/lib/historyStatus';
 import { consumePendingRedirect, rememberPendingRedirect } from '@/lib/pendingRedirect';
 import { useAuthStore } from '@/stores/auth';
@@ -85,6 +87,11 @@ async function submit(): Promise<void> {
         </div>
         <p v-if="googleError" role="alert" class="mb-4 rounded-lg bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-700 dark:text-red-400">{{ googleError }}</p>
         <GoogleButton :label="$t('auth.google.continue')" />
+        <!-- Logging in with a phone where the user is logged in, handy on a TV, has its own page (`/connect`). -->
+        <RouterLink :to="{ name: 'connect', query: typeof redirect === 'string' ? { redirect } : {} }" :class="[secondaryButtonClass, 'mt-3 w-full']">
+            <AppIcon name="phone" />
+            {{ $t('auth.phoneLogin.button') }}
+        </RouterLink>
 
         <template #footer>
             {{ $t('auth.login.noAccount') }}

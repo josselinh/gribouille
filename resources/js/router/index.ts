@@ -161,6 +161,13 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
+                    /* Logging a device (a TV, a computer) in from the phone, opened by the QR code of its login page. */
+                    path: 'link',
+                    name: 'link-device',
+                    component: () => import('@/pages/account/LinkDevicePage.vue'),
+                    meta: { requiresVerified: true },
+                },
+                {
                     path: 'users/:id',
                     name: 'users.show',
                     component: () => import('@/pages/users/UserPage.vue'),
@@ -170,6 +177,13 @@ export const router = createRouter({
                     path: 'login',
                     name: 'login',
                     component: () => import('@/pages/auth/LoginPage.vue'),
+                    meta: { guestOnly: true },
+                },
+                {
+                    /* Logging in with a phone where the user is logged in, short to type on a TV. */
+                    path: 'connect',
+                    name: 'connect',
+                    component: () => import('@/pages/auth/ConnectPage.vue'),
                     meta: { guestOnly: true },
                 },
                 {

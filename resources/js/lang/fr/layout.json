@@ -26,6 +26,7 @@
         "profile": "Mon profil",
         "security": "Sécurité",
         "emails": "Notifications par e-mail",
+        "linkDevice": "Connecter un appareil",
         "logout": "Se déconnecter"
     },
     "toasts": {

@@ -37,6 +37,7 @@ export type IconName =
     | 'muted'
     | 'pause'
     | 'play'
+    | 'phone'
     | 'players'
     | 'plus'
     | 'profile'
@@ -254,6 +255,10 @@ defineProps<{
         <template v-else-if="name === 'exclude'">
             <circle cx="12" cy="12" r="9" />
             <path d="M5.6 5.6l12.8 12.8" />
+        </template>
+        <template v-else-if="name === 'phone'">
+            <rect x="7" y="2" width="10" height="20" rx="2" />
+            <path d="M11 18h2" />
         </template>
         <template v-else-if="name === 'eye'">
             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />

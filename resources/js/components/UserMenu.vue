@@ -21,6 +21,7 @@ const accountLinks = [
     { name: 'profile', label: 'layout.userMenu.profile', icon: 'profile' },
     { name: 'security', label: 'layout.userMenu.security', icon: 'security' },
     { name: 'emails', label: 'layout.userMenu.emails', icon: 'bell' },
+    { name: 'link-device', label: 'layout.userMenu.linkDevice', icon: 'phone' },
 ] as const;
 
 const initials = computed(() =>

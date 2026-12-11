@@ -10,6 +10,8 @@ class SpaRoutingTest extends TestCase
     #[TestWith(['/'])]
     #[TestWith(['/user/profile'])]
     #[TestWith(['/login'])]
+    #[TestWith(['/connect'])]
+    #[TestWith(['/link'])]
     #[TestWith(['/reset-password/some-token'])]
     #[TestWith(['/email/verify'])]
     public function test_renders_spa_shell_for_front_end_paths(string $path): void
