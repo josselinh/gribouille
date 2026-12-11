@@ -27,6 +27,7 @@ return [
         'excluded' => 'Vous avez été exclu du salon de cette partie.',
         'cannot_exclude' => 'Ce joueur ne peut plus être exclu.',
         'excluded_spectator' => 'Vous avez été exclu des spectateurs de cette partie.',
+        'read_only_spectator' => 'Vous regardez cette salle en lecture seule : vous ne pouvez pas commenter.',
         'cannot_exclude_spectator' => 'Ce spectateur ne peut plus être exclu.',
         'cannot_report' => 'Ce dessin ne peut plus être signalé.',
     ],

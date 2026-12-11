@@ -27,6 +27,7 @@ return [
         'excluded' => 'You were excluded from the room of this game.',
         'cannot_exclude' => 'This player can no longer be excluded.',
         'excluded_spectator' => 'You were excluded from the spectators of this game.',
+        'read_only_spectator' => 'You watch this room read-only: you cannot comment.',
         'cannot_exclude_spectator' => 'This spectator can no longer be excluded.',
         'cannot_report' => 'This drawing can no longer be reported.',
     ],

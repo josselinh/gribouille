@@ -113,6 +113,14 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
+                    /* The same room, watched read-only (a TV): without the field of the chat. */
+                    path: 'games/:id/tv',
+                    name: 'games.tv',
+                    component: () => import('@/pages/games/GameWatchPage.vue'),
+                    props: { readOnly: true },
+                    meta: { requiresVerified: true },
+                },
+                {
                     path: 'games/:id',
                     name: 'games.show',
                     component: () => import('@/pages/games/ShowGamePage.vue'),

@@ -25,6 +25,7 @@ defineEmits<{
             <li v-for="spectator in spectators" :key="spectator.id" class="flex min-h-8 items-center gap-2">
                 <AppIcon name="eye" class="text-zinc-400 dark:text-zinc-500" />
                 <span class="min-w-0 flex-1 truncate">{{ spectator.name }}</span>
+                <span v-if="spectator.is_read_only" class="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.spectators.readOnly') }}</span>
                 <button
                     v-if="canExclude"
                     type="button"

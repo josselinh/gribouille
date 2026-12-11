@@ -74,6 +74,7 @@
     },
     "spectators": {
         "title": "Spectators ({count})",
+        "readOnly": "read-only",
         "exclude": "Exclude {name} from the spectators",
         "excludeTitle": "Exclude {name} from the spectators?",
         "excludeMessage": "{name} stops watching the room and cannot watch it again. If they are registered, they can still play.",
@@ -107,6 +108,7 @@
         "howWords": "The words of the groups may change until the room opens.",
         "enter": "Join to play",
         "watch": "Join to watch",
+        "watchTv": "Watch read-only (TV)",
         "notYet": "Room not open yet",
         "howLaunch": "The game starts when the organizer launches it. If they are away, it starts by itself {minutes} minutes after the start time, as soon as two players are there, after a countdown.",
         "howNotified": "Registered players are told when the room opens, besides the reminder they choose."

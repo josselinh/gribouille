@@ -85,7 +85,7 @@ type NewRoomLine = WithOptionalId<RoomLine>;
  * room they watch it, never asks it to move on, and also listens to the comments of the spectators, which they write in
  * the chat (`say`). Excluded, they leave it at once.
  */
-export function useGameRoom(gameId: string, { watching = false }: { watching?: boolean } = {}) {
+export function useGameRoom(gameId: string, { watching = false, readOnly = false }: { watching?: boolean; readOnly?: boolean } = {}) {
     const auth = useAuthStore();
     const myId = computed(() => (watching ? '' : (auth.user?.id ?? '')));
     const play = ref<GamePlay | null>(null);
@@ -265,7 +265,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
 
     async function markPresent(): Promise<void> {
         try {
-            apply(await (watching ? watchGamePlay(gameId) : markPresentInGamePlay(gameId)), true);
+            apply(await (watching ? watchGamePlay(gameId, readOnly) : markPresentInGamePlay(gameId)), true);
             loadStatus.value = 'loaded';
         } catch (error) {
             const status = isAxiosError(error) ? error.response?.status : undefined;

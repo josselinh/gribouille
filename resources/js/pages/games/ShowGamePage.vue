@@ -496,6 +496,10 @@ const hasActions = computed(
                         <AppIcon name="eye" />
                         {{ $t('room.join.watch') }}
                     </RouterLink>
+                    <RouterLink v-if="canWatchRoom" :to="{ name: 'games.tv', params: { id: game.id } }" :class="secondaryButtonClass">
+                        <AppIcon name="eye" />
+                        {{ $t('room.join.watchTv') }}
+                    </RouterLink>
                     <RouterLink v-if="canEnterRoom" :to="{ name: 'games.play', params: { id: game.id } }" :class="primaryButtonClass">
                         <AppIcon name="play" />
                         {{ $t('room.join.enter') }}

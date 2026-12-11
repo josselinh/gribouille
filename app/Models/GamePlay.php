@@ -209,7 +209,7 @@ class GamePlay extends Model
         return $this->belongsToMany(User::class, 'game_play_spectators')
             ->using(GamePlaySpectator::class)
             ->as('spectating')
-            ->withPivot(['last_seen_at', 'excluded_at'])
+            ->withPivot(['last_seen_at', 'excluded_at', 'is_read_only'])
             ->withTimestamps();
     }
 
@@ -313,16 +313,17 @@ class GamePlay extends Model
      * Tells the room the spectator watches it (their screen does every few seconds); the room learns it when they arrive,
      * unless they are one of its players (watching on another screen), who are never listed among its spectators.
      */
-    public function markWatching(User $user): void
+    public function markWatching(User $user, bool $isReadOnly = false): void
     {
-        $this->withLock(function () use ($user): void {
+        $this->withLock(function () use ($user, $isReadOnly): void {
             $spectating = $this->spectators()->whereKey($user->getKey())->first()?->spectating;
             if ($spectating === null) {
-                $this->spectators()->attach($user->getKey(), ['last_seen_at' => now()]);
+                $this->spectators()->attach($user->getKey(), ['last_seen_at' => now(), 'is_read_only' => $isReadOnly]);
             } else {
-                $this->spectators()->updateExistingPivot($user->getKey(), ['last_seen_at' => now()]);
+                $this->spectators()->updateExistingPivot($user->getKey(), ['last_seen_at' => now(), 'is_read_only' => $isReadOnly]);
             }
-            if (! $this->isWatching($spectating) && $this->participationOf($user) === null) {
+            $modeChanged = $spectating !== null && $spectating->is_read_only !== $isReadOnly;
+            if ((! $this->isWatching($spectating) || $modeChanged) && $this->participationOf($user) === null) {
                 GamePlayUpdated::dispatch($this);
             }
         });
@@ -384,6 +385,14 @@ class GamePlay extends Model
     public function hasExcludedSpectator(User $user): bool
     {
         return $this->spectators()->whereKey($user->getKey())->wherePivotNotNull('excluded_at')->exists();
+    }
+
+    /**
+     * Whether the user watches the room read-only (from `/games/{id}/tv`): their comments are refused.
+     */
+    public function isReadOnlySpectator(User $user): bool
+    {
+        return $this->spectators()->whereKey($user->getKey())->wherePivot('is_read_only', true)->exists();
     }
 
     /**

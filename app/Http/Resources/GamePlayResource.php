@@ -105,7 +105,7 @@ class GamePlayResource extends JsonResource
                 ])
                 ->all(),
             'spectators' => $this->isEnded() ? [] : $this->watchingSpectators()
-                ->map(fn (User $spectator): array => ['id' => $spectator->id, 'name' => $spectator->name])
+                ->map(fn (User $spectator): array => ['id' => $spectator->id, 'name' => $spectator->name, 'is_read_only' => $spectator->spectating->is_read_only])
                 ->all(),
             'my_exclusion_votes' => $this->when(! $this->isForRoom && $viewer !== null && ! $this->isEnded(), fn (): array => $this->exclusionVotesOf($viewer)),
             'turn' => $turn === null ? null : $this->turnState($turn, $viewer),

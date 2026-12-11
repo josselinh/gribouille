@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  *
  * @property ?Carbon $last_seen_at
  * @property ?Carbon $excluded_at
+ * @property bool $is_read_only Watching from `/games/{id}/tv`: they cannot comment.
  */
 class GamePlaySpectator extends Pivot
 {
@@ -28,6 +29,7 @@ class GamePlaySpectator extends Pivot
         return [
             'last_seen_at' => 'datetime',
             'excluded_at' => 'datetime',
+            'is_read_only' => 'boolean',
         ];
     }
 }

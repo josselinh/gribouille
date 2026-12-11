@@ -483,6 +483,8 @@ export interface GameChatMessage {
 export interface GamePlaySpectator {
     id: string;
     name: string;
+    /** Watching from the read-only address: cannot comment. */
+    is_read_only: boolean;
 }
 
 export interface GameGalleryItem {
