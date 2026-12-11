@@ -4,7 +4,7 @@ import { fetchGamePlay, gameDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
-import { focusRingClass, secondaryButtonClass } from '@/lib/buttons';
+import { focusRingClass } from '@/lib/buttons';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
 import type { GamePlay } from '@/types/models';
@@ -117,8 +117,15 @@ const isEnlarged = computed({
                 </div>
                 <p v-if="enlarged.drawer" class="mt-2">{{ $t('room.results.drawnBy', { name: enlarged.drawer.name }) }}</p>
             </template>
-            <template #actions>
-                <button type="button" :class="secondaryButtonClass" @click="isEnlarged = false">{{ $t('common.close') }}</button>
+            <template #title-end>
+                <button
+                    type="button"
+                    :class="['rounded-md p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200', focusRingClass]"
+                    :aria-label="$t('common.close')"
+                    @click="isEnlarged = false"
+                >
+                    <AppIcon name="close" class="size-5" />
+                </button>
             </template>
         </ModalDialog>
     </section>
