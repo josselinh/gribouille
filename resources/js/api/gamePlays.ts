@@ -9,13 +9,6 @@ export async function fetchGamePlay(gameId: string): Promise<GamePlay> {
     return data.data;
 }
 
-/** The organizer opens the room. */
-export async function openGamePlay(gameId: string): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play`);
-
-    return data.data;
-}
-
 /** The organizer launches the play (422 with fewer than two players, or without words). */
 export async function startGamePlay(gameId: string): Promise<GamePlay> {
     const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/start`);

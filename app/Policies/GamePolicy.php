@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Games: their organizer manages them (link of the room, share link, edition, cancellation, rescheduling, deletion once over); the users
+ * Games: their organizer manages them (link of the room, share link, edition, cancellation, rescheduling, end, deletion once over); the users
  * who can see them register. A game the user cannot see answers 404.
  */
 class GamePolicy
@@ -130,22 +130,6 @@ class GamePolicy
     }
 
     /**
-     * The organizer opens the room of a game played on Gribouille from shortly before its start until its end, unless it
-     * is cancelled or the room already is (it also opens by itself, see `ManageGameRooms`).
-     */
-    public function openPlay(User $user, Game $game): Response
-    {
-        return match (true) {
-            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
-            ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
-            $game->location !== GameLocation::Gribouille, ! $game->isActive() => Response::deny(__('games.not_active')),
-            now()->lt($game->linkOpensAt()) => Response::deny(__('games.play.too_early', ['minutes' => Game::LINK_OPENS_MINUTES_BEFORE])),
-            $game->play()->exists() => Response::deny(__('games.play.already_open')),
-            default => Response::allow(),
-        };
-    }
-
-    /**
      * The organizer launches, pauses, resumes or ends the play of its room while it is open (launching it also needs two
      * players and words, checked by `GamePlay::canLaunch()`).
      */
@@ -200,6 +184,16 @@ class GamePolicy
             ! $game->isActive() => Response::deny(__('games.not_active')),
             default => Response::allow(),
         };
+    }
+
+    /**
+     * The organizer ends a game once it started, while it is still to be played, before or after its estimated end.
+     */
+    public function end(User $user, Game $game): Response
+    {
+        $response = $this->cancel($user, $game);
+
+        return $response->allowed() && ! $game->hasStarted() ? Response::deny(__('games.not_started')) : $response;
     }
 
     /**

@@ -23,7 +23,7 @@
         "date": "Date",
         "time": "Heure",
         "timezone": "Dans votre fuseau horaire ({zone}), indiqué avec la partie.",
-        "duration": "Durée",
+        "duration": "Durée estimée",
         "capacity": "Joueurs",
         "capacityHint": "Vous compris, {max} au maximum.",
         "description": "Quelques mots (facultatif)",
@@ -46,7 +46,7 @@
         "edited": "La partie a été modifiée.",
         "location": {
             "legend": "Où se joue la partie ?",
-            "help": "Modifiables jusqu’au début de la partie.",
+            "help": "Ils peuvent changer jusqu’à {minutes} minutes avant le début.",
             "gribouille": {
                 "label": "Ici, sur Gribouille",
                 "description": "Dessinez et devinez directement sur le site."
@@ -106,7 +106,7 @@
             "description": "Cette partie n’existe pas, ou elle est privée et vous n’avez pas ouvert son lien."
         },
         "loadFailed": "La partie n’a pas pu être chargée.",
-        "duration": "Dure {duration}",
+        "until": "jusqu’à {time} normalement",
         "cancelled": "Cette partie a été annulée par son organisateur.",
         "rescheduled": "Cette partie a été déplacée à une autre date.",
         "seeNewGame": "Voir la nouvelle partie",
@@ -126,7 +126,9 @@
             "other": "Ouvrir la partie"
         },
         "notYet": "Lien pas encore disponible",
-        "opensAt": "prévu à partir du {time}"
+        "opensAt": "prévu à partir du {time}",
+        "howNotified": "Les inscrits sont prévenus quand le lien est disponible, en plus du rappel qu’ils choisissent.",
+        "howEnd": "L’heure de fin est une estimation : l’organisateur termine la partie quand il le souhaite."
     },
     "registration": {
         "guest": "Inscrivez-vous sur le site ou connectez-vous pour participer à cette partie.",
@@ -140,19 +142,22 @@
         "failed": "Votre inscription n’a pas pu être modifiée. Réessayez.",
         "unregistered": "Vous n’êtes plus inscrit.",
         "confirmTitle": "Se désinscrire de cette partie ?",
-        "confirmMessage": "Votre place sera libérée. Vous pourrez vous réinscrire tant qu’il reste de la place.",
-        "dialogTitle": "S’inscrire à la partie"
+        "confirmMessage": "Votre place sera libérée. Vous pourrez vous réinscrire tant qu’il reste de la place."
     },
     "reminders": {
         "legend": "Me rappeler",
         "day": "La veille",
         "hour": "Une heure avant",
-        "hint": "Dans vos notifications, et par e-mail si vous l’avez activé dans vos {preferences}.",
+        "hint": "Dans vos notifications, et par e-mail selon vos {preferences}.",
         "preferences": "réglages d’e-mails",
-        "saved": "Vos rappels sont enregistrés.",
-        "failed": "Vos rappels n’ont pas pu être enregistrés. Réessayez.",
-        "button": "Mes rappels",
-        "save": "Enregistrer"
+        "saved": "Votre rappel est enregistré.",
+        "failed": "Votre rappel n’a pas pu être enregistré. Réessayez.",
+        "prefix": "Me rappeler :",
+        "none": "Non",
+        "tooLate": {
+            "room": "Trop tard pour un rappel : vous serez prévenu à l’ouverture du salon.",
+            "link": "Trop tard pour un rappel : vous serez prévenu quand le lien sera disponible."
+        }
     },
     "calendar": {
         "title": "Ajouter à mon agenda",
@@ -163,7 +168,8 @@
             "skribbl": "Partie de Skribbl.io : {name}",
             "other": "Partie de dessin : {name}"
         },
-        "eventDetails": "Le lien vers la partie sera disponible sur sa page peu avant son début : {url}"
+        "eventDetails": "Le lien vers la partie sera disponible sur sa page peu avant son début : {url}",
+        "button": "Agenda"
     },
     "cancel": {
         "button": "Annuler la partie",
@@ -306,7 +312,7 @@
         "ongoing": {
             "title": "En ce moment",
             "started": "Commencée {date}",
-            "until": "jusqu’à {time}",
+            "until": "jusqu’à {time} normalement",
             "seatsLeft": "{n} place libre | {n} places libres"
         }
     },
@@ -325,7 +331,14 @@
         "cancelHelp": "Annuler la partie prévient ses joueurs. Elle reste affichée comme annulée.",
         "deleteHelp": "Supprimer la partie l’efface définitivement.",
         "deleteHelpActive": "Supprimer la partie l’efface définitivement. Ses joueurs sont prévenus.",
-        "roomOpen": "Le salon de la partie est ouvert : son lieu et ses règles ne changent plus."
+        "rulesLocked": "La partie commence bientôt : son lieu et ses règles ne changent plus. Son lien peut encore être publié."
+    },
+    "end": {
+        "button": "Terminer la partie",
+        "title": "Terminer la partie ?",
+        "message": "La partie sera affichée comme terminée. Ses joueurs ne sont pas prévenus.",
+        "messageRoom": "La partie sera affichée comme terminée et son salon fermera pour tout le monde : le classement et les dessins restent sur cette page.",
+        "ended": "La partie est terminée."
     },
     "replan": {
         "button": "Replanifier"

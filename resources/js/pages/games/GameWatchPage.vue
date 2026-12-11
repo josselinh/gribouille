@@ -60,6 +60,17 @@ const timer = computed(() => {
 
     return `${Math.floor(secondsLeft.value / 60)}:${String(secondsLeft.value % 60).padStart(2, '0')}`;
 });
+/** What the waiting room waits for: the organizer, the countdown to the launch, or a second player. */
+const lobbyWait = computed(() => {
+    switch (room.lobbyWaitsFor.value) {
+        case 'organizer':
+            return t('room.lobby.waitingForOrganizer');
+        case 'countdown':
+            return t('room.lobby.countdown', { time: timer.value ?? '0:00' });
+        default:
+            return t('room.lobby.waitingForPlayer');
+    }
+});
 const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10);
 const lettersCount = computed(() => turn.value?.hint?.filter((character) => character === null || /[\p{L}\p{N}]/u.test(character)).length ?? 0);
 
@@ -165,6 +176,7 @@ watch(
                     <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                         {{ $t('room.lobby.settings', { seconds: play.settings.turn_seconds, choices: play.settings.word_choices, letters: play.settings.revealed_letters }) }}
                     </p>
+                    <p class="mt-2 text-sm font-medium tabular-nums">{{ lobbyWait }}</p>
                 </div>
                 <div class="hidden rounded-lg border border-zinc-200 bg-white p-4 sm:block dark:border-zinc-800 dark:bg-zinc-900">
                     <h2 class="font-semibold">{{ lobbyPlayersTitle }}</h2>

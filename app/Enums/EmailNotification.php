@@ -26,17 +26,20 @@ enum EmailNotification: string
     /** Someone added one of the user's collections to their favorites. */
     case GroupCollectionFavorited = 'group_collection_favorited';
 
-    /** Daily summary of the players who registered for one of the user's games. */
-    case GameRegistrations = 'game_registrations';
+    /** The reminder the user asked for before a game they play. */
+    case GameReminders = 'game_reminders';
 
-    /** The organizer of a game the user plays published the link of the room. */
-    case GameLinkPublished = 'game_link_published';
+    /** A game the user plays can be joined: its room opened on Gribouille, its link came elsewhere. */
+    case GameJoining = 'game_joining';
 
     /** A game the user plays was cancelled, rescheduled or deleted. */
-    case GameCancelled = 'game_cancelled';
+    case GameChanges = 'game_changes';
 
-    /** The reminders the user asked for before a game. */
-    case GameReminders = 'game_reminders';
+    /**
+     * About the user's own games: the daily digest of their registrations, a game full, its link missing shortly before
+     * it, a game going past its estimated end.
+     */
+    case GameOrganizing = 'game_organizing';
 
     /**
      * @return list<string>

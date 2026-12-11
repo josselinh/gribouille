@@ -4,19 +4,18 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchWordGroupsExport, type ExportedWord } from '@/api/exports';
-import { openGamePlay } from '@/api/gamePlays';
 import {
+    endGame,
     fetchGame,
-    gameCalendarFileUrl,
     registerForGame,
     unregisterFromGame,
-    updateGameReminders,
-    type GameReminders,
+    changeGameReminder,
 } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CountBadge from '@/components/CountBadge.vue';
+import GameCalendarMenu from '@/components/GameCalendarMenu.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
 import GamePlayResults from '@/components/GamePlayResults.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
@@ -33,19 +32,19 @@ import { useNow } from '@/composables/useNow';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
-import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { listPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
-import { canStillRemind, deviceTimeZone, formatDuration, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, googleCalendarUrl } from '@/lib/games';
+import { canStillRemind, deviceTimeZone, formatGameStart, formatGameTime, GAME_LINK_OPENS_MINUTES_BEFORE, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass, listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
-import type { Game } from '@/types/models';
+import type { Game, GameReminderTime } from '@/types/models';
 
 /**
  * Page of a game: its title, when it starts (in its organizer's time zone, and for the device), the groups its words
  * come from (those the user can see), its visibility, seats and text; how it works (the link of the room comes shortly
- * before the start, the words may change until then); registering, the reminders chosen in a dialog, and the link once
+ * before the start, the words may change until then); registering, the reminder chosen on the page, and the link once
  * published, for its players; the link as published and "Manage" (the page managing the game: its details, place,
  * link and rules, sharing a private game, cancelling and deleting it), for its organizer; adding it to a calendar; and
  * its players.
@@ -117,7 +116,6 @@ async function load(): Promise<void> {
     status.value = 'loading';
     try {
         game.value = await fetchGame(gameId.value);
-        reminders.value = { ...(game.value.registration ?? { remind_day_before: false, remind_hour_before: false }) };
         await moveToSiteVersionOf(router, game.value.language);
         status.value = 'loaded';
     } catch (error) {
@@ -136,43 +134,38 @@ function errorMessage(error: unknown, fallback: string): string {
     return fallback;
 }
 
-/* Registration and reminders. */
-const reminders = ref<GameReminders>({ remind_day_before: false, remind_hour_before: false });
+/* Registration and reminder. */
 const isRegistering = ref(false);
-const canRemindDayBefore = computed(() => game.value !== null && canStillRemind(game.value, 'day', now.value));
-const canRemindHourBefore = computed(() => game.value !== null && canStillRemind(game.value, 'hour', now.value));
+/** The reminders still possible, whose moment is not past. */
+const reminderOptions = computed<GameReminderTime[]>(() =>
+    game.value === null ? [] : (['day', 'hour'] as const).filter((reminder) => canStillRemind(game.value!, reminder, now.value)),
+);
+/** The registered players choose their reminder on the page, while one can still be sent. */
+const showsReminderChoice = computed(
+    () => isRegistered.value && (game.value?.can.update_registration ?? false) && isStillToBePlayed.value && reminderOptions.value.length > 0,
+);
+/** Too late for a reminder: the registered players are told they will hear of the room or the link, still to come. */
+const isTooLateToRemind = computed(
+    () => isRegistered.value && isStillToBePlayed.value && reminderOptions.value.length === 0 && opensAt.value !== null,
+);
+/** Everyone adds the game to a calendar, until it is over. */
+const hasCalendarButton = computed(() => isStillToBePlayed.value);
 
-/** Whether a reminder can still be offered, which the dialog of the reminders needs. */
-const canRemind = computed(() => isStillToBePlayed.value && (canRemindDayBefore.value || canRemindHourBefore.value));
-/** The dialog of the reminders: before registering, or to change them once registered. */
-const remindersDialog = ref<'register' | 'edit' | null>(null);
-const isRemindersDialogOpen = computed({
-    get: () => remindersDialog.value !== null,
-    set: (isOpen) => {
-        if (!isOpen) {
-            remindersDialog.value = null;
-        }
-    },
-});
-
-/** "Register" asks for the reminders first, while one can still be sent; it registers at once otherwise. */
-function startRegistration(): void {
-    if (canRemind.value) {
-        reminders.value = { remind_day_before: false, remind_hour_before: false };
-        remindersDialog.value = 'register';
-    } else {
-        void register();
+/** Saves the reminder at once, shown chosen meanwhile and restored when it fails. */
+async function chooseReminder(reminder: GameReminderTime | null): Promise<void> {
+    const registration = game.value?.registration;
+    if (!game.value || !registration || registration.reminder === reminder) {
+        return;
     }
-}
-
-/** Everyone opens the calendars from the actions of the game, until it is over; the registered players also their reminders. */
-const hasRemindersButton = computed(() => isStillToBePlayed.value);
-/** Whether the reminders can be changed in their dialog (registered players, while one can still be sent). */
-const canEditReminders = computed(() => isRegistered.value && game.value !== null && game.value.can.update_registration && canRemind.value);
-
-function editReminders(): void {
-    reminders.value = { ...(game.value?.registration ?? { remind_day_before: false, remind_hour_before: false }) };
-    remindersDialog.value = 'edit';
+    const previous = registration.reminder;
+    registration.reminder = reminder;
+    try {
+        game.value.registration = await changeGameReminder(game.value.id, reminder);
+        showToast(t('games.reminders.saved'));
+    } catch {
+        registration.reminder = previous;
+        showToast(t('games.reminders.failed'), 'error');
+    }
 }
 
 async function register(): Promise<void> {
@@ -181,38 +174,15 @@ async function register(): Promise<void> {
     }
     isRegistering.value = true;
     try {
-        await registerForGame(game.value.id, reminders.value);
-        remindersDialog.value = null;
+        await registerForGame(game.value.id);
         await load();
         showToast(t('games.registration.done'));
     } catch (error) {
-        remindersDialog.value = null;
         showToast(errorMessage(error, t('games.registration.failed')), 'error');
         await load();
     } finally {
         isRegistering.value = false;
     }
-}
-
-async function saveReminders(): Promise<void> {
-    if (!game.value || !isRegistered.value) {
-        return;
-    }
-    isRegistering.value = true;
-    try {
-        const saved = await updateGameReminders(game.value.id, reminders.value);
-        game.value.registration = saved;
-        remindersDialog.value = null;
-        showToast(t('games.reminders.saved'));
-    } catch {
-        showToast(t('games.reminders.failed'), 'error');
-    } finally {
-        isRegistering.value = false;
-    }
-}
-
-function confirmReminders(): void {
-    void (remindersDialog.value === 'register' ? register() : saveReminders());
 }
 
 const isConfirmingUnregister = ref(false);
@@ -232,6 +202,33 @@ async function unregister(): Promise<void> {
         showToast(errorMessage(error, t('games.registration.failed')), 'error');
     } finally {
         isUnregistering.value = false;
+    }
+}
+
+/* The organizer ends the game once started, whether before or after its estimated end: it is over only then. */
+const isConfirmingEnd = ref(false);
+const isEnding = ref(false);
+const endError = ref<string | null>(null);
+
+function confirmEnd(): void {
+    endError.value = null;
+    isConfirmingEnd.value = true;
+}
+
+async function end(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isEnding.value = true;
+    try {
+        await endGame(game.value.id);
+        isConfirmingEnd.value = false;
+        await load();
+        showToast(t('games.end.ended'));
+    } catch (error) {
+        endError.value = errorMessage(error, t('common.unexpectedError'));
+    } finally {
+        isEnding.value = false;
     }
 }
 
@@ -282,35 +279,22 @@ const replanLink = computed(() => {
 const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && isLinkTime.value && Boolean(game.value?.room_url));
 const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unregister ?? false));
 
-/* A game played on Gribouille has a room of its own, which its organizer opens and its players enter. */
+/* A game played on Gribouille has a room of its own, which opens by itself shortly before the start and its players enter. */
 const isOnGribouille = computed(() => game.value?.location === 'gribouille');
 const canEnterRoom = computed(() => isOnGribouille.value && game.value?.can.play === true && game.value.play != null && game.value.play.status !== 'ended');
 /** Whoever sees the game watches its open room, a player too (on a TV, for example). */
 const canWatchRoom = computed(() => isOnGribouille.value && game.value?.can.watch === true && game.value.play != null && game.value.play.status !== 'ended');
-const isOpeningRoom = ref(false);
-
-async function openRoom(): Promise<void> {
-    if (game.value === null) {
-        return;
-    }
-    isOpeningRoom.value = true;
-    try {
-        await openGamePlay(game.value.id);
-        await router.push({ name: 'games.play', params: { id: game.value.id } });
-    } catch {
-        showToast(t('common.unexpectedError'), 'error');
-    } finally {
-        isOpeningRoom.value = false;
-    }
-}
 
 /**
  * Message of the title card about joining the game while it is still to be played: how visitors register, when the
- * link of the room comes for a registered player, or why one can no longer register.
+ * link or the room comes for a registered player (and the room for the organizer), or why one can no longer register.
  */
 const playerNotice = computed<'sign-in' | 'link-not-yet' | 'closed' | null>(() => {
-    if (game.value === null || isOrganizer.value || !isStillToBePlayed.value) {
+    if (game.value === null || !isStillToBePlayed.value) {
         return null;
+    }
+    if (isOrganizer.value) {
+        return isOnGribouille.value && game.value.play == null ? 'link-not-yet' : null;
     }
     if (!isMember.value) {
         return 'sign-in';
@@ -322,11 +306,19 @@ const playerNotice = computed<'sign-in' | 'link-not-yet' | 'closed' | null>(() =
     return game.value.can.register ? null : 'closed';
 });
 
+/** When the room on Gribouille, or the link elsewhere, comes for the players, while it is still to come. */
+const opensAt = computed(() => {
+    const opening = isOnGribouille.value ? game.value?.room_opens_at : game.value?.link_opens_at;
+
+    return opening && new Date(opening) > now.value ? opening : null;
+});
+
 const hasActions = computed(
     () =>
         game.value !== null &&
-        (hasRemindersButton.value ||
+        (hasCalendarButton.value ||
             isOrganizer.value ||
+            game.value.can.end ||
             replanLink.value !== null),
 );
 </script>
@@ -352,7 +344,7 @@ const hasActions = computed(
                     <p class="font-medium">
                         <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
                         <span class="font-normal text-zinc-500 dark:text-zinc-400">
-                            · {{ $t('games.show.duration', { duration: formatDuration(game.duration_minutes) }) }}
+                            · {{ $t('games.show.until', { time: formatGameTime(game.ends_at, game.timezone) }) }}
                         </span>
                     </p>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`games.show.location.${game.location}`) }}</p>
@@ -389,24 +381,58 @@ const hasActions = computed(
                 <div v-if="playerNotice && playerNotice !== 'sign-in'" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <p v-if="playerNotice === 'link-not-yet'" class="text-sm">
                         <span class="font-medium">{{ isOnGribouille ? $t('room.join.notYet') : $t('games.join.notYet') }}</span>
-                        <span v-if="!isLinkTime" class="text-zinc-500 dark:text-zinc-400">
-                            · {{ $t('games.join.opensAt', { time: formatGameStart(game.link_opens_at, deviceTimeZone()) }) }}
+                        <span v-if="opensAt" class="text-zinc-500 dark:text-zinc-400">
+                            · {{ $t('games.join.opensAt', { time: formatGameStart(opensAt, deviceTimeZone()) }) }}
                         </span>
                     </p>
                     <p v-else class="text-sm text-zinc-500 dark:text-zinc-400">
                         {{ game.players_count >= game.capacity ? $t('games.registration.full') : $t('games.registration.closed') }}
                     </p>
                 </div>
+                <!-- The reminder of a registered player, saved at once. -->
+                <div v-if="showsReminderChoice" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
+                    <fieldset class="flex min-w-0 max-w-full items-center gap-1.5">
+                        <legend class="sr-only">{{ $t('games.reminders.legend') }}</legend>
+                        <span class="shrink-0 text-xs text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('games.reminders.prefix') }}</span>
+                        <ScrollingRow class="gap-1.5 pointer-coarse:-my-3 pointer-coarse:py-3">
+                            <label
+                                v-for="option in [...reminderOptions, null]"
+                                :key="option ?? 'none'"
+                                :class="listPillClass(game.registration?.reminder === option)"
+                            >
+                                <input
+                                    type="radio"
+                                    class="sr-only"
+                                    name="game-reminder"
+                                    :checked="game.registration?.reminder === option"
+                                    @change="chooseReminder(option)"
+                                />
+                                {{ option === null ? $t('games.reminders.none') : $t(`games.reminders.${option}`) }}
+                            </label>
+                        </ScrollingRow>
+                    </fieldset>
+                    <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <i18n-t keypath="games.reminders.hint" scope="global">
+                            <template #preferences>
+                                <RouterLink :to="{ name: 'emails' }" class="underline">{{ $t('games.reminders.preferences') }}</RouterLink>
+                            </template>
+                        </i18n-t>
+                    </p>
+                </div>
+                <p v-else-if="isTooLateToRemind" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+                    {{ isOnGribouille ? $t('games.reminders.tooLate.room') : $t('games.reminders.tooLate.link') }}
+                </p>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
-                        <button v-if="hasRemindersButton" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="editReminders">
-                            <AppIcon name="bell" />
-                            {{ $t('games.reminders.button') }}
-                        </button>
+                        <GameCalendarMenu v-if="hasCalendarButton" :game="game" :page-url="pageUrl" />
                         <RouterLink v-if="isOrganizer" :to="{ name: 'games.edit', params: { id: game.id } }" :class="secondaryButtonClass">
                             <AppIcon name="manage" />
                             {{ $t('games.edit.button') }}
                         </RouterLink>
+                        <button v-if="game.can.end" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="confirmEnd">
+                            <AppIcon name="stop" />
+                            {{ $t('games.end.button') }}
+                        </button>
                         <RouterLink v-if="replanLink" :to="replanLink" :class="secondaryButtonClass">
                             <AppIcon name="calendar" />
                             {{ $t('games.replan.button') }}
@@ -433,9 +459,12 @@ const hasActions = computed(
                 </div>
 
                 <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
-                    <li v-if="isOnGribouille">{{ $t('room.join.how', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
+                    <li v-if="isOnGribouille">{{ $t('room.join.how', { minutes: ROOM_OPENS_MINUTES_BEFORE }) }}</li>
                     <li v-else>{{ $t('games.join.howLink', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
-                    <li>{{ $t('games.join.howWords') }}</li>
+                    <li v-if="isOnGribouille">{{ $t('room.join.howLaunch', { minutes: ROOM_LAUNCHES_MINUTES_AFTER }) }}</li>
+                    <li>{{ isOnGribouille ? $t('room.join.howNotified') : $t('games.join.howNotified') }}</li>
+                    <li>{{ isOnGribouille ? $t('room.join.howWords') : $t('games.join.howWords') }}</li>
+                    <li>{{ $t('games.join.howEnd') }}</li>
                 </ul>
 
                 <SignInCallout
@@ -444,7 +473,7 @@ const hasActions = computed(
                     :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
                 />
 
-                <div v-if="game.can.register || canUnregister || canOpenRoom || game.can.open_play || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
+                <div v-if="game.can.register || canUnregister || canOpenRoom || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
                     <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
                         <AppIcon name="leave" />
                         {{ $t('games.registration.unregister') }}
@@ -454,8 +483,7 @@ const hasActions = computed(
                         type="button"
                         :disabled="isRegistering"
                         :class="primaryButtonClass"
-                        :aria-haspopup="canRemind ? 'dialog' : undefined"
-                        @click="startRegistration"
+                        @click="register"
                     >
                         <AppIcon name="check" />
                         {{ $t('games.registration.register') }}
@@ -464,10 +492,6 @@ const hasActions = computed(
                         <AppIcon name="link" />
                         {{ $t(`games.join.open.${game.location}`) }}
                     </a>
-                    <button v-if="game.can.open_play" type="button" :disabled="isOpeningRoom" :class="primaryButtonClass" @click="openRoom">
-                        <AppIcon name="play" />
-                        {{ $t('room.join.open') }}
-                    </button>
                     <RouterLink v-if="canWatchRoom" :to="{ name: 'games.watch', params: { id: game.id } }" :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass">
                         <AppIcon name="eye" />
                         {{ $t('room.join.watch') }}
@@ -538,62 +562,6 @@ const hasActions = computed(
                 </template>
             </ModalDialog>
 
-            <ModalDialog
-                v-model:open="isRemindersDialogOpen"
-                :title="remindersDialog === 'register' ? $t('games.registration.dialogTitle') : $t('games.reminders.button')"
-                :is-dismissible="!isRegistering"
-            >
-                <form v-if="remindersDialog === 'register' || canEditReminders" id="game-reminders" class="text-zinc-900 dark:text-zinc-100" @submit.prevent="confirmReminders">
-                    <fieldset>
-                        <legend class="text-sm font-medium">{{ $t('games.reminders.legend') }}</legend>
-                        <div class="mt-2 space-y-2 text-sm">
-                            <label v-if="canRemindDayBefore" class="flex items-center gap-2">
-                                <input v-model="reminders.remind_day_before" type="checkbox" />
-                                {{ $t('games.reminders.day') }}
-                            </label>
-                            <label v-if="canRemindHourBefore" class="flex items-center gap-2">
-                                <input v-model="reminders.remind_hour_before" type="checkbox" />
-                                {{ $t('games.reminders.hour') }}
-                            </label>
-                        </div>
-                    </fieldset>
-                    <p class="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                        <i18n-t keypath="games.reminders.hint" scope="global">
-                            <template #preferences>
-                                <RouterLink :to="{ name: 'emails' }" class="underline">{{ $t('games.reminders.preferences') }}</RouterLink>
-                            </template>
-                        </i18n-t>
-                    </p>
-                </form>
-                <div v-if="remindersDialog === 'edit'" :class="{ 'mt-6': canEditReminders }" class="text-zinc-900 dark:text-zinc-100">
-                    <h3 class="text-sm font-medium">{{ $t('games.calendar.title') }}</h3>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        <a :href="googleCalendarUrl(game, pageUrl)" target="_blank" rel="noopener noreferrer" :class="secondaryButtonClass">
-                            <AppIcon name="calendar" />
-                            {{ $t('games.calendar.google') }}
-                        </a>
-                        <a :href="gameCalendarFileUrl(game.id)" download :class="secondaryButtonClass">
-                            <AppIcon name="export" />
-                            {{ $t('games.calendar.ics') }}
-                        </a>
-                    </div>
-                </div>
-                <template #actions>
-                    <button type="button" :disabled="isRegistering" :class="secondaryButtonClass" class="w-full sm:w-auto" @click="remindersDialog = null">
-                        {{ remindersDialog === 'edit' && !canEditReminders ? $t('common.close') : $t('common.cancel') }}
-                    </button>
-                    <button
-                        v-if="remindersDialog === 'register' || canEditReminders"
-                        type="submit"
-                        form="game-reminders"
-                        :disabled="isRegistering"
-                        :class="primaryButtonClass"
-                        class="w-full sm:w-auto"
-                    >
-                        {{ remindersDialog === 'register' ? $t('games.registration.register') : $t('games.reminders.save') }}
-                    </button>
-                </template>
-            </ModalDialog>
             <ConfirmDialog
                 v-model:open="isConfirmingUnregister"
                 :title="$t('games.registration.confirmTitle')"
@@ -601,6 +569,15 @@ const hasActions = computed(
                 :confirm-label="$t('games.registration.unregister')"
                 :is-processing="isUnregistering"
                 @confirm="unregister"
+            />
+            <ConfirmDialog
+                v-model:open="isConfirmingEnd"
+                :title="$t('games.end.title')"
+                :message="isOnGribouille && game.play != null && game.play.status !== 'ended' ? $t('games.end.messageRoom') : $t('games.end.message')"
+                :confirm-label="$t('games.end.button')"
+                :is-processing="isEnding"
+                :error="endError"
+                @confirm="end"
             />
         </template>
     </AppLayout>

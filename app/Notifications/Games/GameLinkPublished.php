@@ -31,7 +31,7 @@ class GameLinkPublished extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return $this->channels($notifiable->wantsEmail(EmailNotification::GameLinkPublished));
+        return $this->channels($notifiable->wantsEmail(EmailNotification::GameJoining));
     }
 
     public function appNotificationType(): AppNotificationType

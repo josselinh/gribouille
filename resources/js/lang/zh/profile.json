@@ -74,10 +74,10 @@
             "word_group_favorited": "有人收藏了你的某个词组",
             "group_collection_favorited": "有人收藏了你的某个合集",
             "games": "游戏",
-            "game_registrations": "有玩家报名你的游戏（每场游戏每天最多一封邮件）",
-            "game_link_published": "你报名的游戏的链接或房间已可用",
-            "game_cancelled": "你报名的游戏被取消、改期或删除",
-            "game_reminders": "你在游戏前要求的提醒"
+            "game_reminders": "你为游戏要求的提醒（前一天或提前一小时）",
+            "game_joining": "你可以加入已报名的游戏：房间已开放，或链接已可用",
+            "game_changes": "你报名的游戏被取消、改期或删除",
+            "game_organizing": "你的游戏：报名和退出（每天最多一封邮件）、游戏满员、需要发布链接、游戏超过预计结束时间"
         }
     },
     "google": {

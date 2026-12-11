@@ -40,7 +40,7 @@ class GameDeleted extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return $this->channels($notifiable->wantsEmail(EmailNotification::GameCancelled));
+        return $this->channels($notifiable->wantsEmail(EmailNotification::GameChanges));
     }
 
     public function appNotificationType(): AppNotificationType

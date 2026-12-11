@@ -23,7 +23,7 @@
         "date": "Date",
         "time": "Time",
         "timezone": "In your time zone ({zone}), shown with the game.",
-        "duration": "Duration",
+        "duration": "Estimated duration",
         "capacity": "Players",
         "capacityHint": "You included, {max} at most.",
         "description": "A few words (optional)",
@@ -46,7 +46,7 @@
         "edited": "The game was updated.",
         "location": {
             "legend": "Where is the game played?",
-            "help": "They can change until the game starts.",
+            "help": "They can change until {minutes} minutes before the start.",
             "gribouille": {
                 "label": "Here, on Gribouille",
                 "description": "Draw and guess right on the site."
@@ -106,7 +106,7 @@
             "description": "This game does not exist, or it is private and you did not open its link."
         },
         "loadFailed": "The game could not be loaded.",
-        "duration": "Lasts {duration}",
+        "until": "until about {time}",
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
         "seeNewGame": "See the new game",
@@ -126,7 +126,9 @@
             "other": "Open the game"
         },
         "notYet": "Link not available yet",
-        "opensAt": "expected from {time}"
+        "opensAt": "expected from {time}",
+        "howNotified": "Registered players are told when the link is available, besides the reminder they choose.",
+        "howEnd": "The end time is an estimate: the organizer ends the game whenever they like."
     },
     "registration": {
         "guest": "Sign up or log in to register for this game.",
@@ -140,19 +142,22 @@
         "failed": "Your registration could not be changed. Try again.",
         "unregistered": "You are no longer registered.",
         "confirmTitle": "Unregister from this game?",
-        "confirmMessage": "Your seat will be freed. You can register again while seats are left.",
-        "dialogTitle": "Register for the game"
+        "confirmMessage": "Your seat will be freed. You can register again while seats are left."
     },
     "reminders": {
         "legend": "Remind me",
         "day": "The day before",
         "hour": "An hour before",
-        "hint": "In your notifications, and by email if you turned it on in your {preferences}.",
+        "hint": "In your notifications, and by email depending on your {preferences}.",
         "preferences": "email settings",
-        "saved": "Your reminders are saved.",
-        "failed": "Your reminders could not be saved. Try again.",
-        "button": "My reminders",
-        "save": "Save"
+        "saved": "Your reminder is saved.",
+        "failed": "Your reminder could not be saved. Try again.",
+        "prefix": "Remind me:",
+        "none": "No",
+        "tooLate": {
+            "room": "Too late for a reminder: you will be told when the room opens.",
+            "link": "Too late for a reminder: you will be told when the link is available."
+        }
     },
     "calendar": {
         "title": "Add to my calendar",
@@ -163,7 +168,8 @@
             "skribbl": "Skribbl.io game: {name}",
             "other": "Drawing game: {name}"
         },
-        "eventDetails": "The link to the game will be available on its page shortly before it starts: {url}"
+        "eventDetails": "The link to the game will be available on its page shortly before it starts: {url}",
+        "button": "Calendar"
     },
     "cancel": {
         "button": "Cancel the game",
@@ -306,7 +312,7 @@
         "ongoing": {
             "title": "Right now",
             "started": "Started {date}",
-            "until": "until {time}",
+            "until": "until about {time}",
             "seatsLeft": "{n} seat left | {n} seats left"
         }
     },
@@ -325,7 +331,14 @@
         "cancelHelp": "Cancelling the game tells its players. It stays listed as cancelled.",
         "deleteHelp": "Deleting the game removes it for good.",
         "deleteHelpActive": "Deleting the game removes it for good. Its players are told.",
-        "roomOpen": "The room of the game is open: its place and rules no longer change."
+        "rulesLocked": "The game starts soon: its place and rules no longer change. Its link can still be published."
+    },
+    "end": {
+        "button": "End the game",
+        "title": "End the game?",
+        "message": "The game will be shown as over. Its players are not told.",
+        "messageRoom": "The game will be shown as over, and its room closes for everyone: the ranking and drawings stay on this page.",
+        "ended": "The game is over."
     },
     "replan": {
         "button": "Plan again"

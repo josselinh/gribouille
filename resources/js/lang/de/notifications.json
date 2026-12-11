@@ -68,6 +68,10 @@
             "day": "Erinnerung: Das Spiel {item} beginnt {date}",
             "hour": "Erinnerung: Das Spiel {item} beginnt innerhalb der nächsten Stunde, {date}"
         },
-        "roomOpened": "Der Raum des Spiels {item} am {date} ist geöffnet"
+        "roomOpened": "Der Raum des Spiels {item} am {date} ist geöffnet",
+        "overtime": "Dein Spiel {item} am {date} dauert länger als geplant: Beende es, sobald es vorbei ist",
+        "linkMissing": "Veröffentliche den Link deines Spiels {item} am {date}: Es beginnt in einer Stunde",
+        "full": "Dein Spiel {item} am {date} ist voll",
+        "results": "Die Rangliste und die Galerie des Spiels {item} am {date} sind verfügbar"
     }
 }

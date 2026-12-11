@@ -36,4 +36,16 @@ enum AppNotificationType: string
 
     /** To a player: the game starts tomorrow or within the hour, as they asked to be reminded. */
     case GameReminder = 'game_reminder';
+
+    /** To an organizer: their game went past its estimated end, and they end it once over. */
+    case GameOvertime = 'game_overtime';
+
+    /** To an organizer: their game played elsewhere starts soon and its link is not published. */
+    case GameLinkMissing = 'game_link_missing';
+
+    /** To an organizer: a player took the last seat of their game. */
+    case GameFull = 'game_full';
+
+    /** To the players of a game played on Gribouille: its play is over, its ranking and gallery are on its page. */
+    case GameResults = 'game_results';
 }

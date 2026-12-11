@@ -9,13 +9,12 @@ return [
     'full' => 'Cette partie est complète.',
     'not_active' => 'Cette partie est terminée ou annulée.',
     'started' => 'La partie a commencé : sa date, son lieu et ses règles ne changent plus.',
+    'not_started' => 'La partie n’a pas encore commencé : annulez-la plutôt.',
     'organizer_stays' => 'L’organisateur d’une partie ne peut pas s’en désinscrire. Annulez-la plutôt.',
     'organizer_only' => 'Seul l’organisateur de la partie peut faire cela.',
     'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'link_not_yet' => 'Le lien peut être publié de :minutes minutes avant le début de la partie jusqu’à sa fin.',
     'play' => [
-        'too_early' => 'Le salon ouvre :minutes minutes avant le début de la partie.',
-        'already_open' => 'Le salon de cette partie est déjà ouvert.',
         'not_open' => 'Le salon de cette partie n’est pas ouvert.',
         'cannot_launch' => 'La partie commence dès que deux joueurs sont dans le salon.',
         'cannot_pause' => 'La partie ne peut être mise en pause que pendant qu’elle se joue.',
@@ -77,10 +76,23 @@ return [
             'line' => 'L’organisateur de la partie « :name » du :date a publié le lien pour la rejoindre.',
             'action' => 'Rejoindre la partie',
         ],
+        'link_missing' => [
+            'subject' => 'Publiez le lien de votre partie « :name »',
+            'line' => 'Votre partie « :name » du :date commence dans une heure et son lien n’est pas encore publié : publiez-le sur la page de gestion de la partie, pour que ses joueurs puissent la rejoindre.',
+            'action' => 'Publier le lien',
+        ],
         'room_opened' => [
             'subject' => 'Le salon de la partie « :name » est ouvert',
-            'line' => 'Le salon de la partie « :name » du :date est ouvert : la partie commence dès que l’organisateur la lance.',
+            'line' => 'Le salon de la partie « :name » du :date est ouvert : entrez-y pour jouer.',
             'action' => 'Entrer dans le salon',
+        ],
+        'overtime' => [
+            'subject' => 'Votre partie « :name » dépasse sa fin estimée',
+            'line' => 'Votre partie « :name » du :date devait normalement se terminer à :time. Une fois finie, terminez-la depuis sa page : elle reste en cours jusque-là, au plus :hours heures après sa fin estimée.',
+        ],
+        'full' => [
+            'subject' => 'Votre partie « :name » est complète',
+            'line' => 'Les :capacity places de votre partie « :name » du :date sont prises.',
         ],
         'cancelled' => [
             'subject' => 'Partie « :name » annulée',
@@ -110,10 +122,13 @@ return [
             'subject' => 'Un nouveau joueur pour votre partie « :name »|:count nouveaux joueurs pour votre partie « :name »',
             'line' => ':players s’est inscrit à votre partie « :name » du :date.|:players se sont inscrits à votre partie « :name » du :date.',
             'seats' => ':taken places sur :capacity sont maintenant prises.',
+            'subject_changes' => 'Du changement parmi les joueurs de votre partie « :name »',
+            'left' => ':left a quitté votre partie.|:left ont quitté votre partie.',
         ],
     ],
     'command' => [
         'reminders_sent' => ':count rappel(s) envoyé(s).',
         'digests_sent' => ':count partie(s) récapitulée(s).',
+        'overtime_notices_sent' => ':count organisateur(s) prévenu(s).',
     ],
 ];

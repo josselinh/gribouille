@@ -6,7 +6,8 @@ import { areRoomSoundsMuted, setRoomSoundsMuted } from '@/lib/roomSounds';
 /**
  * The controls of the room of a game, at the end of the line about the turn (or of the waiting room's title): the time
  * left in the turn, the ranking (opened in a dialog), the players of the waiting room (opened in a dialog on phones,
- * `playersLabel`), the pause of the play (its organizer), the freeze of its time (in development) and the sounds.
+ * `playersLabel`), the pause of the play (its organizer), the freeze of its time (in development), the sounds and the end
+ * of the game (its organizer).
  */
 defineProps<{
     timer?: string | null;
@@ -20,6 +21,8 @@ defineProps<{
     /** During the play, in development: the button freezing or unfreezing its time. */
     canFreeze?: boolean;
     isFrozen?: boolean;
+    /** During the play, for the organizer: the button ending the game (confirmed by the page). */
+    canEnd?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +30,7 @@ const emit = defineEmits<{
     openPlayers: [];
     togglePause: [];
     toggleFreeze: [];
+    end: [];
 }>();
 
 const buttonClass = 'flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
@@ -68,6 +72,10 @@ const buttonClass = 'flex size-9 items-center justify-center rounded-lg text-zin
         <button type="button" :class="[buttonClass, focusRingClass]" :aria-pressed="!areRoomSoundsMuted" @click="setRoomSoundsMuted(!areRoomSoundsMuted)">
             <AppIcon :name="areRoomSoundsMuted ? 'muted' : 'sound'" />
             <span class="sr-only">{{ $t('room.sounds') }}</span>
+        </button>
+        <button v-if="canEnd" type="button" :class="[buttonClass, focusRingClass]" aria-haspopup="dialog" :title="$t('room.end.button')" @click="emit('end')">
+            <AppIcon name="stop" />
+            <span class="sr-only">{{ $t('room.end.button') }}</span>
         </button>
     </div>
 </template>

@@ -98,9 +98,12 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     });
     const isExcluded = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_excluded) ?? false);
 
-    /** The moment the current phase ends: the choice, the turn, or the pause after it. */
+    /** The moment the current phase ends: the countdown of the waiting room, the choice, the turn, or the pause after it. */
     const deadline = computed<number | null>(() => {
         const current = turn.value;
+        if (play.value?.status === 'lobby') {
+            return play.value.launches_at ? Date.parse(play.value.launches_at) : null;
+        }
         if (play.value?.status !== 'playing' || current === null) {
             return null;
         }
@@ -112,6 +115,17 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         }
 
         return current.ended_at ? Date.parse(current.ended_at) + ROOM_PAUSE_SECONDS * 1000 : null;
+    });
+    /**
+     * What the waiting room waits for: its organizer, who launches the play when there; the end of its countdown, while
+     * two players wait without them (`launches_at`); otherwise a second player.
+     */
+    const lobbyWaitsFor = computed<'organizer' | 'countdown' | 'player'>(() => {
+        if (play.value?.participants.some((participant) => participant.is_organizer && participant.is_connected)) {
+            return 'organizer';
+        }
+
+        return play.value?.launches_at ? 'countdown' : 'player';
     });
     /** Whole seconds left before the deadline, counted from the moment the time stood still while it does. */
     const secondsLeft = computed(() => {
@@ -452,6 +466,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         isPaused,
         isFrozen,
         secondsLeft,
+        lobbyWaitsFor,
         exclude,
         excludeSpectator,
         withdrawExclusionVote,

@@ -45,10 +45,10 @@ class PreferencesControllerTest extends TestCase
                 'share_type_changed' => true,
                 'word_group_favorited' => false,
                 'group_collection_favorited' => true,
-                'game_registrations' => true,
-                'game_link_published' => true,
-                'game_cancelled' => true,
                 'game_reminders' => true,
+                'game_joining' => true,
+                'game_changes' => true,
+                'game_organizing' => true,
             ]);
         $user->refresh();
         $this->assertSame(Theme::Dark, $user->theme);

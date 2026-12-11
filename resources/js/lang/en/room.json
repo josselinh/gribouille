@@ -18,7 +18,9 @@
         "players": "Players: {connected}/{registered} connected",
         "notThere": "not there yet",
         "start": "Start the game",
-        "automaticStart": "Otherwise, the game starts by itself from {date}, as soon as 2 players are there."
+        "countdown": "The game starts in {time}",
+        "waitingForOrganizer": "Waiting for the organizer to start the game",
+        "waitingForPlayer": "Waiting for a second player"
     },
     "turn": {
         "yourChoice": "Your turn to draw",
@@ -101,11 +103,13 @@
         "message": "The room closes for everyone, and the ranking and drawings are kept on the page of the game."
     },
     "join": {
-        "how": "The organizer opens the room up to {minutes} minutes before the start; otherwise it opens by itself 5 minutes after. Only the registered players play; whoever sees the game can watch it, on a TV for example.",
-        "open": "Open the room",
+        "how": "The room opens by itself {minutes} minutes before the start. Only the registered players play; whoever sees the game can watch it, on a TV for example.",
+        "howWords": "The words of the groups may change until the room opens.",
         "enter": "Join to play",
         "watch": "Join to watch",
-        "notYet": "Room not open yet"
+        "notYet": "Room not open yet",
+        "howLaunch": "The game starts when the organizer launches it. If they are away, it starts by itself {minutes} minutes after the start time, as soon as two players are there, after a countdown.",
+        "howNotified": "Registered players are told when the room opens, besides the reminder they choose."
     },
     "results": {
         "title": "Results",

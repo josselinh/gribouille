@@ -68,6 +68,10 @@
             "day": "提醒：游戏 {item} 将于 {date} 开始",
             "hour": "提醒：游戏 {item} 将在一小时内开始，{date}"
         },
-        "roomOpened": "{date} 的游戏 {item} 的房间已开放"
+        "roomOpened": "{date} 的游戏 {item} 的房间已开放",
+        "overtime": "你在 {date} 的游戏 {item} 已超过预计结束时间：游戏结束后请结束它",
+        "linkMissing": "请发布你 {date} 的游戏 {item} 的链接：游戏将在一小时后开始",
+        "full": "你 {date} 的游戏 {item} 已满员",
+        "results": "{date} 的游戏 {item} 的排名和画廊已可查看"
     }
 }

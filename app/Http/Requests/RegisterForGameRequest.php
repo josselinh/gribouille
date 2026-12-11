@@ -2,15 +2,17 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\GameReminderTime;
 use App\Models\Game;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 /**
- * Registering for a game (POST) or changing the reminders of a registration (PATCH): one the day before, one the hour
- * before the start, each sent in the app and by email when the player wants these emails.
+ * Registering for a game (POST) or changing the reminder of a registration (PATCH): the day before, the hour before or
+ * none, sent in the app and by email when the player wants these emails.
  */
 class RegisterForGameRequest extends FormRequest
 {
@@ -23,15 +25,15 @@ class RegisterForGameRequest extends FormRequest
     }
 
     /**
-     * Get the validation rules that apply to the request.
+     * Get the validation rules that apply to the request: the reminder, `day`, `hour` or null for none; required when
+     * changing it, the default one (Game::DEFAULT_REMINDER) when registering without it.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'remind_day_before' => ['sometimes', 'boolean'],
-            'remind_hour_before' => ['sometimes', 'boolean'],
+            'reminder' => [$this->isMethod('POST') ? 'sometimes' : 'present', 'nullable', Rule::enum(GameReminderTime::class)],
         ];
     }
 
@@ -40,23 +42,15 @@ class RegisterForGameRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return [
-            'remind_day_before' => __('fields.remind_day_before'),
-            'remind_hour_before' => __('fields.remind_hour_before'),
-        ];
+        return ['reminder' => __('fields.reminder')];
     }
 
     /**
-     * The reminder asked for, or the current one when not given (none on registration).
+     * The reminder asked for, none when null; the default one when registering without it.
      */
-    public function remindsDayBefore(): bool
+    public function reminder(): ?GameReminderTime
     {
-        return $this->boolean('remind_day_before', (bool) $this->game()->registrationOf($this->user())?->remind_day_before);
-    }
-
-    public function remindsHourBefore(): bool
-    {
-        return $this->boolean('remind_hour_before', (bool) $this->game()->registrationOf($this->user())?->remind_hour_before);
+        return $this->has('reminder') ? $this->enum('reminder', GameReminderTime::class) : Game::DEFAULT_REMINDER;
     }
 
     public function game(): Game

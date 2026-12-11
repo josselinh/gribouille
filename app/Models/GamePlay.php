@@ -12,6 +12,7 @@ use App\Events\GamePlayUpdated;
 use App\Events\GameSpectatorCommentSent;
 use App\Jobs\AdvanceGamePlay;
 use App\Models\Builders\GamePlayBuilder;
+use App\Notifications\Games\GameResults;
 use App\Notifications\Games\GameRoomOpened;
 use Closure;
 use Database\Factories\GamePlayFactory;
@@ -66,10 +67,11 @@ use Illuminate\Support\Str;
  * @property int $word_choices
  * @property int $revealed_letters
  * @property bool $shows_word_group
+ * @property ?Carbon $launches_at
  * @property ?Carbon $started_at
  * @property ?Carbon $ended_at
  * @property ?GamePlayEndReason $end_reason
- * @property ?Carbon $alone_since
+ * @property ?Carbon $deserted_since
  * @property ?Carbon $paused_at
  * @property ?Carbon $frozen_at
  */
@@ -83,8 +85,14 @@ class GamePlay extends Model
     /** Players needed to launch the play, and to go on taking turns. */
     public const int MIN_PLAYERS = 2;
 
-    /** How long after the start of the game the room opens, and the play launches, by themselves. */
+    /** How long before the start of the game its room opens by itself (its organizer does not open it). */
+    public const int OPENS_MINUTES_BEFORE = Game::LINK_OPENS_MINUTES_BEFORE;
+
+    /** How long after the start of the game its play may launch by itself, its organizer absent. */
     public const int AUTOMATIC_START_MINUTES_AFTER = 5;
+
+    /** How long the waiting room counts down before its play launches by itself. */
+    public const int LAUNCH_COUNTDOWN_SECONDS = 60;
 
     /** How long a player stays connected after their device last told the room (it does every 15 seconds). */
     public const int CONNECTED_SECONDS = 45;
@@ -98,14 +106,14 @@ class GamePlay extends Model
     /** How long without news of the organizer's device before they count as absent. */
     public const int ORGANIZER_ABSENT_SECONDS = 120;
 
-    /** How long after the end of the game the play ends by itself when the organizer is absent. */
-    public const int ENDS_WITHOUT_ORGANIZER_HOURS_AFTER = 2;
+    /**
+     * How long the room may stay deserted (its organizer absent, a single player or none connected) once the estimated
+     * end of the game passed, before the play ends.
+     */
+    public const int DESERTED_MINUTES = 10;
 
-    /** How long after the end of the game the play ends in any case. */
-    public const int MAX_HOURS_AFTER = 6;
-
-    /** How long a single player (or none) may be left connected before the play ends. */
-    public const int ALONE_MINUTES = 10;
+    /** How long the last messages stay cached after the latest one: longer than any play lasts. */
+    private const int CACHED_MESSAGES_HOURS = Game::MAX_DURATION_MINUTES / 60 + Game::AUTOMATIC_END_HOURS_AFTER + 1;
 
     /** How long the drawer may have to pick the word (`choosing_seconds`); past it, one is picked for them. */
     public const array CHOOSING_SECONDS = [10, 15, 20, 30, 45, 60];
@@ -159,10 +167,11 @@ class GamePlay extends Model
             'word_choices' => 'integer',
             'revealed_letters' => 'integer',
             'shows_word_group' => 'boolean',
+            'launches_at' => 'datetime',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'end_reason' => GamePlayEndReason::class,
-            'alone_since' => 'datetime',
+            'deserted_since' => 'datetime',
             'paused_at' => 'datetime',
             'frozen_at' => 'datetime',
         ];
@@ -224,7 +233,7 @@ class GamePlay extends Model
      * Opens the room of the game, unless it already is, with the words its groups the organizer sees offer as its rules
      * export them: those scored too low left out, duplicates removed (regardless of case), and a number of them drawn at
      * random when asked; the separator and the limit of characters, made for other sites, do not apply. It takes the
-     * settings of the room chosen with the game, and its players are told.
+     * settings of the room chosen with the game, and its players who asked for it are told, its organizer included.
      */
     public static function open(Game $game): self
     {
@@ -252,7 +261,7 @@ class GamePlay extends Model
         });
         GamePlayUpdated::dispatch($play);
         if ($isOpening) {
-            Notification::send($game->playersToNotify(), new GameRoomOpened($game));
+            Notification::send($game->playersToNotify(withOrganizer: true), new GameRoomOpened($game));
         }
 
         return $play;
@@ -408,7 +417,7 @@ class GamePlay extends Model
             }
             $comment = $this->messageOf($user, $text, isSpectator: true);
             $comments = [...Cache::get($this->commentsKey(), []), $comment];
-            Cache::put($this->commentsKey(), array_slice($comments, -self::KEPT_MESSAGES), now()->addHours(self::MAX_HOURS_AFTER + 1));
+            Cache::put($this->commentsKey(), array_slice($comments, -self::KEPT_MESSAGES), now()->addHours(self::CACHED_MESSAGES_HOURS));
             GameSpectatorCommentSent::dispatch($this, $comment);
 
             return ['outcome' => GuessOutcome::Sent];
@@ -536,7 +545,7 @@ class GamePlay extends Model
             if (! $this->isFrozen()) {
                 return false;
             }
-            $this->forceFill(['alone_since' => null])->save();
+            $this->forceFill(['deserted_since' => null])->save();
             $this->release('frozen_at');
             GamePlayUpdated::dispatch($this);
 
@@ -893,9 +902,9 @@ class GamePlay extends Model
     }
 
     /**
-     * Ends the play some hours after the end of the game, sooner without the organizer or with a single player left
-     * (never while its time is frozen), and launches it once the start is past and two players are connected; returns
-     * whether it changed.
+     * Ends the play when its game ends by itself, or once its room was deserted for a while after the estimated end of
+     * the game (never while its time is frozen), and launches it by itself in time (see `applyAutomaticLaunch()`);
+     * returns whether it changed.
      */
     private function applyLifecycle(): bool
     {
@@ -903,42 +912,79 @@ class GamePlay extends Model
             return false;
         }
         $game = $this->game;
-        if (now()->gte($game->ends_at->copy()->addHours(self::MAX_HOURS_AFTER))) {
+        if (! $game->automaticEndAt()->isFuture()) {
             $this->end(GamePlayEndReason::TimeLimit);
 
             return true;
         }
-        if (now()->gte($game->ends_at->copy()->addHours(self::ENDS_WITHOUT_ORGANIZER_HOURS_AFTER)) && $this->isOrganizerAbsent()) {
-            $this->end(GamePlayEndReason::OrganizerAbsent);
+        if ($this->endIfDeserted()) {
+            return true;
+        }
+        if ($this->status === GamePlayStatus::Lobby) {
+            return $this->applyAutomaticLaunch();
+        }
+
+        return false;
+    }
+
+    /**
+     * While the organizer is absent and two players are connected, the waiting room counts down (`launches_at`) to
+     * the moment its play launches by itself: LAUNCH_COUNTDOWN_SECONDS from then, never before
+     * AUTOMATIC_START_MINUTES_AFTER the start of the game. The countdown stops when the organizer comes, who launches
+     * the play, or a player leaves. Returns whether it changed.
+     */
+    private function applyAutomaticLaunch(): bool
+    {
+        $isOrganizerConnected = in_array($this->game->organizer_id, $this->connectedParticipants()->modelKeys(), true);
+        if ($isOrganizerConnected || ! $this->canLaunch()) {
+            if ($this->launches_at === null) {
+                return false;
+            }
+            $this->forceFill(['launches_at' => null])->save();
 
             return true;
         }
+        if ($this->launches_at === null) {
+            $launchesAt = max(
+                now()->addSeconds(self::LAUNCH_COUNTDOWN_SECONDS),
+                $this->game->scheduled_at->copy()->addMinutes(self::AUTOMATIC_START_MINUTES_AFTER),
+            );
+            $this->forceFill(['launches_at' => $launchesAt])->save();
+            AdvanceGamePlay::dispatch($this)->delay($launchesAt);
 
-        $connectedCount = $this->connectedParticipants()->count();
-        if ($this->status === GamePlayStatus::Lobby) {
-            if (now()->gte($game->scheduled_at->copy()->addMinutes(self::AUTOMATIC_START_MINUTES_AFTER)) && $this->canLaunch()) {
-                $this->launch();
+            return true;
+        }
+        if ($this->launches_at->isFuture()) {
+            return false;
+        }
+        $this->launch();
 
-                return true;
+        return true;
+    }
+
+    /**
+     * Once the estimated end of the game passed, ends the play when its room was deserted, its organizer absent and a
+     * single player or none connected, for DESERTED_MINUTES (`deserted_since`); returns whether it ended.
+     */
+    private function endIfDeserted(): bool
+    {
+        $isDeserted = ! $this->game->ends_at->isFuture()
+            && $this->isOrganizerAbsent()
+            && $this->connectedParticipants()->count() <= 1;
+        if (! $isDeserted) {
+            if ($this->deserted_since !== null) {
+                $this->forceFill(['deserted_since' => null])->save();
             }
 
             return false;
         }
-
-        if ($connectedCount >= self::MIN_PLAYERS) {
-            if ($this->alone_since !== null) {
-                $this->forceFill(['alone_since' => null])->save();
-            }
+        if ($this->deserted_since === null) {
+            $this->forceFill(['deserted_since' => now()])->save();
 
             return false;
         }
-        if ($this->alone_since === null) {
-            $this->forceFill(['alone_since' => now()])->save();
-
-            return false;
-        }
-        if ($this->alone_since->lte(now()->subMinutes(self::ALONE_MINUTES))) {
-            $this->end(GamePlayEndReason::Alone);
+        if ($this->deserted_since->lte(now()->subMinutes(self::DESERTED_MINUTES))) {
+            $this->end(GamePlayEndReason::Deserted);
 
             return true;
         }
@@ -1007,7 +1053,7 @@ class GamePlay extends Model
 
     private function launch(): void
     {
-        $this->forceFill(['status' => GamePlayStatus::Playing, 'started_at' => now()])->save();
+        $this->forceFill(['status' => GamePlayStatus::Playing, 'launches_at' => null, 'started_at' => now()])->save();
         $this->startTurn();
     }
 
@@ -1194,8 +1240,9 @@ class GamePlay extends Model
     }
 
     /**
-     * Ends the play and its current turn, and forgets its words and chat. The game ends with it when it was planned to
-     * end later, so that it is over everywhere (status, lists, registrations).
+     * Ends the play and its current turn, and forgets its words and chat. The game ends with it unless it already
+     * ended, so that it is over everywhere (status, lists, registrations). Once a play launched ends, unless the game is
+     * cancelled, its players are told that its ranking and gallery are on the page of the game.
      */
     private function end(GamePlayEndReason $reason): void
     {
@@ -1207,13 +1254,17 @@ class GamePlay extends Model
             'status' => GamePlayStatus::Ended,
             'ended_at' => now(),
             'end_reason' => $reason,
-            'alone_since' => null,
+            'deserted_since' => null,
+            'launches_at' => null,
             'paused_at' => null,
             'frozen_at' => null,
         ])->save();
         $game = $this->game;
-        if ($game->ends_at->gt($this->ended_at)) {
-            $game->forceFill(['ends_at' => $this->ended_at])->save();
+        if ($game->ended_at === null) {
+            $game->forceFill(['ended_at' => $this->ended_at])->save();
+        }
+        if ($this->started_at !== null && ! $game->isCancelled()) {
+            Notification::send($game->playersToNotify(withOrganizer: true), new GameResults($game));
         }
         $this->words()->delete();
         Cache::forget($this->messagesKey());
@@ -1234,7 +1285,7 @@ class GamePlay extends Model
     {
         $message = $this->messageOf($user, $text, $isSpectator);
         $messages = [...$this->recentMessages(), $message];
-        Cache::put($this->messagesKey(), array_slice($messages, -self::KEPT_MESSAGES), now()->addHours(self::MAX_HOURS_AFTER + 1));
+        Cache::put($this->messagesKey(), array_slice($messages, -self::KEPT_MESSAGES), now()->addHours(self::CACHED_MESSAGES_HOURS));
         GameChatMessageSent::dispatch($this, $message);
     }
 

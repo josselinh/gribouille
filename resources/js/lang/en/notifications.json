@@ -68,6 +68,10 @@
             "day": "Reminder: the game {item} starts {date}",
             "hour": "Reminder: the game {item} starts within the hour, {date}"
         },
-        "roomOpened": "The room of the game {item} of {date} is open"
+        "roomOpened": "The room of the game {item} of {date} is open",
+        "overtime": "Your game {item} of {date} has gone past its estimated end: end it once it is over",
+        "linkMissing": "Publish the link of your game {item} of {date}: it starts in an hour",
+        "full": "Your game {item} of {date} is full",
+        "results": "The ranking and gallery of the game {item} of {date} are available"
     }
 }

@@ -9,10 +9,12 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 /*
- * Games: the reminders the players asked for, and the daily email of the registrations to the organizers. They need
+ * Games: the reminders the players asked for, the daily email of the registrations to the organizers, and the notice to
+ * the organizers of the games going past their estimated end. They need
  * the scheduler to run every minute in production (`php artisan schedule:run`).
  */
 Schedule::command('games:send-reminders')->everyMinute()->withoutOverlapping();
+Schedule::command('games:send-overtime-notices')->everyMinute()->withoutOverlapping();
 Schedule::command('games:send-registration-digests')->everyFifteenMinutes()->withoutOverlapping();
 
 /*

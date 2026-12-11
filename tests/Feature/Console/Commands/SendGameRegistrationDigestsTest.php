@@ -73,4 +73,30 @@ class SendGameRegistrationDigestsTest extends TestCase
         Notification::assertNotSentTo($game->organizer, GameRegistrationsDigest::class);
         $this->assertSame(0, $game->players()->wherePivotNull('digest_sent_at')->whereKeyNot($game->organizer_id)->count());
     }
+
+    public function test_names_the_players_who_left_after_being_named_but_not_those_never_named(): void
+    {
+        Notification::fake();
+        $this->travelTo(Carbon::parse('2026-12-01 20:00', 'Europe/Paris'));
+        $organizer = User::factory()->create();
+        $game = Game::factory()->organizedBy($organizer)->startingAt(now()->addDays(3))->create();
+        $game->register($alice = User::factory()->create(['name' => 'Alice']));
+        $this->artisan('games:send-registration-digests')->assertSuccessful();
+
+        $game->register($bob = User::factory()->create(['name' => 'Bob']));
+        $game->unregister($alice);
+        $game->unregister($bob);
+        $this->travelTo(Carbon::parse('2026-12-02 20:00', 'Europe/Paris'));
+        $this->artisan('games:send-registration-digests')->assertSuccessful();
+
+        Notification::assertSentTo($organizer, GameRegistrationsDigest::class, function (GameRegistrationsDigest $notification) use ($organizer): bool {
+            $mail = $notification->toMail($organizer);
+
+            return $notification->playerNames === []
+                && $notification->leftNames === ['Alice']
+                && $mail->subject === 'Changes among the players of your game “'.$notification->game->title.'”'
+                && $mail->introLines[0] === 'Alice left your game.';
+        });
+        $this->assertSame(0, $game->departures()->count());
+    }
 }

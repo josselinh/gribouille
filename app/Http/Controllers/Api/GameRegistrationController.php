@@ -21,7 +21,7 @@ class GameRegistrationController extends Controller
      */
     public function store(RegisterForGameRequest $request, Game $game): JsonResponse
     {
-        if (! $game->register($request->user(), $request->remindsDayBefore(), $request->remindsHourBefore())) {
+        if (! $game->register($request->user(), $request->reminder())) {
             throw ValidationException::withMessages(['game' => __('games.full')]);
         }
 
@@ -30,33 +30,30 @@ class GameRegistrationController extends Controller
 
     public function update(RegisterForGameRequest $request, Game $game): JsonResponse
     {
-        $game->updateReminders($request->user(), $request->remindsDayBefore(), $request->remindsHourBefore());
+        $game->changeReminder($request->user(), $request->reminder());
 
         return response()->json(['data' => $this->registration($request, $game)]);
     }
 
     /**
-     * Leaves the game; the organizer is not told.
+     * Leaves the game; the organizer learns it in the next digest of the registrations (`Game::unregister()`).
      */
     public function destroy(Request $request, Game $game): Response
     {
         Gate::authorize('unregister', $game);
 
-        $game->players()->detach($request->user()->getKey());
+        $game->unregister($request->user());
 
         return response()->noContent();
     }
 
     /**
-     * @return array{remind_day_before: bool, remind_hour_before: bool}
+     * The reminder of the user's registration.
+     *
+     * @return array{reminder: ?string}
      */
     private function registration(RegisterForGameRequest $request, Game $game): array
     {
-        $registration = $game->registrationOf($request->user());
-
-        return [
-            'remind_day_before' => (bool) $registration?->remind_day_before,
-            'remind_hour_before' => (bool) $registration?->remind_hour_before,
-        ];
+        return ['reminder' => $game->registrationOf($request->user())?->reminder?->value];
     }
 }

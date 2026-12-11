@@ -23,7 +23,7 @@
         "date": "Datum",
         "time": "Uhrzeit",
         "timezone": "In deiner Zeitzone ({zone}), wird beim Spiel angezeigt.",
-        "duration": "Dauer",
+        "duration": "Geschätzte Dauer",
         "capacity": "Spieler",
         "capacityHint": "Dich eingeschlossen, höchstens {max}.",
         "description": "Ein paar Worte (optional)",
@@ -46,7 +46,7 @@
         "edited": "Das Spiel wurde aktualisiert.",
         "location": {
             "legend": "Wo wird gespielt?",
-            "help": "Bis zum Beginn des Spiels änderbar.",
+            "help": "Sie können sich bis {minutes} Minuten vor dem Beginn ändern.",
             "gribouille": {
                 "label": "Hier, auf Gribouille",
                 "description": "Zeichnet und ratet direkt auf der Website."
@@ -106,7 +106,7 @@
             "description": "Dieses Spiel existiert nicht, oder es ist privat und du hast seinen Link nicht geöffnet."
         },
         "loadFailed": "Das Spiel konnte nicht geladen werden.",
-        "duration": "Dauert {duration}",
+        "until": "bis voraussichtlich {time}",
         "cancelled": "Dieses Spiel wurde von seinem Organisator abgesagt.",
         "rescheduled": "Dieses Spiel wurde auf ein anderes Datum verschoben.",
         "seeNewGame": "Neues Spiel ansehen",
@@ -126,7 +126,9 @@
             "other": "Spiel öffnen"
         },
         "notYet": "Link noch nicht verfügbar",
-        "opensAt": "erwartet ab {time}"
+        "opensAt": "erwartet ab {time}",
+        "howNotified": "Angemeldete Spieler werden benachrichtigt, wenn der Link verfügbar ist, zusätzlich zu der Erinnerung, die sie wählen.",
+        "howEnd": "Die Endzeit ist eine Schätzung: Der Organisator beendet das Spiel, wann er möchte."
     },
     "registration": {
         "guest": "Registriere dich oder melde dich an, um an diesem Spiel teilzunehmen.",
@@ -140,19 +142,22 @@
         "failed": "Deine Anmeldung konnte nicht geändert werden. Versuche es erneut.",
         "unregistered": "Du bist nicht mehr angemeldet.",
         "confirmTitle": "Von diesem Spiel abmelden?",
-        "confirmMessage": "Dein Platz wird frei. Du kannst dich erneut anmelden, solange Plätze frei sind.",
-        "dialogTitle": "Für das Spiel anmelden"
+        "confirmMessage": "Dein Platz wird frei. Du kannst dich erneut anmelden, solange Plätze frei sind."
     },
     "reminders": {
         "legend": "Erinnere mich",
         "day": "Am Vortag",
         "hour": "Eine Stunde vorher",
-        "hint": "In deinen Benachrichtigungen und per E-Mail, wenn du es in deinen {preferences} aktiviert hast.",
+        "hint": "In deinen Benachrichtigungen und per E-Mail je nach deinen {preferences}.",
         "preferences": "E-Mail-Einstellungen",
-        "saved": "Deine Erinnerungen sind gespeichert.",
-        "failed": "Deine Erinnerungen konnten nicht gespeichert werden. Versuche es erneut.",
-        "button": "Meine Erinnerungen",
-        "save": "Speichern"
+        "saved": "Deine Erinnerung ist gespeichert.",
+        "failed": "Deine Erinnerung konnte nicht gespeichert werden. Versuche es noch einmal.",
+        "prefix": "Erinnere mich:",
+        "none": "Nein",
+        "tooLate": {
+            "room": "Zu spät für eine Erinnerung: Du wirst benachrichtigt, wenn der Raum öffnet.",
+            "link": "Zu spät für eine Erinnerung: Du wirst benachrichtigt, wenn der Link verfügbar ist."
+        }
     },
     "calendar": {
         "title": "Zu meinem Kalender hinzufügen",
@@ -163,7 +168,8 @@
             "skribbl": "Skribbl.io-Spiel: {name}",
             "other": "Zeichenspiel: {name}"
         },
-        "eventDetails": "Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: {url}"
+        "eventDetails": "Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: {url}",
+        "button": "Kalender"
     },
     "cancel": {
         "button": "Spiel absagen",
@@ -306,7 +312,7 @@
         "ongoing": {
             "title": "Gerade jetzt",
             "started": "Begonnen {date}",
-            "until": "bis {time}",
+            "until": "bis voraussichtlich {time}",
             "seatsLeft": "{n} Platz frei | {n} Plätze frei"
         }
     },
@@ -325,7 +331,14 @@
         "cancelHelp": "Wenn du das Spiel absagst, werden seine Spieler benachrichtigt. Es bleibt als abgesagt sichtbar.",
         "deleteHelp": "Wenn du das Spiel löschst, ist es endgültig weg.",
         "deleteHelpActive": "Wenn du das Spiel löschst, ist es endgültig weg. Seine Spieler werden benachrichtigt.",
-        "roomOpen": "Der Raum des Spiels ist geöffnet: Ort und Regeln ändern sich nicht mehr."
+        "rulesLocked": "Das Spiel beginnt bald: Ort und Regeln ändern sich nicht mehr. Der Link kann noch veröffentlicht werden."
+    },
+    "end": {
+        "button": "Spiel beenden",
+        "title": "Spiel beenden?",
+        "message": "Das Spiel wird als vorbei angezeigt. Seine Spieler werden nicht benachrichtigt.",
+        "messageRoom": "Das Spiel wird als vorbei angezeigt, und sein Raum schließt sich für alle: Rangliste und Zeichnungen bleiben auf dieser Seite.",
+        "ended": "Das Spiel ist vorbei."
     },
     "replan": {
         "button": "Erneut planen"

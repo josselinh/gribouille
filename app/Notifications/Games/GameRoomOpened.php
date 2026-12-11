@@ -15,8 +15,8 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
- * Tells the players of a game played on Gribouille that its room opened, by its organizer or by itself, with a link to
- * enter it: the email of a link published elsewhere (EmailNotification::GameLinkPublished).
+ * Tells the players of a game played on Gribouille, its organizer included, that its room opened by itself shortly
+ * before the start (`GamePlay::OPENS_MINUTES_BEFORE`), with a link to enter it: the email of a link published elsewhere (EmailNotification::GameJoining).
  *
  * Dropped when the game was deleted before it was sent.
  */
@@ -32,7 +32,7 @@ class GameRoomOpened extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return $this->channels($notifiable->wantsEmail(EmailNotification::GameLinkPublished));
+        return $this->channels($notifiable->wantsEmail(EmailNotification::GameJoining));
     }
 
     public function appNotificationType(): AppNotificationType

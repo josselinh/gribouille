@@ -9,13 +9,12 @@ return [
     'full' => 'Dieses Spiel ist voll.',
     'not_active' => 'Dieses Spiel ist vorbei oder abgesagt.',
     'started' => 'Das Spiel hat begonnen: Datum, Ort und Regeln ändern sich nicht mehr.',
+    'not_started' => 'Das Spiel hat noch nicht begonnen: Sag es stattdessen ab.',
     'organizer_stays' => 'Der Organisator eines Spiels kann es nicht verlassen. Sage es stattdessen ab.',
     'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
     'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
     'play' => [
-        'too_early' => 'Der Raum öffnet :minutes Minuten vor Beginn des Spiels.',
-        'already_open' => 'Der Raum dieses Spiels ist bereits geöffnet.',
         'not_open' => 'Der Raum dieses Spiels ist nicht geöffnet.',
         'cannot_launch' => 'Das Spiel beginnt, sobald zwei Spieler im Raum sind.',
         'cannot_pause' => 'Das Spiel kann nur pausiert werden, während es läuft.',
@@ -77,10 +76,23 @@ return [
             'line' => 'Der Organisator des Spiels „:name“ am :date hat den Link zur Teilnahme veröffentlicht.',
             'action' => 'Am Spiel teilnehmen',
         ],
+        'link_missing' => [
+            'subject' => 'Veröffentliche den Link deines Spiels „:name“',
+            'line' => 'Dein Spiel „:name“ am :date beginnt in einer Stunde und sein Link ist noch nicht veröffentlicht: Veröffentliche ihn auf der Seite zur Verwaltung des Spiels, damit die Spieler beitreten können.',
+            'action' => 'Link veröffentlichen',
+        ],
         'room_opened' => [
             'subject' => 'Der Raum des Spiels „:name“ ist geöffnet',
-            'line' => 'Der Raum des Spiels „:name“ am :date ist geöffnet: Das Spiel beginnt, sobald der Organisator es startet.',
+            'line' => 'Der Raum des Spiels „:name“ am :date ist geöffnet: Betritt ihn, um zu spielen.',
             'action' => 'Raum betreten',
+        ],
+        'overtime' => [
+            'subject' => 'Dein Spiel „:name“ dauert länger als geplant',
+            'line' => 'Dein Spiel „:name“ am :date sollte voraussichtlich um :time enden. Beende es auf seiner Seite, sobald es vorbei ist: Bis dahin läuft es weiter, höchstens :hours Stunden nach dem geplanten Ende.',
+        ],
+        'full' => [
+            'subject' => 'Dein Spiel „:name“ ist voll',
+            'line' => 'Alle :capacity Plätze deines Spiels „:name“ am :date sind belegt.',
         ],
         'cancelled' => [
             'subject' => 'Spiel „:name“ abgesagt',
@@ -110,10 +122,13 @@ return [
             'subject' => 'Ein neuer Spieler für dein Spiel „:name“|:count neue Spieler für dein Spiel „:name“',
             'line' => ':players hat sich für dein Spiel „:name“ am :date angemeldet.|:players haben sich für dein Spiel „:name“ am :date angemeldet.',
             'seats' => ':taken der :capacity Plätze sind jetzt belegt.',
+            'subject_changes' => 'Änderungen bei den Spielern deines Spiels „:name“',
+            'left' => ':left hat dein Spiel verlassen.|:left haben dein Spiel verlassen.',
         ],
     ],
     'command' => [
         'reminders_sent' => ':count Erinnerung(en) gesendet.',
         'digests_sent' => ':count Spiel(e) zusammengefasst.',
+        'overtime_notices_sent' => ':count Organisator(en) benachrichtigt.',
     ],
 ];

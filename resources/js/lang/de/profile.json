@@ -74,10 +74,10 @@
             "word_group_favorited": "Jemand fügt eine deiner Gruppen zu seinen Favoriten hinzu",
             "group_collection_favorited": "Jemand fügt eine deiner Sammlungen zu seinen Favoriten hinzu",
             "games": "Spiele",
-            "game_registrations": "Spieler melden sich für eines deiner Spiele an (höchstens eine E-Mail pro Tag und Spiel)",
-            "game_link_published": "Der Link oder der Raum eines Spiels, für das du angemeldet bist, ist verfügbar",
-            "game_cancelled": "Ein Spiel, für das du angemeldet bist, wird abgesagt, verschoben oder gelöscht",
-            "game_reminders": "Die Erinnerungen, die du vor einem Spiel wünschst"
+            "game_reminders": "Die Erinnerung, die du vor einem Spiel wünschst (am Vortag oder eine Stunde vorher)",
+            "game_joining": "Du kannst einem Spiel beitreten, für das du angemeldet bist: Sein Raum ist offen oder sein Link ist verfügbar",
+            "game_changes": "Ein Spiel, für das du angemeldet bist, wird abgesagt, verschoben oder gelöscht",
+            "game_organizing": "Deine Spiele: An- und Abmeldungen (höchstens eine E-Mail pro Tag), ein volles Spiel, ein zu veröffentlichender Link, ein Spiel, das sein geschätztes Ende überschreitet"
         }
     },
     "google": {

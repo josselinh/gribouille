@@ -65,8 +65,8 @@ watch([gameId, currentSiteVersion], load, { immediate: true });
 /** The form shows until the game ends; once started, its start, place and rules no longer change. */
 const isEditable = computed(() => game.value?.can.update ?? false);
 const hasStarted = computed(() => game.value !== null && game.value.can.update && !game.value.can.reschedule);
-/** Before it starts, its room on Gribouille may already be open, which took its place and rules. */
-const isRoomOpen = computed(() => game.value !== null && game.value.can.update && !hasStarted.value && !game.value.can.edit_rules);
+/** Shortly before it starts (its room opens on Gribouille), its place and rules no longer change. */
+const hasLockedRules = computed(() => game.value !== null && game.value.can.update && !hasStarted.value && !game.value.can.edit_rules);
 const isProcessing = ref(false);
 const isRescheduling = ref(false);
 
@@ -185,11 +185,11 @@ const endingSectionClass = `mt-6 ${listPanelClass}`;
                         {{ $t('games.edit.started') }}
                     </p>
                     <p
-                        v-else-if="isRoomOpen"
+                        v-else-if="hasLockedRules"
                         role="status"
                         class="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
                     >
-                        {{ $t('games.edit.roomOpen') }}
+                        {{ $t('games.edit.rulesLocked') }}
                     </p>
                     <!-- One white panel: the form's sections, then its buttons. -->
                     <div class="mt-6" :class="listPanelClass">
