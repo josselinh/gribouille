@@ -41,6 +41,7 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/explore', 'explore');
     Route::get('/privacy', 'privacy');
     Route::get('/login', 'application')->name("{$namePrefix}login");
+    Route::get('/connect', 'application');
     Route::get('/link', 'application');
     Route::get('/reset-password/{token}', 'application')->name("{$namePrefix}password.reset");
     Route::get('/email/verify', 'application')->name("{$namePrefix}verification.notice");

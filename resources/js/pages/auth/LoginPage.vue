@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import AuthCard from '@/components/AuthCard.vue';
 import FormField from '@/components/FormField.vue';
 import GoogleButton from '@/components/GoogleButton.vue';
-import PhoneLoginPanel from '@/components/PhoneLoginPanel.vue';
 import PrimaryButton from '@/components/PrimaryButton.vue';
 import StatusMessage from '@/components/StatusMessage.vue';
 import { useForm } from '@/composables/useForm';
@@ -41,22 +39,10 @@ async function submit(): Promise<void> {
     const isSuccessful = await form.submit((data) => auth.login(data));
 
     if (isSuccessful) {
-        await goBack();
+        await router.push(consumePendingRedirect() ?? { name: 'home' });
     } else {
         form.reset('password');
     }
-}
-
-/** Logging in with a phone where the user is logged in, handy on a TV (`PhoneLoginPanel`). */
-const isPhoneLoginShown = ref(false);
-
-async function onPhoneLogin(): Promise<void> {
-    await auth.fetchUser();
-    await goBack();
-}
-
-async function goBack(): Promise<void> {
-    await router.push(consumePendingRedirect() ?? { name: 'home' });
 }
 </script>
 
@@ -101,16 +87,11 @@ async function goBack(): Promise<void> {
         </div>
         <p v-if="googleError" role="alert" class="mb-4 rounded-lg bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-700 dark:text-red-400">{{ googleError }}</p>
         <GoogleButton :label="$t('auth.google.continue')" />
-        <div class="mt-3">
-            <div v-if="isPhoneLoginShown" class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4">
-                <PhoneLoginPanel :remember="form.data.remember" @logged-in="onPhoneLogin" />
-                <p class="mt-3 text-center text-xs text-zinc-500 dark:text-zinc-400">{{ $t('auth.phoneLogin.rememberHint') }}</p>
-            </div>
-            <button v-else type="button" :class="[secondaryButtonClass, 'w-full']" @click="isPhoneLoginShown = true">
-                <AppIcon name="phone" />
-                {{ $t('auth.phoneLogin.button') }}
-            </button>
-        </div>
+        <!-- Logging in with a phone where the user is logged in, handy on a TV, has its own page (`/connect`). -->
+        <RouterLink :to="{ name: 'connect', query: typeof redirect === 'string' ? { redirect } : {} }" :class="[secondaryButtonClass, 'mt-3 w-full']">
+            <AppIcon name="phone" />
+            {{ $t('auth.phoneLogin.button') }}
+        </RouterLink>
 
         <template #footer>
             {{ $t('auth.login.noAccount') }}

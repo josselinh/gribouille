@@ -7,7 +7,7 @@ import type { PhoneLoginCode, PhoneLoginRequest, PhoneLoginStatus } from '@/type
  * its code, the phone confirms it, and the device, asking every few seconds, is then logged in.
  */
 
-/** Starts a request on the device (login page). */
+/** Starts a request on the device (`/connect`). */
 export async function startPhoneLogin(): Promise<PhoneLoginRequest> {
     await ensureCsrfCookie();
     const { data } = await http.post<ResourceResponse<PhoneLoginRequest>>('/login/phone');

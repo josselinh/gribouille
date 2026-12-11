@@ -8,12 +8,12 @@ import { formatPhoneLoginCode } from '@/lib/phoneLogin';
 import type { PhoneLoginRequest } from '@/types/models';
 
 /**
- * The login page's way of logging in with a phone where the user is logged in (a TV, a computer): it shows the code of a
+ * Logging in with a phone where the user is logged in (a TV, a computer; the page `/connect`): it shows the code of a
  * request as a QR code, which opens the confirmation page on the phone, and as text, with that page's address, then asks
  * every few seconds whether the phone confirmed it. A request that expired is replaced by a new one.
  */
 const props = defineProps<{
-    /** "Remember me" of the login page: whether the device stays logged in. */
+    /** "Remember me": whether the device stays logged in. */
     remember: boolean;
 }>();
 

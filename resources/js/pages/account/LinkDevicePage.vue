@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { isAxiosError } from 'axios';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { confirmPhoneLogin, fetchPhoneLoginCode } from '@/api/phoneLogin';
 import AuthCard from '@/components/AuthCard.vue';
 import FormField from '@/components/FormField.vue';
@@ -11,12 +11,16 @@ import { secondaryButtonClass } from '@/lib/buttons';
 import { formatPhoneLoginCode, normalizePhoneLoginCode } from '@/lib/phoneLogin';
 
 /**
- * Logging a device (a TV, a computer) into the user's account from their phone: opened by the QR code its login page
- * shows (`?code=`), or from the account menu, where the user types the code it shows. The code is checked, then
+ * Logging a device (a TV, a computer) into the user's account from their phone: opened by the QR code its page
+ * `/connect` shows (`?code=`), or from the account menu, where the user types the code it shows. The code is checked, then
  * confirmed after a warning, the device getting access to the whole account.
  */
 const route = useRoute();
+const router = useRouter();
 const { t } = useI18n();
+
+/** The page to open on the device ("gribouille.app/connect"). */
+const connectAddress = computed(() => `${window.location.host}${router.resolve({ name: 'connect' }).href}`);
 
 const typedCode = ref(typeof route.query.code === 'string' ? route.query.code : '');
 /** The code checked, waiting for the confirmation. */
@@ -79,7 +83,7 @@ if (typedCode.value !== '') {
 </script>
 
 <template>
-    <AuthCard :title="$t('auth.linkDevice.title')" :description="$t('auth.linkDevice.description')">
+    <AuthCard :title="$t('auth.linkDevice.title')" :description="$t('auth.linkDevice.description', { address: connectAddress })">
         <p v-if="step === 'confirmed'" role="status" class="rounded-lg bg-green-50 dark:bg-green-950/40 px-3 py-2 text-sm text-green-700 dark:text-green-400">
             {{ $t('auth.linkDevice.confirmed') }}
         </p>

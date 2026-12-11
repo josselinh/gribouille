@@ -180,6 +180,13 @@ export const router = createRouter({
                     meta: { guestOnly: true },
                 },
                 {
+                    /* Logging in with a phone where the user is logged in, short to type on a TV. */
+                    path: 'connect',
+                    name: 'connect',
+                    component: () => import('@/pages/auth/ConnectPage.vue'),
+                    meta: { guestOnly: true },
+                },
+                {
                     path: 'register',
                     name: 'register',
                     component: () => import('@/pages/auth/RegisterPage.vue'),

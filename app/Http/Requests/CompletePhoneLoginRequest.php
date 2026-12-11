@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * A device asking whether its request to log in with a phone was confirmed (see `PhoneLogin`), with the secret it
- * kept and whether it stays logged in ("Remember me" of the login page).
+ * kept and whether it stays logged in ("Remember me" of `/connect`).
  */
 class CompletePhoneLoginRequest extends FormRequest
 {

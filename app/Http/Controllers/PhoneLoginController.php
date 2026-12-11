@@ -8,7 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * The device side of logging in with a phone (see `PhoneLogin`): the login page starts a request, shows its code,
+ * The device side of logging in with a phone (see `PhoneLogin`): the page `/connect` starts a request, shows its code,
  * then asks every few seconds whether it was confirmed, which logs it in. Beside Fortify's `/login`, as a web route,
  * since it opens a session.
  */
