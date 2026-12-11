@@ -121,8 +121,8 @@ export function renderStrokeFrom(context: CanvasRenderingContext2D, stroke: Stro
 const FILL_TOLERANCE = 48;
 
 /**
- * Fills the area of the colour of the given pixel with the given colour (scanline flood fill), on the logical canvas.
- * The same operations give the same picture on every device.
+ * Fills the area of the colour of the given pixel with the given colour (scanline flood fill), on the logical canvas,
+ * spreading one pixel over its edges. The same operations give the same picture on every device.
  */
 export function floodFill(context: CanvasRenderingContext2D, x: number, y: number, color: string): void {
     const startX = Math.floor(x);
@@ -177,7 +177,40 @@ export function floodFill(context: CanvasRenderingContext2D, x: number, y: numbe
             isBelowOpen = queueNeighbour(pointX, pointY + 1, isBelowOpen);
         }
     }
+    spreadFillOverEdges(pixels, filled, red, green, blue);
     context.putImageData(image, 0, 0);
+}
+
+/**
+ * Paints with the colour of the fill every pixel touching the filled area: the antialiased edges of the strokes around
+ * it, too far from the clicked colour to be filled, would otherwise leave a pale outline between the fill and them.
+ */
+function spreadFillOverEdges(pixels: Uint8ClampedArray, filled: Uint8Array, red: number, green: number, blue: number): void {
+    for (let pointY = 0; pointY < CANVAS_HEIGHT; pointY++) {
+        for (let pointX = 0; pointX < CANVAS_WIDTH; pointX++) {
+            const offset = pointY * CANVAS_WIDTH + pointX;
+            if (filled[offset] || !touchesFilledPixel(filled, pointX, pointY)) {
+                continue;
+            }
+            pixels[offset * 4] = red;
+            pixels[offset * 4 + 1] = green;
+            pixels[offset * 4 + 2] = blue;
+            pixels[offset * 4 + 3] = 255;
+        }
+    }
+}
+
+/** Whether one of the eight pixels around the given one was filled. */
+function touchesFilledPixel(filled: Uint8Array, pointX: number, pointY: number): boolean {
+    for (let neighbourY = Math.max(0, pointY - 1); neighbourY <= Math.min(CANVAS_HEIGHT - 1, pointY + 1); neighbourY++) {
+        for (let neighbourX = Math.max(0, pointX - 1); neighbourX <= Math.min(CANVAS_WIDTH - 1, pointX + 1); neighbourX++) {
+            if (filled[neighbourY * CANVAS_WIDTH + neighbourX]) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 function hexToRgb(color: string): [number, number, number] {
