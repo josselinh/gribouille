@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PhoneLoginController;
 use App\Http\Controllers\RobotsTxtController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\RedirectLocaleQuery;
@@ -25,6 +26,12 @@ Route::controller(GoogleAuthController::class)->prefix('auth/google')->name('goo
     Route::get('callback', 'callback')->name('callback');
 });
 
+// Logging a device in with a phone where the user is logged in (see `PhoneLogin`): the device's side.
+Route::controller(PhoneLoginController::class)->prefix('login/phone')->name('phone-login.')->group(function () {
+    Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+    Route::post('session', 'session')->middleware('throttle:60,1')->name('session');
+});
+
 /*
  * Every page in each version of the site: English at the plain address, French and German under their prefix
  * (`/fr/explore`), named after the English ones (`fr.login`). See `IndexedLocales`.
@@ -34,6 +41,7 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/explore', 'explore');
     Route::get('/privacy', 'privacy');
     Route::get('/login', 'application')->name("{$namePrefix}login");
+    Route::get('/link', 'application');
     Route::get('/reset-password/{token}', 'application')->name("{$namePrefix}password.reset");
     Route::get('/email/verify', 'application')->name("{$namePrefix}verification.notice");
     Route::get('/register', 'application');

@@ -161,6 +161,13 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
+                    /* Logging a device (a TV, a computer) in from the phone, opened by the QR code of its login page. */
+                    path: 'link',
+                    name: 'link-device',
+                    component: () => import('@/pages/account/LinkDevicePage.vue'),
+                    meta: { requiresVerified: true },
+                },
+                {
                     path: 'users/:id',
                     name: 'users.show',
                     component: () => import('@/pages/users/UserPage.vue'),

@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\GroupCollectionController;
 use App\Http\Controllers\Api\GroupCollectionSharingController;
 use App\Http\Controllers\Api\GroupCollectionWordGroupController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PhoneLoginConfirmationController;
 use App\Http\Controllers\Api\PreferencesController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\ShareInvitationController;
@@ -38,6 +39,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('verified')->group(function () {
         Route::patch('user/preferences', [PreferencesController::class, 'update'])->name('api.user.preferences.update');
         Route::delete('user/google', [GoogleAccountController::class, 'destroy'])->name('api.user.google.destroy');
+
+        // Logging a device in with this phone (see `PhoneLogin`): checking its code, then confirming it.
+        Route::controller(PhoneLoginConfirmationController::class)->prefix('phone-login/{code}')->name('phone-login.')
+            ->middleware('throttle:10,1')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::post('/', 'store')->name('confirm');
+            });
 
         Route::put('word-groups/{word_group}/favorite', [FavoriteWordGroupController::class, 'update'])->name('word-groups.favorite.update');
         Route::delete('word-groups/{word_group}/favorite', [FavoriteWordGroupController::class, 'destroy'])->name('word-groups.favorite.destroy');

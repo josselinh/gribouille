@@ -522,3 +522,19 @@ export interface GamePlay {
     gallery?: GameGalleryItem[];
     server_time: string;
 }
+
+/** A request to log a device in with a phone (`POST /login/phone`): its code, shown, and its secret, kept by the device. */
+export interface PhoneLoginRequest {
+    code: string;
+    secret: string;
+    expires_at: string;
+}
+
+/** Whether a request to log a device in with a phone was confirmed (`POST /login/phone/session`). */
+export type PhoneLoginStatus = 'pending' | 'confirmed';
+
+/** A request waiting for its confirmation on the phone (`GET /api/phone-login/{code}`). */
+export interface PhoneLoginCode {
+    code: string;
+    expires_at: string;
+}

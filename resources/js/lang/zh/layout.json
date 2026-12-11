@@ -26,6 +26,7 @@
         "profile": "我的资料",
         "security": "安全",
         "emails": "邮件通知",
+        "linkDevice": "登录设备",
         "logout": "退出登录"
     },
     "toasts": {
