@@ -104,8 +104,8 @@ const isEnlarged = computed({
 
         <ModalDialog v-model:open="isEnlarged" :title="enlarged?.word ?? ''" is-wide>
             <template v-if="enlarged">
-                <div class="relative">
-                    <img :src="gameDrawingUrl(gameId, enlarged.id)" :alt="enlarged.word" class="aspect-[4/3] w-full rounded-lg bg-white object-contain" />
+                <div class="relative mx-auto aspect-[4/3] w-full max-w-[min(100%,calc((100dvh-14rem)*4/3))]">
+                    <img :src="gameDrawingUrl(gameId, enlarged.id)" :alt="enlarged.word" class="size-full rounded-lg bg-white object-contain" />
                     <template v-if="drawings.length > 1">
                         <button type="button" :class="[arrowClass, 'left-2']" :aria-label="$t('room.results.previous')" @click="browse(-1)">
                             <AppIcon name="chevron-left" class="size-6" />
