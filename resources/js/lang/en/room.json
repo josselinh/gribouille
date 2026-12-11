@@ -15,6 +15,7 @@
         "title": "Waiting room",
         "scheduled": "Planned for {date}",
         "settings": "{seconds} s per turn · {choices} words offered · {letters} letters revealed",
+        "settingsRandomWord": "{seconds} s per turn · random word · {letters} letters revealed",
         "players": "Players: {connected}/{registered} connected",
         "notThere": "not there yet",
         "start": "Start the game",
@@ -118,6 +119,9 @@
         "ranking": "Ranking",
         "gallery": "Drawings",
         "noDrawing": "No drawing",
+        "enlarge": "Enlarge the drawing of {word}",
+        "previous": "Previous drawing",
+        "next": "Next drawing",
         "drawnBy": "by {name}"
     },
     "moderation": {

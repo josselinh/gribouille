@@ -69,9 +69,7 @@
             "help": "On the page of the game, you will copy its words with these settings.",
             "limitCharacters": "Limit the number of characters",
             "maxCharacters": "Limit of characters",
-            "charactersUnit": "characters",
-            "drawWords": "Draw words at random",
-            "wordsUnit": "words"
+            "charactersUnit": "characters"
         },
         "sections": {
             "details": "Presentation",
@@ -79,6 +77,7 @@
             "location": "Place of the game",
             "rules": "Rules of the game"
         },
+        "rightNow": "Right now",
         "inMinutes": "In {n} minutes",
         "inAnHour": "In 1 hour",
         "thisEvening": "This evening",
@@ -91,7 +90,11 @@
             "words": "{n} word | {n} words",
             "revealedLetters": "Letters revealed during a turn",
             "letters": "None | {n} letter | {n} letters",
-            "showsWordGroup": "Show the name of the word's group",
+            "showsFirstLetter": "Always show the first letter",
+            "randomWord": "Random",
+            "randomWord": "The word is picked at random for the drawer, who does not choose",
+        "showsFirstLetter": "The first letter of the word is always shown",
+        "showsWordGroup": "Show the name of the word's group",
             "showsWordGroupHint": "A category hint for the guessers, shown even to those who cannot see the group."
         }
     },
@@ -346,7 +349,6 @@
     "rules": {
         "title": "Rules of the game",
         "maxCharacters": "{n} characters at most in all",
-        "drawCount": "{n} word drawn at random from the groups | {n} words drawn at random from the groups",
         "lowScored": "Words scored {threshold} or less left out",
         "deduplicated": "Duplicates removed",
         "none": "Every word of the groups is played.",

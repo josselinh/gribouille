@@ -13,6 +13,8 @@ export type IconName =
     | 'chat'
     | 'check'
     | 'chevron-down'
+    | 'chevron-left'
+    | 'chevron-right'
     | 'clock'
     | 'close'
     | 'contribute'
@@ -80,6 +82,12 @@ defineProps<{
         </template>
         <template v-else-if="name === 'chevron-down'">
             <path d="m6 9 6 6 6-6" />
+        </template>
+        <template v-else-if="name === 'chevron-left'">
+            <path d="m15 6-6 6 6 6" />
+        </template>
+        <template v-else-if="name === 'chevron-right'">
+            <path d="m9 6 6 6-6 6" />
         </template>
         <template v-else-if="name === 'minus'">
             <path d="M5 12h14" />

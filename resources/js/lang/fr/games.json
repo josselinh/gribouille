@@ -69,9 +69,7 @@
             "help": "Sur la page de la partie, vous copierez ses mots avec ces réglages.",
             "limitCharacters": "Limiter le nombre de caractères",
             "maxCharacters": "Limite de caractères",
-            "charactersUnit": "caractères",
-            "drawWords": "Tirer des mots au hasard",
-            "wordsUnit": "mots"
+            "charactersUnit": "caractères"
         },
         "sections": {
             "details": "Présentation",
@@ -79,6 +77,7 @@
             "location": "Lieu de la partie",
             "rules": "Règles de la partie"
         },
+        "rightNow": "Tout de suite",
         "inMinutes": "Dans {n} minutes",
         "inAnHour": "Dans 1 h",
         "thisEvening": "En soirée",
@@ -91,7 +90,11 @@
             "words": "{n} mot | {n} mots",
             "revealedLetters": "Lettres révélées pendant un tour",
             "letters": "Aucune | {n} lettre | {n} lettres",
-            "showsWordGroup": "Afficher le nom du groupe du mot",
+            "showsFirstLetter": "Toujours afficher la première lettre",
+            "randomWord": "Aléatoire",
+            "randomWord": "Le mot du dessinateur est tiré au hasard, sans choix",
+        "showsFirstLetter": "La première lettre du mot est toujours affichée",
+        "showsWordGroup": "Afficher le nom du groupe du mot",
             "showsWordGroupHint": "Un indice de catégorie pour les joueurs qui devinent, affiché même à ceux qui ne voient pas le groupe."
         }
     },
@@ -346,7 +349,6 @@
     "rules": {
         "title": "Règles de la partie",
         "maxCharacters": "Au plus {n} caractères au total",
-        "drawCount": "{n} mot tiré au hasard parmi ceux des groupes | {n} mots tirés au hasard parmi ceux des groupes",
         "lowScored": "Mots notés {threshold} ou moins exclus",
         "deduplicated": "Doublons retirés",
         "none": "Tous les mots des groupes sont joués.",

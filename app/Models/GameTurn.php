@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $word_group_name
  * @property ?list<int> $revealed_positions
  * @property int $revealed_count
+ * @property ?int $first_letter_position
  * @property int $drawer_points
  * @property ?Carbon $choosing_ends_at
  * @property ?Carbon $started_at
@@ -35,7 +36,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $drawing_path
  * @property string $game_play_id
  */
-#[Fillable(['number', 'drawer_id', 'status', 'choices', 'word', 'word_group_name', 'revealed_positions', 'revealed_count', 'drawer_points', 'choosing_ends_at', 'started_at', 'ends_at', 'ended_at', 'end_reason', 'drawing_path'])]
+#[Fillable(['number', 'drawer_id', 'status', 'choices', 'word', 'word_group_name', 'revealed_positions', 'revealed_count', 'first_letter_position', 'drawer_points', 'choosing_ends_at', 'started_at', 'ends_at', 'ended_at', 'end_reason', 'drawing_path'])]
 class GameTurn extends Model
 {
     use HasUuids;
@@ -53,6 +54,7 @@ class GameTurn extends Model
             'choices' => 'array',
             'revealed_positions' => 'array',
             'revealed_count' => 'integer',
+            'first_letter_position' => 'integer',
             'drawer_points' => 'integer',
             'choosing_ends_at' => 'datetime',
             'started_at' => 'datetime',
@@ -141,6 +143,9 @@ class GameTurn extends Model
     public function hint(): array
     {
         $revealed = array_slice($this->revealed_positions ?? [], 0, $this->revealed_count);
+        if ($this->first_letter_position !== null) {
+            $revealed[] = $this->first_letter_position;
+        }
 
         return array_map(
             fn (string $character, int $position): ?string => self::isGuessedCharacter($character) && ! in_array($position, $revealed, true) ? null : $character,

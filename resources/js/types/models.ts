@@ -321,8 +321,6 @@ export interface GameExportSettings {
     word_separator: WordSeparator;
     /** The list keeps a random selection of words within it, when set (always on Skribbl.io). */
     max_characters: number | null;
-    /** The list keeps this number of words drawn at random, when set (never on Skribbl.io). */
-    draw_count: number | null;
     /** Words scored at or below it are left out, when set. */
     score_threshold: number | null;
     removes_duplicates: boolean;
@@ -336,6 +334,8 @@ export interface GameRoomSettings {
     choosing_seconds: number;
     word_choices: number;
     revealed_letters: number;
+    /** The first letter of the word is always shown to the guessers. */
+    shows_first_letter: boolean;
     /** The name of the word's group is shown to the guessers as a hint. */
     shows_word_group: boolean;
 }
@@ -500,7 +500,7 @@ export interface GamePlay {
     id: string;
     game_id: string;
     status: GamePlayStatus;
-    settings: { turn_seconds: number; choosing_seconds: number; word_choices: number; revealed_letters: number; shows_word_group: boolean };
+    settings: { turn_seconds: number; choosing_seconds: number; word_choices: number; revealed_letters: number; shows_first_letter: boolean; shows_word_group: boolean };
     started_at: string | null;
     ended_at: string | null;
     end_reason: GamePlayEndReason | null;

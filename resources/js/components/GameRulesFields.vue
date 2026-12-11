@@ -3,14 +3,14 @@ import { computed } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { ROOM_CHOOSING_SECONDS, ROOM_MAX_REVEALED_LETTERS, ROOM_MAX_WORD_CHOICES, ROOM_TURN_SECONDS, type GamePlaceSettings } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
-import { EXPORT_MAX_CHARACTERS, EXPORT_MAX_DRAW_COUNT, SCORE_THRESHOLD_MAX, SKRIBBL_MAX_CHARACTERS, WORD_SEPARATORS } from '@/lib/wordExport';
+import { EXPORT_MAX_CHARACTERS, SCORE_THRESHOLD_MAX, SKRIBBL_MAX_CHARACTERS, WORD_SEPARATORS } from '@/lib/wordExport';
 
 /**
  * The rules of a game, changed until it starts or its room opens. On Gribouille, the settings of its room first: how
  * long a turn lasts, how many words the drawer picks from, how many letters are revealed, the name of the word's group
  * as a hint. Then how its words are exported: the separator, chosen elsewhere only (commas on Skribbl.io), then the
  * options, one per line, the box in one column and the value at the end: a limit of characters (always on Skribbl.io,
- * within its own, never on Gribouille), a number of words drawn at random, words scored too low left out, duplicates
+ * within its own, never on Gribouille), words scored too low left out, duplicates
  * removed, order shuffled (not on Gribouille, whose room draws the words at random).
  */
 defineProps<{
@@ -25,7 +25,7 @@ const threshold = computed(() => numberFormat.value.format(settings.value.score_
 
 const isSkribbl = computed(() => settings.value.location === 'skribbl');
 const isOnGribouille = computed(() => settings.value.location === 'gribouille');
-const wordChoices = Array.from({ length: ROOM_MAX_WORD_CHOICES }, (_, index) => index + 1);
+const wordChoices = Array.from({ length: ROOM_MAX_WORD_CHOICES + 1 }, (_, index) => index);
 const revealedLetters = Array.from({ length: ROOM_MAX_REVEALED_LETTERS + 1 }, (_, index) => index);
 const maxCharacters = computed(() => (isSkribbl.value ? SKRIBBL_MAX_CHARACTERS : EXPORT_MAX_CHARACTERS));
 
@@ -70,7 +70,7 @@ const errorClass = 'pb-3 -mt-1 text-sm text-red-600 dark:text-red-400';
                 <div :class="rowClass">
                     <label for="game-word-choices">{{ $t('games.form.room.wordChoices') }}</label>
                     <select id="game-word-choices" v-model.number="settings.word_choices" :class="[inputClass, 'w-32']" :aria-invalid="errors.word_choices ? true : undefined">
-                        <option v-for="count in wordChoices" :key="count" :value="count">{{ $t('games.form.room.words', count) }}</option>
+                        <option v-for="count in wordChoices" :key="count" :value="count">{{ count === 0 ? $t('games.form.room.randomWord') : $t('games.form.room.words', count) }}</option>
                     </select>
                 </div>
                 <p v-if="errors.word_choices" :class="errorClass">{{ errors.word_choices }}</p>
@@ -82,6 +82,13 @@ const errorClass = 'pb-3 -mt-1 text-sm text-red-600 dark:text-red-400';
                     </select>
                 </div>
                 <p v-if="errors.revealed_letters" :class="errorClass">{{ errors.revealed_letters }}</p>
+
+                <div :class="rowClass">
+                    <label :class="optionClass">
+                        <input v-model="settings.shows_first_letter" type="checkbox" :class="checkboxClass" />
+                        {{ $t('games.form.room.showsFirstLetter') }}
+                    </label>
+                </div>
 
                 <div :class="rowClass">
                     <label :class="optionClass">
@@ -128,28 +135,6 @@ const errorClass = 'pb-3 -mt-1 text-sm text-red-600 dark:text-red-400';
                 </span>
             </div>
             <p v-if="errors.max_characters && !isOnGribouille" :class="errorClass">{{ errors.max_characters }}</p>
-
-            <div :class="rowClass">
-                <label :class="optionClass">
-                    <input v-model="settings.draws_words" type="checkbox" :class="checkboxClass" />
-                    {{ $t('games.form.export.drawWords') }}
-                </label>
-                <span :class="valueClass">
-                    <input
-                        v-model.number="settings.draw_count"
-                        type="number"
-                        inputmode="numeric"
-                        min="1"
-                        :max="EXPORT_MAX_DRAW_COUNT"
-                        :disabled="!settings.draws_words"
-                        :aria-label="$t('exports.list.drawLabel')"
-                        :aria-invalid="errors.draw_count ? true : undefined"
-                        :class="numberInputClass"
-                    />
-                    <span :class="unitClass">{{ $t('games.form.export.wordsUnit') }}</span>
-                </span>
-            </div>
-            <p v-if="errors.draw_count" :class="errorClass">{{ errors.draw_count }}</p>
 
             <div :class="rowClass">
                 <label :class="optionClass">

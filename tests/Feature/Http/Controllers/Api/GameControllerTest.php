@@ -102,7 +102,6 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.export', [
                 'word_separator' => 'comma',
                 'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
-                'draw_count' => null,
                 'score_threshold' => -1,
                 'removes_duplicates' => true,
                 'shuffles_words' => true,
@@ -187,7 +186,6 @@ class GameControllerTest extends TestCase
             'description' => str_repeat('a', Game::DESCRIPTION_MAX_LENGTH + 1),
             'location' => 'moon',
             'max_characters' => 0,
-            'draw_count' => Game::MAX_DRAW_COUNT + 1,
             'score_threshold' => 0,
         ])->assertJsonValidationErrors([
             'title',
@@ -201,7 +199,6 @@ class GameControllerTest extends TestCase
             'description',
             'location',
             'max_characters',
-            'draw_count',
             'score_threshold',
             'removes_duplicates',
             'shuffles_words',
@@ -520,7 +517,6 @@ class GameControllerTest extends TestCase
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
             'word_separator' => 'line',
             'max_characters' => 500,
-            'draw_count' => 10,
             'removes_duplicates' => false,
             'score_threshold' => null,
         ]))
@@ -528,7 +524,6 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.export', [
                 'word_separator' => 'comma',
                 'max_characters' => 500,
-                'draw_count' => 10,
                 'score_threshold' => null,
                 'removes_duplicates' => false,
                 'shuffles_words' => true,
@@ -547,7 +542,6 @@ class GameControllerTest extends TestCase
             'location' => 'other',
             'word_separator' => 'line',
             'max_characters' => 500,
-            'draw_count' => 40,
             'score_threshold' => -3,
             'shuffles_words' => false,
             'room_url' => 'https://example.com/room/42',
@@ -558,7 +552,6 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.export', [
                 'word_separator' => 'line',
                 'max_characters' => 500,
-                'draw_count' => 40,
                 'score_threshold' => -3,
                 'removes_duplicates' => true,
                 'shuffles_words' => false,
@@ -568,15 +561,16 @@ class GameControllerTest extends TestCase
     public function test_plans_a_game_on_gribouille_with_the_settings_of_its_room_and_no_link_nor_list(): void
     {
         $wordGroup = WordGroup::factory()->public()->create();
-        $gribouille = ['location' => 'gribouille', 'room_url' => 'https://skribbl.io/?abc', 'shuffles_words' => false, 'draw_count' => 30];
+        $gribouille = ['location' => 'gribouille', 'room_url' => 'https://skribbl.io/?abc', 'shuffles_words' => false];
 
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], $gribouille))
-            ->assertJsonValidationErrors(['turn_seconds', 'word_choices', 'revealed_letters', 'shows_word_group']);
+            ->assertJsonValidationErrors(['turn_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group']);
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
             ...$gribouille,
             'turn_seconds' => GamePlay::MAX_TURN_SECONDS + 1,
-            'word_choices' => 0,
+            'word_choices' => 6,
             'revealed_letters' => 2,
+            'shows_first_letter' => false,
             'shows_word_group' => true,
         ]))->assertJsonValidationErrors(['turn_seconds', 'word_choices']);
 
@@ -584,16 +578,16 @@ class GameControllerTest extends TestCase
             ...$gribouille,
             'turn_seconds' => 120,
             'choosing_seconds' => 20,
-            'word_choices' => 4,
+            'word_choices' => 0,
             'revealed_letters' => 0,
+            'shows_first_letter' => true,
             'shows_word_group' => true,
         ]))
             ->assertCreated()
             ->assertJsonPath('data.location', 'gribouille')
             ->assertJsonPath('data.room_url', null)
-            ->assertJsonPath('data.room', ['turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 4, 'revealed_letters' => 0, 'shows_word_group' => true])
+            ->assertJsonPath('data.room', ['turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true, 'shows_word_group' => true])
             ->assertJsonPath('data.export.max_characters', null)
-            ->assertJsonPath('data.export.draw_count', 30)
             ->assertJsonPath('data.export.shuffles_words', true);
     }
 
@@ -604,7 +598,7 @@ class GameControllerTest extends TestCase
             'title' => 'Renamed',
             'visibility' => 'public',
             'capacity' => 8,
-            ...$this->placePayload(['location' => 'gribouille', 'turn_seconds' => 60, 'word_choices' => 2, 'revealed_letters' => 1, 'shows_word_group' => false]),
+            ...$this->placePayload(['location' => 'gribouille', 'turn_seconds' => 60, 'word_choices' => 2, 'revealed_letters' => 1, 'shows_first_letter' => false, 'shows_word_group' => false]),
         ];
         $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', true);
 
@@ -779,7 +773,6 @@ class GameControllerTest extends TestCase
                 'location' => 'other',
                 'word_separator' => 'line',
                 'max_characters' => null,
-                'draw_count' => 30,
                 'removes_duplicates' => false,
                 'room_url' => 'https://example.com/room/42',
             ]),
@@ -790,7 +783,6 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.export', [
                 'word_separator' => 'line',
                 'max_characters' => null,
-                'draw_count' => 30,
                 'score_threshold' => -1,
                 'removes_duplicates' => false,
                 'shuffles_words' => true,

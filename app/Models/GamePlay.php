@@ -66,6 +66,7 @@ use Illuminate\Support\Str;
  * @property int $choosing_seconds
  * @property int $word_choices
  * @property int $revealed_letters
+ * @property bool $shows_first_letter
  * @property bool $shows_word_group
  * @property ?Carbon $launches_at
  * @property ?Carbon $started_at
@@ -75,7 +76,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $paused_at
  * @property ?Carbon $frozen_at
  */
-#[Fillable(['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_word_group'])]
+#[Fillable(['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group'])]
 #[UseEloquentBuilder(GamePlayBuilder::class)]
 class GamePlay extends Model
 {
@@ -150,6 +151,7 @@ class GamePlay extends Model
         'choosing_seconds' => 15,
         'word_choices' => 3,
         'revealed_letters' => 2,
+        'shows_first_letter' => false,
         'shows_word_group' => false,
     ];
 
@@ -166,6 +168,7 @@ class GamePlay extends Model
             'choosing_seconds' => 'integer',
             'word_choices' => 'integer',
             'revealed_letters' => 'integer',
+            'shows_first_letter' => 'boolean',
             'shows_word_group' => 'boolean',
             'launches_at' => 'datetime',
             'started_at' => 'datetime',
@@ -1131,7 +1134,7 @@ class GamePlay extends Model
             ->orderByRaw('offered_at is not null')
             ->orderBy('offered_at')
             ->inRandomOrder()
-            ->limit($this->word_choices)
+            ->limit(max(1, $this->word_choices))
             ->pluck('id');
         if ($choices->isEmpty()) {
             return false;
@@ -1145,23 +1148,31 @@ class GamePlay extends Model
             'choices' => $choices->all(),
             'choosing_ends_at' => now()->addSeconds($this->choosing_seconds),
         ]);
+        if ($this->word_choices === 0) {
+            $this->startDrawing($turn, $this->words()->findOrFail($choices->first()));
+
+            return true;
+        }
         AdvanceGamePlay::dispatch($this)->delay($turn->choosing_ends_at);
 
         return true;
     }
 
     /**
-     * The drawer draws the word: some of its letters are chosen to be revealed as time goes by, always leaving one hidden.
+     * The drawer draws the word: some of its letters are chosen to be revealed as time goes by, always leaving one hidden, and its first letter
+     * is shown from the start when the room asks for it (a word of a single letter keeps it hidden).
      */
     private function startDrawing(GameTurn $turn, GamePlayWord $word): void
     {
         $positions = collect(mb_str_split($word->name))
             ->filter(fn (string $character): bool => GameTurn::isGuessedCharacter($character))
             ->keys();
+        $firstLetterPosition = $this->shows_first_letter && $positions->count() > 1 ? $positions->shift() : null;
         $turn->update([
             'status' => GameTurnStatus::Drawing,
             'word' => $word->name,
             'word_group_name' => $word->word_group_name,
+            'first_letter_position' => $firstLetterPosition,
             'revealed_positions' => $positions->shuffle()->take(min($this->revealed_letters, max(0, $positions->count() - 1)))->values()->all(),
             'started_at' => now(),
             'ends_at' => now()->addSeconds($this->turn_seconds),
@@ -1342,9 +1353,6 @@ class GamePlay extends Model
             ->values();
         if ($game->removes_duplicates) {
             $words = $words->unique(fn (array $word): string => mb_strtolower($word['name']))->values();
-        }
-        if ($game->draw_count !== null && $game->draw_count < $words->count()) {
-            $words = $words->shuffle()->take($game->draw_count)->values();
         }
 
         return collect($words->all());

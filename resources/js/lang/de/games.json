@@ -69,9 +69,7 @@
             "help": "Auf der Seite des Spiels kopierst du seine Wörter mit diesen Einstellungen.",
             "limitCharacters": "Anzahl der Zeichen begrenzen",
             "maxCharacters": "Zeichengrenze",
-            "charactersUnit": "Zeichen",
-            "drawWords": "Wörter zufällig ziehen",
-            "wordsUnit": "Wörter"
+            "charactersUnit": "Zeichen"
         },
         "sections": {
             "details": "Vorstellung",
@@ -79,6 +77,7 @@
             "location": "Ort des Spiels",
             "rules": "Regeln des Spiels"
         },
+        "rightNow": "Sofort",
         "inMinutes": "In {n} Minuten",
         "inAnHour": "In 1 Stunde",
         "thisEvening": "Am Abend",
@@ -91,7 +90,11 @@
             "words": "{n} Wort | {n} Wörter",
             "revealedLetters": "Aufgedeckte Buchstaben pro Runde",
             "letters": "Keine | {n} Buchstabe | {n} Buchstaben",
-            "showsWordGroup": "Namen der Gruppe des Worts anzeigen",
+            "showsFirstLetter": "Den ersten Buchstaben immer anzeigen",
+            "randomWord": "Zufällig",
+            "randomWord": "Das Wort wird für die zeichnende Person zufällig gewählt, ohne Auswahl",
+        "showsFirstLetter": "Der erste Buchstabe des Wortes wird immer angezeigt",
+        "showsWordGroup": "Namen der Gruppe des Worts anzeigen",
             "showsWordGroupHint": "Ein Kategorie-Hinweis für die Ratenden, auch für die, die die Gruppe nicht sehen."
         }
     },
@@ -346,7 +349,6 @@
     "rules": {
         "title": "Regeln des Spiels",
         "maxCharacters": "Höchstens {n} Zeichen insgesamt",
-        "drawCount": "{n} Wort zufällig aus den Gruppen gezogen | {n} Wörter zufällig aus den Gruppen gezogen",
         "lowScored": "Wörter mit {threshold} oder weniger ausgeschlossen",
         "deduplicated": "Doppelte Wörter entfernt",
         "none": "Alle Wörter der Gruppen werden gespielt.",
