@@ -25,7 +25,10 @@ import type { GameTurn } from '@/types/models';
  * The canvas of the room: the drawer draws on it with their tools (brush, eraser, fill, colours, sizes, undo, clear),
  * the others see the drawing appear. The drawer's device sends its operations to the room as whispers (`draw`), a few
  * times a second; a player arriving during a turn asks for the drawing (`sync-request`), which the drawer's device
- * sends back in parts (`sync`, the whispers being limited in size). Whispers are only taken from the drawer of the
+ * sends back in parts (`sync`, the whispers being limited in size). The whispers being lost while a device is
+ * disconnected, the `draw` ones are numbered within the turn (`n`, the `sync` ones telling the number of the last one
+ * they include): a device seeing one missing, or subscribing again to the room after losing its connection, asks for
+ * the drawing again. Whispers are only taken from the drawer of the
  * turn, as Reverb tells who sent them (`meta.user_id`), except by a drawer who reloaded their page during their turn:
  * they ask the others for their drawing, and the first player to answer sends it back to them (`to`). Once their turn
  * is over, the drawer's device sends the picture for the gallery.
@@ -105,6 +108,9 @@ let syncRetryTimer: number | undefined;
 let syncAnswerTimer: number | undefined;
 let flushTimer: number | undefined;
 let uploadedTurnId: string | null = null;
+/** The number of the last `draw` whisper of the turn: sent by the drawer's device, received by the others. */
+let sentCount = 0;
+let receivedCount = 0;
 
 const tool = ref<DrawingTool>('brush');
 const color = ref<string>(DRAWING_COLORS[0]);
@@ -149,14 +155,28 @@ function resetForTurn(isEntering: boolean): void {
     operations.length = 0;
     currentStroke = null;
     pending = [];
+    sentCount = 0;
+    receivedCount = 0;
     stopSyncing();
     render();
     const turn = props.turn;
     isSynced = turn === null || turn.status !== 'drawing' || (turn.drawer_id === props.myId && !isEntering);
     if (!isSynced) {
-        requestSync();
-        syncRetryTimer = window.setInterval(() => (isSynced ? window.clearInterval(syncRetryTimer) : requestSync()), SYNC_RETRY_MS);
+        startSyncing();
     }
+}
+
+/** Asks for the drawing of the turn until it comes, what this device shows being incomplete. */
+function startSyncing(): void {
+    stopSyncing();
+    isSynced = false;
+    requestSync();
+    syncRetryTimer = window.setInterval(() => (isSynced ? window.clearInterval(syncRetryTimer) : requestSync()), SYNC_RETRY_MS);
+}
+
+/** Whether this device watches the turn being drawn, rather than drawing it. */
+function watchesDrawing(): boolean {
+    return props.turn !== null && props.turn.status === 'drawing' && props.turn.drawer_id !== props.myId;
 }
 
 function stopSyncing(): void {
@@ -287,7 +307,8 @@ function flush(): void {
     if (pending.length === 0 || props.channel === null || turnId.value === null) {
         return;
     }
-    props.channel.whisper('draw', { t: turnId.value, ops: pending });
+    sentCount++;
+    props.channel.whisper('draw', { t: turnId.value, n: sentCount, ops: pending });
     pending = [];
 }
 
@@ -318,6 +339,7 @@ function sendDrawing(to: string | null): void {
         props.channel.whisper('sync', {
             t: turnId.value,
             to,
+            n: isDrawing.value ? sentCount : receivedCount,
             part,
             total,
             data: serialized.slice(part * SYNC_PART_LENGTH, (part + 1) * SYNC_PART_LENGTH),
@@ -331,9 +353,18 @@ function isFromDrawer(meta: WhisperMeta | undefined, data: { t?: string }): bool
     return props.turn !== null && meta?.user_id === props.turn.drawer_id && data.t === props.turn.id && props.turn.drawer_id !== props.myId;
 }
 
-function onDraw(data: { t?: string; ops?: WireOperation[] }, meta?: WhisperMeta): void {
+function onDraw(data: { t?: string; n?: number; ops?: WireOperation[] }, meta?: WhisperMeta): void {
     if (!isFromDrawer(meta, data) || !isSynced || !Array.isArray(data.ops) || context === null) {
         return;
+    }
+    // A whisper went missing (or the drawer came back and started again): the whole drawing is asked for.
+    if (typeof data.n === 'number') {
+        if (data.n !== receivedCount + 1) {
+            startSyncing();
+
+            return;
+        }
+        receivedCount = data.n;
     }
     for (const operation of data.ops) {
         applyWireOperation(operation);
@@ -392,7 +423,7 @@ function lastStroke(id: string): StrokeOperation | null {
     return null;
 }
 
-function onSync(data: { t?: string; to?: string | null; part?: number; total?: number; data?: string }, meta?: WhisperMeta): void {
+function onSync(data: { t?: string; to?: string | null; n?: number; part?: number; total?: number; data?: string }, meta?: WhisperMeta): void {
     if (props.turn === null || data.t !== props.turn.id) {
         return;
     }
@@ -416,6 +447,12 @@ function onSync(data: { t?: string; to?: string | null; part?: number; total?: n
     try {
         const received = JSON.parse(syncParts.join('')) as DrawingOperation[];
         operations.splice(0, operations.length, ...received);
+        const count = typeof data.n === 'number' ? data.n : 0;
+        if (props.turn.drawer_id === props.myId) {
+            sentCount = count;
+        } else {
+            receivedCount = count;
+        }
         isSynced = true;
         stopSyncing();
         render();
@@ -461,10 +498,13 @@ watch(turnId, (current, previous) => {
 
 function listen(channel: RoomChannel): void {
     channel.listenForWhisper('draw', onDraw).listenForWhisper('sync', onSync).listenForWhisper('sync-request', onSyncRequest);
-    // A whisper sent before the subscription is confirmed is lost: the drawing is asked again once it is.
+    // A whisper sent before the subscription is confirmed is lost: the drawing is asked again once it is, and once
+    // subscribed again after a lost connection, those of the drawer sent meanwhile being lost too.
     channel.subscribed(() => {
         if (!isSynced) {
             requestSync();
+        } else if (watchesDrawing()) {
+            startSyncing();
         }
     });
 }

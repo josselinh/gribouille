@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from 'vue';
-import type { RoomLine } from '@/composables/useGameRoom';
+import { newRoomLines, type RoomLine } from '@/composables/useGameRoom';
 import type { GamePlayParticipant } from '@/types/models';
 
 /**
@@ -47,9 +47,9 @@ function show(line: Bubble): void {
 }
 
 watch(
-    () => props.lines.length,
-    (length, previous) => {
-        for (const line of props.lines.slice(previous, length)) {
+    () => props.lines,
+    (lines, previous) => {
+        for (const line of newRoomLines(lines, previous)) {
             if (isShown(line)) {
                 show(line);
             }

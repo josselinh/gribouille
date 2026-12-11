@@ -52,6 +52,20 @@ export type RoomLine =
     | { id: string; kind: 'paused' }
     | { id: string; kind: 'resumed' };
 
+/**
+ * The lines added to the chat since it held `previous`: those after the latest line it held then. The chat keeping its
+ * latest lines only (`MAX_LINES`), its length stops growing once it is full, and cannot tell what arrived.
+ */
+export function newRoomLines(lines: RoomLine[], previous: RoomLine[] | undefined): RoomLine[] {
+    const lastSeen = previous?.at(-1);
+    if (lastSeen === undefined) {
+        return lines;
+    }
+    const index = lines.findIndex((line) => line.id === lastSeen.id);
+
+    return index === -1 ? lines : lines.slice(index + 1);
+}
+
 /** A line to add, whose identifier is generated unless it is a message's. */
 type WithOptionalId<Line> = Line extends unknown ? Omit<Line, 'id'> & { id?: string } : never;
 type NewRoomLine = WithOptionalId<RoomLine>;
