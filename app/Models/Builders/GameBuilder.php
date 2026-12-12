@@ -48,6 +48,16 @@ class GameBuilder extends Builder
     }
 
     /**
+     * Keeps the games played in one of these places; every game without places.
+     *
+     * @param  list<GameLocation>  $locations
+     */
+    public function atLocations(array $locations): static
+    {
+        return $this->when($locations !== [], fn (self $query) => $query->whereIn($this->qualifyColumn('location'), array_column($locations, 'value')));
+    }
+
+    /**
      * Keeps the games not over yet (ongoing included), or the past ones, as `Game::isOver()` decides: ended, or long
      * enough after their estimated end.
      */

@@ -20,7 +20,7 @@ import { intlLocale } from '@/lib/i18n';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
-import type { Game, GameLength, GameSize, GameSort, GameStatus, GameTimeSlot, SortDirection, WordGroup, WordGroupsMatch } from '@/types/models';
+import type { Game, GameLength, GameLocation, GameSize, GameSort, GameStatus, GameTimeSlot, SortDirection, WordGroup, WordGroupsMatch } from '@/types/models';
 
 /**
  * Finding a game to play, in the language of the version of the site, among the games the user can see (public ones,
@@ -31,7 +31,8 @@ import type { Game, GameLength, GameSize, GameSort, GameStatus, GameTimeSlot, So
  * (`involvement=registered`), organized
  * (`involvement=organized`) or do not play yet (`new=1`), the parts
  * of the day and days of the week on the device's clock (`slots`, `days` from 1 for Monday), the sizes and lengths
- * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Only the title, the state and the seats left
+ * (`sizes`, `lengths`), where they are played (`locations`) and, for members, the organizer's name
+ * (`organizer`). Only the title, the state and the seats left
  * are always shown: the other filters are in a dialog, those chosen listed as removable chips. Then the sort (`sort`,
  * `direction`). The games
  * being played come first, as cards under "Right now" (when the ongoing ones are among the states shown, the 24 first
@@ -50,6 +51,7 @@ const TIME_SLOTS: GameTimeSlot[] = ['morning', 'afternoon', 'evening', 'night'];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const SIZES: GameSize[] = ['small', 'medium', 'large'];
 const LENGTHS: GameLength[] = ['short', 'medium', 'long'];
+const LOCATIONS: GameLocation[] = ['gribouille', 'skribbl', 'other'];
 const SORTS: GameSort[] = ['date', 'seats_left', 'players'];
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -104,6 +106,7 @@ const timeSlots = computed(() => queryList('slots', TIME_SLOTS));
 const weekdays = computed(() => queryList('days', WEEKDAYS));
 const sizes = computed(() => queryList('sizes', SIZES));
 const lengths = computed(() => queryList('lengths', LENGTHS));
+const locations = computed(() => queryList('locations', LOCATIONS));
 const organizer = computed(() => (isMember.value ? queryText('organizer') : ''));
 const sort = computed<GameSort>(() => queryList('sort', SORTS)[0] ?? 'date');
 const defaultDirections: Record<GameSort, SortDirection> = { date: 'asc', seats_left: 'desc', players: 'desc' };
@@ -131,6 +134,7 @@ const filters = computed<GameFilters>(() => ({
     weekdays: weekdays.value,
     sizes: sizes.value,
     lengths: lengths.value,
+    locations: locations.value,
     organizer: organizer.value,
 }));
 
@@ -169,6 +173,7 @@ const dialogFiltersCount = computed(
         weekdays.value.length +
         sizes.value.length +
         lengths.value.length +
+        locations.value.length +
         (organizer.value ? 1 : 0),
 );
 const hasFilters = computed(
@@ -177,7 +182,7 @@ const hasFilters = computed(
 
 /** Takes out the filters of the dialog, keeping the title, the state, the seats left and the sort. */
 function resetDialogFilters(): void {
-    replaceQuery({ involvement: undefined, new: undefined, groups: undefined, match: undefined, from: undefined, to: undefined, slots: undefined, days: undefined, sizes: undefined, lengths: undefined, organizer: undefined });
+    replaceQuery({ involvement: undefined, new: undefined, groups: undefined, match: undefined, from: undefined, to: undefined, slots: undefined, days: undefined, sizes: undefined, lengths: undefined, locations: undefined, organizer: undefined });
 }
 
 /** Changes the address, without adding to the history. */
@@ -217,6 +222,7 @@ const weekdayOptions = computed(() => {
 });
 const sizeOptions = computed(() => SIZES.map((value) => ({ value, label: t(`games.find.filters.sizes.${value}`) })));
 const lengthOptions = computed(() => LENGTHS.map((value) => ({ value, label: t(`games.find.filters.lengths.${value}`) })));
+const locationOptions = computed(() => LOCATIONS.map((value) => ({ value, label: t(`games.find.filters.location.${value}`) })));
 /** A day of the address (`YYYY-MM-DD`), as the interface's language writes it. */
 function formatDay(day: string): string {
     return new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00`));
@@ -240,6 +246,9 @@ const activeFilters = computed<{ key: string; label: string; remove: () => void 
     ...lengthOptions.value
         .filter((option) => lengths.value.includes(option.value))
         .map((option) => ({ key: `length-${option.value}`, label: option.label, remove: () => toggleInQuery('lengths', lengths.value, option.value, false) })),
+    ...locationOptions.value
+        .filter((option) => locations.value.includes(option.value))
+        .map((option) => ({ key: `location-${option.value}`, label: option.label, remove: () => toggleInQuery('locations', locations.value, option.value, false) })),
     ...(organizer.value ? [{ key: 'organizer', label: t('games.find.filters.organizerChip', { name: organizer.value }), remove: () => replaceQuery({ organizer: undefined }) }] : []),
 ]);
 
@@ -567,6 +576,16 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
                     <div class="flex flex-wrap gap-2">
                         <label v-for="option in lengthOptions" :key="option.value" :class="explorerPillClass(lengths.includes(option.value))">
                             <input type="checkbox" class="sr-only" :checked="lengths.includes(option.value)" @change="toggleInQuery('lengths', lengths, option.value, ($event.target as HTMLInputElement).checked)" />
+                            {{ option.label }}
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.location.legend') }}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label v-for="option in locationOptions" :key="option.value" :class="explorerPillClass(locations.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="locations.includes(option.value)" @change="toggleInQuery('locations', locations, option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
                     </div>

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Concerns;
 
 use App\Enums\GameInvolvement;
 use App\Enums\GameLength;
+use App\Enums\GameLocation;
 use App\Enums\GameSize;
 use App\Enums\GameTimeSlot;
 use App\Enums\WordGroupsMatch;
@@ -21,8 +22,8 @@ use Illuminate\Validation\Rule;
  * each of them or one of them, `word_groups_match`), a start from `starts_from` (included) and before `starts_before`
  * (excluded), the games with seats left (`seats_left`), those the user does not play yet (`not_registered`), the parts
  * of the day and the days of the week they start in (`time_slots[]`, `weekdays[]` from 1 for Monday, on the viewer's
- * clock, `utc_offset` minutes ahead of UTC), their sizes and lengths (`sizes[]`, `lengths[]`) and the organizer's name
- * (`organizer`, members only, the names being hidden from guests).
+ * clock, `utc_offset` minutes ahead of UTC), their sizes and lengths (`sizes[]`, `lengths[]`), where they are played
+ * (`locations[]`) and the organizer's name (`organizer`, members only, the names being hidden from guests).
  *
  * @mixin FormRequest
  */
@@ -54,6 +55,8 @@ trait FiltersGames
             'sizes.*' => [Rule::enum(GameSize::class)],
             'lengths' => ['nullable', 'array'],
             'lengths.*' => [Rule::enum(GameLength::class)],
+            'locations' => ['nullable', 'array'],
+            'locations.*' => [Rule::enum(GameLocation::class)],
             'organizer' => $this->user()
                 ? ['nullable', 'string', 'max:'.self::FILTER_TEXT_MAX_LENGTH]
                 : ['prohibited'],
@@ -91,6 +94,7 @@ trait FiltersGames
             ->startingOnWeekdays(array_values(array_unique(array_map('intval', $this->validated('weekdays') ?? []))), $utcOffset)
             ->ofSizes($this->enumFilter('sizes', GameSize::class))
             ->ofLengths($this->enumFilter('lengths', GameLength::class))
+            ->atLocations($this->enumFilter('locations', GameLocation::class))
             ->organizerNameContains($this->validated('organizer'));
     }
 

@@ -285,6 +285,12 @@
                 "medium": "1 bis 1,5 Stunden",
                 "long": "2 Stunden und mehr"
             },
+            "location": {
+                "legend": "Ort:",
+                "gribouille": "Gribouille",
+                "skribbl": "Skribbl.io",
+                "other": "Extern"
+            },
             "organizer": "Organisator:",
             "organizerPlaceholder": "Name des Organisators…",
             "reset": "Filter zurücksetzen",
