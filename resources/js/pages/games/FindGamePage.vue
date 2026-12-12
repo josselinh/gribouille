@@ -32,9 +32,9 @@ import type { Game, GameLength, GameSize, GameSort, GameStatus, GameTimeSlot, So
  * of the day and days of the week on the device's clock (`slots`, `days` from 1 for Monday), the sizes and lengths
  * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Only the title, the states and the seats left
  * are always shown: the other filters are in a dialog, those chosen listed as removable chips. Then the sort (`sort`,
- * `direction`, by start with the latest first by default). The games being played come first, as cards under "Right now"
- * (when the ongoing ones are among the states shown, the 24 first at most), then the other games, a list growing a page
- * at a time.
+ * `direction`). The games
+ * being played come first, as cards under "Right now" (when the ongoing ones are among the states shown, the 24 first
+ * at most), then the other games, a list growing a page at a time.
  */
 const { t } = useI18n();
 const route = useRoute();
@@ -96,7 +96,7 @@ const sizes = computed(() => queryList('sizes', SIZES));
 const lengths = computed(() => queryList('lengths', LENGTHS));
 const organizer = computed(() => (isMember.value ? queryText('organizer') : ''));
 const sort = computed<GameSort>(() => queryList('sort', SORTS)[0] ?? 'date');
-const defaultDirections: Record<GameSort, SortDirection> = { date: 'desc', seats_left: 'desc', players: 'desc' };
+const defaultDirections: Record<GameSort, SortDirection> = { date: 'asc', seats_left: 'desc', players: 'desc' };
 const direction = computed<SortDirection>(() => (queryText('direction') === 'asc' || queryText('direction') === 'desc' ? (queryText('direction') as SortDirection) : defaultDirections[sort.value]));
 
 /** The day after a `YYYY-MM-DD` day, at midnight on the device. */
@@ -304,7 +304,7 @@ async function loadOngoing(): Promise<void> {
             perPage: PER_PAGE,
             filters: filters.value,
             sort: sort.value,
-            direction: direction.value,
+            direction: queryText('direction') ? direction.value : undefined,
         });
         if (current === ongoingRequest) {
             ongoing.games = result.data;
@@ -346,7 +346,8 @@ async function loadPage(page: number): Promise<void> {
             perPage: PER_PAGE,
             filters: filters.value,
             sort: sort.value,
-            direction: direction.value,
+            /* Without a direction asked, the API sorts the past games alone the most recent first. */
+            direction: queryText('direction') ? direction.value : undefined,
         });
         if (current !== request) {
             return;
