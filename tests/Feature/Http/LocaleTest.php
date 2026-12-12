@@ -96,27 +96,27 @@ class LocaleTest extends TestCase
     public function test_every_translation_of_the_application_and_the_spa_exists_in_every_language(): void
     {
         foreach (InterfaceLocale::cases() as $locale) {
-            if ($locale === InterfaceLocale::Fr) {
+            if ($locale === InterfaceLocale::En) {
                 continue;
             }
 
-            foreach (glob(resource_path('js/lang/fr/*.json')) as $frenchFile) {
-                $translatedFile = resource_path("js/lang/{$locale->value}/".basename($frenchFile));
+            foreach (glob(resource_path('js/lang/en/*.json')) as $englishFile) {
+                $translatedFile = resource_path("js/lang/{$locale->value}/".basename($englishFile));
                 $this->assertFileExists($translatedFile);
                 $this->assertSame(
-                    array_keys(Arr::dot(json_decode(file_get_contents($frenchFile), true))),
+                    array_keys(Arr::dot(json_decode(file_get_contents($englishFile), true))),
                     array_keys(Arr::dot(json_decode(file_get_contents($translatedFile), true))),
-                    basename($frenchFile)." has different keys in French and in {$locale->value}.",
+                    basename($englishFile)." has different keys in English and in {$locale->value}.",
                 );
             }
 
-            foreach (glob(lang_path('fr/*.php')) as $frenchFile) {
-                $translatedFile = lang_path("{$locale->value}/".basename($frenchFile));
+            foreach (glob(lang_path('en/*.php')) as $englishFile) {
+                $translatedFile = lang_path("{$locale->value}/".basename($englishFile));
                 $this->assertFileExists($translatedFile);
                 $this->assertSame(
-                    array_keys(Arr::dot(require $frenchFile)),
+                    array_keys(Arr::dot(require $englishFile)),
                     array_keys(Arr::dot(require $translatedFile)),
-                    basename($frenchFile)." has different keys in French and in {$locale->value}.",
+                    basename($englishFile)." has different keys in English and in {$locale->value}.",
                 );
             }
         }

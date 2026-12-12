@@ -1,41 +1,30 @@
 <laravel-boost-guidelines>
+=== .ai/project rules ===
+
+# Gribouille
+
+Gribouille is about drawing and guessing games: users build lists of custom words (word groups, gathered into group collections), alone or with others, then plan a game on them and play it on Gribouille, or export the words for another site such as Skribbl.io. `README.md` lists the features.
+
+## Architecture
+
+- The front-end is a Vue 3 + TypeScript single-page application in `resources/js`; Laravel is the JSON API it consumes, under `/api`. It is neither Inertia nor Blade: do not add Blade pages or Inertia.
+- `routes/web.php` declares every SPA path, served by `PageController` with its meta tags: keep it in sync with `resources/js/router/index.ts`.
+- Authentication uses Sanctum in SPA mode (session cookie) with headless Fortify.
+- The content and the interface have separate languages: `App\Enums\Locale` is the language of the words, groups, collections and games, one per version of the site; `App\Enums\InterfaceLocale` is the language of the interface and of the emails.
+- A collection never mixes languages, and the language of an item never changes.
+
 === .ai/workflow rules ===
 
 # Project Workflow
-
-These rules take precedence over the "Test Enforcement" and PHPUnit rules below.
 
 ## Branches
 
 - Always work on a branch: pushing to `main` is not allowed.
 - Pull requests are merged with a merge commit, never squashed or rebased (GitHub only allows merge commits). Every commit of the branch therefore lands in `main`: keep each one clean and meaningful.
 
-## During Development
+## Shipping
 
-- Only write, edit, delete or run tests when the user asks for it.
-- Only write the French translations (`resources/js/lang/fr/`, `lang/fr/`, `lang/fr.json`). Do not touch the other languages.
-
-## Deploying to Staging
-
-When the user says to "put it on staging", you may, in this order:
-
-1. add the translations for the other languages of `App\Enums\InterfaceLocale` (`resources/js/lang/<locale>/`, `lang/<locale>/`, `lang/<locale>.json`), before the tests: `LocaleTest` checks that every French translation exists in every language;
-2. write, edit, delete and run the tests;
-3. force push the working branch to the `staging` branch;
-4. watch the tests and the deployment triggered by that push (the "Tests" then "Deploy staging" workflows).
-
-## Deploying to Production
-
-When the user says to "put it in production", it means they have approved the work. You may then, in this order:
-
-1. add the translations for the other languages of `App\Enums\InterfaceLocale` (`resources/js/lang/<locale>/`, `lang/<locale>/`, `lang/<locale>.json`), before the tests: `LocaleTest` checks that every French translation exists in every language;
-2. write, edit, delete and run the tests;
-3. rename the branch if its name no longer reflects all the work done;
-4. push the branch and open the pull request;
-5. watch the tests triggered by the pull request and make sure they pass;
-6. merge the pull request with a merge commit;
-7. create a release with a new `vX.Y.Z` tag: choose the number yourself from the latest tag, based on the work done (fix: Z; new feature: Y; breaking change: X);
-8. watch the deployment triggered by the release (the "Deploy" workflow) and make sure it succeeds.
+- When asked to ship to staging or production ("put it on staging", "put it in production", "mets sur staging", "mets en prod"), activate the `shipping` skill before doing anything else.
 
 === foundation rules ===
 
