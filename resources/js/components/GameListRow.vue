@@ -3,12 +3,13 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppIcon from '@/components/AppIcon.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
+import { formatDuration } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import type { Game } from '@/types/models';
 
 /**
- * A game on one line (two on phones: the time under the date, the seats and badges under the title), leading to its
- * page: when it starts on the device (its time, or its date too with `withDate`), its title, seats and state, a moved
+ * A game in a list, leading to its page, in two columns: when it starts, its estimated end on the device and its
+ * duration (under the date with `withDate`, for a list not split by day); its title over its seats and state, a moved
  * game being told apart from a cancelled one, and whether the user organizes it or is registered unless
  * `hideRegistered`. Past and cancelled games are faded.
  */
@@ -18,11 +19,16 @@ const props = defineProps<{
     hideRegistered?: boolean;
 }>();
 
-const start = computed(() => {
-    const date = new Date(props.game.scheduled_at);
-    const time = new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' }).format(date);
+const schedule = computed(() => {
+    const start = new Date(props.game.scheduled_at);
+    const timeFormat = new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' });
 
-    return props.withDate ? { date: new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(date), time } : { date: null, time };
+    // Not `formatRange`: it adds the dates when the game ends after midnight.
+    return {
+        date: props.withDate ? new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(start) : null,
+        startTime: timeFormat.format(start),
+        endTime: timeFormat.format(new Date(props.game.ends_at)),
+    };
 });
 const isFaded = computed(() => props.game.status === 'past' || props.game.status === 'cancelled');
 </script>
@@ -33,14 +39,16 @@ const isFaded = computed(() => props.game.status === 'past' || props.game.status
         class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
         :class="{ 'opacity-60': isFaded }"
     >
-        <!-- Phones: the date over the time, then the title over the seats and badges, on every row. Larger screens: one line. -->
-        <span class="flex shrink-0 flex-col sm:w-auto sm:flex-row sm:items-center sm:gap-3" :class="start.date ? 'w-24' : 'w-12'">
-            <span v-if="start.date" class="text-zinc-600 dark:text-zinc-400 first-letter:uppercase sm:w-28">{{ start.date }}</span>
-            <span class="font-medium tabular-nums sm:w-12">{{ start.time }}</span>
+        <span class="flex w-28 shrink-0 flex-col gap-1 tabular-nums sm:w-52">
+            <span v-if="schedule.date" class="text-zinc-600 dark:text-zinc-400 first-letter:uppercase">{{ schedule.date }}</span>
+            <!-- One line from `sm`; on phones the line breaks between its parts, each staying whole. -->
+            <span class="font-medium">
+                <span class="whitespace-nowrap">{{ schedule.startTime }} –</span> <span class="whitespace-nowrap">{{ schedule.endTime }}</span> <span class="whitespace-nowrap font-normal text-zinc-500 dark:text-zinc-400">({{ formatDuration(game.duration_minutes) }})</span>
+            </span>
         </span>
-        <span class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-            <span class="min-w-0 truncate sm:flex-1">{{ game.title }}</span>
-            <span class="flex flex-wrap items-center gap-1.5 sm:shrink-0">
+        <span class="flex min-w-0 flex-1 flex-col gap-1">
+            <span class="truncate font-medium">{{ game.title }}</span>
+            <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span class="whitespace-nowrap text-zinc-500 dark:text-zinc-400 tabular-nums">{{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}</span>
                 <span
                     v-if="game.rescheduled_to_id"
