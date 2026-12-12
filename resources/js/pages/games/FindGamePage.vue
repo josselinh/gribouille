@@ -36,7 +36,8 @@ import type { Game, GameLength, GameLocation, GameSize, GameSort, GameStatus, Ga
  * are always shown: the other filters are in a dialog, those chosen listed as removable chips. Then the sort (`sort`,
  * `direction`). The games
  * being played come first, as cards under "Right now" (when the ongoing ones are among the states shown, the 24 first
- * at most), then the other games, a list growing a page at a time.
+ * at most), then the other games, a list growing a page at a time, split by the day they start on the device when
+ * sorted by date.
  */
 const { t } = useI18n();
 const route = useRoute();
@@ -383,6 +384,33 @@ async function loadPage(page: number): Promise<void> {
     }
 }
 
+/**
+ * The list cut in runs of games starting the same day on the device, each under that day, when sorted by date. With
+ * another sort, days follow no order: a single run without a heading, each row then showing its date.
+ */
+const listSections = computed(() => {
+    if (sort.value !== 'date') {
+        return [{ key: 'all', heading: null, games: list.games }];
+    }
+
+    const format = new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+    const sections: { key: string; heading: string | null; games: Game[] }[] = [];
+
+    for (const game of list.games) {
+        const start = new Date(game.scheduled_at);
+        const key = start.toDateString();
+        const last = sections.at(-1);
+
+        if (last?.key === key) {
+            last.games.push(game);
+        } else {
+            sections.push({ key, heading: format.format(start), games: [game] });
+        }
+    }
+
+    return sections;
+});
+
 /** Nothing at all to show, once both lists are loaded. */
 const isEmpty = computed(() => ongoing.status === 'loaded' && list.status === 'loaded' && !ongoing.games.length && !list.games.length);
 
@@ -626,11 +654,16 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
         <section class="mt-6" aria-labelledby="find-game-list-title" :aria-busy="list.status === 'loading' || ongoing.status === 'loading'">
             <h2 id="find-game-list-title" class="sr-only">{{ $t('games.find.list') }}</h2>
 
-            <ul v-if="list.games.length" class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-                <li v-for="game in list.games" :key="game.id">
-                    <GameListRow :game="game" with-date />
-                </li>
-            </ul>
+            <div v-if="list.games.length" class="space-y-5">
+                <div v-for="section in listSections" :key="section.key">
+                    <h3 v-if="section.heading" class="mb-1 text-sm font-semibold first-letter:uppercase">{{ section.heading }}</h3>
+                    <ul class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+                        <li v-for="game in section.games" :key="game.id">
+                            <GameListRow :game="game" :with-date="!section.heading" />
+                        </li>
+                    </ul>
+                </div>
+            </div>
             <p v-else-if="isEmpty" class="text-sm text-zinc-500 dark:text-zinc-400">
                 {{ hasFilters ? $t('games.find.emptyFiltered') : $t('games.find.empty') }}
             </p>
