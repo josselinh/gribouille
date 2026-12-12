@@ -58,6 +58,8 @@ PHP, Composer and Node do not need to be installed on your machine: everything r
    cp .env.example .env
    ```
 
+   It comes with Reverb credentials that are only good locally: give `REVERB_APP_ID`, `REVERB_APP_KEY` and `REVERB_APP_SECRET` random values in production.
+
 3. Install the PHP dependencies (Sail is not available yet at this point, so a Composer container does it):
 
    ```sh
@@ -80,17 +82,36 @@ PHP, Composer and Node do not need to be installed on your machine: everything r
 
    The `sail-8.5/app` image is not published on any registry: it is built locally from `vendor/laravel/sail/runtimes/8.5`. Without `sail build`, `sail up -d` first tries to download it and fails with `failed to resolve reference "sail-8.5/app:latest"`. The first build takes about ten minutes. Run `./vendor/bin/sail build` again after updating `laravel/sail`.
 
-5. Generate the application key and the Reverb credentials, then create the tables:
+5. Generate the application key:
 
    ```sh
    ./vendor/bin/sail artisan key:generate
-   ./vendor/bin/sail artisan reverb:install
+   ```
+
+6. Create the tables and fill them with the demo data:
+
+   ```sh
    ./vendor/bin/sail artisan migrate --seed
    ```
 
-   `reverb:install` fills `REVERB_APP_ID`, `REVERB_APP_KEY` and `REVERB_APP_SECRET` in `.env` (answer no if it offers to install the front-end packages again: they are already in `package.json`).
+   Reverb does not need to be running yet: the seeders turn broadcasting off while they run. To reset the data later, run `./vendor/bin/sail artisan migrate:fresh --seed`.
 
-6. Install the front-end dependencies and start Vite:
+   The seeders create these accounts, with verified emails, to log in with. They all have the password `password`:
+
+   | Email                | Name           | Interface | Role                                                                              |
+   | -------------------- | -------------- | --------- | --------------------------------------------------------------------------------- |
+   | `test@example.com`   | Test User      | English   | Demo account: its own lists, shared items, access requests, games, notifications  |
+   | `emma@example.com`   | Emma Johnson   | English   | Member of the community                                                           |
+   | `oliver@example.com` | Oliver Smith   | English   | Member of the community                                                           |
+   | `sophia@example.com` | Sophia Brown   | English   | Member of the community                                                           |
+   | `jack@example.com`   | Jack Wilson    | English   | Member of the community                                                           |
+   | `amelia@example.com` | Amelia Taylor  | English   | Member of the community                                                           |
+   | `noah@example.com`   | Noah Davis     | English   | Member of the community                                                           |
+   | `chloe@example.com`  | Chloé Tremblay | French    | Member of the community                                                           |
+
+   Logging in with two of them in two browsers (or a private window) is a quick way to play a game or answer an access request.
+
+7. Install the front-end dependencies and start Vite:
 
    ```sh
    ./vendor/bin/sail npm install

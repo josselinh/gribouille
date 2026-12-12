@@ -94,6 +94,8 @@ class CommunityActivitySeeder extends Seeder
     {
         // The notifications are queued: sending them at once stores them without a queue worker.
         config(['queue.default' => 'sync']);
+        // Nobody watches a seeding: announcing its notifications would need Reverb running, else the seeding fails.
+        config(['broadcasting.default' => 'null']);
 
         $this->deleteUsers(['test']);
         $this->createUser('test', 'Test User', InterfaceLocale::En);
