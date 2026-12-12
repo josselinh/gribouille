@@ -26,15 +26,15 @@ import type { Game, GameLength, GameSize, GameSort, GameStatus, GameTimeSlot, So
  * Finding a game to play, in the language of the version of the site, among the games the user can see (public ones,
  * and the private ones they organize, play or opened the link of). Filters, all kept in the address so that a filtered
  * list can be shared: the title (`q`), the groups taken (`groups=id,id`, one of them or each of them with `match=all`),
- * the days (`from`, `to`, `YYYY-MM-DD` on the device), the states (`status`, ongoing and to come by default), the games
+ * the days (`from`, `to`, `YYYY-MM-DD` on the device), the states (`status`, every state when none is chosen), the games
  * with seats left (`seats=1`) and, for members, one of: the games they joined (`involvement=registered`), organized
  * (`involvement=organized`) or do not play yet (`new=1`), the parts
  * of the day and days of the week on the device's clock (`slots`, `days` from 1 for Monday), the sizes and lengths
  * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Only the title, the states and the seats left
  * are always shown: the other filters are in a dialog, those chosen listed as removable chips. Then the sort (`sort`,
- * `direction`). The games
- * being played come first, as cards under "Right now" (when the ongoing ones are among the states chosen, the 24 first
- * at most), then the other games, a list growing a page at a time.
+ * `direction`, by start with the latest first by default). The games being played come first, as cards under "Right now"
+ * (when the ongoing ones are among the states shown, the 24 first at most), then the other games, a list growing a page
+ * at a time.
  */
 const { t } = useI18n();
 const route = useRoute();
@@ -44,7 +44,6 @@ usePageTitle(() => t('games.find.title'));
 
 const PER_PAGE = 24;
 const STATUSES: GameStatus[] = ['ongoing', 'upcoming', 'past', 'cancelled'];
-const DEFAULT_STATUSES: GameStatus[] = ['ongoing', 'upcoming'];
 const TIME_SLOTS: GameTimeSlot[] = ['morning', 'afternoon', 'evening', 'night'];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const SIZES: GameSize[] = ['small', 'medium', 'large'];
@@ -73,11 +72,9 @@ const wordGroupIds = computed(() => [...new Set(queryText('groups').split(',').f
 const wordGroupsMatch = computed<WordGroupsMatch>(() => (queryText('match') === 'all' ? 'all' : 'any'));
 const fromDay = computed(() => (DAY_PATTERN.test(queryText('from')) ? queryText('from') : ''));
 const toDay = computed(() => (DAY_PATTERN.test(queryText('to')) ? queryText('to') : ''));
-const statuses = computed(() => {
-    const chosen = queryList('status', STATUSES);
-
-    return chosen.length ? chosen : DEFAULT_STATUSES;
-});
+const selectedStatuses = computed(() => queryList('status', STATUSES));
+/** The states shown: those selected, all of them when none is. */
+const shownStatuses = computed(() => (selectedStatuses.value.length ? selectedStatuses.value : STATUSES));
 const seatsLeft = computed(() => queryText('seats') === '1');
 type Involvement = 'registered' | 'organized';
 const involvement = computed<Involvement | undefined>(() => (isMember.value ? queryList<Involvement>('involvement', ['registered', 'organized'])[0] : undefined));
@@ -99,7 +96,7 @@ const sizes = computed(() => queryList('sizes', SIZES));
 const lengths = computed(() => queryList('lengths', LENGTHS));
 const organizer = computed(() => (isMember.value ? queryText('organizer') : ''));
 const sort = computed<GameSort>(() => queryList('sort', SORTS)[0] ?? 'date');
-const defaultDirections: Record<GameSort, SortDirection> = { date: 'asc', seats_left: 'desc', players: 'desc' };
+const defaultDirections: Record<GameSort, SortDirection> = { date: 'desc', seats_left: 'desc', players: 'desc' };
 const direction = computed<SortDirection>(() => (queryText('direction') === 'asc' || queryText('direction') === 'desc' ? (queryText('direction') as SortDirection) : defaultDirections[sort.value]));
 
 /** The day after a `YYYY-MM-DD` day, at midnight on the device. */
@@ -165,7 +162,7 @@ const dialogFiltersCount = computed(
         (organizer.value ? 1 : 0),
 );
 const hasFilters = computed(
-    () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value) || statuses.value.join(',') !== DEFAULT_STATUSES.join(','),
+    () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value || selectedStatuses.value.length),
 );
 
 /** Takes out the filters of the dialog, keeping the title, the states, the seats left and the sort. */
@@ -185,9 +182,9 @@ function toggleInQuery<T extends string | number>(key: string, current: T[], val
 }
 
 function toggleStatus(status: GameStatus, isChecked: boolean): void {
-    const next = isChecked ? [...statuses.value, status] : statuses.value.filter((item) => item !== status);
+    const next = isChecked ? [...selectedStatuses.value, status] : selectedStatuses.value.filter((item) => item !== status);
     const ordered = STATUSES.filter((item) => next.includes(item));
-    replaceQuery({ status: ordered.length && ordered.join(',') !== DEFAULT_STATUSES.join(',') ? ordered.join(',') : undefined });
+    replaceQuery({ status: ordered.length ? ordered.join(',') : undefined });
 }
 
 function resetFilters(): void {
@@ -279,10 +276,10 @@ function addWordGroups(added: WordGroup[]): void {
     setWordGroupIds([...new Set([...wordGroupIds.value, ...added.map((wordGroup) => wordGroup.id)])]);
 }
 
-/** The games being played, shown apart when the ongoing ones are among the states chosen. */
-const showsOngoing = computed(() => statuses.value.includes('ongoing'));
+/** The games being played, shown apart when the ongoing ones are among the states shown. */
+const showsOngoing = computed(() => shownStatuses.value.includes('ongoing'));
 /** The states of the list under them. */
-const listStatuses = computed(() => statuses.value.filter((status) => status !== 'ongoing'));
+const listStatuses = computed(() => shownStatuses.value.filter((status) => status !== 'ongoing'));
 
 const ongoing = reactive({
     games: [] as Game[],
@@ -307,7 +304,7 @@ async function loadOngoing(): Promise<void> {
             perPage: PER_PAGE,
             filters: filters.value,
             sort: sort.value,
-            direction: queryText('direction') ? direction.value : undefined,
+            direction: direction.value,
         });
         if (current === ongoingRequest) {
             ongoing.games = result.data;
@@ -349,8 +346,7 @@ async function loadPage(page: number): Promise<void> {
             perPage: PER_PAGE,
             filters: filters.value,
             sort: sort.value,
-            /* Without a direction asked, the API sorts the past games alone the most recent first. */
-            direction: queryText('direction') ? direction.value : undefined,
+            direction: direction.value,
         });
         if (current !== request) {
             return;
@@ -371,7 +367,7 @@ const isEmpty = computed(() => ongoing.status === 'loaded' && list.status === 'l
 
 /** Reloaded for other filters, another sort or another version of the site (footer), whose language the games are in. */
 watch(
-    () => JSON.stringify([filters.value, statuses.value, sort.value, direction.value, currentSiteVersion()]),
+    () => JSON.stringify([filters.value, shownStatuses.value, sort.value, direction.value, currentSiteVersion()]),
     () => {
         void loadOngoing();
         void loadPage(1);
@@ -407,8 +403,8 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
             <div class="flex flex-wrap items-center gap-2">
                 <fieldset class="contents">
                     <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
-                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(statuses.includes(option.value))">
-                        <input type="checkbox" class="sr-only" :checked="statuses.includes(option.value)" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
+                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatuses.includes(option.value))">
+                        <input type="checkbox" class="sr-only" :checked="selectedStatuses.includes(option.value)" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
                         {{ option.label }}
                     </label>
                 </fieldset>
