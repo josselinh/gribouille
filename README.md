@@ -15,17 +15,19 @@ It runs at <https://gribouille.josselinh.fr/>.
 - **Planned games**: plan a game on groups of words, on a date, public or shared by a private link, to be played on Gribouille, on Skribbl.io or elsewhere; players find it in "Find a game", register, choose a reminder and are told when its room opens or its link comes, shortly before it starts; its organizer ends it when it is over.
 - **Play on Gribouille**: the room of a game opens on the site, in real time: players take turns drawing a word they pick while the others guess in the chat, with points, a ranking, a gallery of the drawings, a pause, and votes to exclude a player or report a drawing. Each player gets a screen made for their role, on a computer as on a phone.
 - **Export for Skribbl.io and elsewhere**: the organizer exports the words of a game, a comma-separated list ready to paste, with duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
+- **Spectators**: watch a game without playing it, and comment on it with the other spectators, out of the players' sight.
 - **Votes**: give each word a thumb up or down, so that contributors see which ones work.
 - **Sharing private lists** through a secret link: people ask for access, you accept or refuse, and you can revoke it later.
 - **Explorer**: browse and search what others share, your own lists, your favorites and the lists shared with you.
 - **No account needed to browse**: visitors can open public groups and collections and their games; an account is only needed to create, contribute, vote, favorite, plan and play a game.
+- **Logging in**: with an email address and a password, with a Google account, or, on a TV or a computer, by confirming with your phone, without typing the password.
 - **Notifications** in the app, updated in real time, and by email if you want them.
 - **Interface in English, French, German and Simplified Chinese**, a version of the site per language of the content (English, French, German), light and dark themes, six styles, installable as a web app.
 
 ## Tech stack
 
 - [Laravel](https://laravel.com) 13 (PHP 8.5): JSON API
-- [Laravel Sanctum](https://laravel.com/docs/sanctum) (SPA mode) and [Laravel Fortify](https://laravel.com/docs/fortify) (headless) for authentication
+- [Laravel Sanctum](https://laravel.com/docs/sanctum) (SPA mode) and [Laravel Fortify](https://laravel.com/docs/fortify) (headless) for authentication, [Laravel Socialite](https://laravel.com/docs/socialite) for logging in with Google
 - [Laravel Reverb](https://reverb.laravel.com) (WebSocket server) and [Laravel Echo](https://laravel.com/docs/broadcasting) for real time: the rooms of the games and the notifications
 - [Vue 3](https://vuejs.org) + [TypeScript](https://www.typescriptlang.org), with [Vue Router](https://router.vuejs.org), [Pinia](https://pinia.vuejs.org), [vue-i18n](https://vue-i18n.intlify.dev) and [axios](https://axios-http.com): single-page application
 - [Vite](https://vite.dev) and [Tailwind CSS](https://tailwindcss.com) 4 for the build and the styles
@@ -59,6 +61,8 @@ PHP, Composer and Node do not need to be installed on your machine: everything r
    ```
 
    It comes with Reverb credentials that are only good locally: give `REVERB_APP_ID`, `REVERB_APP_KEY` and `REVERB_APP_SECRET` random values in production.
+
+   Logging in with Google is optional locally: to try it, create an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials), with `http://localhost:8000/auth/google/callback` as an authorized redirect URI, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
 3. Install the PHP dependencies (Sail is not available yet at this point, so a Composer container does it):
 
@@ -161,6 +165,8 @@ Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_REVER
 ## Releases and deployment
 
 Every change goes through a pull request; the `Tests` workflow (code style, dependency audit, type-check, build and PHPUnit) must pass before it is merged into `main`.
+
+Pushing any branch to `staging`, force pushes included, deploys it to the staging server through the `Deploy staging` workflow, once its tests pass.
 
 Publishing a [release](https://github.com/josselinh/gribouille/releases) (a `vX.Y.Z` tag on `main`, notes generated from the pull requests) deploys it to production through the `Deploy` workflow. On the server, the deploy key can only run `deploy.sh`, which also restarts Reverb; Reverb runs as its own program at its own address, and the scheduler (`schedule:run` every minute) and a queue worker must be running too. A release can be deployed again by running the workflow from its tag in the Actions tab.
 
