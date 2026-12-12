@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The drawings of the turns of a play, kept for its gallery: sent once by the drawer's device when their turn is over,
- * stored out of the public folder and shown to whoever may see the room (see `GamePolicy::viewPlay()`); never those of
- * the turns cancelled by reports.
+ * stored out of the public folder and shown to whoever may see the room, guests included once the play is over (see
+ * `GamePolicy::viewPlay()`); never those of the turns cancelled by reports.
  */
 class GameDrawingController extends Controller
 {

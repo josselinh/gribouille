@@ -24,6 +24,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * `spectators` lists the spectators watching the room (never its players), for everyone.
  *
+ * Guests only see a play once it is over (see `GamePolicy::viewPlay()`), and are never given the users: each player is
+ * named after their place in the order of the turns, which also stands for their id, and there is no `turn`.
+ *
  * `forRoom()` gives what anyone in the room may know, broadcast to all of them. `forSpectator()` gives a spectator
  * what a player who did not find the word sees, even when they play it on another screen, with the last comments of
  * the spectators among the messages.
@@ -70,7 +73,8 @@ class GamePlayResource extends JsonResource
         /** @var ?User $viewer */
         $viewer = $this->isForRoom || $this->isForSpectator ? null : $request->user();
         $game = $this->game;
-        $turn = $this->currentTurn();
+        $isForGuest = ! $this->isForRoom && ! $this->isForSpectator && $viewer === null;
+        $turn = $isForGuest ? null : $this->currentTurn();
         $connectedIds = $this->connectedParticipants()->modelKeys();
         $exclusionVotes = $this->isEnded() ? [] : $this->exclusionVoteCounts();
 
@@ -94,8 +98,7 @@ class GamePlayResource extends JsonResource
             'frozen_at' => $this->frozen_at?->toIso8601String(),
             'participants' => $this->participants()->orderByPivot('turn_order')->get()
                 ->map(fn (User $participant): array => [
-                    'id' => $participant->id,
-                    'name' => $participant->name,
+                    ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name]),
                     'score' => $participant->participation->score,
                     'turn_order' => $participant->participation->turn_order,
                     'is_connected' => in_array($participant->id, $connectedIds, true),
@@ -112,7 +115,7 @@ class GamePlayResource extends JsonResource
             'turn' => $turn === null ? null : $this->turnState($turn, $viewer),
             'choices' => $this->when(! $this->isForRoom, fn (): array => $this->choicesFor($turn, $viewer)),
             'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages(withSpectatorComments: $this->isForSpectator)),
-            'gallery' => $this->when(! $this->isForRoom && $this->isEnded(), fn (): array => $this->gallery()),
+            'gallery' => $this->when(! $this->isForRoom && $this->isEnded(), fn (): array => $this->gallery($isForGuest)),
             'server_time' => now()->toIso8601String(),
         ];
     }
@@ -166,20 +169,39 @@ class GamePlayResource extends JsonResource
     }
 
     /**
-     * The turns whose word was drawn, in order, with their drawer and whether their drawing was kept.
+     * The turns whose word was drawn, in order, with their drawer (anonymous for a guest) and whether their drawing was
+     * kept.
      *
      * @return list<array<string, mixed>>
      */
-    private function gallery(): array
+    private function gallery(bool $isForGuest): array
     {
+        $turnOrders = $isForGuest ? $this->participants()->get()->mapWithKeys(fn (User $participant): array => [
+            $participant->id => $participant->participation->turn_order,
+        ]) : null;
+
         return $this->turns()->with('drawer')->whereNotNull('word')->where('end_reason', '!=', GameTurnEndReason::Reported)->orderBy('number')->get()
             ->map(fn (GameTurn $turn): array => [
                 'id' => $turn->id,
                 'number' => $turn->number,
                 'word' => $turn->word,
-                'drawer' => $turn->drawer === null ? null : ['id' => $turn->drawer->id, 'name' => $turn->drawer->name],
+                'drawer' => match (true) {
+                    $turn->drawer === null => null,
+                    $isForGuest => $this->anonymousPlayer($turnOrders[$turn->drawer->id]),
+                    default => ['id' => $turn->drawer->id, 'name' => $turn->drawer->name],
+                },
                 'has_drawing' => $turn->drawing_path !== null,
             ])
             ->all();
+    }
+
+    /**
+     * A player as a guest sees them.
+     *
+     * @return array{id: string, name: string}
+     */
+    private function anonymousPlayer(int $turnOrder): array
+    {
+        return ['id' => (string) $turnOrder, 'name' => __('games.play.anonymous_player', ['number' => $turnOrder])];
     }
 }

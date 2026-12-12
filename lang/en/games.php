@@ -16,6 +16,7 @@ return [
     'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
     'play' => [
         'not_open' => 'The room of this game is not open.',
+        'anonymous_player' => 'Player :number',
         'cannot_launch' => 'The game starts once two players are in the room.',
         'cannot_pause' => 'The game can only be paused while it is being played.',
         'not_paused' => 'The game is not paused.',

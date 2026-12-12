@@ -16,6 +16,7 @@ return [
     'link_not_yet' => 'Le lien peut être publié de :minutes minutes avant le début de la partie jusqu’à sa fin.',
     'play' => [
         'not_open' => 'Le salon de cette partie n’est pas ouvert.',
+        'anonymous_player' => 'Joueur :number',
         'cannot_launch' => 'La partie commence dès que deux joueurs sont dans le salon.',
         'cannot_pause' => 'La partie ne peut être mise en pause que pendant qu’elle se joue.',
         'not_paused' => 'La partie n’est pas en pause.',
