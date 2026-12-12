@@ -298,8 +298,8 @@
             "legend": "Trier les parties par",
             "date": {
                 "label": "Date",
-                "asc": "Les plus anciennes d’abord",
-                "desc": "Les plus récentes d’abord"
+                "asc": "Les plus proches d’abord",
+                "desc": "Les plus lointaines d’abord"
             },
             "seats_left": {
                 "label": "Places libres",

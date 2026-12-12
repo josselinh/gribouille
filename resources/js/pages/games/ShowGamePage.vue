@@ -521,8 +521,8 @@ const hasActions = computed(
                 <p v-else class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.rules.none') }}</p>
             </section>
 
-            <!-- The groups the words come from; the organizer also gets the words to paste into the room, as the game exports them. -->
-            <section v-if="game.word_groups" class="mt-12" aria-labelledby="game-words-title">
+            <!-- The groups the words come from; the organizer also gets the words to paste into the room, as the game exports them. Hidden when there is no group to show. -->
+            <section v-if="game.word_groups?.length" class="mt-12" aria-labelledby="game-words-title">
                 <div :class="cardSectionHeaderClass">
                     <h2 id="game-words-title" :class="cardSectionTitleClass">
                         {{ $t('games.words.title') }}
@@ -532,12 +532,12 @@ const hasActions = computed(
                         </span>
                     </h2>
                 </div>
-                <ul v-if="game.word_groups.length > 0" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <li v-for="wordGroup in game.word_groups" :key="wordGroup.id" :class="cardGridItemClass">
                         <WordGroupCard :word-group="wordGroup" />
                     </li>
                 </ul>
-                <div v-if="isOrganizer && game.word_groups.length > 0 && !isOnGribouille" class="mt-4 flex justify-end">
+                <div v-if="isOrganizer && !isOnGribouille" class="mt-4 flex justify-end">
                     <WordsExportButton
                         :words="exportedWords"
                         :settings="game.export"

@@ -26,15 +26,16 @@ import type { Game, GameLength, GameSize, GameSort, GameStatus, GameTimeSlot, So
  * Finding a game to play, in the language of the version of the site, among the games the user can see (public ones,
  * and the private ones they organize, play or opened the link of). Filters, all kept in the address so that a filtered
  * list can be shared: the title (`q`), the groups taken (`groups=id,id`, one of them or each of them with `match=all`),
- * the days (`from`, `to`, `YYYY-MM-DD` on the device), the states (`status`, every state when none is chosen), the games
- * with seats left (`seats=1`) and, for members, one of: the games they joined (`involvement=registered`), organized
+ * the days (`from`, `to`, `YYYY-MM-DD` on the device), the state (`status`, every state when none is chosen), the games
+ * with seats left (`seats=1`, for ongoing games and those to come only) and, for members, one of: the games they joined
+ * (`involvement=registered`), organized
  * (`involvement=organized`) or do not play yet (`new=1`), the parts
  * of the day and days of the week on the device's clock (`slots`, `days` from 1 for Monday), the sizes and lengths
- * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Only the title, the states and the seats left
+ * (`sizes`, `lengths`) and, for members, the organizer's name (`organizer`). Only the title, the state and the seats left
  * are always shown: the other filters are in a dialog, those chosen listed as removable chips. Then the sort (`sort`,
- * `direction`, by start with the latest first by default). The games being played come first, as cards under "Right now"
- * (when the ongoing ones are among the states shown, the 24 first at most), then the other games, a list growing a page
- * at a time.
+ * `direction`). The games
+ * being played come first, as cards under "Right now" (when the ongoing ones are among the states shown, the 24 first
+ * at most), then the other games, a list growing a page at a time.
  */
 const { t } = useI18n();
 const route = useRoute();
@@ -44,6 +45,7 @@ usePageTitle(() => t('games.find.title'));
 
 const PER_PAGE = 24;
 const STATUSES: GameStatus[] = ['ongoing', 'upcoming', 'past', 'cancelled'];
+const SEATS_STATUSES: GameStatus[] = ['ongoing', 'upcoming'];
 const TIME_SLOTS: GameTimeSlot[] = ['morning', 'afternoon', 'evening', 'night'];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const SIZES: GameSize[] = ['small', 'medium', 'large'];
@@ -72,10 +74,18 @@ const wordGroupIds = computed(() => [...new Set(queryText('groups').split(',').f
 const wordGroupsMatch = computed<WordGroupsMatch>(() => (queryText('match') === 'all' ? 'all' : 'any'));
 const fromDay = computed(() => (DAY_PATTERN.test(queryText('from')) ? queryText('from') : ''));
 const toDay = computed(() => (DAY_PATTERN.test(queryText('to')) ? queryText('to') : ''));
-const selectedStatuses = computed(() => queryList('status', STATUSES));
-/** The states shown: those selected, all of them when none is. */
-const shownStatuses = computed(() => (selectedStatuses.value.length ? selectedStatuses.value : STATUSES));
-const seatsLeft = computed(() => queryText('seats') === '1');
+const selectedStatus = computed<GameStatus | undefined>(() => queryList('status', STATUSES)[0]);
+/** Seats left only matter to the games that can still be joined. */
+const canFilterSeats = computed(() => !selectedStatus.value || SEATS_STATUSES.includes(selectedStatus.value));
+const seatsLeft = computed(() => canFilterSeats.value && queryText('seats') === '1');
+/** The states shown: the one selected, otherwise all of them, or those with seats to take when looking for seats. */
+const shownStatuses = computed(() => {
+    if (selectedStatus.value) {
+        return [selectedStatus.value];
+    }
+
+    return seatsLeft.value ? SEATS_STATUSES : STATUSES;
+});
 type Involvement = 'registered' | 'organized';
 const involvement = computed<Involvement | undefined>(() => (isMember.value ? queryList<Involvement>('involvement', ['registered', 'organized'])[0] : undefined));
 const notRegistered = computed(() => isMember.value && !involvement.value && queryText('new') === '1');
@@ -96,7 +106,7 @@ const sizes = computed(() => queryList('sizes', SIZES));
 const lengths = computed(() => queryList('lengths', LENGTHS));
 const organizer = computed(() => (isMember.value ? queryText('organizer') : ''));
 const sort = computed<GameSort>(() => queryList('sort', SORTS)[0] ?? 'date');
-const defaultDirections: Record<GameSort, SortDirection> = { date: 'desc', seats_left: 'desc', players: 'desc' };
+const defaultDirections: Record<GameSort, SortDirection> = { date: 'asc', seats_left: 'desc', players: 'desc' };
 const direction = computed<SortDirection>(() => (queryText('direction') === 'asc' || queryText('direction') === 'desc' ? (queryText('direction') as SortDirection) : defaultDirections[sort.value]));
 
 /** The day after a `YYYY-MM-DD` day, at midnight on the device. */
@@ -162,10 +172,10 @@ const dialogFiltersCount = computed(
         (organizer.value ? 1 : 0),
 );
 const hasFilters = computed(
-    () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value || selectedStatuses.value.length),
+    () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value || selectedStatus.value),
 );
 
-/** Takes out the filters of the dialog, keeping the title, the states, the seats left and the sort. */
+/** Takes out the filters of the dialog, keeping the title, the state, the seats left and the sort. */
 function resetDialogFilters(): void {
     replaceQuery({ involvement: undefined, new: undefined, groups: undefined, match: undefined, from: undefined, to: undefined, slots: undefined, days: undefined, sizes: undefined, lengths: undefined, organizer: undefined });
 }
@@ -182,9 +192,10 @@ function toggleInQuery<T extends string | number>(key: string, current: T[], val
 }
 
 function toggleStatus(status: GameStatus, isChecked: boolean): void {
-    const next = isChecked ? [...selectedStatuses.value, status] : selectedStatuses.value.filter((item) => item !== status);
-    const ordered = STATUSES.filter((item) => next.includes(item));
-    replaceQuery({ status: ordered.length ? ordered.join(',') : undefined });
+    replaceQuery({
+        status: isChecked ? status : undefined,
+        ...(isChecked && !SEATS_STATUSES.includes(status) ? { seats: undefined } : {}),
+    });
 }
 
 function resetFilters(): void {
@@ -304,7 +315,7 @@ async function loadOngoing(): Promise<void> {
             perPage: PER_PAGE,
             filters: filters.value,
             sort: sort.value,
-            direction: direction.value,
+            direction: queryText('direction') ? direction.value : undefined,
         });
         if (current === ongoingRequest) {
             ongoing.games = result.data;
@@ -346,7 +357,8 @@ async function loadPage(page: number): Promise<void> {
             perPage: PER_PAGE,
             filters: filters.value,
             sort: sort.value,
-            direction: direction.value,
+            /* Without a direction asked, the API sorts the past games alone the most recent first. */
+            direction: queryText('direction') ? direction.value : undefined,
         });
         if (current !== request) {
             return;
@@ -403,16 +415,18 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
             <div class="flex flex-wrap items-center gap-2">
                 <fieldset class="contents">
                     <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
-                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatuses.includes(option.value))">
-                        <input type="checkbox" class="sr-only" :checked="selectedStatuses.includes(option.value)" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
+                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatus === option.value)">
+                        <input type="checkbox" class="sr-only" :checked="selectedStatus === option.value" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
                         {{ option.label }}
                     </label>
                 </fieldset>
-                <span class="mx-1 h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true"></span>
-                <label :class="explorerPillClass(seatsLeft)">
-                    <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
-                    {{ $t('games.find.filters.seatsLeft') }}
-                </label>
+                <template v-if="canFilterSeats">
+                    <span class="mx-1 h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true"></span>
+                    <label :class="explorerPillClass(seatsLeft)">
+                        <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
+                        {{ $t('games.find.filters.seatsLeft') }}
+                    </label>
+                </template>
                 <button type="button" :class="explorerPillClass(false)" aria-haspopup="dialog" @click="openFilters">
                     <AppIcon name="filters" />
                     {{ $t('games.find.filters.button') }}
