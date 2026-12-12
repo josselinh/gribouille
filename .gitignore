@@ -1,27 +1,51 @@
-*.log
-.DS_Store
-.env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/auth.json
+# Dependencies
 /node_modules
+/vendor
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+/auth.json
+
+# Front-end build (Vite)
 /public/build
-/public/fonts-manifest.dev.json
 /public/hot
+/public/fonts-manifest.dev.json
+*.tsbuildinfo
+
+# Laravel
 /public/storage
 /storage/*.key
 /storage/pail
-/vendor
+
+# Tests
+/.phpunit.cache
+.phpunit.result.cache
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE helpers
 _ide_helper.php
+_ide_helper_models.php
+.phpstorm.meta.php
+.phpactor.json
+
+# Editors
+*.swp
+
+# AI assistants (their shared skills and settings stay tracked)
+/.claude/settings.local.json
+/.claude/worktrees
+/.codex
+/.cursor
+
+# Homestead
 Homestead.json
 Homestead.yaml
+
+# Operating systems
+.DS_Store
 Thumbs.db

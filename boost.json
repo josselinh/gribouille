@@ -1,7 +1,7 @@
 {
     "agents": [
-        "claude_code",
-        "antigravity"
+        "antigravity",
+        "claude_code"
     ],
     "cloud": false,
     "guidelines": true,
@@ -17,6 +17,8 @@
         "laravel-best-practices",
         "testing-best-practices",
         "socialite-development",
+        "echo-vue-development",
+        "echo-development",
         "tailwindcss-development",
         "debug-using-debugbar"
     ]
