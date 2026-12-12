@@ -298,8 +298,8 @@
             "legend": "Spiele sortieren nach",
             "date": {
                 "label": "Datum",
-                "asc": "Früheste zuerst",
-                "desc": "Späteste zuerst"
+                "asc": "Älteste zuerst",
+                "desc": "Neueste zuerst"
             },
             "seats_left": {
                 "label": "Freie Plätze",
