@@ -42,6 +42,8 @@ export interface GameFilters {
     weekdays?: number[];
     sizes?: GameSize[];
     lengths?: GameLength[];
+    /** Where the games are played. */
+    locations?: GameLocation[];
     /** In the organizer's name (members). */
     organizer?: string;
 }
@@ -66,6 +68,7 @@ function gameFilterParams(filters: GameFilters | undefined): Record<string, unkn
         utc_offset: filters.timeSlots?.length || filters.weekdays?.length ? -new Date().getTimezoneOffset() : undefined,
         sizes: filters.sizes?.length ? filters.sizes : undefined,
         lengths: filters.lengths?.length ? filters.lengths : undefined,
+        locations: filters.locations?.length ? filters.locations : undefined,
         organizer: filters.organizer || undefined,
     };
 }

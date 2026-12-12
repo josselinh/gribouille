@@ -1156,6 +1156,20 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?lengths[]=long')->assertJsonPath('data.*.id', [$mediumLong->id]);
     }
 
+    public function test_filters_the_games_by_one_or_several_locations(): void
+    {
+        $gribouille = Game::factory()->onGribouille()->startingAt(now()->addDay())->create();
+        $skribbl = Game::factory()->startingAt(now()->addDays(2))->create();
+        $elsewhere = Game::factory()->elsewhere()->startingAt(now()->addDays(3))->create();
+
+        $this->getJson('/api/games')->assertJsonPath('data.*.id', [$gribouille->id, $skribbl->id, $elsewhere->id]);
+        $this->getJson('/api/games?locations[]=gribouille')->assertJsonPath('data.*.id', [$gribouille->id]);
+        $this->getJson('/api/games?locations[]=skribbl')->assertJsonPath('data.*.id', [$skribbl->id]);
+        $this->getJson('/api/games?locations[]=other')->assertJsonPath('data.*.id', [$elsewhere->id]);
+        $this->getJson('/api/games?locations[]=gribouille&locations[]=other')->assertJsonPath('data.*.id', [$gribouille->id, $elsewhere->id]);
+        $this->getJson('/api/games?locations[]=discord')->assertJsonValidationErrors(['locations.0']);
+    }
+
     public function test_members_filter_the_games_by_organizer_name_but_guests_cannot(): void
     {
         $game = Game::factory()->organizedBy(User::factory()->create(['name' => 'Camille Martin']))->create();

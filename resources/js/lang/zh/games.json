@@ -285,6 +285,12 @@
                 "medium": "1 至 1.5 小时",
                 "long": "2 小时及以上"
             },
+            "location": {
+                "legend": "地点：",
+                "gribouille": "Gribouille",
+                "skribbl": "Skribbl.io",
+                "other": "外部"
+            },
             "organizer": "组织者：",
             "organizerPlaceholder": "组织者名称…",
             "reset": "重置筛选",
