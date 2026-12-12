@@ -1,0 +1,6 @@
+{
+    "i18n-ally.localesPaths": [
+        "lang",
+        "resources/js/lang"
+    ]
+}

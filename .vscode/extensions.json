@@ -1,0 +1,11 @@
+{
+    "recommendations": [
+        "Vue.volar",
+        "bmewburn.vscode-intelephense-client",
+        "laravel.vscode-laravel",
+        "bradlc.vscode-tailwindcss",
+        "lokalise.i18n-ally",
+        "ms-azuretools.vscode-docker",
+        "EditorConfig.EditorConfig"
+    ]
+}
