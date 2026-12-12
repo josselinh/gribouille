@@ -146,13 +146,17 @@ class GamePolicy
     }
 
     /**
-     * The state of the room: its players while it is open; once its play is over, whoever sees the game (its ranking and
-     * gallery).
+     * The state of the room: its players while it is open; once its play is over, whoever sees the game, guests included
+     * (its ranking and gallery).
      */
-    public function viewPlay(User $user, Game $game): Response
+    public function viewPlay(?User $user, Game $game): Response
     {
         if ($game->play?->isEnded() && $game->isVisibleTo($user)) {
             return Response::allow();
+        }
+
+        if ($user === null) {
+            return $game->isVisibleTo(null) ? Response::deny() : Response::denyAsNotFound();
         }
 
         return $this->play($user, $game);

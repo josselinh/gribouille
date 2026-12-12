@@ -14,6 +14,9 @@ class AppServiceProvider extends ServiceProvider
      */
     private const int PUBLIC_API_REQUESTS_PER_MINUTE = 120;
 
+    /** A gallery loads one image per turn. */
+    private const int GUEST_GAME_RESULTS_REQUESTS_PER_MINUTE = 600;
+
     /**
      * Register any application services.
      */
@@ -32,11 +35,15 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * The public endpoints (search, public groups and collections, export) are open to guests and crawlers:
-     * they are limited per user, or per IP address for guests.
+     * they are limited per user, or per IP address for guests. The results of the games are limited for guests only.
      */
     private function configureRateLimiting(): void
     {
         RateLimiter::for('public-api', fn (Request $request): Limit => Limit::perMinute(self::PUBLIC_API_REQUESTS_PER_MINUTE)
             ->by($request->user()?->getKey() ?? $request->ip()));
+
+        RateLimiter::for('game-results', fn (Request $request): Limit => $request->user() === null
+            ? Limit::perMinute(self::GUEST_GAME_RESULTS_REQUESTS_PER_MINUTE)->by($request->ip())
+            : Limit::none());
     }
 }

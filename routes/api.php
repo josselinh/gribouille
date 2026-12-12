@@ -131,7 +131,6 @@ Route::middleware('auth:sanctum')->group(function () {
         });
         // The room of a game played on Gribouille, its play, and the drawings of its gallery.
         Route::controller(GamePlayController::class)->prefix('games/{game}/play')->name('games.play.')->group(function () {
-            Route::get('/', 'show')->name('show');
             Route::post('start', 'start')->name('start');
             Route::post('end', 'end')->name('end');
             Route::post('pause', 'pause')->name('pause');
@@ -151,10 +150,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('participants/{user}/exclusion', 'withdrawExclusionVote')->name('exclusion.withdraw');
             Route::post('turns/{turn}/report', 'report')->middleware('throttle:10,1')->name('report');
         });
-        Route::controller(GameDrawingController::class)->prefix('games/{game}/play/turns/{turn}/drawing')->name('games.play.drawing.')->group(function () {
-            Route::get('/', 'show')->name('show');
-            Route::put('/', 'store')->name('store');
-        });
+        Route::put('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'store'])->name('games.play.drawing.store');
         Route::controller(GameRegistrationController::class)->prefix('games/{game}/registration')->name('games.registration.')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::patch('/', 'update')->name('update');
@@ -191,4 +187,14 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     // Skribbl.io export: every word of a group, unpaginated, or of each group of a collection.
     Route::get('word-groups/{word_group}/export', [WordExportController::class, 'wordGroup'])->name('word-groups.export');
     Route::get('group-collections/{group_collection}/export', [WordExportController::class, 'groupCollection'])->name('group-collections.export');
+});
+
+/*
+ * The state of a room and the drawings of its turns, open to guests once the play of a public game is over (its ranking
+ * and gallery, without the names). Apart from the public reading above, as the players of a room ask for its state at
+ * every change: only guests are limited.
+ */
+Route::middleware([AuthenticateIfVerified::class, 'throttle:game-results'])->group(function () {
+    Route::get('games/{game}/play', [GamePlayController::class, 'show'])->name('games.play.show');
+    Route::get('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'show'])->name('games.play.drawing.show');
 });

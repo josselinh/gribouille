@@ -19,7 +19,7 @@ It runs at <https://gribouille.josselinh.fr/>.
 - **Votes**: give each word a thumb up or down, so that contributors see which ones work.
 - **Sharing private lists** through a secret link: people ask for access, you accept or refuse, and you can revoke it later.
 - **Explorer**: browse and search what others share, your own lists, your favorites and the lists shared with you.
-- **No account needed to browse**: visitors can open public groups and collections and their games; an account is only needed to create, contribute, vote, favorite, plan and play a game.
+- **No account needed to browse**: visitors can open public groups and collections and their games, with the ranking and drawings of those played (the players not named); an account is only needed to create, contribute, vote, favorite, plan and play a game.
 - **Logging in**: with an email address and a password, with a Google account, or, on a TV or a computer, by confirming with your phone, without typing the password.
 - **Notifications** in the app, updated in real time, and by email if you want them.
 - **Interface in English, French, German and Simplified Chinese**, a version of the site per language of the content (English, French, German), light and dark themes, six styles, installable as a web app.

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\GamePlayEndReason;
+use App\Enums\Visibility;
 use App\Events\GameChatMessageSent;
 use App\Events\GameSpectatorCommentSent;
 use App\Models\Game;
@@ -188,6 +189,54 @@ class GamePlayControllerTest extends TestCase
         Storage::disk('local')->assertExists("game-drawings/{$game->id}/{$turn->id}.webp");
         $this->actingAs($player)->get("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->actingAs(User::factory()->create())->get("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertForbidden();
+    }
+
+    public function test_guests_see_the_results_of_a_public_play_over_without_the_users(): void
+    {
+        Storage::fake('local');
+        $game = $this->gameWithWords(['apple']);
+        [$play, $player] = $this->launchedPlay($game);
+        $play->choose($game->organizer, $play->words()->value('id'));
+        $play->say($player, 'apple');
+        $turn = $play->currentTurn();
+        $turn->update(['drawing_path' => UploadedFile::fake()->image('drawing.png')->store('game-drawings', 'local')]);
+        $play->finish(GamePlayEndReason::Organizer);
+
+        $response = $this->getJson("/api/games/{$game->id}/play")
+            ->assertOk()
+            ->assertJsonPath('data.participants.0.id', '1')
+            ->assertJsonPath('data.participants.0.name', 'Player 1')
+            ->assertJsonPath('data.participants.1.name', 'Player 2')
+            ->assertJsonPath('data.gallery.0.word', 'apple')
+            ->assertJsonPath('data.gallery.0.drawer', ['id' => '1', 'name' => 'Player 1'])
+            ->assertJsonPath('data.turn', null);
+        foreach ([$game->organizer, $player] as $user) {
+            $this->assertStringNotContainsString($user->id, $response->getContent());
+            $this->assertStringNotContainsString(json_encode($user->name), $response->getContent());
+        }
+        $this->get("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertOk()->assertHeader('Content-Type', 'image/png');
+    }
+
+    public function test_guests_cannot_see_a_play_still_on(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play] = $this->launchedPlay($game);
+        $turn = $play->currentTurn();
+
+        $this->getJson("/api/games/{$game->id}/play")->assertForbidden();
+        $this->getJson("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertForbidden();
+    }
+
+    public function test_guests_cannot_find_the_results_of_a_private_game(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        [$play] = $this->launchedPlay($game);
+        $turn = $play->currentTurn();
+        $play->finish(GamePlayEndReason::Organizer);
+        $game->update(['visibility' => Visibility::Private]);
+
+        $this->getJson("/api/games/{$game->id}/play")->assertNotFound();
+        $this->getJson("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertNotFound();
     }
 
     public function test_a_browser_that_cannot_encode_webp_sends_a_png(): void

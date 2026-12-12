@@ -16,6 +16,7 @@ return [
     'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
     'play' => [
         'not_open' => '这场游戏的房间尚未开放。',
+        'anonymous_player' => '玩家 :number',
         'cannot_launch' => '房间里有两名玩家后游戏即可开始。',
         'cannot_pause' => '游戏只能在进行中暂停。',
         'not_paused' => '游戏没有暂停。',

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Policies;
 
+use App\Enums\GamePlayStatus;
 use App\Models\Game;
 use App\Models\GamePlay;
 use App\Models\User;
@@ -101,6 +102,17 @@ class GamePolicyTest extends TestCase
         $this->assertFalse(User::factory()->create()->can('watch', $hidden));
         $this->assertFalse($cancelled->organizer->can('watch', $cancelled));
         $this->assertFalse($skribbl->organizer->can('watch', $skribbl));
+    }
+
+    public function test_guests_see_the_play_of_a_public_game_only_once_it_is_over(): void
+    {
+        $over = GamePlay::factory()->create(['status' => GamePlayStatus::Ended])->game;
+        $open = GamePlay::factory()->create()->game;
+        $private = GamePlay::factory()->for(Game::factory()->onGribouille()->private())->create(['status' => GamePlayStatus::Ended])->game;
+
+        $this->assertTrue(Gate::forUser(null)->allows('viewPlay', $over));
+        $this->assertFalse(Gate::forUser(null)->allows('viewPlay', $open));
+        $this->assertFalse(Gate::forUser(null)->allows('viewPlay', $private));
     }
 
     public function test_the_organizer_publishes_the_link_from_the_planning_until_the_end(): void

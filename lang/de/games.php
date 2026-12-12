@@ -16,6 +16,7 @@ return [
     'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
     'play' => [
         'not_open' => 'Der Raum dieses Spiels ist nicht geöffnet.',
+        'anonymous_player' => 'Spieler :number',
         'cannot_launch' => 'Das Spiel beginnt, sobald zwei Spieler im Raum sind.',
         'cannot_pause' => 'Das Spiel kann nur pausiert werden, während es läuft.',
         'not_paused' => 'Das Spiel ist nicht pausiert.',
