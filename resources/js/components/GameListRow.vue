@@ -7,10 +7,10 @@ import { intlLocale } from '@/lib/i18n';
 import type { Game } from '@/types/models';
 
 /**
- * A game on one line (two on phones: the time under the date, the seats and badges under the title), leading to its
- * page: when it starts on the device (its time, or its date too with `withDate`), its title, seats and state, a moved
- * game being told apart from a cancelled one, and whether the user organizes it or is registered unless
- * `hideRegistered`. Past and cancelled games are faded.
+ * A game on one line (two on phones: the times under the date, the seats and badges under the title), leading to its
+ * page: when it starts and its estimated end on the device (their times, and the date too with `withDate`), its title,
+ * seats and state, a moved game being told apart from a cancelled one, and whether the user organizes it or is
+ * registered unless `hideRegistered`. Past and cancelled games are faded.
  */
 const props = defineProps<{
     game: Game;
@@ -18,11 +18,16 @@ const props = defineProps<{
     hideRegistered?: boolean;
 }>();
 
-const start = computed(() => {
-    const date = new Date(props.game.scheduled_at);
-    const time = new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' }).format(date);
+const schedule = computed(() => {
+    const start = new Date(props.game.scheduled_at);
+    const timeFormat = new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' });
 
-    return props.withDate ? { date: new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(date), time } : { date: null, time };
+    // Not `formatRange`: it adds the dates when the game ends after midnight.
+    return {
+        date: props.withDate ? new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' }).format(start) : null,
+        startTime: timeFormat.format(start),
+        endTime: timeFormat.format(new Date(props.game.ends_at)),
+    };
 });
 const isFaded = computed(() => props.game.status === 'past' || props.game.status === 'cancelled');
 </script>
@@ -33,10 +38,13 @@ const isFaded = computed(() => props.game.status === 'past' || props.game.status
         class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
         :class="{ 'opacity-60': isFaded }"
     >
-        <!-- Phones: the date over the time, then the title over the seats and badges, on every row. Larger screens: one line. -->
-        <span class="flex shrink-0 flex-col sm:w-auto sm:flex-row sm:items-center sm:gap-3" :class="start.date ? 'w-24' : 'w-12'">
-            <span v-if="start.date" class="text-zinc-600 dark:text-zinc-400 first-letter:uppercase sm:w-28">{{ start.date }}</span>
-            <span class="font-medium tabular-nums sm:w-12">{{ start.time }}</span>
+        <!-- Phones: the date over the times, then the title over the seats and badges, on every row. Larger screens: one line. -->
+        <span class="flex w-28 shrink-0 flex-col sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+            <span v-if="schedule.date" class="text-zinc-600 dark:text-zinc-400 first-letter:uppercase sm:w-28">{{ schedule.date }}</span>
+            <!-- A 12-hour range takes two lines on phones, each time staying whole. -->
+            <span class="font-medium tabular-nums sm:min-w-28 sm:whitespace-nowrap">
+                <span class="whitespace-nowrap">{{ schedule.startTime }} –</span> <span class="whitespace-nowrap">{{ schedule.endTime }}</span>
+            </span>
         </span>
         <span class="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
             <span class="min-w-0 truncate sm:flex-1">{{ game.title }}</span>
