@@ -11,6 +11,7 @@ use App\Enums\WordGroupsMatch;
 use App\Models\Builders\GameBuilder;
 use App\Models\Game;
 use App\Models\WordGroup;
+use DateTimeZone;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -21,8 +22,8 @@ use Illuminate\Validation\Rule;
  * them or those they organize (`involvement`), the title (`q`), the groups taken (`word_groups[]`,
  * each of them or one of them, `word_groups_match`), a start from `starts_from` (included) and before `starts_before`
  * (excluded), the games with seats left (`seats_left`), those the user does not play yet (`not_registered`), the parts
- * of the day and the days of the week they start in (`time_slots[]`, `weekdays[]` from 1 for Monday, on the viewer's
- * clock, `utc_offset` minutes ahead of UTC), their sizes and lengths (`sizes[]`, `lengths[]`), where they are played
+ * of the day and the days of the week they start in (`time_slots[]`, `weekdays[]` from 1 for Monday, on the clock of the
+ * viewer's `timezone`, or else `utc_offset` minutes ahead of UTC), their sizes and lengths (`sizes[]`, `lengths[]`), where they are played
  * (`locations[]`) and the organizer's name (`organizer`, members only, the names being hidden from guests).
  *
  * @mixin FormRequest
@@ -50,6 +51,8 @@ trait FiltersGames
             'time_slots.*' => [Rule::enum(GameTimeSlot::class)],
             'weekdays' => ['nullable', 'array'],
             'weekdays.*' => ['integer', 'between:1,7'],
+            // Not the `timezone` rule: a name PHP does not know falls back to `utc_offset` (viewerTimeZone()).
+            'timezone' => ['nullable', 'string', 'max:64'],
             'utc_offset' => ['nullable', 'integer', 'between:-840,840'],
             'sizes' => ['nullable', 'array'],
             'sizes.*' => [Rule::enum(GameSize::class)],
@@ -82,7 +85,7 @@ trait FiltersGames
     public function filterGames(GameBuilder $query): GameBuilder
     {
         $user = $this->user();
-        $utcOffset = (int) ($this->validated('utc_offset') ?? 0);
+        $timeZone = $this->viewerTimeZone();
 
         return $this->filterByWordGroups($query)
             ->withInvolvementOf(GameInvolvement::tryFrom((string) $this->validated('involvement')) ?? GameInvolvement::All, $user)
@@ -90,8 +93,8 @@ trait FiltersGames
             ->startingInRange($this->dateFilter('starts_from'), $this->dateFilter('starts_before'))
             ->when($this->boolean('seats_left'), fn (GameBuilder $query) => $query->withSeatsLeft())
             ->when($user && $this->boolean('not_registered'), fn (GameBuilder $query) => $query->notPlayedBy($user))
-            ->startingInTimeSlots($this->enumFilter('time_slots', GameTimeSlot::class), $utcOffset)
-            ->startingOnWeekdays(array_values(array_unique(array_map('intval', $this->validated('weekdays') ?? []))), $utcOffset)
+            ->startingInTimeSlots($this->enumFilter('time_slots', GameTimeSlot::class), $timeZone)
+            ->startingOnWeekdays(array_values(array_unique(array_map('intval', $this->validated('weekdays') ?? []))), $timeZone)
             ->ofSizes($this->enumFilter('sizes', GameSize::class))
             ->ofLengths($this->enumFilter('lengths', GameLength::class))
             ->atLocations($this->enumFilter('locations', GameLocation::class))
@@ -114,6 +117,21 @@ trait FiltersGames
         }
 
         return $query->withWordGroups($visibleIds, $match);
+    }
+
+    /**
+     * The time zone named by the viewer's device, or a fixed offset when none is named or PHP does not know it (older
+     * names still sent by some browsers).
+     */
+    private function viewerTimeZone(): DateTimeZone
+    {
+        $name = $this->validated('timezone');
+        if ($name !== null && in_array($name, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true)) {
+            return new DateTimeZone($name);
+        }
+        $utcOffset = (int) ($this->validated('utc_offset') ?? 0);
+
+        return new DateTimeZone(sprintf('%s%02d:%02d', $utcOffset < 0 ? '-' : '+', intdiv(abs($utcOffset), 60), abs($utcOffset) % 60));
     }
 
     private function dateFilter(string $key): ?Carbon

@@ -1143,6 +1143,24 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?time_slots[]=noon&weekdays[]=8')->assertJsonValidationErrors(['time_slots.0', 'weekdays.0']);
     }
 
+    public function test_filters_each_game_with_the_offset_of_the_viewers_time_zone_on_its_date(): void
+    {
+        $this->travelTo(Carbon::parse('2027-03-01 12:00', 'UTC'));
+        $mondayEveningInWinter = Game::factory()->startingAt(Carbon::parse('2027-03-08 22:30', 'UTC'))->create();
+        $tuesdayNightInSummer = Game::factory()->startingAt(Carbon::parse('2027-04-05 22:30', 'UTC'))->create();
+
+        $this->getJson('/api/games?time_slots[]=evening&weekdays[]=1&timezone=Europe/Paris&utc_offset=60')->assertJsonPath('data.*.id', [$mondayEveningInWinter->id]);
+        $this->getJson('/api/games?time_slots[]=night&weekdays[]=2&timezone=Europe/Paris&utc_offset=60')->assertJsonPath('data.*.id', [$tuesdayNightInSummer->id]);
+    }
+
+    public function test_reads_the_clock_from_the_offset_when_the_time_zone_is_unknown(): void
+    {
+        $this->travelTo(Carbon::parse('2027-01-01 12:00', 'UTC'));
+        $tuesdayNight = Game::factory()->startingAt(Carbon::parse('2027-01-04 23:30', 'UTC'))->create();
+
+        $this->getJson('/api/games?time_slots[]=night&weekdays[]=2&timezone=Nowhere/City&utc_offset=60')->assertJsonPath('data.*.id', [$tuesdayNight->id]);
+    }
+
     public function test_filters_the_games_by_size_and_length(): void
     {
         $smallShort = Game::factory()->withCapacity(6)->startingAt(now()->addDay())->create(['ends_at' => now()->addDay()->addMinutes(45)]);

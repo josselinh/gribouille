@@ -34,7 +34,7 @@ import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { listPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
-import { canStillRemind, deviceTimeZone, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
+import { canStillRemind, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass, listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
@@ -346,7 +346,6 @@ const hasActions = computed(
                             :scheduled-at="game.scheduled_at"
                             :ends-at="game.ends_at"
                             :duration-minutes="game.duration_minutes"
-                            :timezone="game.timezone"
                         />
                     </p>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`games.show.location.${game.location}`) }}</p>
@@ -384,7 +383,7 @@ const hasActions = computed(
                     <p v-if="playerNotice === 'link-not-yet'" class="text-sm">
                         <span class="font-medium">{{ isOnGribouille ? $t('room.join.notYet') : $t('games.join.notYet') }}</span>
                         <span v-if="opensAt" class="text-zinc-500 dark:text-zinc-400">
-                            · {{ $t('games.join.opensAt', { time: formatGameStart(opensAt, deviceTimeZone()) }) }}
+                            · {{ $t('games.join.opensAt', { time: formatGameStart(opensAt) }) }}
                         </span>
                     </p>
                     <p v-else class="text-sm text-zinc-500 dark:text-zinc-400">

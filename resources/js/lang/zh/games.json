@@ -6,7 +6,6 @@
         "cancelled": "已取消"
     },
     "date": {
-        "local": "你的时间 {time}",
         "range": "{day} {start} 至 {end}（{duration}）"
     },
     "duration": {
@@ -23,7 +22,7 @@
         "rescheduleNotice": "日期已更改：这场游戏将被取消，并通知其玩家，附上新游戏的链接。他们需要重新报名。",
         "date": "日期",
         "time": "时间",
-        "timezone": "使用你的时区（{zone}），并随游戏一起显示。",
+        "timezone": "使用你的时区（{zone}）。每位玩家看到的是自己时区的时间。",
         "duration": "预计时长",
         "capacity": "玩家人数",
         "capacityHint": "包括你在内，最多 {max} 人。",

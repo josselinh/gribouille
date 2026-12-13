@@ -6,7 +6,6 @@
         "cancelled": "Annulée"
     },
     "date": {
-        "local": "{time} chez vous",
         "range": "{day} de {start} à {end} ({duration})"
     },
     "duration": {
@@ -23,7 +22,7 @@
         "rescheduleNotice": "La date change : cette partie sera annulée et ses joueurs prévenus, avec un lien vers la nouvelle. Ils devront s’y inscrire à nouveau.",
         "date": "Date",
         "time": "Heure",
-        "timezone": "Dans votre fuseau horaire ({zone}), indiqué avec la partie.",
+        "timezone": "Dans votre fuseau horaire ({zone}). Chaque joueur voit l’heure dans le sien.",
         "duration": "Durée estimée",
         "capacity": "Joueurs",
         "capacityHint": "Vous compris, {max} au maximum.",

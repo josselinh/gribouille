@@ -1,3 +1,4 @@
+import { deviceTimeZone } from '@/lib/games';
 import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
 import type {
@@ -53,6 +54,7 @@ function gameFilterParams(filters: GameFilters | undefined): Record<string, unkn
     if (!filters) {
         return {};
     }
+    const readsClock = Boolean(filters.timeSlots?.length || filters.weekdays?.length);
 
     return {
         involvement: filters.involvement,
@@ -65,7 +67,9 @@ function gameFilterParams(filters: GameFilters | undefined): Record<string, unkn
         not_registered: filters.notRegistered ? 1 : undefined,
         time_slots: filters.timeSlots?.length ? filters.timeSlots : undefined,
         weekdays: filters.weekdays?.length ? filters.weekdays : undefined,
-        utc_offset: filters.timeSlots?.length || filters.weekdays?.length ? -new Date().getTimezoneOffset() : undefined,
+        timezone: readsClock ? deviceTimeZone() : undefined,
+        // Today's offset, for a time zone the server does not know.
+        utc_offset: readsClock ? -new Date().getTimezoneOffset() : undefined,
         sizes: filters.sizes?.length ? filters.sizes : undefined,
         lengths: filters.lengths?.length ? filters.lengths : undefined,
         locations: filters.locations?.length ? filters.locations : undefined,

@@ -18,6 +18,7 @@ use App\Models\Game;
 use App\Models\GamePlay;
 use App\Models\User;
 use DateTimeInterface;
+use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -272,43 +273,75 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games starting in one of these parts of the day, on a clock this many minutes ahead of UTC (the
-     * viewer's); every game without parts of the day.
+     * Keeps the games starting in one of these parts of the day, on the clock of this time zone (the viewer's); every
+     * game without parts of the day.
      *
      * @param  list<GameTimeSlot>  $timeSlots
      */
-    public function startingInTimeSlots(array $timeSlots, int $utcOffsetMinutes): static
+    public function startingInTimeSlots(array $timeSlots, DateTimeZone $timeZone): static
     {
         if ($timeSlots === []) {
             return $this;
         }
-        $hour = 'hour(date_add('.$this->qualifyColumn('scheduled_at').', interval ? minute))';
+        [$localStart, $bindings] = $this->localStartSql($timeZone);
+        $hour = "hour({$localStart})";
 
-        return $this->where(function (self $query) use ($timeSlots, $hour, $utcOffsetMinutes): void {
+        return $this->where(function (self $query) use ($timeSlots, $hour, $bindings): void {
             foreach ($timeSlots as $timeSlot) {
                 [$from, $to] = $timeSlot->hours();
-                $query->orWhereRaw("{$hour} >= ? and {$hour} < ?", [$utcOffsetMinutes, $from, $utcOffsetMinutes, $to]);
+                $query->orWhereRaw("{$hour} >= ? and {$hour} < ?", [...$bindings, $from, ...$bindings, $to]);
             }
         });
     }
 
     /**
-     * Keeps the games starting on one of these days of the week (1 for Monday to 7 for Sunday), on a clock this many
-     * minutes ahead of UTC (the viewer's); every game without days.
+     * Keeps the games starting on one of these days of the week (1 for Monday to 7 for Sunday), on the clock of this
+     * time zone (the viewer's); every game without days.
      *
      * @param  list<int>  $weekdays
      */
-    public function startingOnWeekdays(array $weekdays, int $utcOffsetMinutes): static
+    public function startingOnWeekdays(array $weekdays, DateTimeZone $timeZone): static
     {
         if ($weekdays === []) {
             return $this;
         }
+        [$localStart, $bindings] = $this->localStartSql($timeZone);
         $placeholders = implode(', ', array_fill(0, count($weekdays), '?'));
 
-        return $this->whereRaw(
-            'weekday(date_add('.$this->qualifyColumn('scheduled_at').", interval ? minute)) + 1 in ({$placeholders})",
-            [$utcOffsetMinutes, ...$weekdays],
-        );
+        return $this->whereRaw("weekday({$localStart}) + 1 in ({$placeholders})", [...$bindings, ...$weekdays]);
+    }
+
+    /**
+     * The start of a game on the clock of a time zone, each game shifted by the offset in force when it starts, so that
+     * daylight saving time is followed. The offsets come from PHP: the time zone tables of MySQL may not be loaded.
+     *
+     * @return array{string, list<int|string>} the SQL expression and its bindings
+     */
+    private function localStartSql(DateTimeZone $timeZone): array
+    {
+        $column = $this->qualifyColumn('scheduled_at');
+        // No game is scheduled before the first date, nor further ahead than the second.
+        $from = (int) strtotime('2025-01-01 UTC');
+        $to = now()->addMonths(Game::MAX_MONTHS_AHEAD)->addDay()->getTimestamp();
+        // A fixed offset, such as "+01:00", has no transitions.
+        $transitions = $timeZone->getTransitions($from, $to) ?: [['ts' => $from, 'offset' => $timeZone->getOffset(now())]];
+        $initial = array_shift($transitions);
+        $minutes = '?';
+        $bindings = [intdiv($initial['offset'], 60)];
+        if ($transitions !== []) {
+            $cases = str_repeat("when {$column} >= ? then ? ", count($transitions));
+            $minutes = "case {$cases}else ? end";
+            $bindings = [
+                // The latest first: the first case matched wins.
+                ...collect($transitions)->reverse()->flatMap(fn (array $transition): array => [
+                    gmdate('Y-m-d H:i:s', $transition['ts']),
+                    intdiv($transition['offset'], 60),
+                ])->all(),
+                ...$bindings,
+            ];
+        }
+
+        return ["date_add({$column}, interval {$minutes} minute)", $bindings];
     }
 
     /**
