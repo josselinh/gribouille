@@ -12,7 +12,7 @@ import type { GamePlay } from '@/types/models';
 /**
  * The results of the play of a game's room, on the page of the game once it is over: its ranking, then the drawings
  * of its turns with their word and drawer (a turn whose drawer left before sending it shows none). A drawing opens
- * larger in a dialog, browsed by swiping, or with arrows, hidden on the devices whose pointer is a finger.
+ * larger in a dialog, browsed by swiping, with the keyboard, or with the navigation bar below it.
  */
 const props = defineProps<{
     gameId: string;
@@ -82,9 +82,10 @@ function onRowScroll(): void {
     }
 }
 
-/* Touch screens with no precise pointer (phones, tablets) only swipe: the arrows would hide part of the drawing. */
-const arrowClass =
-    'pointer-coarse:hidden absolute top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-900/60 text-white shadow-sm transition-colors hover:bg-zinc-900/80 focus-visible:outline-2 focus-visible:outline-brand-600';
+const navButtonClass = [
+    'flex size-8 pointer-coarse:size-10 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-700 dark:hover:bg-brand-950 dark:hover:text-brand-300',
+    focusRingClass,
+];
 
 const isEnlarged = computed({
     get: () => enlarged.value !== null,
@@ -131,7 +132,7 @@ const isEnlarged = computed({
 
         <ModalDialog v-model:open="isEnlarged" :title="enlarged?.word ?? ''" is-wide>
             <template v-if="enlarged">
-                <div class="relative mx-auto w-full max-w-[min(100%,calc((100dvh-14rem)*4/3))]">
+                <div class="mx-auto w-full max-w-[min(100%,calc((100dvh-14rem)*4/3))]">
                     <div
                         ref="row"
                         class="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -141,16 +142,21 @@ const isEnlarged = computed({
                             <img :src="gameDrawingUrl(gameId, item.id)" :alt="item.word" loading="lazy" class="size-full rounded-lg bg-white object-contain" />
                         </div>
                     </div>
-                    <template v-if="drawings.length > 1">
-                        <button type="button" :class="[arrowClass, 'left-2']" :aria-label="$t('room.results.previous')" @click="browse(-1)">
-                            <AppIcon name="chevron-left" class="size-6" />
-                        </button>
-                        <button type="button" :class="[arrowClass, 'right-2']" :aria-label="$t('room.results.next')" @click="browse(1)">
-                            <AppIcon name="chevron-right" class="size-6" />
-                        </button>
-                    </template>
                 </div>
-                <p v-if="enlarged.drawer" class="mt-2">{{ $t('room.results.drawnBy', { name: enlarged.drawer.name }) }}</p>
+                <div v-if="enlarged.drawer || drawings.length > 1" class="mt-3 flex items-center justify-between gap-3">
+                    <p v-if="enlarged.drawer" class="min-w-0 truncate">{{ $t('room.results.drawnBy', { name: enlarged.drawer.name }) }}</p>
+                    <div v-if="drawings.length > 1" class="ml-auto flex shrink-0 items-center gap-1.5" role="group" :aria-label="$t('room.results.gallery')">
+                        <button type="button" :class="navButtonClass" :aria-label="$t('room.results.previous')" @click="browse(-1)">
+                            <AppIcon name="chevron-left" class="size-5" />
+                        </button>
+                        <span class="min-w-[3.5rem] text-center text-sm font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
+                            {{ enlargedIndex + 1 }} / {{ drawings.length }}
+                        </span>
+                        <button type="button" :class="navButtonClass" :aria-label="$t('room.results.next')" @click="browse(1)">
+                            <AppIcon name="chevron-right" class="size-5" />
+                        </button>
+                    </div>
+                </div>
             </template>
             <template #title-end>
                 <button
