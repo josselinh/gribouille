@@ -454,7 +454,7 @@ const hasActions = computed(
             </p>
 
             <!-- Joining the game: how it works, registering or unregistering, and opening the room (or how a visitor registers). -->
-            <section class="mt-4" :class="listPanelClass" aria-labelledby="game-join-title">
+            <section v-if="isStillToBePlayed && game.play?.status !== 'ended'" class="mt-4" :class="listPanelClass" aria-labelledby="game-join-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="game-join-title" class="text-lg font-semibold">{{ $t('games.join.title') }}</h2>
                 </div>
