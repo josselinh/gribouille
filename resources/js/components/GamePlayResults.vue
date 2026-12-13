@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { fetchGamePlay, gameDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
@@ -11,7 +11,8 @@ import type { GamePlay } from '@/types/models';
 
 /**
  * The results of the play of a game's room, on the page of the game once it is over: its ranking, then the drawings
- * of its turns with their word and drawer (a turn whose drawer left before sending it shows none).
+ * of its turns with their word and drawer (a turn whose drawer left before sending it shows none). A drawing opens
+ * larger in a dialog, browsed by swiping, or with arrows, hidden on the devices whose pointer is a finger.
  */
 const props = defineProps<{
     gameId: string;
@@ -43,6 +44,8 @@ function browse(step: -1 | 1): void {
 
 function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        // The row of drawings would otherwise scroll on its own too when it has the focus.
+        event.preventDefault();
         browse(event.key === 'ArrowLeft' ? -1 : 1);
     }
 }
@@ -56,8 +59,32 @@ watch(enlarged, (item, previous) => {
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
+/** The row of the dialog holding every drawing side by side, swiped from one to the next. */
+const row = useTemplateRef<HTMLDivElement>('row');
+
+/* Brings the enlarged drawing into view: on opening the dialog, and on browsing with the arrows or the keyboard. */
+watch(
+    [enlargedIndex, row],
+    ([index, element]) => {
+        if (element && index !== -1 && Math.round(element.scrollLeft / element.clientWidth) !== index) {
+            element.scrollTo({ left: index * element.clientWidth, behavior: 'instant' });
+        }
+    },
+    { flush: 'post' },
+);
+
+/** A swipe makes the drawing now in view the enlarged one, so that the title and the drawer follow. */
+function onRowScroll(): void {
+    const element = row.value;
+    const item = element ? drawings.value[Math.round(element.scrollLeft / element.clientWidth)] : undefined;
+    if (item && enlarged.value !== null) {
+        enlarged.value = item;
+    }
+}
+
+/* Touch screens with no precise pointer (phones, tablets) only swipe: the arrows would hide part of the drawing. */
 const arrowClass =
-    'absolute top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-900/60 text-white shadow-sm transition-colors hover:bg-zinc-900/80 focus-visible:outline-2 focus-visible:outline-brand-600';
+    'pointer-coarse:hidden absolute top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-zinc-900/60 text-white shadow-sm transition-colors hover:bg-zinc-900/80 focus-visible:outline-2 focus-visible:outline-brand-600';
 
 const isEnlarged = computed({
     get: () => enlarged.value !== null,
@@ -104,8 +131,16 @@ const isEnlarged = computed({
 
         <ModalDialog v-model:open="isEnlarged" :title="enlarged?.word ?? ''" is-wide>
             <template v-if="enlarged">
-                <div class="relative mx-auto aspect-[4/3] w-full max-w-[min(100%,calc((100dvh-14rem)*4/3))]">
-                    <img :src="gameDrawingUrl(gameId, enlarged.id)" :alt="enlarged.word" class="size-full rounded-lg bg-white object-contain" />
+                <div class="relative mx-auto w-full max-w-[min(100%,calc((100dvh-14rem)*4/3))]">
+                    <div
+                        ref="row"
+                        class="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        @scroll.passive="onRowScroll"
+                    >
+                        <div v-for="item in drawings" :key="item.id" class="aspect-[4/3] w-full shrink-0 snap-center snap-always" :aria-hidden="item.id !== enlarged.id">
+                            <img :src="gameDrawingUrl(gameId, item.id)" :alt="item.word" loading="lazy" class="size-full rounded-lg bg-white object-contain" />
+                        </div>
+                    </div>
                     <template v-if="drawings.length > 1">
                         <button type="button" :class="[arrowClass, 'left-2']" :aria-label="$t('room.results.previous')" @click="browse(-1)">
                             <AppIcon name="chevron-left" class="size-6" />
