@@ -93,7 +93,6 @@
             "showsFirstLetter": "Den ersten Buchstaben immer anzeigen",
             "randomWord": "Zufällig",
             "randomWord": "Das Wort wird für die zeichnende Person zufällig gewählt, ohne Auswahl",
-        "showsFirstLetter": "Der erste Buchstabe des Wortes wird immer angezeigt",
         "showsWordGroup": "Namen der Gruppe des Worts anzeigen",
             "showsWordGroupHint": "Ein Kategorie-Hinweis für die Ratenden, auch für die, die die Gruppe nicht sehen."
         }
@@ -361,6 +360,7 @@
         "choosingSeconds": "{n} Sekunden, um das Wort zu wählen",
         "wordChoices": "Der Zeichner wählt aus {n} Wort | Der Zeichner wählt aus {n} Wörtern",
         "revealedLetters": "Kein Buchstabe wird pro Runde aufgedeckt | {n} Buchstabe wird pro Runde aufgedeckt | {n} Buchstaben werden pro Runde aufgedeckt",
+        "showsFirstLetter": "Der erste Buchstabe des Wortes wird immer angezeigt",
         "showsWordGroup": "Der Name der Gruppe des Worts wird als Hinweis angezeigt"
     }
 }

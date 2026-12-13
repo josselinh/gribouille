@@ -93,7 +93,6 @@
             "showsFirstLetter": "Toujours afficher la première lettre",
             "randomWord": "Aléatoire",
             "randomWord": "Le mot du dessinateur est tiré au hasard, sans choix",
-        "showsFirstLetter": "La première lettre du mot est toujours affichée",
         "showsWordGroup": "Afficher le nom du groupe du mot",
             "showsWordGroupHint": "Un indice de catégorie pour les joueurs qui devinent, affiché même à ceux qui ne voient pas le groupe."
         }
@@ -361,6 +360,7 @@
         "choosingSeconds": "{n} secondes pour choisir le mot",
         "wordChoices": "Le dessinateur choisit parmi {n} mot | Le dessinateur choisit parmi {n} mots",
         "revealedLetters": "Aucune lettre révélée pendant un tour | {n} lettre révélée pendant un tour | {n} lettres révélées pendant un tour",
+        "showsFirstLetter": "La première lettre du mot est toujours affichée",
         "showsWordGroup": "Le nom du groupe du mot est affiché en indice"
     }
 }

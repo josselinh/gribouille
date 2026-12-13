@@ -93,7 +93,6 @@
             "showsFirstLetter": "Always show the first letter",
             "randomWord": "Random",
             "randomWord": "The word is picked at random for the drawer, who does not choose",
-        "showsFirstLetter": "The first letter of the word is always shown",
         "showsWordGroup": "Show the name of the word's group",
             "showsWordGroupHint": "A category hint for the guessers, shown even to those who cannot see the group."
         }
@@ -361,6 +360,7 @@
         "choosingSeconds": "{n} seconds to choose the word",
         "wordChoices": "The drawer picks from {n} word | The drawer picks from {n} words",
         "revealedLetters": "No letter revealed during a turn | {n} letter revealed during a turn | {n} letters revealed during a turn",
+        "showsFirstLetter": "The first letter of the word is always shown",
         "showsWordGroup": "The name of the word's group is shown as a hint"
     }
 }
