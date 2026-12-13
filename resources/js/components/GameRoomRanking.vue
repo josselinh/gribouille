@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
+import UserLink from '@/components/UserLink.vue';
 import { focusRingClass } from '@/lib/buttons';
 import { intlLocale } from '@/lib/i18n';
 import type { GamePlayParticipant, GameTurn } from '@/types/models';
@@ -24,8 +25,10 @@ const props = withDefaults(
         isOrganizer?: boolean;
         /** The players the current user votes to exclude. */
         myVotes?: string[];
+        /** Whether each player's name links to their user page: in the results, for verified members. */
+        linksUsers?: boolean;
     }>(),
-    { showsPresence: true, canModerate: false, isOrganizer: false, myVotes: () => [] },
+    { showsPresence: true, canModerate: false, isOrganizer: false, myVotes: () => [], linksUsers: false },
 );
 
 defineEmits<{
@@ -53,7 +56,8 @@ const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => gue
             <span class="w-5 text-right text-sm text-zinc-500 tabular-nums dark:text-zinc-400">{{ index + 1 }}</span>
             <span class="min-w-0 flex-1">
                 <span class="block truncate">
-                    {{ participant.name }}
+                    <UserLink v-if="linksUsers" :user="participant" />
+                    <template v-else>{{ participant.name }}</template>
                 </span>
                 <span class="block text-xs text-zinc-500 dark:text-zinc-400">
                     <template v-if="participant.is_organizer">{{ $t('room.players.organizer') }}</template>
