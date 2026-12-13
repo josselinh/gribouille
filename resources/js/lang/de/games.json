@@ -6,7 +6,8 @@
         "cancelled": "Abgesagt"
     },
     "date": {
-        "local": "{time} bei dir"
+        "local": "{time} bei dir",
+        "range": "{day} von {start} bis {end} Uhr ({duration})"
     },
     "duration": {
         "minutes": "{minutes} Min.",
@@ -109,7 +110,6 @@
             "description": "Dieses Spiel existiert nicht, oder es ist privat und du hast seinen Link nicht geöffnet."
         },
         "loadFailed": "Das Spiel konnte nicht geladen werden.",
-        "until": "bis voraussichtlich {time}",
         "cancelled": "Dieses Spiel wurde von seinem Organisator abgesagt.",
         "rescheduled": "Dieses Spiel wurde auf ein anderes Datum verschoben.",
         "seeNewGame": "Neues Spiel ansehen",

@@ -34,7 +34,7 @@ import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { listPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
-import { canStillRemind, deviceTimeZone, formatGameStart, formatGameTime, GAME_LINK_OPENS_MINUTES_BEFORE, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
+import { canStillRemind, deviceTimeZone, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass, listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
@@ -42,7 +42,7 @@ import { useAuthStore } from '@/stores/auth';
 import type { Game, GameReminderTime } from '@/types/models';
 
 /**
- * Page of a game: its title, when it starts (in its organizer's time zone, and for the device), the groups its words
+ * Page of a game: its title, when it takes place (in its organizer's time zone, and for the device), the groups its words
  * come from (those the user can see), its visibility, seats and text; how it works (the link of the room comes shortly
  * before the start, the words may change until then); registering, the reminder chosen on the page, and the link once
  * published, for its players; the link as published and "Manage" (the page managing the game: its details, place,
@@ -342,10 +342,12 @@ const hasActions = computed(
                 </header>
                 <div class="space-y-2 px-4 py-3">
                     <p class="font-medium">
-                        <GameDateTime :scheduled-at="game.scheduled_at" :timezone="game.timezone" />
-                        <span class="font-normal text-zinc-500 dark:text-zinc-400">
-                            · {{ $t('games.show.until', { time: formatGameTime(game.ends_at, game.timezone) }) }}
-                        </span>
+                        <GameDateTime
+                            :scheduled-at="game.scheduled_at"
+                            :ends-at="game.ends_at"
+                            :duration-minutes="game.duration_minutes"
+                            :timezone="game.timezone"
+                        />
                     </p>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`games.show.location.${game.location}`) }}</p>
                     <div class="flex flex-wrap items-center gap-1.5">
