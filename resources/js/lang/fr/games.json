@@ -6,7 +6,6 @@
         "cancelled": "Annulée"
     },
     "date": {
-        "local": "{time} chez vous",
         "range": "{day} de {start} à {end} ({duration})"
     },
     "duration": {

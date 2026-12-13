@@ -1,23 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { formatDateTime } from '@/lib/format';
-import { formatDuration, formatGameDay, formatGameTime, formatLocalGameRange, timeZoneCity } from '@/lib/games';
+import { formatDuration, formatGameDay, formatGameTime } from '@/lib/games';
 
-/**
- * When a game takes place, in its organizer's time zone, which it names ("Saturday 12 December from 20:00 to 21:00
- * (1 h) · Paris"), followed by the time range for the device when its time zone shows another ("14:00 – 15:00 for you").
- */
+/** When a game takes place, on the device's clock: "Saturday 12 December from 20:00 to 21:00 (1 h)". */
 const props = defineProps<{
     scheduledAt: string;
     endsAt: string;
     durationMinutes: number;
-    timezone: string;
 }>();
 
-const day = computed(() => formatGameDay(props.scheduledAt, props.timezone));
-const startTime = computed(() => formatGameTime(props.scheduledAt, props.timezone));
-const endTime = computed(() => formatGameTime(props.endsAt, props.timezone));
-const localRange = computed(() => formatLocalGameRange(props.scheduledAt, props.endsAt, props.timezone));
+const day = computed(() => formatGameDay(props.scheduledAt));
+const startTime = computed(() => formatGameTime(props.scheduledAt));
+const endTime = computed(() => formatGameTime(props.endsAt));
 </script>
 
 <template>
@@ -28,10 +23,5 @@ const localRange = computed(() => formatLocalGameRange(props.scheduledAt, props.
             <template #end><time :datetime="endsAt" :title="formatDateTime(endsAt)">{{ endTime }}</time></template>
             <template #duration>{{ formatDuration(durationMinutes) }}</template>
         </i18n-t>
-        <!-- On its own line below the tablet width. -->
-        <span class="block font-normal text-zinc-500 md:inline dark:text-zinc-400">
-            <span class="hidden md:inline"> · </span>{{ timeZoneCity(timezone) }}
-            <span v-if="localRange"> · {{ $t('games.date.local', { time: localRange }) }}</span>
-        </span>
     </span>
 </template>

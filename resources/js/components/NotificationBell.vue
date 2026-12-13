@@ -248,7 +248,7 @@ async function open(notification: AppNotification): Promise<void> {
                                             <strong class="font-semibold">{{ notification.item?.name }}</strong>
                                         </template>
                                         <template v-if="notification.game" #date>
-                                            {{ formatGameStart(notification.game.scheduled_at, notification.game.timezone) }}
+                                            {{ formatGameStart(notification.game.scheduled_at) }}
                                         </template>
                                     </i18n-t>
                                     <span v-if="notification.created_at" class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">

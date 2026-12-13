@@ -6,7 +6,6 @@
         "cancelled": "Cancelled"
     },
     "date": {
-        "local": "{time} for you",
         "range": "{day} from {start} to {end} ({duration})"
     },
     "duration": {
@@ -23,7 +22,7 @@
         "rescheduleNotice": "The date changes: this game will be cancelled and its players told, with a link to the new one. They will have to register again.",
         "date": "Date",
         "time": "Time",
-        "timezone": "In your time zone ({zone}), shown with the game.",
+        "timezone": "In your time zone ({zone}). Each player sees it in theirs.",
         "duration": "Estimated duration",
         "capacity": "Players",
         "capacityHint": "You included, {max} at most.",

@@ -6,7 +6,6 @@
         "cancelled": "已取消"
     },
     "date": {
-        "local": "你的时间 {time}",
         "range": "{day} {start} 至 {end}（{duration}）"
     },
     "duration": {
