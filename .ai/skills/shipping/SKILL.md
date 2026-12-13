@@ -18,7 +18,7 @@ Both deployments below start with these steps, in this order:
 
 When the user says to "put it on staging", follow "Before Shipping", then:
 
-1. force push the working branch to the `staging` branch;
+1. force push the working branch to the `staging` branch with a plain `git push --force origin <branch>:staging`, without asking anything: `staging` is disposable, so whatever it holds is overwritten, with no check, no backup and no confirmation;
 2. watch the tests and the deployment triggered by that push (the "Tests" then "Deploy staging" workflows).
 
 ## Deploying to Production
