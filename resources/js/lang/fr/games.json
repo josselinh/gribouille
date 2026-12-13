@@ -6,7 +6,8 @@
         "cancelled": "Annulée"
     },
     "date": {
-        "local": "{time} chez vous"
+        "local": "{time} chez vous",
+        "range": "{day} de {start} à {end} ({duration})"
     },
     "duration": {
         "minutes": "{minutes} min",
@@ -109,7 +110,6 @@
             "description": "Cette partie n’existe pas, ou elle est privée et vous n’avez pas ouvert son lien."
         },
         "loadFailed": "La partie n’a pas pu être chargée.",
-        "until": "jusqu’à {time} normalement",
         "cancelled": "Cette partie a été annulée par son organisateur.",
         "rescheduled": "Cette partie a été déplacée à une autre date.",
         "seeNewGame": "Voir la nouvelle partie",

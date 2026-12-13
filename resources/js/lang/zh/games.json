@@ -6,7 +6,8 @@
         "cancelled": "已取消"
     },
     "date": {
-        "local": "你的时间 {time}"
+        "local": "你的时间 {time}",
+        "range": "{day} {start} 至 {end}（{duration}）"
     },
     "duration": {
         "minutes": "{minutes} 分钟",
@@ -109,7 +110,6 @@
             "description": "这场游戏不存在，或者它是私密的而你没有打开过它的链接。"
         },
         "loadFailed": "无法加载游戏。",
-        "until": "预计到 {time}",
         "cancelled": "这场游戏已被组织者取消。",
         "rescheduled": "这场游戏已改到其他日期。",
         "seeNewGame": "查看新的游戏",

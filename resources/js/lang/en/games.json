@@ -6,7 +6,8 @@
         "cancelled": "Cancelled"
     },
     "date": {
-        "local": "{time} for you"
+        "local": "{time} for you",
+        "range": "{day} from {start} to {end} ({duration})"
     },
     "duration": {
         "minutes": "{minutes} min",
@@ -109,7 +110,6 @@
             "description": "This game does not exist, or it is private and you did not open its link."
         },
         "loadFailed": "The game could not be loaded.",
-        "until": "until about {time}",
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
         "seeNewGame": "See the new game",

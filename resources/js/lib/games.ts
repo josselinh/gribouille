@@ -93,19 +93,25 @@ export function formatGameTime(isoDate: string, timeZone: string): string {
     return formatter(timeZone, false).format(new Date(isoDate));
 }
 
+/** The day of a game in the given time zone, without its time: "Saturday 12 December". */
+export function formatGameDay(isoDate: string, timeZone: string): string {
+    return new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(new Date(isoDate));
+}
+
 /**
- * When a game starts for the device, when its time zone shows another time than the game's: "14:00", or "Saturday 12
- * December, 02:00" on another day. Null when the device shows the same time.
+ * The time range of a game for the device, when its time zone shows another time than the game's: "14:00 – 15:00", with
+ * the day of the start when it differs. Null when the device shows the same time.
  */
-export function formatLocalGameStart(isoDate: string, timeZone: string): string | null {
+export function formatLocalGameRange(startsAt: string, endsAt: string, timeZone: string): string | null {
     const local = deviceTimeZone();
-    const date = new Date(isoDate);
-    if (formatter(local, true).format(date) === formatter(timeZone, true).format(date)) {
+    const start = new Date(startsAt);
+    if (formatter(local, true).format(start) === formatter(timeZone, true).format(start)) {
         return null;
     }
-    const sameDay = calendarDay(date, local) === calendarDay(date, timeZone);
+    // Not `formatRange`: it adds the dates when the game ends after midnight.
+    const range = `${formatGameTime(startsAt, local)} – ${formatGameTime(endsAt, local)}`;
 
-    return sameDay ? formatter(local, false).format(date) : formatter(local, true).format(date);
+    return calendarDay(start, local) === calendarDay(start, timeZone) ? range : `${formatGameDay(startsAt, local)}, ${range}`;
 }
 
 /** The calendar day of a date in a time zone, e.g. "2026-12-12". */
