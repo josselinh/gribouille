@@ -104,7 +104,7 @@ const isEnlarged = computed({
         </div>
 
         <h3 class="mt-4 font-semibold">{{ $t('room.results.ranking') }}</h3>
-        <GameRoomRanking class="mt-2" :participants="play.participants" :turn="null" :my-id="auth.user?.id ?? ''" :shows-presence="false" />
+        <GameRoomRanking class="mt-2" :participants="play.participants" :turn="null" :my-id="auth.user?.id ?? ''" :shows-presence="false" :links-users="auth.isVerified" />
 
         <template v-if="gallery.length > 0">
             <h3 class="mt-6 font-semibold">{{ $t('room.results.gallery') }}</h3>
