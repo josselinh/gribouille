@@ -22,7 +22,7 @@
         "rescheduleNotice": "Das Datum ändert sich: Dieses Spiel wird abgesagt und seine Spieler werden benachrichtigt, mit einem Link zum neuen Spiel. Sie müssen sich erneut anmelden.",
         "date": "Datum",
         "time": "Uhrzeit",
-        "timezone": "In deiner Zeitzone ({zone}), wird beim Spiel angezeigt.",
+        "timezone": "In deiner Zeitzone ({zone}). Alle sehen die Uhrzeit in ihrer eigenen.",
         "duration": "Geschätzte Dauer",
         "capacity": "Spieler",
         "capacityHint": "Dich eingeschlossen, höchstens {max}.",
