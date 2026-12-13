@@ -93,7 +93,6 @@
             "showsFirstLetter": "始终显示第一个字母",
             "randomWord": "随机",
             "randomWord": "随机为绘画者选词，无需选择",
-        "showsFirstLetter": "始终显示词语的第一个字母",
         "showsWordGroup": "显示词语所属组的名称",
             "showsWordGroupHint": "为猜词玩家提供类别提示，即使他们看不到该组也会显示。"
         }
@@ -361,6 +360,7 @@
         "choosingSeconds": "{n} 秒选词时间",
         "wordChoices": "画手从 {n} 个词中选择",
         "revealedLetters": "每轮不揭示字母 | 每轮揭示 {n} 个字母 | 每轮揭示 {n} 个字母",
-        "showsWordGroup": "显示词语所属组的名称作为提示"
+        "showsFirstLetter": "始终显示词语的第一个字母",
+        "showsWordGroup": "词语所属组的名称作为提示显示"
     }
 }
