@@ -9,9 +9,9 @@ use Illuminate\Support\Collection;
 
 /**
  * Title given to a game whose organizer leaves it empty (`games.generated_title` translations, in the game's language,
- * since the title is content): the moment of the day it starts in the organizer's time zone, then the names of its
- * groups ("Soirée Animaux et Métiers"), those giving it the most words first, two at most then how many others, a
- * single one when two would not fit, cut as a last resort to fit in the title's length.
+ * since the title is content): the moment of the day it starts in the organizer's time zone prefixed with its emoji,
+ * then the names of its groups ("🌆 Soirée Animaux et Métiers"), those giving it the most words first, two at most
+ * then how many others, a single one when two would not fit, cut as a last resort to fit in the title's length.
  */
 trait HasGeneratedTitle
 {
@@ -24,6 +24,19 @@ trait HasGeneratedTitle
     private const array TITLE_MOMENTS = [0 => 'night', 5 => 'morning', 11 => 'noon', 14 => 'afternoon', 18 => 'evening', 23 => 'night'];
 
     /**
+     * Emoji prefixed to each moment of the day in generated titles, across every language.
+     *
+     * @var array<string, string>
+     */
+    private const array MOMENT_EMOJIS = [
+        'morning' => '🌅',
+        'noon' => '🍽️',
+        'afternoon' => '☀️',
+        'evening' => '🌆',
+        'night' => '🌙',
+    ];
+
+    /**
      * @param  Collection<int, WordGroup>  $wordGroups  with their `words_count`
      */
     public static function generatedTitle(Locale $language, CarbonInterface $start, string $timezone, Collection $wordGroups): string
@@ -31,7 +44,7 @@ trait HasGeneratedTitle
         $locale = $language->value;
         $hour = $start->copy()->setTimezone($timezone)->hour;
         $moment = collect(self::TITLE_MOMENTS)->filter(fn (string $moment, int $from): bool => $hour >= $from)->last();
-        $when = __("games.generated_title.moments.{$moment}", [], $locale);
+        $when = self::MOMENT_EMOJIS[$moment].' '.__("games.generated_title.moments.{$moment}", [], $locale);
         if ($wordGroups->isEmpty()) {
             return $when;
         }

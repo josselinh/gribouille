@@ -136,8 +136,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('end', 'end')->name('end');
             Route::post('pause', 'pause')->name('pause');
             Route::delete('pause', 'resume')->name('resume');
-            Route::post('freeze', 'freeze')->name('freeze');
-            Route::delete('freeze', 'unfreeze')->name('unfreeze');
             Route::post('presence', 'markPresent')->name('presence');
             Route::delete('presence', 'markAbsent')->name('absence');
             Route::post('progress', 'progress')->name('progress');

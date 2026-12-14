@@ -100,38 +100,6 @@ class GamePlayController extends Controller
     }
 
     /**
-     * Any player freezes the time of the play, in development only (404 elsewhere).
-     */
-    public function freeze(Request $request, Game $game): GamePlayResource
-    {
-        abort_unless(app()->isLocal(), 404);
-        Gate::authorize('play', $game);
-
-        $play = $this->openPlayOf($game);
-        if (! $play->freeze()) {
-            throw ValidationException::withMessages(['play' => __('games.play.cannot_freeze')]);
-        }
-
-        return new GamePlayResource($play);
-    }
-
-    /**
-     * The time of the play goes on, in development only (404 elsewhere).
-     */
-    public function unfreeze(Request $request, Game $game): GamePlayResource
-    {
-        abort_unless(app()->isLocal(), 404);
-        Gate::authorize('play', $game);
-
-        $play = $this->openPlayOf($game);
-        if (! $play->unfreeze()) {
-            throw ValidationException::withMessages(['play' => __('games.play.not_frozen')]);
-        }
-
-        return new GamePlayResource($play);
-    }
-
-    /**
      * The player's device tells the room they are there, on arrival and then every few seconds.
      */
     public function markPresent(Request $request, Game $game): GamePlayResource

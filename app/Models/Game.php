@@ -80,12 +80,13 @@ use Illuminate\Support\Str;
  * @property int $revealed_letters
  * @property bool $shows_first_letter
  * @property bool $shows_word_group
+ * @property bool $only_organizer_draws
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -113,7 +114,7 @@ class Game extends Model
     public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group'];
+    public const array ROOM_SETTINGS = ['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -170,6 +171,7 @@ class Game extends Model
         'revealed_letters' => 2,
         'shows_first_letter' => false,
         'shows_word_group' => false,
+        'only_organizer_draws' => false,
     ];
 
     /**
@@ -200,6 +202,7 @@ class Game extends Model
             'revealed_letters' => 'integer',
             'shows_first_letter' => 'boolean',
             'shows_word_group' => 'boolean',
+            'only_organizer_draws' => 'boolean',
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',
         ];

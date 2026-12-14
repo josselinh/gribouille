@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Enums\GameDrawers;
 use App\Enums\GameInvolvement;
 use App\Enums\GameLength;
 use App\Enums\GameLocation;
@@ -56,6 +57,22 @@ class GameBuilder extends Builder
     public function atLocations(array $locations): static
     {
         return $this->when($locations !== [], fn (self $query) => $query->whereIn($this->qualifyColumn('location'), array_column($locations, 'value')));
+    }
+
+    /**
+     * Keeps the games where everyone draws or where only the organizer draws (on Gribouille); every game when null.
+     */
+    public function withDrawers(?GameDrawers $drawers): static
+    {
+        return match ($drawers) {
+            null => $this,
+            GameDrawers::Organizer => $this
+                ->where($this->qualifyColumn('location'), GameLocation::Gribouille->value)
+                ->where($this->qualifyColumn('only_organizer_draws'), true),
+            GameDrawers::Everyone => $this->where(fn (self $query) => $query
+                ->where($this->qualifyColumn('location'), '!=', GameLocation::Gribouille->value)
+                ->orWhere($this->qualifyColumn('only_organizer_draws'), false)),
+        };
     }
 
     /**

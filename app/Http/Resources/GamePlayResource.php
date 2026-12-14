@@ -17,8 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * excluded and how many votes would exclude them, out of how many needed (`exclusion_votes`, `exclusion_votes_needed`),
  * the user the players they vote to exclude (`my_exclusion_votes`) and whether they reported the drawing of the turn
  * (`turn.reported_by_me`). `paused_at` tells when the organizer paused the play (null while it
- * goes on), the time of its turn standing still since, and `frozen_at` when a player froze its time (in development).
- * `server_time` lets the devices count the time left.
+ * goes on), the time of its turn standing still since. `server_time` lets the devices count the time left.
  *
  * `spectators` lists the spectators watching the room (never its players), for everyone.
  *
@@ -83,13 +82,13 @@ class GamePlayResource extends JsonResource
                 'revealed_letters' => $this->revealed_letters,
                 'shows_first_letter' => $this->shows_first_letter,
                 'shows_word_group' => $this->shows_word_group,
+                'only_organizer_draws' => $this->only_organizer_draws,
             ],
             'launches_at' => $this->launches_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
             'ended_at' => $this->ended_at?->toIso8601String(),
             'end_reason' => $this->end_reason?->value,
             'paused_at' => $this->paused_at?->toIso8601String(),
-            'frozen_at' => $this->frozen_at?->toIso8601String(),
             'participants' => $this->participants()->orderByPivot('turn_order')->get()
                 ->map(fn (User $participant): array => [
                     'id' => $participant->id,

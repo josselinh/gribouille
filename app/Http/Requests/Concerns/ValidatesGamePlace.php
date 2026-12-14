@@ -51,6 +51,7 @@ trait ValidatesGamePlace
             'revealed_letters' => ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
             'shows_first_letter' => ['required', 'boolean'],
             'shows_word_group' => ['required', 'boolean'],
+            'only_organizer_draws' => ['required', 'boolean'],
         ];
     }
 
@@ -84,6 +85,7 @@ trait ValidatesGamePlace
             'revealed_letters' => __('fields.revealed_letters'),
             'shows_first_letter' => __('fields.shows_first_letter'),
             'shows_word_group' => __('fields.shows_word_group'),
+            'only_organizer_draws' => __('fields.only_organizer_draws'),
         ];
     }
 
@@ -118,6 +120,7 @@ trait ValidatesGamePlace
             'score_threshold' => $optionalNumber('score_threshold'),
             'removes_duplicates' => $this->boolean('removes_duplicates'),
             'shuffles_words' => $isOnGribouille || $this->boolean('shuffles_words'),
+            'only_organizer_draws' => $isOnGribouille && $this->boolean('only_organizer_draws'),
             ...($isOnGribouille ? [
                 'turn_seconds' => (int) $this->validated('turn_seconds'),
                 'choosing_seconds' => (int) $this->validated('choosing_seconds'),

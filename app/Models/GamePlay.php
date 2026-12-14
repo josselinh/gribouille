@@ -41,10 +41,8 @@ use Illuminate\Support\Str;
  * the organizer excludes a player from the room, the others vote to (`excludeBy()`), and the players report a drawing
  * (`report()`), cancelling its turn when they are enough. The organizer pauses the play (`pause()`): its time stands
  * still, nobody draws, picks a word nor guesses (the players still chat), until they resume it (`resume()`), the turn
- * going on with the time it had left; it resumes by itself once the organizer has been absent a while. In development,
- * any player freezes the time of the play (`freeze()`): no deadline passes, nor does the play end by itself, while the
- * players go on drawing and guessing, until it is unfrozen (`unfreeze()`);
- * it also ends by itself when the organizer is absent a while after the end of the game, in any case some hours after,
+ * going on with the time it had left; it resumes by itself once the organizer has been absent a while. It also ends
+ * by itself when the organizer is absent a while after the end of the game, in any case some hours after,
  * and when a single player has been left for some minutes. Its ranking and the drawings of its turns are kept; the words
  * it could offer and its chat are not.
  *
@@ -68,15 +66,15 @@ use Illuminate\Support\Str;
  * @property int $revealed_letters
  * @property bool $shows_first_letter
  * @property bool $shows_word_group
+ * @property bool $only_organizer_draws
  * @property ?Carbon $launches_at
  * @property ?Carbon $started_at
  * @property ?Carbon $ended_at
  * @property ?GamePlayEndReason $end_reason
  * @property ?Carbon $deserted_since
  * @property ?Carbon $paused_at
- * @property ?Carbon $frozen_at
  */
-#[Fillable(['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group'])]
+#[Fillable(['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'])]
 #[UseEloquentBuilder(GamePlayBuilder::class)]
 class GamePlay extends Model
 {
@@ -153,6 +151,7 @@ class GamePlay extends Model
         'revealed_letters' => 2,
         'shows_first_letter' => false,
         'shows_word_group' => false,
+        'only_organizer_draws' => false,
     ];
 
     /**
@@ -170,13 +169,13 @@ class GamePlay extends Model
             'revealed_letters' => 'integer',
             'shows_first_letter' => 'boolean',
             'shows_word_group' => 'boolean',
+            'only_organizer_draws' => 'boolean',
             'launches_at' => 'datetime',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'end_reason' => GamePlayEndReason::class,
             'deserted_since' => 'datetime',
             'paused_at' => 'datetime',
-            'frozen_at' => 'datetime',
         ];
     }
 
@@ -452,13 +451,17 @@ class GamePlay extends Model
     }
 
     /**
-     * Whether the organizer can launch the play: the room is waiting, with words to offer and enough players connected.
+     * Whether the organizer can launch the play: the room is waiting, with words to offer, enough players connected
+     * and at least one connected player who can draw.
      */
     public function canLaunch(): bool
     {
-        return $this->status === GamePlayStatus::Lobby
-            && $this->connectedParticipants()->count() >= self::MIN_PLAYERS
-            && $this->words()->exists();
+        if ($this->status !== GamePlayStatus::Lobby || ! $this->words()->exists()) {
+            return false;
+        }
+        $connected = $this->connectedParticipants();
+
+        return $connected->count() >= self::MIN_PLAYERS && $this->eligibleDrawers($connected)->isNotEmpty();
     }
 
     /**
@@ -517,7 +520,7 @@ class GamePlay extends Model
             if (! $this->isPaused()) {
                 return false;
             }
-            $this->release('paused_at');
+            $this->unpause();
             GamePlayUpdated::dispatch($this);
 
             return true;
@@ -527,57 +530,6 @@ class GamePlay extends Model
     public function isPaused(): bool
     {
         return $this->paused_at !== null;
-    }
-
-    /**
-     * Freezes the time of the play, to look at it while developing (the controller only allows it locally): no deadline
-     * passes (choice, turn, letters, next turn) and the play does not end by itself, while the players go on drawing,
-     * guessing and scoring as at the moment it was frozen. Returns false when it cannot be: not being played, or already
-     * frozen.
-     */
-    public function freeze(): bool
-    {
-        return $this->withLock(function (): bool {
-            if ($this->status !== GamePlayStatus::Playing || $this->isFrozen()) {
-                return false;
-            }
-            $this->forceFill(['frozen_at' => now()])->save();
-            GamePlayUpdated::dispatch($this);
-
-            return true;
-        });
-    }
-
-    /**
-     * The time of the play goes on, the turn with the time it had left; returns false when it was not frozen.
-     */
-    public function unfreeze(): bool
-    {
-        return $this->withLock(function (): bool {
-            if (! $this->isFrozen()) {
-                return false;
-            }
-            $this->forceFill(['deserted_since' => null])->save();
-            $this->release('frozen_at');
-            GamePlayUpdated::dispatch($this);
-
-            return true;
-        });
-    }
-
-    public function isFrozen(): bool
-    {
-        return $this->frozen_at !== null;
-    }
-
-    /**
-     * Since when the time of the play stands still, paused or frozen; null while it goes on.
-     */
-    public function stillSince(): ?Carbon
-    {
-        $moments = array_filter([$this->paused_at, $this->frozen_at]);
-
-        return $moments === [] ? null : min($moments);
     }
 
     /**
@@ -682,6 +634,10 @@ class GamePlay extends Model
                 ->where('game_play_id', $this->getKey())
                 ->where(fn ($query) => $query->where('user_id', $target->getKey())->orWhere('voter_id', $target->getKey()))
                 ->delete();
+            $turn = $this->status === GamePlayStatus::Playing ? $this->currentTurn() : null;
+            if ($turn !== null && ! $turn->isEnded() && $turn->isDrawnBy($target)) {
+                $this->endTurn($turn, GameTurnEndReason::DrawerLeft);
+            }
             $this->applyRules();
             GamePlayUpdated::dispatch($this);
 
@@ -903,11 +859,8 @@ class GamePlay extends Model
             if (! $this->isOrganizerAbsent()) {
                 return $hasChanged;
             }
-            $this->release('paused_at');
+            $this->unpause();
             $hasChanged = true;
-        }
-        if ($this->isFrozen()) {
-            return $this->endTurnOfDrawerWhoLeft() || $hasChanged;
         }
 
         return $this->advanceTurns() || $hasChanged;
@@ -915,14 +868,11 @@ class GamePlay extends Model
 
     /**
      * Ends the play when its game ends by itself, or once its room was deserted for a while after the estimated end of
-     * the game (never while its time is frozen), and launches it by itself in time (see `applyAutomaticLaunch()`);
+     * the game, and launches it by itself in time (see `applyAutomaticLaunch()`);
      * returns whether it changed.
      */
     private function applyLifecycle(): bool
     {
-        if ($this->isFrozen()) {
-            return false;
-        }
         $game = $this->game;
         if (! $game->automaticEndAt()->isFuture()) {
             $this->end(GamePlayEndReason::TimeLimit);
@@ -1005,29 +955,23 @@ class GamePlay extends Model
     }
 
     /**
-     * Ends the pause or the freeze (`paused_at` or `frozen_at`). While the other one goes on, the time stays still: it
-     * then counts from the earliest of both. Otherwise, the deadlines of the turn move by the time it stood still, so
-     * that the turn goes on with the time it had left (the letters revealed and the points following), and the jobs
-     * waiting for them are dispatched again.
+     * Ends the pause: the deadlines of the turn move by the time it stood still, so that the turn goes on with the
+     * time it had left (the letters revealed and the points following), and the jobs waiting for them are dispatched
+     * again.
      */
-    private function release(string $attribute): void
+    private function unpause(): void
     {
-        $other = $attribute === 'paused_at' ? 'frozen_at' : 'paused_at';
-        $since = $this->{$attribute};
-        if ($this->{$other} !== null) {
-            $this->forceFill([$attribute => null, $other => min($since, $this->{$other})])->save();
-
-            return;
-        }
-        $stillFor = (int) $since->diffInMilliseconds(now(), absolute: true);
-        $this->forceFill([$attribute => null])->save();
+        $since = $this->paused_at;
+        $pausedFor = (int) $since->diffInMilliseconds(now(), absolute: true);
+        $this->refreshPausedParticipants($since);
+        $this->forceFill(['paused_at' => null])->save();
         $turn = $this->currentTurn();
         if ($turn === null) {
             return;
         }
         $shifted = collect(['choosing_ends_at', 'started_at', 'ends_at', 'ended_at'])
             ->filter(fn (string $attribute): bool => $turn->{$attribute} !== null)
-            ->mapWithKeys(fn (string $attribute): array => [$attribute => $turn->{$attribute}->copy()->addMilliseconds($stillFor)])
+            ->mapWithKeys(fn (string $attribute): array => [$attribute => $turn->{$attribute}->copy()->addMilliseconds($pausedFor)])
             ->all();
         $turn->update($shifted);
         $deadlines = match (true) {
@@ -1043,17 +987,29 @@ class GamePlay extends Model
     }
 
     /**
-     * While the time is frozen, a turn still ends when its drawer left; returns whether it did.
+     * Refreshes `last_seen_at` for participants who were connected when the play paused (`$since`), so they do not
+     * count as absent immediately when the play resumes.
      */
-    private function endTurnOfDrawerWhoLeft(): bool
+    private function refreshPausedParticipants(Carbon $since): void
     {
-        $turn = $this->currentTurn();
-        if ($turn === null || $turn->isEnded() || $this->isDrawerConnected($turn)) {
-            return false;
-        }
-        $this->endTurn($turn, GameTurnEndReason::DrawerLeft);
+        DB::table('game_play_participants')
+            ->where('game_play_id', $this->getKey())
+            ->whereNull('excluded_at')
+            ->where('last_seen_at', '>=', $since->copy()->subSeconds(self::CONNECTED_SECONDS))
+            ->update(['last_seen_at' => now()]);
+    }
 
-        return true;
+    /**
+     * Resets `paused_at` to `now()` after a turn ends while paused, so resuming later only shifts the new ended phase
+     * by the time elapsed since it ended.
+     */
+    private function syncPausedTimestamp(): void
+    {
+        if ($this->paused_at === null) {
+            return;
+        }
+        $this->refreshPausedParticipants($this->paused_at);
+        $this->forceFill(['paused_at' => now()])->save();
     }
 
     private function isOrganizerAbsent(): bool
@@ -1116,19 +1072,36 @@ class GamePlay extends Model
     }
 
     /**
-     * Gives the next turn to the connected player after the last drawer in the order of the turns, offering them the
-     * words not offered yet (at random) or, once all were, those offered the longest ago; waits while fewer than two
-     * players are connected. Returns whether a turn started.
+     * The connected players who can take a turn drawing: only the organizer when the room asks for it, otherwise
+     * everyone connected.
+     *
+     * @param  EloquentCollection<int, User>  $connected
+     * @return EloquentCollection<int, User>
+     */
+    private function eligibleDrawers(EloquentCollection $connected): EloquentCollection
+    {
+        if (! $this->only_organizer_draws) {
+            return $connected;
+        }
+
+        return $connected->filter(fn (User $user): bool => $this->game->isOrganizedBy($user))->values();
+    }
+
+    /**
+     * Gives the next turn to the connected eligible drawer after the last drawer in the order of the turns, offering
+     * them the words not offered yet (at random) or, once all were, those offered the longest ago; waits while fewer
+     * than two players are connected or no eligible drawer is connected. Returns whether a turn started.
      */
     private function startTurn(): bool
     {
         $connected = $this->connectedParticipants();
-        if ($connected->count() < self::MIN_PLAYERS) {
+        $drawers = $this->eligibleDrawers($connected);
+        if ($connected->count() < self::MIN_PLAYERS || $drawers->isEmpty()) {
             return false;
         }
         $lastTurn = $this->turns()->orderByDesc('number')->first();
         $lastOrder = $lastTurn?->drawer_id === null ? 0 : ($this->participants()->whereKey($lastTurn->drawer_id)->first()?->participation->turn_order ?? 0);
-        $drawer = $connected->first(fn (User $user): bool => $user->participation->turn_order > $lastOrder) ?? $connected->first();
+        $drawer = $drawers->first(fn (User $user): bool => $user->participation->turn_order > $lastOrder) ?? $drawers->first();
 
         $choices = $this->words()
             ->orderByRaw('offered_at is not null')
@@ -1189,7 +1162,7 @@ class GamePlay extends Model
     private function recordGuess(GameTurn $turn, User $user): int
     {
         $duration = max(1, $turn->ends_at->getTimestamp() - $turn->started_at->getTimestamp());
-        $now = $this->stillSince() ?? now();
+        $now = now();
         $left = min($duration, max(0, $turn->ends_at->getTimestamp() - $now->getTimestamp()));
         $points = self::MIN_GUESS_POINTS + (int) round((self::MAX_GUESS_POINTS - self::MIN_GUESS_POINTS) * $left / $duration);
 
@@ -1209,7 +1182,8 @@ class GamePlay extends Model
 
     /**
      * Ends the turn, showing its word to everyone; the drawer scores the average of the points of the players who could
-     * guess (the connected ones and those who found it), so that a drawing found by everyone fast is worth the most.
+     * guess (the connected ones and those who found it), so that a drawing found by everyone fast is worth the most,
+     * except when only the organizer draws (in which case the organizer scores 0).
      */
     private function endTurn(GameTurn $turn, GameTurnEndReason $reason): void
     {
@@ -1218,7 +1192,7 @@ class GamePlay extends Model
         $eligibleCount = collect($guessingIds)->merge($guessers->modelKeys())->unique()
             ->reject(fn (string $userId): bool => $userId === $turn->drawer_id)
             ->count();
-        $drawerPoints = $guessers->isEmpty() || $eligibleCount === 0
+        $drawerPoints = $this->only_organizer_draws || $guessers->isEmpty() || $eligibleCount === 0
             ? 0
             : (int) round($guessers->sum(fn (User $guesser): int => $guesser->guess->points) / $eligibleCount);
 
@@ -1232,6 +1206,7 @@ class GamePlay extends Model
             $this->addPoints($turn->drawer_id, $drawerPoints);
         }
         if ($reason !== GameTurnEndReason::PlayEnded) {
+            $this->syncPausedTimestamp();
             AdvanceGamePlay::dispatch($this)->delay($turn->ended_at->copy()->addSeconds(self::PAUSE_SECONDS));
         }
     }
@@ -1256,6 +1231,7 @@ class GamePlay extends Model
             'drawer_points' => 0,
         ]);
         $turn->setRelation('guessers', new EloquentCollection);
+        $this->syncPausedTimestamp();
         AdvanceGamePlay::dispatch($this)->delay($turn->ended_at->copy()->addSeconds(self::PAUSE_SECONDS));
     }
 
@@ -1277,7 +1253,6 @@ class GamePlay extends Model
             'deserted_since' => null,
             'launches_at' => null,
             'paused_at' => null,
-            'frozen_at' => null,
         ])->save();
         $game = $this->game;
         if ($game->ended_at === null) {
