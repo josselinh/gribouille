@@ -119,9 +119,14 @@ const sizes = computed(() => queryList('sizes', SIZES));
 const lengths = computed(() => queryList('lengths', LENGTHS));
 const locations = computed(() => queryList('locations', LOCATIONS));
 const organizer = computed(() => (isMember.value ? queryText('organizer') : ''));
-const sort = computed<GameSort>(() => queryList('sort', SORTS)[0] ?? 'date');
-const defaultDirections: Record<GameSort, SortDirection> = { date: 'asc', seats_left: 'desc', players: 'desc' };
-const direction = computed<SortDirection>(() => (queryText('direction') === 'asc' || queryText('direction') === 'desc' ? (queryText('direction') as SortDirection) : defaultDirections[sort.value]));
+const availableSorts = computed<GameSort[]>(() => (canFilterSeats.value ? SORTS : SORTS.filter((value) => value !== 'seats_left')));
+const sort = computed<GameSort>(() => queryList('sort', availableSorts.value)[0] ?? 'date');
+const defaultDirections = computed<Record<GameSort, SortDirection>>(() => ({
+    date: selectedStatus.value === 'past' || selectedStatus.value === 'cancelled' ? 'desc' : 'asc',
+    seats_left: 'desc',
+    players: 'desc',
+}));
+const direction = computed<SortDirection>(() => (queryText('direction') === 'asc' || queryText('direction') === 'desc' ? (queryText('direction') as SortDirection) : defaultDirections.value[sort.value]));
 
 /** The day after a `YYYY-MM-DD` day, at midnight on the device. */
 function dayAfter(day: string): Date {
@@ -208,15 +213,20 @@ function toggleInQuery<T extends string | number>(key: string, current: T[], val
 }
 
 function toggleStatus(status: StatusFilter, isChecked: boolean): void {
+    const clearsDirection = sort.value === 'date' ? { direction: undefined } : {};
+
     if (!isChecked) {
-        replaceQuery({ status: 'all' });
+        replaceQuery({ status: 'all', ...clearsDirection });
 
         return;
     }
 
+    const isClosed = status !== 'active';
+
     replaceQuery({
-        status: status === 'active' ? undefined : status,
-        ...(status !== 'active' ? { seats: undefined } : {}),
+        status: isClosed ? status : undefined,
+        ...(isClosed ? { seats: undefined } : {}),
+        ...(isClosed && sort.value === 'seats_left' ? { sort: undefined, direction: undefined } : clearsDirection),
     });
 }
 
@@ -275,7 +285,7 @@ const activeFilters = computed<{ key: string; label: string; remove: () => void 
 ]);
 
 const sortCriteria = computed<SortCriterion<GameSort>[]>(() =>
-    SORTS.map((value) => ({
+    availableSorts.value.map((value) => ({
         value,
         label: t(`games.find.sort.${value}.label`),
         directionLabels: { asc: t(`games.find.sort.${value}.asc`), desc: t(`games.find.sort.${value}.desc`) },
@@ -346,7 +356,7 @@ async function loadOngoing(): Promise<void> {
             perPage: PER_PAGE,
             filters: filters.value,
             sort: sort.value,
-            direction: queryText('direction') ? direction.value : undefined,
+            direction: direction.value,
         });
         if (current === ongoingRequest) {
             ongoing.games = result.data;
@@ -388,8 +398,7 @@ async function loadPage(page: number): Promise<void> {
             perPage: PER_PAGE,
             filters: filters.value,
             sort: sort.value,
-            /* Without a direction asked, the API sorts the past games alone the most recent first. */
-            direction: queryText('direction') ? direction.value : undefined,
+            direction: direction.value,
         });
         if (current !== request) {
             return;
