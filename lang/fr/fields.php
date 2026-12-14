@@ -35,6 +35,7 @@ return [
     'revealed_letters' => 'nombre de lettres révélées',
     'shows_first_letter' => 'première lettre toujours affichée',
     'shows_word_group' => 'nom du groupe en indice',
+    'only_organizer_draws' => 'seul l’organisateur dessine',
     'reminder' => 'rappel',
     'message' => 'message',
     'drawing' => 'dessin',

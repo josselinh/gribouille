@@ -16,6 +16,7 @@
         "scheduled": "Planned for {date}",
         "settings": "{seconds} s per turn · {choices} words offered · {letters} letters revealed",
         "settingsRandomWord": "{seconds} s per turn · random word · {letters} letters revealed",
+        "settingsOnlyOrganizerDraws": "Only the organizer draws",
         "players": "Players: {connected}/{registered} connected",
         "notThere": "not there yet",
         "start": "Start the game",
@@ -32,6 +33,7 @@
         "category": "Category: {name}",
         "skipped": "{name}'s turn was skipped",
         "waiting": "Waiting for players…",
+        "waitingForOrganizer": "Waiting for the organizer to draw…",
         "reported": "The turn of {name} is cancelled: its drawing was reported"
     },
     "choice": {
@@ -48,8 +50,46 @@
         "fill": "Fill",
         "size": "Size {size}",
         "undo": "Undo",
+        "redo": "Redo",
         "clear": "Clear the drawing",
-        "colors": "Colours"
+        "shades": "Colour shade",
+        "shadeNames": {
+            "dark": "Dark",
+            "normal": "Normal",
+            "light": "Light"
+        },
+        "colors": "Colours",
+        "colorNames": {
+            "black": "Black",
+            "white": "White",
+            "darkGray": "Dark gray",
+            "gray": "Gray",
+            "lightGray": "Light gray",
+            "darkBrown": "Dark brown",
+            "brown": "Brown",
+            "lightBrown": "Light brown",
+            "darkRed": "Dark red",
+            "red": "Red",
+            "lightRed": "Light red",
+            "darkGreen": "Dark green",
+            "green": "Green",
+            "lightGreen": "Light green",
+            "darkBlue": "Dark blue",
+            "blue": "Blue",
+            "lightBlue": "Light blue",
+            "darkPurple": "Dark purple",
+            "purple": "Purple",
+            "lightPurple": "Light purple",
+            "darkOrange": "Dark orange",
+            "orange": "Orange",
+            "lightOrange": "Light orange",
+            "darkPink": "Dark pink",
+            "pink": "Pink",
+            "lightPink": "Light pink",
+            "darkYellow": "Dark yellow",
+            "yellow": "Yellow",
+            "lightYellow": "Light yellow"
+        }
     },
     "chat": {
         "title": "Chat",
@@ -97,6 +137,7 @@
         "drawing": "Drawing",
         "found": "Found the word",
         "excluded": "excluded",
+        "drawerOnly": "Organizer · Drawer only",
         "votes": "Exclusion: {votes}/{needed}"
     },
     "end": {
@@ -137,13 +178,10 @@
         "excluded": "{name} was excluded from the room.",
         "voted": "Your vote to exclude {name} is counted."
     },
-    "freeze": {
-        "button": "Freeze the time (development)",
-        "unfreeze": "Unfreeze the time"
-    },
     "pause": {
         "button": "Pause the game",
         "resume": "Resume the game",
+        "paused": "Paused",
         "veil": "The game is paused"
     },
     "report": {

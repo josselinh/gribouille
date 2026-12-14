@@ -35,6 +35,7 @@ return [
     'revealed_letters' => 'Anzahl der aufgedeckten Buchstaben',
     'shows_first_letter' => 'erster Buchstabe immer angezeigt',
     'shows_word_group' => 'Name der Gruppe als Hinweis',
+    'only_organizer_draws' => 'nur der Organisator zeichnet',
     'reminder' => 'Erinnerung',
     'message' => 'Nachricht',
     'drawing' => 'Zeichnung',

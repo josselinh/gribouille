@@ -1,7 +1,7 @@
 {
     "hero": {
-        "title": "Word lists for your drawing and guessing games, ready to play or to build together",
-        "subtitle": "Pick ready-made groups of words or create your own with your friends, then export them for your game or plan one.",
+        "title": "Play drawing and guessing games with your own words, right on Gribouille",
+        "subtitle": "Pick community word groups or build your own with friends, then draw and guess live in a Gribouille room — or export your words for Skribbl.io and other games.",
         "explore": "Browse the word lists",
         "findGame": "Find a game"
     },
@@ -17,11 +17,11 @@
         },
         "prepare": {
             "title": "Create a game",
-            "description": "Start from a group or a collection, then add other groups as you like: their words make a single list."
+            "description": "Combine one or more groups, tune the turn rules, and choose to play directly on Gribouille or on another site."
         },
         "play": {
-            "title": "Play now or later",
-            "description": "Export the list for the game of your choice, such as Skribbl.io, or plan the game: players register, get a reminder and receive the link of the room before it starts."
+            "title": "Draw and guess live",
+            "description": "Start right away or schedule for later: players register and join the Gribouille room to draw and guess together — or you can export the word list for Skribbl.io and other games."
         }
     },
     "latest": {
@@ -31,31 +31,39 @@
         "title": "Frequently asked questions",
         "customWords": {
             "question": "How do I play with my own words?",
-            "answer": "Prepare a game here with the groups you like, then export its words, separated by commas or one per line, as your game expects. On Skribbl.io for example, paste them into the custom words field of a private room, and tick the option that only uses your words."
+            "answer": "Create a game with the groups you like and play right here in a Gribouille room using only your words. If you play on another site such as Skribbl.io, you can also export the words separated by commas or one per line and paste them into a private room."
         },
-        "limits": {
-            "question": "How many words do I need?",
-            "answer": "It depends on your game. Here, a word has {length} characters at most and no comma. The export counts the words and characters of the list, and can keep a random selection of the number of words you want."
-        },
-        "account": {
-            "question": "Do I need an account?",
-            "answer": "Not to browse the public lists and prepare a game with them. A free account lets you create your lists, contribute to other people's, vote, keep your favorites and duplicate a list to change it as you like."
-        },
-        "together": {
-            "question": "Can several people build a list together?",
-            "answer": "Yes: open it to contributions. A public list can take everyone's words or only those of the people you invite, and a private list is shared with an invitation link. Votes help spot the best words, and the export can leave out the poorly rated ones."
+        "playing": {
+            "question": "How does a game on Gribouille work?",
+            "answer": "Players take turns drawing (or only the organizer draws if that option is enabled) while everyone else guesses in the chat. You choose the turn length, word choices or random words, and the hints shown. The organizer can pause the game at any time, and the ranking and drawings gallery stay available once it ends."
         },
         "games": {
             "question": "Can I organize a game with other players?",
-            "answer": "Yes: prepare a game, then plan it on the date of your choice, for up to {players} players. Make it public, or private and share its link. Players register, choose their reminder and add it to their calendar. You publish the link of the Skribbl.io room whenever you like: only the registered players see it, from {linkMinutes} minutes before the start."
+            "answer": "Yes: create a game for right now or a later date, for up to {players} players, public or private with a share link. Players register, choose a reminder and enter the Gribouille room as soon as it opens ({linkMinutes} minutes before the start) — or receive the link to your Skribbl.io or external room if you play elsewhere."
         },
-        "free": {
-            "question": "Is it free?",
-            "answer": "Yes, completely free and open source. Gribouille is an independent project, not affiliated with Skribbl.io."
+        "spectators": {
+            "question": "Can I watch a game without playing?",
+            "answer": "Yes: any logged-in user who can see a game on Gribouille can join its room as a spectator without registering to play, and chat with the other spectators out of the players' sight. A read-only mode is also available to display the game on a TV or a second screen."
+        },
+        "account": {
+            "question": "Do I need an account?",
+            "answer": "Not to browse the public lists and games, or to view the ranking and drawings of finished games. A free account lets you create, join or watch live games on Gribouille, build your own lists, contribute to other people's, vote, keep your favorites and duplicate lists."
+        },
+        "together": {
+            "question": "Can several people build a list together?",
+            "answer": "Yes: open it to contributions. A public list can take everyone's words or only those of the people you invite, and a private list is shared with an invitation link. Votes help spot the best words, and you can leave out the poorly rated ones in your games as well as when exporting."
+        },
+        "limits": {
+            "question": "How many words do I need?",
+            "answer": "On Gribouille, even a few words are enough: they do not repeat until every word has been offered. A word has {length} characters at most and no comma. If you export the list for another game, the export counts the words and characters and can keep a random selection that fits its limit."
         },
         "languages": {
             "question": "What languages are the lists in?",
             "answer": "Word lists are in English, French or German, a single language per list. The interface is available in English, French, German and Chinese."
+        },
+        "free": {
+            "question": "Is it free?",
+            "answer": "Yes, completely free and open source. Gribouille is an independent project, not affiliated with Skribbl.io."
         }
     }
 }

@@ -16,6 +16,7 @@
         "scheduled": "Prévue le {date}",
         "settings": "{seconds} s par tour · {choices} mots proposés · {letters} lettres révélées",
         "settingsRandomWord": "{seconds} s par tour · mot aléatoire · {letters} lettres révélées",
+        "settingsOnlyOrganizerDraws": "Seul l’organisateur dessine",
         "players": "Joueurs : {connected} connectés sur {registered} inscrits",
         "notThere": "pas encore là",
         "start": "Lancer la partie",
@@ -32,6 +33,7 @@
         "category": "Catégorie : {name}",
         "skipped": "Le tour de {name} est passé",
         "waiting": "En attente de joueurs…",
+        "waitingForOrganizer": "En attente de l’organisateur pour dessiner…",
         "reported": "Le tour de {name} est annulé : son dessin a été signalé"
     },
     "choice": {
@@ -48,8 +50,46 @@
         "fill": "Remplissage",
         "size": "Taille {size}",
         "undo": "Annuler",
+        "redo": "Rétablir",
         "clear": "Effacer le dessin",
-        "colors": "Couleurs"
+        "shades": "Nuance de couleur",
+        "shadeNames": {
+            "dark": "Foncé",
+            "normal": "Normal",
+            "light": "Clair"
+        },
+        "colors": "Couleurs",
+        "colorNames": {
+            "black": "Noir",
+            "white": "Blanc",
+            "darkGray": "Gris foncé",
+            "gray": "Gris",
+            "lightGray": "Gris clair",
+            "darkBrown": "Marron foncé",
+            "brown": "Marron",
+            "lightBrown": "Marron clair",
+            "darkRed": "Rouge foncé",
+            "red": "Rouge",
+            "lightRed": "Rouge clair",
+            "darkGreen": "Vert foncé",
+            "green": "Vert",
+            "lightGreen": "Vert clair",
+            "darkBlue": "Bleu foncé",
+            "blue": "Bleu",
+            "lightBlue": "Bleu clair",
+            "darkPurple": "Violet foncé",
+            "purple": "Violet",
+            "lightPurple": "Violet clair",
+            "darkOrange": "Orange foncé",
+            "orange": "Orange",
+            "lightOrange": "Orange clair",
+            "darkPink": "Rose foncé",
+            "pink": "Rose",
+            "lightPink": "Rose clair",
+            "darkYellow": "Jaune foncé",
+            "yellow": "Jaune",
+            "lightYellow": "Jaune clair"
+        }
     },
     "chat": {
         "title": "Chat",
@@ -97,6 +137,7 @@
         "drawing": "Dessine",
         "found": "A trouvé le mot",
         "excluded": "exclu",
+        "drawerOnly": "Organisateur · Dessinateur uniquement",
         "votes": "Exclusion : {votes}/{needed}"
     },
     "end": {
@@ -137,13 +178,10 @@
         "excluded": "{name} a été exclu du salon.",
         "voted": "Votre vote pour exclure {name} est compté."
     },
-    "freeze": {
-        "button": "Geler le temps (développement)",
-        "unfreeze": "Dégeler le temps"
-    },
     "pause": {
         "button": "Mettre la partie en pause",
         "resume": "Reprendre la partie",
+        "paused": "Pause",
         "veil": "La partie est en pause"
     },
     "report": {

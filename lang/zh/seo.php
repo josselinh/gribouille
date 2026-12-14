@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 return [
     'site_name' => 'Gribouille',
-    'description' => '独自或与他人一起为 Skribbl.io 创建自定义词语列表，然后将它们组合成一场游戏，并把词语复制到你的 Skribbl.io 房间。',
+    'description' => '独自或与朋友创建自定义词语列表，然后直接在 Gribouille 上实时玩你画我猜，或导出词语用于其他网站。',
     'explore' => [
         'title' => '探索',
-        'description' => '浏览社区分享的词语列表，并导出用于你的 Skribbl.io 游戏。',
+        'description' => '浏览社区分享的词语列表，在 Gribouille 上游玩或导出用于你的游戏。',
     ],
     'privacy' => [
         'title' => '隐私政策',

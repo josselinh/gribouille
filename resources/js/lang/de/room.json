@@ -16,6 +16,7 @@
         "scheduled": "Geplant für {date}",
         "settings": "{seconds} s pro Runde · {choices} Wörter zur Wahl · {letters} Buchstaben aufgedeckt",
         "settingsRandomWord": "{seconds} s pro Runde · zufälliges Wort · {letters} Buchstaben aufgedeckt",
+        "settingsOnlyOrganizerDraws": "Nur der Organisator zeichnet",
         "players": "Spieler: {connected} verbunden von {registered} angemeldeten",
         "notThere": "noch nicht da",
         "start": "Spiel starten",
@@ -32,6 +33,7 @@
         "category": "Kategorie: {name}",
         "skipped": "Die Runde von {name} wurde übersprungen",
         "waiting": "Warten auf Spieler…",
+        "waitingForOrganizer": "Warten auf den Organisator zum Zeichnen…",
         "reported": "Die Runde von {name} ist abgebrochen: Die Zeichnung wurde gemeldet"
     },
     "choice": {
@@ -48,8 +50,46 @@
         "fill": "Füllen",
         "size": "Größe {size}",
         "undo": "Rückgängig",
+        "redo": "Wiederherstellen",
         "clear": "Zeichnung löschen",
-        "colors": "Farben"
+        "shades": "Farbton",
+        "shadeNames": {
+            "dark": "Dunkel",
+            "normal": "Normal",
+            "light": "Hell"
+        },
+        "colors": "Farben",
+        "colorNames": {
+            "black": "Schwarz",
+            "white": "Weiß",
+            "darkGray": "Dunkelgrau",
+            "gray": "Grau",
+            "lightGray": "Hellgrau",
+            "darkBrown": "Dunkelbraun",
+            "brown": "Braun",
+            "lightBrown": "Hellbraun",
+            "darkRed": "Dunkelrot",
+            "red": "Rot",
+            "lightRed": "Hellrot",
+            "darkGreen": "Dunkelgrün",
+            "green": "Grün",
+            "lightGreen": "Hellgrün",
+            "darkBlue": "Dunkelblau",
+            "blue": "Blau",
+            "lightBlue": "Hellblau",
+            "darkPurple": "Dunkellila",
+            "purple": "Lila",
+            "lightPurple": "Helllila",
+            "darkOrange": "Dunkelorange",
+            "orange": "Orange",
+            "lightOrange": "Hellorange",
+            "darkPink": "Dunkelrosa",
+            "pink": "Rosa",
+            "lightPink": "Hellrosa",
+            "darkYellow": "Dunkelgelb",
+            "yellow": "Gelb",
+            "lightYellow": "Hellgelb"
+        }
     },
     "chat": {
         "title": "Chat",
@@ -97,6 +137,7 @@
         "drawing": "Zeichnet",
         "found": "Hat das Wort gefunden",
         "excluded": "ausgeschlossen",
+        "drawerOnly": "Organisator · Zeichnet allein",
         "votes": "Ausschluss: {votes}/{needed}"
     },
     "end": {
@@ -137,13 +178,10 @@
         "excluded": "{name} wurde aus dem Raum ausgeschlossen.",
         "voted": "Deine Stimme für den Ausschluss von {name} wurde gezählt."
     },
-    "freeze": {
-        "button": "Zeit einfrieren (Entwicklung)",
-        "unfreeze": "Zeit wieder laufen lassen"
-    },
     "pause": {
         "button": "Spiel pausieren",
         "resume": "Spiel fortsetzen",
+        "paused": "Pause",
         "veil": "Das Spiel ist pausiert"
     },
     "report": {

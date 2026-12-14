@@ -35,6 +35,7 @@ return [
     'revealed_letters' => '揭示的字母数',
     'shows_first_letter' => '始终显示第一个字母',
     'shows_word_group' => '以组名作为提示',
+    'only_organizer_draws' => '仅组织者作画',
     'reminder' => '提醒',
     'message' => '消息',
     'drawing' => '画作',

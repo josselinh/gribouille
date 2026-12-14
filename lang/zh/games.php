@@ -20,8 +20,6 @@ return [
         'cannot_launch' => '房间里有两名玩家后游戏即可开始。',
         'cannot_pause' => '游戏只能在进行中暂停。',
         'not_paused' => '游戏没有暂停。',
-        'cannot_freeze' => '时间只能在游戏进行中冻结。',
-        'not_frozen' => '游戏时间没有被冻结。',
         'no_words' => '这场游戏的词组中没有可画的词。',
         'not_choosing' => '这个词已无法选择。',
         'drawing_refused' => '这幅画已无法发送。',

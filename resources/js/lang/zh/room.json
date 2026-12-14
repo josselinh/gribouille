@@ -16,6 +16,7 @@
         "scheduled": "计划于 {date}",
         "settings": "每轮 {seconds} 秒 · 提供 {choices} 个词 · 揭示 {letters} 个字母",
         "settingsRandomWord": "每轮 {seconds} 秒 · 随机词语 · 揭示 {letters} 个字母",
+        "settingsOnlyOrganizerDraws": "仅组织者作画",
         "players": "玩家：{registered} 名报名者中 {connected} 名已连接",
         "notThere": "尚未到场",
         "start": "开始游戏",
@@ -32,6 +33,7 @@
         "category": "类别：{name}",
         "skipped": "{name} 的回合已跳过",
         "waiting": "正在等待玩家…",
+        "waitingForOrganizer": "等待组织者作画…",
         "reported": "{name} 的回合已取消：其画作被举报"
     },
     "choice": {
@@ -48,8 +50,46 @@
         "fill": "填充",
         "size": "大小 {size}",
         "undo": "撤销",
+        "redo": "重做",
         "clear": "清除画作",
-        "colors": "颜色"
+        "shades": "色调",
+        "shadeNames": {
+            "dark": "深色",
+            "normal": "标准",
+            "light": "浅色"
+        },
+        "colors": "颜色",
+        "colorNames": {
+            "black": "黑色",
+            "white": "白色",
+            "darkGray": "深灰色",
+            "gray": "灰色",
+            "lightGray": "浅灰色",
+            "darkBrown": "深棕色",
+            "brown": "棕色",
+            "lightBrown": "浅棕色",
+            "darkRed": "深红色",
+            "red": "红色",
+            "lightRed": "浅红色",
+            "darkGreen": "深绿色",
+            "green": "绿色",
+            "lightGreen": "浅绿色",
+            "darkBlue": "深蓝色",
+            "blue": "蓝色",
+            "lightBlue": "浅蓝色",
+            "darkPurple": "深紫色",
+            "purple": "紫色",
+            "lightPurple": "浅紫色",
+            "darkOrange": "深橙色",
+            "orange": "橙色",
+            "lightOrange": "浅橙色",
+            "darkPink": "深粉色",
+            "pink": "粉色",
+            "lightPink": "浅粉色",
+            "darkYellow": "深黄色",
+            "yellow": "黄色",
+            "lightYellow": "浅黄色"
+        }
     },
     "chat": {
         "title": "聊天",
@@ -97,6 +137,7 @@
         "drawing": "正在画",
         "found": "已猜中",
         "excluded": "已移出",
+        "drawerOnly": "组织者 · 仅作画",
         "votes": "移出投票：{votes}/{needed}"
     },
     "end": {
@@ -137,13 +178,10 @@
         "excluded": "{name} 已被移出房间。",
         "voted": "你移出 {name} 的投票已计入。"
     },
-    "freeze": {
-        "button": "冻结时间（开发）",
-        "unfreeze": "解冻时间"
-    },
     "pause": {
         "button": "暂停游戏",
         "resume": "继续游戏",
+        "paused": "已暂停",
         "veil": "游戏已暂停"
     },
     "report": {

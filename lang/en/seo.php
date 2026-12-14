@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 return [
     'site_name' => 'Gribouille',
-    'description' => 'Create your own word lists for drawing and guessing games, alone or together, then gather them into a game and export its words.',
+    'description' => 'Build custom word lists alone or with friends, then play drawing and guessing games live on Gribouille or export your words for other sites.',
     'explore' => [
         'title' => 'Explore',
-        'description' => 'Browse the word lists shared by the community and export them for your games.',
+        'description' => 'Browse the word lists shared by the community to play on Gribouille or export for your games.',
     ],
     'privacy' => [
         'title' => 'Privacy policy',

@@ -16,6 +16,7 @@
     "seats": "{taken} / {capacity} joueurs",
     "registered": "Inscrit",
     "organizer": "Organisateur",
+    "onlyOrganizerDraws": "L’organisateur dessine",
     "moved": "Déplacée",
     "organizedBy": "Organisée par {user}",
     "form": {
@@ -38,7 +39,7 @@
         "scheduled": "Votre partie est créée.",
         "rescheduled": "La partie a été déplacée. Ses joueurs ont été prévenus.",
         "gameTitle": "Titre (facultatif)",
-        "gameTitleHint": "Affiché à tous ceux qui voient la partie. Laissé vide, il est composé à l’enregistrement avec le moment de la journée et les groupes, par exemple « Soirée Animaux et Métiers ».",
+        "gameTitleHint": "Affiché à tous ceux qui voient la partie. Laissé vide, il est composé à l’enregistrement avec le moment de la journée et les groupes, par exemple « 🌆 Soirée Animaux et Métiers ».",
         "visibility": {
             "public": "Visible par tous les utilisateurs, qui peuvent s’inscrire.",
             "private": "Vue seulement par vous, ses joueurs et ceux à qui vous envoyez son lien."
@@ -83,6 +84,21 @@
         "thisEvening": "En soirée",
         "room": {
             "help": "Le déroulement du salon de la partie, puis les mots qu’il fait jouer.",
+            "groups": {
+                "turn": "Tour et choix du mot",
+                "hints": "Indices pour les joueurs",
+                "drawers": "Qui dessine",
+                "words": "Mots joués"
+            },
+            "preview": {
+                "label": "Ce que voient les joueurs",
+                "word": "papillon",
+                "group": "Animaux",
+                "randomWord": "Mot aléatoire",
+                "wordChoices": "{n} mot proposé ({seconds} s) | {n} mots proposés ({seconds} s)",
+                "everyoneDraws": "Tout le monde dessine",
+                "onlyOrganizerDraws": "Vous seul dessinez"
+            },
             "turnSeconds": "Durée d’un tour",
             "choosingSeconds": "Temps pour choisir le mot",
             "seconds": "{n} s",
@@ -91,10 +107,12 @@
             "revealedLetters": "Lettres révélées pendant un tour",
             "letters": "Aucune | {n} lettre | {n} lettres",
             "showsFirstLetter": "Toujours afficher la première lettre",
-            "randomWord": "Aléatoire",
-            "randomWord": "Le mot du dessinateur est tiré au hasard, sans choix",
-        "showsWordGroup": "Afficher le nom du groupe du mot",
-            "showsWordGroupHint": "Un indice de catégorie pour les joueurs qui devinent, affiché même à ceux qui ne voient pas le groupe."
+            "randomWord": "Mot tiré au hasard (sans choix)",
+            "randomWordHint": "Le mot est tiré au hasard pour le dessinateur, sans étape de choix.",
+            "showsWordGroup": "Afficher le nom du groupe du mot",
+            "showsWordGroupHint": "Un indice de catégorie pour les joueurs qui devinent, affiché même à ceux qui ne voient pas le groupe.",
+            "onlyOrganizerDraws": "Être le seul à dessiner",
+            "onlyOrganizerDrawsHint": "Vous seul dessinez ; les autres devinent toujours, et vous ne marquez pas de points."
         }
     },
     "show": {
@@ -290,6 +308,11 @@
                 "skribbl": "Skribbl.io",
                 "other": "Externe"
             },
+            "drawers": {
+                "legend": "Qui dessine :",
+                "everyone": "Tout le monde dessine",
+                "organizer": "Seul l’organisateur dessine"
+            },
             "organizer": "Organisateur :",
             "organizerPlaceholder": "Nom de l’organisateur…",
             "reset": "Réinitialiser les filtres",
@@ -359,9 +382,11 @@
         "none": "Tous les mots des groupes sont joués.",
         "turnSeconds": "{n} secondes par tour",
         "choosingSeconds": "{n} secondes pour choisir le mot",
+        "randomWord": "Le mot du dessinateur est tiré au hasard, sans choix",
         "wordChoices": "Le dessinateur choisit parmi {n} mot | Le dessinateur choisit parmi {n} mots",
         "revealedLetters": "Aucune lettre révélée pendant un tour | {n} lettre révélée pendant un tour | {n} lettres révélées pendant un tour",
         "showsFirstLetter": "La première lettre du mot est toujours affichée",
-        "showsWordGroup": "Le nom du groupe du mot est affiché en indice"
+        "showsWordGroup": "Le nom du groupe du mot est affiché en indice",
+        "onlyOrganizerDraws": "Seul l’organisateur dessine (et ne marque pas de points)"
     }
 }

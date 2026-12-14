@@ -20,8 +20,6 @@ return [
         'cannot_launch' => 'Das Spiel beginnt, sobald zwei Spieler im Raum sind.',
         'cannot_pause' => 'Das Spiel kann nur pausiert werden, während es läuft.',
         'not_paused' => 'Das Spiel ist nicht pausiert.',
-        'cannot_freeze' => 'Die Zeit kann nur eingefroren werden, während das Spiel läuft.',
-        'not_frozen' => 'Die Zeit des Spiels ist nicht eingefroren.',
         'no_words' => 'Die Gruppen dieses Spiels haben kein Wort zum Zeichnen.',
         'not_choosing' => 'Dieses Wort kann nicht mehr gewählt werden.',
         'drawing_refused' => 'Diese Zeichnung kann nicht mehr gesendet werden.',
