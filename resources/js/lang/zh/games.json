@@ -284,10 +284,10 @@
             },
             "timeSlots": {
                 "legend": "时段：",
-                "morning": "上午",
-                "afternoon": "下午",
-                "evening": "晚上",
-                "night": "夜间"
+                "morning": "上午 (6:00–12:00)",
+                "afternoon": "下午 (12:00–18:00)",
+                "evening": "晚上 (18:00–00:00)",
+                "night": "夜间 (00:00–6:00)"
             },
             "weekdays": "星期：",
             "sizes": {
@@ -388,5 +388,43 @@
         "showsFirstLetter": "始终显示词语的第一个字母",
         "showsWordGroup": "词语所属组的名称作为提示显示",
         "onlyOrganizerDraws": "仅组织者作画（且不计分）"
+    },
+    "alerts": {
+        "createButton": "创建提醒",
+        "manageLink": "我的提醒",
+        "dialogTitle": "创建游戏提醒",
+        "dialogDescription": "当该语言下有符合这些筛选条件的新即将开始的游戏时，你会收到通知。",
+        "criteriaLabel": "已保存的筛选条件",
+        "nameLabel": "名称（可选）",
+        "namePlaceholder": "例如：晚上和朋友玩的游戏",
+        "channelsLabel": "通知方式",
+        "inApp": "应用内通知",
+        "email": "电子邮件",
+        "save": "保存提醒",
+        "created": "提醒已保存。",
+        "saved": "提醒已更新。",
+        "deleted": "提醒已删除。",
+        "failed": "无法更新提醒，请重试。",
+        "loadFailed": "无法加载你的提醒。",
+        "channelRequired": "请至少选择一种通知方式。",
+        "allGames": "该语言下所有新的即将开始的游戏",
+        "manageTitle": "游戏提醒",
+        "manageDescription": "当有新的即将开始的游戏符合你保存的筛选条件时，提醒会通知你。",
+        "empty": "你还没有保存任何游戏提醒。",
+        "findGames": "查找游戏以创建提醒",
+        "untitled": "游戏提醒",
+        "pausedBadge": "已暂停",
+        "viewGames": "查看符合条件的游戏",
+        "pause": "暂停",
+        "resume": "恢复",
+        "delete": "删除提醒",
+        "deleteConfirmTitle": "删除此提醒？",
+        "deleteConfirmMessage": "你将不再收到符合此提醒的游戏通知。",
+        "filtersCount": "{n} 个筛选条件",
+        "filtersDialogTitle": "已保存的筛选条件",
+        "titleFilterLabel": "标题：",
+        "chips": {
+            "title": "标题：{q}"
+        }
     }
 }

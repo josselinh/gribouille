@@ -48,4 +48,7 @@ enum AppNotificationType: string
 
     /** To the players of a game played on Gribouille: its play is over, its ranking and gallery are on its page. */
     case GameResults = 'game_results';
+
+    /** To a user with a matching game alert: a new upcoming game was planned, rescheduled or made public. */
+    case GameAlertMatched = 'game_alert_matched';
 }

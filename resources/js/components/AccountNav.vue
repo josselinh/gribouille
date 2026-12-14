@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router';
 const tabs = [
     { name: 'profile', label: 'profile.nav.profile' },
     { name: 'security', label: 'profile.nav.security' },
+    { name: 'alerts', label: 'profile.nav.alerts' },
     { name: 'emails', label: 'profile.nav.emails' },
 ] as const;
 </script>

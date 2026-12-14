@@ -125,6 +125,15 @@ return [
             'subject_changes' => 'Änderungen bei den Spielern deines Spiels „:name“',
             'left' => ':left hat dein Spiel verlassen.|:left haben dein Spiel verlassen.',
         ],
+        'alert_matched' => [
+            'subject' => 'Neues Spiel passend zu deinem Alarm: „:name“',
+            'line' => 'Ein neues bevorstehendes Spiel „:name“ am :date passt zu deinem gespeicherten Alarm.',
+        ],
+    ],
+    'alerts' => [
+        'channel_required' => 'Wähle mindestens eine Benachrichtigungsart (In-App-Benachrichtigung oder E-Mail).',
+        'limit_reached' => 'Du kannst höchstens :max Spielalarme speichern.',
+        'upcoming_only' => 'Spielalarme können nur für bevorstehende Spiele erstellt werden.',
     ],
     'command' => [
         'reminders_sent' => ':count Erinnerung(en) gesendet.',

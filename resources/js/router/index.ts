@@ -169,6 +169,12 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
+                    path: 'user/alerts',
+                    name: 'alerts',
+                    component: () => import('@/pages/account/AlertsPage.vue'),
+                    meta: { requiresVerified: true },
+                },
+                {
                     /* Logging a device (a TV, a computer) in from the phone, opened by the QR code of its login page. */
                     path: 'link',
                     name: 'link-device',

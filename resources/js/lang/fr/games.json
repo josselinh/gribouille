@@ -284,10 +284,10 @@
             },
             "timeSlots": {
                 "legend": "Moment :",
-                "morning": "Matin",
-                "afternoon": "Après-midi",
-                "evening": "Soir",
-                "night": "Nuit"
+                "morning": "Matin (6h–12h)",
+                "afternoon": "Après-midi (12h–18h)",
+                "evening": "Soir (18h–00h)",
+                "night": "Nuit (00h–6h)"
             },
             "weekdays": "Jours :",
             "sizes": {
@@ -388,5 +388,43 @@
         "showsFirstLetter": "La première lettre du mot est toujours affichée",
         "showsWordGroup": "Le nom du groupe du mot est affiché en indice",
         "onlyOrganizerDraws": "Seul l’organisateur dessine (et ne marque pas de points)"
+    },
+    "alerts": {
+        "createButton": "Créer une alerte",
+        "manageLink": "Mes alertes",
+        "dialogTitle": "Créer une alerte de partie",
+        "dialogDescription": "Soyez prévenu lorsqu’une nouvelle partie à venir correspond à ces filtres dans cette langue.",
+        "criteriaLabel": "Filtres enregistrés",
+        "nameLabel": "Nom (optionnel)",
+        "namePlaceholder": "ex. Parties du soir entre amis",
+        "channelsLabel": "Me prévenir par",
+        "inApp": "Notification dans l’application",
+        "email": "E-mail",
+        "save": "Enregistrer l’alerte",
+        "created": "Alerte enregistrée.",
+        "saved": "Alerte mise à jour.",
+        "deleted": "Alerte supprimée.",
+        "failed": "Impossible de mettre à jour l’alerte. Réessayez.",
+        "loadFailed": "Impossible de charger vos alertes.",
+        "channelRequired": "Choisissez au moins un canal de notification.",
+        "allGames": "Toutes les nouvelles parties à venir dans cette langue",
+        "manageTitle": "Alertes de parties",
+        "manageDescription": "Les alertes vous préviennent lorsqu’une nouvelle partie à venir correspond à vos filtres enregistrés.",
+        "empty": "Vous n’avez encore aucune alerte enregistrée.",
+        "findGames": "Trouver une partie pour créer une alerte",
+        "untitled": "Alerte de partie",
+        "pausedBadge": "En pause",
+        "viewGames": "Voir les parties",
+        "pause": "Mettre en pause",
+        "resume": "Reprendre",
+        "delete": "Supprimer l’alerte",
+        "deleteConfirmTitle": "Supprimer cette alerte ?",
+        "deleteConfirmMessage": "Vous ne serez plus prévenu pour les parties correspondant à cette alerte.",
+        "filtersCount": "1 filtre | {n} filtres",
+        "filtersDialogTitle": "Filtres enregistrés",
+        "titleFilterLabel": "Titre :",
+        "chips": {
+            "title": "Titre : {q}"
+        }
     }
 }

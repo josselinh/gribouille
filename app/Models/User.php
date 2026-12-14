@@ -158,4 +158,14 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return $this->hasMany(Game::class, 'organizer_id');
     }
+
+    /**
+     * Saved search alerts for upcoming games.
+     *
+     * @return HasMany<GameAlert, $this>
+     */
+    public function gameAlerts(): HasMany
+    {
+        return $this->hasMany(GameAlert::class);
+    }
 }

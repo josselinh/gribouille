@@ -271,7 +271,17 @@ class CommunityActivitySeeder extends Seeder
         $fantasy->notifyDeletion($this->user('noah'));
         $fantasy->delete();
 
-        $this->plan('Quick movie quiz', [$this->wordGroup('Movies', Locale::En)], 'emma', now()->addMinutes(50), 'Europe/London')
+        $movies = $this->wordGroup('Movies', Locale::En);
+        $test->gameAlerts()->create([
+            'language' => Locale::En,
+            'name' => 'Movie nights',
+            'filters' => ['word_groups' => [$movies->getKey()]],
+            'timezone' => 'Europe/London',
+            'utc_offset' => 0,
+            'is_active' => true,
+        ]);
+
+        $this->plan('Quick movie quiz', [$movies], 'emma', now()->addMinutes(50), 'Europe/London')
             ->register($test);
         Artisan::call('games:send-reminders');
 

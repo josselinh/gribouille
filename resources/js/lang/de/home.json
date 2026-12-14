@@ -16,8 +16,8 @@
             "description": "Öffne eine Gruppe für Beiträge: Deine Freunde fügen Wörter hinzu und stimmen für die besten ab. Fasse Gruppen in Sammlungen zusammen, um sie wiederzufinden."
         },
         "prepare": {
-            "title": "Erstelle ein Spiel",
-            "description": "Kombiniere eine oder mehrere Gruppen, passe die Rundenregeln an und entscheide, ob ihr direkt auf Gribouille oder auf einer anderen Seite spielt."
+            "title": "Spiele finden oder erstellen",
+            "description": "Durchstöbere bevorstehende Spiele und speichere Alarme für deine Kriterien, oder erstelle dein eigenes Spiel mit einer oder mehreren Gruppen und deinen Regeln."
         },
         "play": {
             "title": "Live zeichnen und raten",
@@ -41,13 +41,17 @@
             "question": "Kann ich ein Spiel mit anderen Spielern organisieren?",
             "answer": "Ja: Erstelle ein Spiel für sofort oder einen späteren Zeitpunkt, für bis zu {players} Spieler, öffentlich oder privat mit einem Teilen-Link. Die Spieler melden sich an, wählen eine Erinnerung und betreten den Gribouille-Raum, sobald er öffnet ({linkMinutes} Minuten vor Beginn) – oder erhalten den Link zu deinem Skribbl.io- oder externen Raum, wenn ihr woanders spielt."
         },
+        "alerts": {
+            "question": "Wie erfahre ich, wenn ein passendes Spiel geplant wird?",
+            "answer": "Filtere auf der Seite „Spiel finden“ bevorstehende Spiele nach Wortgruppen, Datum, Uhrzeit, Wochentag, Größe, Dauer, Ort, Zeichner oder Organisator und speichere einen Alarm. Du wirst in der App und per E-Mail benachrichtigt, sobald ein neues passendes Spiel geplant wird."
+        },
         "spectators": {
             "question": "Kann ich ein Spiel verfolgen, ohne mitzuspielen?",
             "answer": "Ja: Jede angemeldete Person, die ein Spiel auf Gribouille sehen kann, kann seinem Raum als Zuschauer beitreten, ohne sich zum Mitspielen anzumelden, und mit den anderen Zuschauern kommentieren, ohne dass die Spieler es sehen. Es gibt auch einen Nur-Lese-Modus, um das Spiel auf einem Fernseher oder einem zweiten Bildschirm anzuzeigen."
         },
         "account": {
             "question": "Brauche ich ein Konto?",
-            "answer": "Nicht, um die öffentlichen Listen und Spiele zu durchstöbern oder die Rangliste und Zeichnungen beendeter Spiele anzusehen. Mit einem kostenlosen Konto kannst du Spiele auf Gribouille erstellen, ihnen beitreten oder sie live verfolgen, eigene Listen erstellen, zu denen anderer beitragen, abstimmen, Favoriten speichern und Listen duplizieren."
+            "answer": "Nicht, um die öffentlichen Listen und Spiele zu durchstöbern oder die Rangliste und Zeichnungen beendeter Spiele anzusehen. Mit einem kostenlosen Konto kannst du Spiele auf Gribouille erstellen, ihnen beitreten oder sie live verfolgen, Spielalarme speichern, eigene Listen erstellen, zu denen anderer beitragen, abstimmen, Favoriten speichern und Listen duplizieren."
         },
         "together": {
             "question": "Können mehrere Personen gemeinsam eine Liste erstellen?",

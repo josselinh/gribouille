@@ -46,6 +46,7 @@ class PreferencesControllerTest extends TestCase
                 'word_group_favorited' => false,
                 'group_collection_favorited' => true,
                 'game_reminders' => true,
+                'game_alerts' => true,
                 'game_joining' => true,
                 'game_changes' => true,
                 'game_organizing' => true,

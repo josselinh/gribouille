@@ -284,10 +284,10 @@
             },
             "timeSlots": {
                 "legend": "Uhrzeit:",
-                "morning": "Morgens",
-                "afternoon": "Nachmittags",
-                "evening": "Abends",
-                "night": "Nachts"
+                "morning": "Morgens (6:00–12:00)",
+                "afternoon": "Nachmittags (12:00–18:00)",
+                "evening": "Abends (18:00–00:00)",
+                "night": "Nachts (00:00–6:00)"
             },
             "weekdays": "Tage:",
             "sizes": {
@@ -388,5 +388,43 @@
         "showsFirstLetter": "Der erste Buchstabe des Wortes wird immer angezeigt",
         "showsWordGroup": "Der Name der Gruppe des Worts wird als Hinweis angezeigt",
         "onlyOrganizerDraws": "Nur der Organisator zeichnet (und erhält keine Punkte)"
+    },
+    "alerts": {
+        "createButton": "Alarm erstellen",
+        "manageLink": "Meine Alarme",
+        "dialogTitle": "Spielalarm erstellen",
+        "dialogDescription": "Werde benachrichtigt, wenn ein neues bevorstehendes Spiel in dieser Sprache diesen Filtern entspricht.",
+        "criteriaLabel": "Gespeicherte Filter",
+        "nameLabel": "Name (optional)",
+        "namePlaceholder": "z. B. Abendspiele mit Freunden",
+        "channelsLabel": "Benachrichtigen per",
+        "inApp": "In-App-Benachrichtigung",
+        "email": "E-Mail",
+        "save": "Alarm speichern",
+        "created": "Alarm gespeichert.",
+        "saved": "Alarm aktualisiert.",
+        "deleted": "Alarm gelöscht.",
+        "failed": "Der Alarm konnte nicht aktualisiert werden. Versuche es erneut.",
+        "loadFailed": "Deine Alarme konnten nicht geladen werden.",
+        "channelRequired": "Wähle mindestens einen Benachrichtigungskanal.",
+        "allGames": "Alle neuen bevorstehenden Spiele in dieser Sprache",
+        "manageTitle": "Spielalarme",
+        "manageDescription": "Alarme benachrichtigen dich, wenn ein neues bevorstehendes Spiel deinen gespeicherten Filtern entspricht.",
+        "empty": "Du hast noch keine gespeicherten Spielalarme.",
+        "findGames": "Spiel finden, um einen Alarm zu erstellen",
+        "untitled": "Spielalarm",
+        "pausedBadge": "Pausiert",
+        "viewGames": "Passende Spiele ansehen",
+        "pause": "Pausieren",
+        "resume": "Fortsetzen",
+        "delete": "Alarm löschen",
+        "deleteConfirmTitle": "Diesen Alarm löschen?",
+        "deleteConfirmMessage": "Du wirst nicht mehr über Spiele benachrichtigt, die diesem Alarm entsprechen.",
+        "filtersCount": "1 Filter | {n} Filter",
+        "filtersDialogTitle": "Gespeicherte Filter",
+        "titleFilterLabel": "Titel:",
+        "chips": {
+            "title": "Titel: {q}"
+        }
     }
 }

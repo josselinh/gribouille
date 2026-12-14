@@ -125,6 +125,15 @@ return [
             'subject_changes' => 'Du changement parmi les joueurs de votre partie « :name »',
             'left' => ':left a quitté votre partie.|:left ont quitté votre partie.',
         ],
+        'alert_matched' => [
+            'subject' => 'Nouvelle partie correspondant à votre alerte : « :name »',
+            'line' => 'Une nouvelle partie à venir « :name » commençant le :date correspond à votre alerte enregistrée.',
+        ],
+    ],
+    'alerts' => [
+        'channel_required' => 'Choisissez au moins un moyen d’être prévenu (notification dans l’application ou e-mail).',
+        'limit_reached' => 'Vous pouvez enregistrer au maximum :max alertes de partie.',
+        'upcoming_only' => 'Les alertes ne peuvent être créées que pour les parties à venir.',
     ],
     'command' => [
         'reminders_sent' => ':count rappel(s) envoyé(s).',

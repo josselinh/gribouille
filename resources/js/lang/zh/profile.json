@@ -4,7 +4,8 @@
         "label": "我的账号",
         "profile": "资料",
         "security": "安全",
-        "emails": "邮件通知"
+        "emails": "邮件通知",
+        "alerts": "游戏提醒"
     },
     "information": {
         "title": "个人信息",
@@ -74,6 +75,7 @@
             "word_group_favorited": "有人收藏了你的某个词组",
             "group_collection_favorited": "有人收藏了你的某个合集",
             "games": "游戏",
+            "game_alerts": "有新的即将开始的游戏符合你保存的游戏提醒",
             "game_reminders": "你为游戏要求的提醒（前一天或提前一小时）",
             "game_joining": "你可以加入已报名的游戏：房间已开放，或链接已可用",
             "game_changes": "你报名的游戏被取消、改期或删除",

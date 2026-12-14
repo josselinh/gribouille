@@ -19,6 +19,7 @@ export type EmailNotification =
     | 'word_group_favorited'
     | 'group_collection_favorited'
     | 'game_reminders'
+    | 'game_alerts'
     | 'game_joining'
     | 'game_changes'
     | 'game_organizing';
@@ -216,7 +217,8 @@ export type AppNotificationType =
     | 'game_overtime'
     | 'game_link_missing'
     | 'game_full'
-    | 'game_results';
+    | 'game_results'
+    | 'game_alert_matched';
 
 /**
  * A notification of the app (bell of the header), with the current names of its item and of the user who acted

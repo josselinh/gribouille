@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter, type LocationQuery, type LocationQueryRaw } from 'vue-router';
+import { useRoute, useRouter, RouterLink, type LocationQuery, type LocationQueryRaw } from 'vue-router';
 import { fetchWordGroupsExport } from '@/api/exports';
+import { createGameAlert } from '@/api/gameAlerts';
 import { fetchGames, type GameFilters } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
@@ -14,6 +15,7 @@ import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupPickerDialog from '@/components/WordGroupPickerDialog.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
+import { useToasts } from '@/composables/useToasts';
 import { explorerPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { GAME_MAX_WORD_GROUPS } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
@@ -41,6 +43,7 @@ import type { Game, GameDrawers, GameLength, GameLocation, GameSize, GameSort, G
  * sorted by date.
  */
 const { t } = useI18n();
+const { showToast } = useToasts();
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
@@ -466,6 +469,52 @@ watch(
 const fieldClass =
     'block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none';
 const dialogLegendClass = 'mb-2 block text-sm font-medium';
+
+const isAlertDialogOpen = ref(false);
+const alertName = ref('');
+const isSavingAlert = ref(false);
+const alertError = ref<string | null>(null);
+
+const alertSummaryChips = computed<string[]>(() => [
+    ...(q.value ? [t('games.alerts.chips.title', { q: q.value })] : []),
+    ...activeFilters.value.filter((item) => item.key !== 'mine').map((item) => item.label),
+]);
+
+function openAlertDialog(): void {
+    alertName.value = '';
+    alertError.value = null;
+    isAlertDialogOpen.value = true;
+}
+
+async function saveAlert(): Promise<void> {
+    isSavingAlert.value = true;
+    alertError.value = null;
+    try {
+        await createGameAlert({
+            language: currentSiteVersion(),
+            name: alertName.value.trim() || null,
+            q: q.value || undefined,
+            word_groups: wordGroupIds.value.length ? wordGroupIds.value : undefined,
+            word_groups_match: wordGroupIds.value.length ? wordGroupsMatch.value : undefined,
+            starts_from: filters.value.startsFrom?.toISOString(),
+            starts_before: filters.value.startsBefore?.toISOString(),
+            time_slots: timeSlots.value.length ? timeSlots.value : undefined,
+            weekdays: weekdays.value.length ? weekdays.value : undefined,
+            sizes: sizes.value.length ? sizes.value : undefined,
+            lengths: lengths.value.length ? lengths.value : undefined,
+            locations: locations.value.length ? locations.value : undefined,
+            drawers: drawers.value,
+            organizer: organizer.value || undefined,
+        });
+        isAlertDialogOpen.value = false;
+        showToast(t('games.alerts.created'));
+    } catch (error: unknown) {
+        const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+        alertError.value = message || t('games.alerts.failed');
+    } finally {
+        isSavingAlert.value = false;
+    }
+}
 </script>
 
 <template>
@@ -508,6 +557,13 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
                     {{ $t('games.find.filters.button') }}
                     <span v-if="dialogFiltersCount" class="rounded-full bg-brand-600 px-1.5 text-xs text-white tabular-nums">{{ dialogFiltersCount }}</span>
                 </button>
+                <template v-if="isMember && selectedStatus === 'active'">
+                    <span class="mx-1 h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true"></span>
+                    <button type="button" :class="explorerPillClass(false)" aria-haspopup="dialog" @click="openAlertDialog">
+                        <AppIcon name="bell" />
+                        {{ $t('games.alerts.createButton') }}
+                    </button>
+                </template>
             </div>
 
             <!-- The filters chosen in the dialog, each removable, then resetting them all. -->
@@ -734,5 +790,57 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
             @toggle="toggleWordGroup"
             @add-all="addWordGroups"
         />
+
+        <ModalDialog v-model:open="isAlertDialogOpen" :title="$t('games.alerts.dialogTitle')">
+            <form class="flex flex-col gap-4 text-zinc-900 dark:text-zinc-100" @submit.prevent="saveAlert">
+                <p class="text-sm text-zinc-600 dark:text-zinc-400">
+                    {{ $t('games.alerts.dialogDescription') }}
+                </p>
+
+                <div>
+                    <p :class="dialogLegendClass">{{ $t('games.alerts.criteriaLabel') }}</p>
+                    <ul v-if="alertSummaryChips.length" class="flex flex-wrap gap-1.5">
+                        <li
+                            v-for="(chip, index) in alertSummaryChips"
+                            :key="index"
+                            class="rounded-full bg-brand-50 dark:bg-brand-950 px-2.5 py-0.5 text-xs text-brand-800 dark:text-brand-200"
+                        >
+                            {{ chip }}
+                        </li>
+                    </ul>
+                    <p v-else class="text-sm text-zinc-500 dark:text-zinc-400">
+                        {{ $t('games.alerts.allGames') }}
+                    </p>
+                </div>
+
+                <div>
+                    <label for="game-alert-name" :class="dialogLegendClass">{{ $t('games.alerts.nameLabel') }}</label>
+                    <input
+                        id="game-alert-name"
+                        v-model="alertName"
+                        type="text"
+                        maxlength="80"
+                        :placeholder="$t('games.alerts.namePlaceholder')"
+                        :class="fieldClass"
+                    />
+                </div>
+
+                <p v-if="alertError" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ alertError }}</p>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <RouterLink :to="{ name: 'alerts' }" class="text-sm font-medium text-brand-700 dark:text-brand-300 hover:underline">
+                        {{ $t('games.alerts.manageLink') }}
+                    </RouterLink>
+                    <div class="flex gap-2">
+                        <button type="button" :class="secondaryButtonClass" @click="isAlertDialogOpen = false">
+                            {{ $t('common.cancel') }}
+                        </button>
+                        <button type="submit" :class="primaryButtonClass" :disabled="isSavingAlert">
+                            {{ $t('games.alerts.save') }}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </ModalDialog>
     </AppLayout>
 </template>

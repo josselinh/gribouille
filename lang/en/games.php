@@ -125,6 +125,15 @@ return [
             'subject_changes' => 'Changes among the players of your game “:name”',
             'left' => ':left left your game.|:left left your game.',
         ],
+        'alert_matched' => [
+            'subject' => 'New game matching your alert: “:name”',
+            'line' => 'A new upcoming game “:name” starting on :date matches your saved alert.',
+        ],
+    ],
+    'alerts' => [
+        'channel_required' => 'Choose at least one way to be notified (in-app notification or email).',
+        'limit_reached' => 'You can save at most :max game alerts.',
+        'upcoming_only' => 'Game alerts can only be created for upcoming games.',
     ],
     'command' => [
         'reminders_sent' => ':count reminder(s) sent.',

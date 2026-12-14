@@ -12,6 +12,7 @@ use App\Http\Requests\ScheduleGameRequest;
 use App\Http\Requests\UpdateGameRequest;
 use App\Http\Requests\UpdateGameVisibilityRequest;
 use App\Http\Resources\GameResource;
+use App\Jobs\NotifyGameAlerts;
 use App\Models\Builders\GameBuilder;
 use App\Models\Game;
 use App\Models\User;
@@ -84,7 +85,12 @@ class GameController extends Controller
      */
     public function updateVisibility(UpdateGameVisibilityRequest $request, Game $game): GameResource
     {
-        $game->update(['visibility' => $request->enum('visibility', Visibility::class)]);
+        $wasPrivate = $game->visibility === Visibility::Private;
+        $newVisibility = $request->enum('visibility', Visibility::class);
+        $game->update(['visibility' => $newVisibility]);
+        if ($wasPrivate && $newVisibility === Visibility::Public && $game->cancelled_at === null && $game->scheduled_at->isFuture()) {
+            NotifyGameAlerts::dispatch($game)->afterCommit();
+        }
 
         return new GameResource($this->loadDetail($game, $request->user()));
     }
