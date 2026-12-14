@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
-import { fetchGamePlay, gameDrawingUrl } from '@/api/gamePlays';
+import { gameDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { focusRingClass } from '@/lib/buttons';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
-import type { GamePlay } from '@/types/models';
+import type { GameGalleryItem, GameResults } from '@/types/models';
 
 /**
  * The results of the play of a game's room, on the page of the game once it is over: its ranking, then the drawings
@@ -16,23 +16,26 @@ import type { GamePlay } from '@/types/models';
  */
 const props = defineProps<{
     gameId: string;
+    results: GameResults;
 }>();
 
 const auth = useAuthStore();
-const play = ref<GamePlay | null>(null);
 
-fetchGamePlay(props.gameId)
-    .then((loaded) => (play.value = loaded))
-    .catch(() => undefined);
-
-const gallery = computed(() => play.value?.gallery ?? []);
+const gallery = computed(() => props.results.gallery);
 
 /** The drawings that can be browsed in the dialog: those that were sent. */
 const drawings = computed(() => gallery.value.filter((item) => item.has_drawing));
 
 /** The drawing shown larger in a dialog, until it is closed. */
-const enlarged = ref<(typeof gallery.value)[number] | null>(null);
+const enlarged = ref<GameGalleryItem | null>(null);
 const enlargedIndex = computed(() => drawings.value.findIndex((item) => item.id === enlarged.value?.id));
+
+watch(
+    () => props.gameId,
+    () => {
+        enlarged.value = null;
+    },
+);
 
 /** Shows the previous (-1) or next (1) drawing, looping around the gallery. */
 function browse(step: -1 | 1): void {
@@ -98,16 +101,18 @@ const isEnlarged = computed({
 </script>
 
 <template>
-    <section v-if="play" :class="listPanelClass" aria-labelledby="game-results-title">
+    <section :class="listPanelClass" aria-labelledby="game-results-title">
         <div :class="listPanelHeaderClass">
             <h2 id="game-results-title" class="text-lg font-semibold">{{ $t('room.results.title') }}</h2>
         </div>
 
-        <h3 class="mt-4 font-semibold">{{ $t('room.results.ranking') }}</h3>
-        <GameRoomRanking class="mt-2" :participants="play.participants" :turn="null" :my-id="auth.user?.id ?? ''" :shows-presence="false" :links-users="auth.isVerified" />
+        <template v-if="results.participants.length > 0">
+            <h3 class="mt-4 font-semibold">{{ $t('room.results.ranking') }}</h3>
+            <GameRoomRanking class="mt-2" :participants="results.participants" :turn="null" :my-id="auth.user?.id ?? ''" :shows-presence="false" :links-users="auth.isVerified" />
+        </template>
 
         <template v-if="gallery.length > 0">
-            <h3 class="mt-6 font-semibold">{{ $t('room.results.gallery') }}</h3>
+            <h3 :class="[results.participants.length > 0 ? 'mt-6' : 'mt-4', 'font-semibold']">{{ $t('room.results.gallery') }}</h3>
             <ul class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <li v-for="item in gallery" :key="item.id" class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
                     <button

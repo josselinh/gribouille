@@ -1,10 +1,10 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends GameResultParticipant & Partial<Pick<GamePlayParticipant, 'is_connected' | 'exclusion_votes' | 'exclusion_votes_needed'>>">
 import { computed } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import UserLink from '@/components/UserLink.vue';
 import { focusRingClass } from '@/lib/buttons';
 import { intlLocale } from '@/lib/i18n';
-import type { GamePlayParticipant, GameTurn } from '@/types/models';
+import type { GamePlayParticipant, GameResultParticipant, GameTurn } from '@/types/models';
 
 /**
  * The ranking of the players of a room, the most points first: the current player in bold to find themselves at a
@@ -14,7 +14,7 @@ import type { GamePlayParticipant, GameTurn } from '@/types/models';
  */
 const props = withDefaults(
     defineProps<{
-        participants: GamePlayParticipant[];
+        participants: T[];
         turn: GameTurn | null;
         myId: string;
         /** Whether who is still in the room is shown: not once the play is over. */
@@ -33,10 +33,10 @@ const props = withDefaults(
 
 defineEmits<{
     /** The user wants to exclude this player, vote to, or take back their vote. */
-    moderate: [participant: GamePlayParticipant];
+    moderate: [participant: T];
 }>();
 
-function isModerable(participant: GamePlayParticipant): boolean {
+function isModerable(participant: T): boolean {
     return props.canModerate && participant.id !== props.myId && !participant.is_organizer && !participant.is_excluded;
 }
 
@@ -66,7 +66,7 @@ const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => gue
                         <template v-if="participant.is_organizer"> · </template>
                         {{ $t('room.players.disconnected') }}
                     </template>
-                    <template v-if="canModerate && !participant.is_excluded && participant.exclusion_votes > 0">
+                    <template v-if="canModerate && !participant.is_excluded && (participant.exclusion_votes ?? 0) > 0">
                         <template v-if="showsPresence && !participant.is_connected"> · </template>
                         {{ $t('room.players.votes', { votes: participant.exclusion_votes, needed: participant.exclusion_votes_needed }) }}
                     </template>

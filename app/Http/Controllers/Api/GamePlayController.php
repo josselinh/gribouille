@@ -29,8 +29,8 @@ use Illuminate\Validation\ValidationException;
 class GamePlayController extends Controller
 {
     /**
-     * The state of the room: for its players while it is open, for whoever sees the game once its play is over, guests
-     * included (without the names).
+     * The state of the room: for its players while it is open, and for authenticated viewers once its play is over (so
+     * visiting the room page redirects to the page of the game).
      */
     public function show(Request $request, Game $game): GamePlayResource
     {

@@ -158,11 +158,15 @@ class GamePlayControllerTest extends TestCase
             ->assertJsonPath('data.end_reason', 'organizer');
         $this->actingAs($player)->getJson("/api/games/{$game->id}")->assertJsonPath('data.status', 'past');
 
+        $this->actingAs(User::factory()->create())->getJson("/api/games/{$game->id}")
+            ->assertOk()
+            ->assertJsonPath('data.play.status', 'ended')
+            ->assertJsonCount(2, 'data.play.results.participants')
+            ->assertJsonPath('data.play.results.gallery.0.word', 'apple')
+            ->assertJsonPath('data.play.results.gallery.0.has_drawing', false);
         $this->actingAs(User::factory()->create())->getJson("/api/games/{$game->id}/play")
             ->assertOk()
-            ->assertJsonCount(2, 'data.participants')
-            ->assertJsonPath('data.gallery.0.word', 'apple')
-            ->assertJsonPath('data.gallery.0.has_drawing', false);
+            ->assertJsonPath('data.status', 'ended');
         $this->actingAs($player)->postJson("/api/games/{$game->id}/play/messages", ['text' => 'hello'])->assertConflict();
     }
 
@@ -202,14 +206,13 @@ class GamePlayControllerTest extends TestCase
         $turn->update(['drawing_path' => UploadedFile::fake()->image('drawing.png')->store('game-drawings', 'local')]);
         $play->finish(GamePlayEndReason::Organizer);
 
-        $response = $this->getJson("/api/games/{$game->id}/play")
+        $response = $this->getJson("/api/games/{$game->id}")
             ->assertOk()
-            ->assertJsonPath('data.participants.0.id', '1')
-            ->assertJsonPath('data.participants.0.name', 'Player 1')
-            ->assertJsonPath('data.participants.1.name', 'Player 2')
-            ->assertJsonPath('data.gallery.0.word', 'apple')
-            ->assertJsonPath('data.gallery.0.drawer', ['id' => '1', 'name' => 'Player 1'])
-            ->assertJsonPath('data.turn', null);
+            ->assertJsonPath('data.play.results.participants.0.id', '1')
+            ->assertJsonPath('data.play.results.participants.0.name', 'Player 1')
+            ->assertJsonPath('data.play.results.participants.1.name', 'Player 2')
+            ->assertJsonPath('data.play.results.gallery.0.word', 'apple')
+            ->assertJsonPath('data.play.results.gallery.0.drawer', ['id' => '1', 'name' => 'Player 1']);
         foreach ([$game->organizer, $player] as $user) {
             $this->assertStringNotContainsString($user->id, $response->getContent());
             $this->assertStringNotContainsString(json_encode($user->name), $response->getContent());
@@ -223,7 +226,10 @@ class GamePlayControllerTest extends TestCase
         [$play] = $this->launchedPlay($game);
         $turn = $play->currentTurn();
 
-        $this->getJson("/api/games/{$game->id}/play")->assertForbidden();
+        $this->getJson("/api/games/{$game->id}")
+            ->assertOk()
+            ->assertJsonPath('data.play.results', null);
+        $this->getJson("/api/games/{$game->id}/play")->assertUnauthorized();
         $this->getJson("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertForbidden();
     }
 
@@ -235,8 +241,33 @@ class GamePlayControllerTest extends TestCase
         $play->finish(GamePlayEndReason::Organizer);
         $game->update(['visibility' => Visibility::Private]);
 
-        $this->getJson("/api/games/{$game->id}/play")->assertNotFound();
+        $this->getJson("/api/games/{$game->id}")->assertNotFound();
         $this->getJson("/api/games/{$game->id}/play/turns/{$turn->id}/drawing")->assertNotFound();
+    }
+
+    public function test_a_play_ended_without_launching_has_no_results(): void
+    {
+        $emptyGame = $this->gameWithWords(['apple']);
+        GamePlay::open($emptyGame)->finish(GamePlayEndReason::Organizer);
+
+        $this->actingAs($emptyGame->organizer)->getJson("/api/games/{$emptyGame->id}")
+            ->assertOk()
+            ->assertJsonPath('data.play.status', 'ended')
+            ->assertJsonPath('data.play.results', null);
+        $this->getJson("/api/games/{$emptyGame->id}")
+            ->assertOk()
+            ->assertJsonPath('data.play.status', 'ended')
+            ->assertJsonPath('data.play.results', null);
+
+        $lobbyGame = $this->gameWithWords(['apple']);
+        $lobbyPlay = GamePlay::open($lobbyGame);
+        $lobbyPlay->markPresent($this->registeredPlayer($lobbyGame));
+        $lobbyPlay->finish(GamePlayEndReason::Organizer);
+
+        $this->actingAs($lobbyGame->organizer)->getJson("/api/games/{$lobbyGame->id}")
+            ->assertOk()
+            ->assertJsonPath('data.play.status', 'ended')
+            ->assertJsonPath('data.play.results', null);
     }
 
     public function test_a_browser_that_cannot_encode_webp_sends_a_png(): void
@@ -358,7 +389,7 @@ class GamePlayControllerTest extends TestCase
         $this->actingAs($game->organizer)->put("/api/games/{$game->id}/play/turns/{$turn->id}/drawing", ['drawing' => UploadedFile::fake()->create('drawing.webp', 20, 'image/webp')], ['Accept' => 'application/json'])
             ->assertUnprocessable();
         $play->finish(GamePlayEndReason::Organizer);
-        $this->actingAs($third)->getJson("/api/games/{$game->id}/play")->assertJsonPath('data.gallery', []);
+        $this->actingAs($third)->getJson("/api/games/{$game->id}")->assertJsonPath('data.play.results.gallery', []);
     }
 
     public function test_whoever_sees_the_game_watches_its_room_without_being_one_of_its_players(): void

@@ -222,6 +222,7 @@ class GameController extends Controller
             'wordGroups' => fn (BelongsToMany $query) => $query->with('creator')->withCount('words')->withIsFavorite($user),
             'organizer',
             'players' => fn ($query) => $query->orderBy('game_registrations.created_at'),
+            'play',
         ])->loadCount('players');
     }
 }

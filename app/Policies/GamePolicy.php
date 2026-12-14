@@ -146,8 +146,8 @@ class GamePolicy
     }
 
     /**
-     * The state of the room: its players while it is open; once its play is over, whoever sees the game, guests included
-     * (its ranking and gallery).
+     * The state of the room for authenticated users (`GamePlayController::show`), and the drawings of its turns for
+     * whoever sees the game, guests included once its play is over (`GameDrawingController::show`).
      */
     public function viewPlay(?User $user, Game $game): Response
     {
