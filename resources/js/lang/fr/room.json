@@ -191,5 +191,9 @@
         "message": "Une copie du dessin tel que vous le voyez est gardée pour la modération. Le tour est annulé dès que la moitié des joueurs qui devinent l’a signalé.",
         "confirm": "Signaler",
         "cancelled": "Dessin signalé : le tour est annulé."
+    },
+    "fullscreen": {
+        "enter": "Passer en plein écran",
+        "exit": "Quitter le plein écran"
     }
 }

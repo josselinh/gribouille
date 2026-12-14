@@ -191,5 +191,9 @@
         "message": "A copy of the drawing as you see it is kept for the moderation. The turn is cancelled once half of the players guessing reported it.",
         "confirm": "Report",
         "cancelled": "Drawing reported: the turn is cancelled."
+    },
+    "fullscreen": {
+        "enter": "Enter fullscreen",
+        "exit": "Exit fullscreen"
     }
 }

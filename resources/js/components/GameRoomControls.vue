@@ -19,6 +19,8 @@ defineProps<{
     isPaused?: boolean;
     /** During the play, for the organizer: the button ending the game (confirmed by the page). */
     canEnd?: boolean;
+    showsFullscreen?: boolean;
+    isFullscreen?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -26,6 +28,7 @@ const emit = defineEmits<{
     openPlayers: [];
     togglePause: [];
     end: [];
+    toggleFullscreen: [];
 }>();
 
 const buttonBaseClass = 'flex size-9 items-center justify-center rounded-lg';
@@ -84,6 +87,17 @@ const buttonClass = `${buttonBaseClass} ${buttonToneClass}`;
         <button type="button" :class="[buttonClass, focusRingClass]" :aria-pressed="!areRoomSoundsMuted" @click="setRoomSoundsMuted(!areRoomSoundsMuted)">
             <AppIcon :name="areRoomSoundsMuted ? 'muted' : 'sound'" />
             <span class="sr-only">{{ $t('room.sounds') }}</span>
+        </button>
+        <button
+            v-if="showsFullscreen"
+            type="button"
+            :class="[buttonClass, focusRingClass]"
+            :aria-pressed="isFullscreen"
+            :title="isFullscreen ? $t('room.fullscreen.exit') : $t('room.fullscreen.enter')"
+            @click="emit('toggleFullscreen')"
+        >
+            <AppIcon :name="isFullscreen ? 'exit-fullscreen' : 'fullscreen'" />
+            <span class="sr-only">{{ isFullscreen ? $t('room.fullscreen.exit') : $t('room.fullscreen.enter') }}</span>
         </button>
         <button v-if="canEnd" type="button" :class="[buttonClass, focusRingClass]" aria-haspopup="dialog" :title="$t('room.end.button')" @click="emit('end')">
             <AppIcon name="stop" />
