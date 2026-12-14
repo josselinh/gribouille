@@ -72,6 +72,7 @@
         "overtime": "Dein Spiel {item} am {date} dauert länger als geplant: Beende es, sobald es vorbei ist",
         "linkMissing": "Veröffentliche den Link deines Spiels {item} am {date}: Es beginnt in einer Stunde",
         "full": "Dein Spiel {item} am {date} ist voll",
-        "results": "Die Rangliste und die Galerie des Spiels {item} am {date} sind verfügbar"
+        "results": "Die Rangliste und die Galerie des Spiels {item} am {date} sind verfügbar",
+        "alertMatched": "Neues Spiel passend zu deinem Alarm: {item} am {date}"
     }
 }

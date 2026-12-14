@@ -4,7 +4,8 @@
         "label": "Mein Konto",
         "profile": "Profil",
         "security": "Sicherheit",
-        "emails": "E-Mail-Benachrichtigungen"
+        "emails": "E-Mail-Benachrichtigungen",
+        "alerts": "Spielalarme"
     },
     "information": {
         "title": "Informationen",
@@ -74,6 +75,7 @@
             "word_group_favorited": "Jemand fügt eine deiner Gruppen zu seinen Favoriten hinzu",
             "group_collection_favorited": "Jemand fügt eine deiner Sammlungen zu seinen Favoriten hinzu",
             "games": "Spiele",
+            "game_alerts": "Ein neues bevorstehendes Spiel passt zu einem deiner gespeicherten Spielalarme",
             "game_reminders": "Die Erinnerung, die du vor einem Spiel wünschst (am Vortag oder eine Stunde vorher)",
             "game_joining": "Du kannst einem Spiel beitreten, für das du angemeldet bist: Sein Raum ist offen oder sein Link ist verfügbar",
             "game_changes": "Ein Spiel, für das du angemeldet bist, wird abgesagt, verschoben oder gelöscht",

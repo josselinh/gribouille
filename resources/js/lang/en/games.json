@@ -284,10 +284,10 @@
             },
             "timeSlots": {
                 "legend": "Time:",
-                "morning": "Morning",
-                "afternoon": "Afternoon",
-                "evening": "Evening",
-                "night": "Night"
+                "morning": "Morning (6:00–12:00)",
+                "afternoon": "Afternoon (12:00–18:00)",
+                "evening": "Evening (18:00–00:00)",
+                "night": "Night (00:00–6:00)"
             },
             "weekdays": "Days:",
             "sizes": {
@@ -388,5 +388,43 @@
         "showsFirstLetter": "The first letter of the word is always shown",
         "showsWordGroup": "The name of the word's group is shown as a hint",
         "onlyOrganizerDraws": "Only the organizer draws (and scores no points)"
+    },
+    "alerts": {
+        "createButton": "Create alert",
+        "manageLink": "My alerts",
+        "dialogTitle": "Create a game alert",
+        "dialogDescription": "Be notified when a new upcoming game matches these filters in this language.",
+        "criteriaLabel": "Saved filters",
+        "nameLabel": "Name (optional)",
+        "namePlaceholder": "e.g. Evening games with friends",
+        "channelsLabel": "Notify me by",
+        "inApp": "In-app notification",
+        "email": "Email",
+        "save": "Save alert",
+        "created": "Alert saved.",
+        "saved": "Alert updated.",
+        "deleted": "Alert deleted.",
+        "failed": "Could not update the alert. Try again.",
+        "loadFailed": "Could not load your alerts.",
+        "channelRequired": "Choose at least one notification channel.",
+        "allGames": "All new upcoming games in this language",
+        "manageTitle": "Game alerts",
+        "manageDescription": "Alerts notify you when a new upcoming game matches your saved filters.",
+        "empty": "You have no saved game alerts yet.",
+        "findGames": "Find a game to create an alert",
+        "untitled": "Game alert",
+        "pausedBadge": "Paused",
+        "viewGames": "View matching games",
+        "pause": "Pause",
+        "resume": "Resume",
+        "delete": "Delete alert",
+        "deleteConfirmTitle": "Delete this alert?",
+        "deleteConfirmMessage": "You will no longer be notified for games matching this alert.",
+        "filtersCount": "1 filter | {n} filters",
+        "filtersDialogTitle": "Saved filters",
+        "titleFilterLabel": "Title:",
+        "chips": {
+            "title": "Title: {q}"
+        }
     }
 }

@@ -125,6 +125,15 @@ return [
             'subject_changes' => '你的游戏“:name”的玩家有变动',
             'left' => ':left 退出了你的游戏。|:left 退出了你的游戏。',
         ],
+        'alert_matched' => [
+            'subject' => '符合你提醒的新游戏：“:name”',
+            'line' => '一场将于 :date 开始的新游戏“:name”符合你保存的提醒。',
+        ],
+    ],
+    'alerts' => [
+        'channel_required' => '请至少选择一种通知方式（应用内通知或电子邮件）。',
+        'limit_reached' => '你最多可以保存 :max 个游戏提醒。',
+        'upcoming_only' => '只能为即将开始的游戏创建提醒。',
     ],
     'command' => [
         'reminders_sent' => '已发送 :count 条提醒。',

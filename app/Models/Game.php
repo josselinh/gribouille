@@ -9,6 +9,7 @@ use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\Visibility;
 use App\Enums\WordSeparator;
+use App\Jobs\NotifyGameAlerts;
 use App\Models\Builders\GameBuilder;
 use App\Models\Concerns\HasGeneratedTitle;
 use App\Models\Concerns\HasLanguage;
@@ -302,6 +303,8 @@ class Game extends Model
             $game->forceFill(['organizer_id' => $organizer->getKey(), 'language' => $language])->save();
             $game->wordGroups()->attach($wordGroupIds);
             $game->players()->attach($organizer->getKey(), ['reminder' => self::DEFAULT_REMINDER]);
+
+            NotifyGameAlerts::dispatch($game)->afterCommit();
 
             return $game;
         });

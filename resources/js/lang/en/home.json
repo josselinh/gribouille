@@ -16,8 +16,8 @@
             "description": "Open a group to contributions: your friends add words and vote for the best ones. Gather groups in collections to find them again."
         },
         "prepare": {
-            "title": "Create a game",
-            "description": "Combine one or more groups, tune the turn rules, and choose to play directly on Gribouille or on another site."
+            "title": "Find or create a game",
+            "description": "Browse upcoming games and save alerts for your criteria, or create your own game with one or more groups and your turn rules."
         },
         "play": {
             "title": "Draw and guess live",
@@ -41,13 +41,17 @@
             "question": "Can I organize a game with other players?",
             "answer": "Yes: create a game for right now or a later date, for up to {players} players, public or private with a share link. Players register, choose a reminder and enter the Gribouille room as soon as it opens ({linkMinutes} minutes before the start) — or receive the link to your Skribbl.io or external room if you play elsewhere."
         },
+        "alerts": {
+            "question": "How do I know when a matching game is planned?",
+            "answer": "On the Find a game page, filter upcoming games by word groups, dates, time of day, weekday, size, length, location, drawer or organizer, and save an alert. You will be notified in the app and by email as soon as a new matching game is planned."
+        },
         "spectators": {
             "question": "Can I watch a game without playing?",
             "answer": "Yes: any logged-in user who can see a game on Gribouille can join its room as a spectator without registering to play, and chat with the other spectators out of the players' sight. A read-only mode is also available to display the game on a TV or a second screen."
         },
         "account": {
             "question": "Do I need an account?",
-            "answer": "Not to browse the public lists and games, or to view the ranking and drawings of finished games. A free account lets you create, join or watch live games on Gribouille, build your own lists, contribute to other people's, vote, keep your favorites and duplicate lists."
+            "answer": "Not to browse the public lists and games, or to view the ranking and drawings of finished games. A free account lets you create, join or watch live games on Gribouille, save game alerts, build your own lists, contribute to other people's, vote, keep your favorites and duplicate lists."
         },
         "together": {
             "question": "Can several people build a list together?",

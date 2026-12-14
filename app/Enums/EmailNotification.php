@@ -29,6 +29,9 @@ enum EmailNotification: string
     /** The reminder the user asked for before a game they play. */
     case GameReminders = 'game_reminders';
 
+    /** A new upcoming game matching one of the user's saved game alerts. */
+    case GameAlerts = 'game_alerts';
+
     /** A game the user plays can be joined: its room opened on Gribouille, its link came elsewhere. */
     case GameJoining = 'game_joining';
 

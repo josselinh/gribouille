@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DuplicateGroupCollectionController;
 use App\Http\Controllers\Api\DuplicateWordGroupController;
 use App\Http\Controllers\Api\FavoriteGroupCollectionController;
 use App\Http\Controllers\Api\FavoriteWordGroupController;
+use App\Http\Controllers\Api\GameAlertController;
 use App\Http\Controllers\Api\GameCalendarController;
 use App\Http\Controllers\Api\GameController;
 use App\Http\Controllers\Api\GameDrawingController;
@@ -58,6 +59,14 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('unread-count', 'unreadCount')->name('unread-count');
             Route::post('read-all', 'markAllAsRead')->name('read-all');
             Route::post('{notification}/read', 'markAsRead')->name('read');
+        });
+
+        // Saved search alerts for upcoming games.
+        Route::controller(GameAlertController::class)->prefix('game-alerts')->name('game-alerts.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::patch('{game_alert}', 'update')->name('update');
+            Route::delete('{game_alert}', 'destroy')->name('destroy');
         });
 
         // Sharing, for the creator of a private group or collection; leaving, for its members.

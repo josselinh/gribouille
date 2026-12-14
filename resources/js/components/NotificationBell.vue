@@ -87,6 +87,8 @@ function keypath(notification: AppNotification): string {
             return 'notifications.games.full';
         case 'game_results':
             return 'notifications.games.results';
+        case 'game_alert_matched':
+            return 'notifications.games.alertMatched';
     }
 }
 
@@ -121,6 +123,8 @@ function icon(notification: AppNotification): IconName {
             return 'check';
         case 'game_results':
             return 'favorites';
+        case 'game_alert_matched':
+            return 'bell';
     }
 }
 

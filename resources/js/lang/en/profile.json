@@ -4,7 +4,8 @@
         "label": "My account",
         "profile": "Profile",
         "security": "Security",
-        "emails": "Email notifications"
+        "emails": "Email notifications",
+        "alerts": "Game alerts"
     },
     "information": {
         "title": "Information",
@@ -74,6 +75,7 @@
             "word_group_favorited": "Someone adds one of your groups to their favorites",
             "group_collection_favorited": "Someone adds one of your collections to their favorites",
             "games": "Games",
+            "game_alerts": "A new upcoming game matches one of your saved game alerts",
             "game_reminders": "The reminder you ask for before a game (the day before or an hour before)",
             "game_joining": "You can join a game you registered for: its room is open, or its link is available",
             "game_changes": "A game you registered for is cancelled, moved or deleted",

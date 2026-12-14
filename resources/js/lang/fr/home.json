@@ -16,8 +16,8 @@
             "description": "Ouvrez un groupe aux contributions : vos amis ajoutent des mots et votent pour les meilleurs. Réunissez des groupes en collections pour les retrouver."
         },
         "prepare": {
-            "title": "Créez une partie",
-            "description": "Combinez un ou plusieurs groupes, réglez les paramètres des tours et choisissez de jouer directement sur Gribouille ou sur un autre site."
+            "title": "Trouvez ou créez une partie",
+            "description": "Parcourez les parties à venir et enregistrez des alertes selon vos critères, ou créez votre propre partie avec un ou plusieurs groupes et vos règles."
         },
         "play": {
             "title": "Dessinez et devinez en direct",
@@ -41,13 +41,17 @@
             "question": "Peut-on organiser une partie avec d’autres joueurs ?",
             "answer": "Oui : créez une partie pour tout de suite ou une date ultérieure, jusqu’à {players} joueurs, publique ou privée avec un lien de partage. Les joueurs s’inscrivent, choisissent un rappel et entrent dans le salon Gribouille dès son ouverture ({linkMinutes} minutes avant le début) — ou reçoivent le lien de votre salon Skribbl.io ou externe si vous jouez ailleurs."
         },
+        "alerts": {
+            "question": "Comment être prévenu lorsqu’une partie qui m’intéresse est planifiée ?",
+            "answer": "Sur la page Trouver une partie, filtrez les parties à venir par groupes de mots, dates, moment de la journée, jour, taille, durée, lieu, qui dessine ou organisateur, puis enregistrez une alerte. Vous serez prévenu dans l’application et par e-mail dès qu’une nouvelle partie correspondante est planifiée."
+        },
         "spectators": {
             "question": "Peut-on regarder une partie sans jouer ?",
             "answer": "Oui : toute personne connectée qui peut voir une partie sur Gribouille peut rejoindre son salon en spectateur, sans y être inscrite, et commenter avec les autres spectateurs sans que les joueurs le voient. Un mode lecture seule existe aussi pour afficher la partie sur une télévision ou un deuxième écran."
         },
         "account": {
             "question": "Faut-il un compte ?",
-            "answer": "Non pour parcourir les listes publiques, les parties publiques, ainsi que le classement et les dessins des parties terminées. Un compte gratuit vous permet de créer, rejoindre ou regarder en direct des parties sur Gribouille, de créer vos propres listes, de contribuer à celles des autres, de voter, de garder vos favoris et de dupliquer des listes."
+            "answer": "Non pour parcourir les listes publiques, les parties publiques, ainsi que le classement et les dessins des parties terminées. Un compte gratuit vous permet de créer, rejoindre ou regarder en direct des parties sur Gribouille, enregistrer des alertes de parties, de créer vos propres listes, de contribuer à celles des autres, de voter, de garder vos favoris et de dupliquer des listes."
         },
         "together": {
             "question": "Peut-on créer une liste à plusieurs ?",
