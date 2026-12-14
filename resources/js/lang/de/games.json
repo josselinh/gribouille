@@ -238,6 +238,7 @@
             "title": "Ein Spiel nach seinem Namen suchen",
             "titlePlaceholder": "Name des Spiels…",
             "status": "Status:",
+            "activeStatus": "Laufend & bevorstehend",
             "seatsLeft": "Freie Plätze",
             "mine": {
                 "legend": "Meine:",

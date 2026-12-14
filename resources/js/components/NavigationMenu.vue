@@ -94,8 +94,8 @@ const sections = computed<MenuSection[]>(() => {
                 { to: { name: 'explore', query: { type: 'word-groups', owner: 'mine' } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
                 { to: { name: 'explore', query: { owner: 'favorites' } }, label: 'layout.navigationMenu.favorites', icon: 'favorites' },
                 { to: { name: 'explore', query: { owner: 'shared' } }, label: 'layout.navigationMenu.shared', icon: 'shared' },
-                { to: { name: 'games.find', query: { involvement: 'registered' } }, label: 'layout.navigationMenu.registeredGames', icon: 'check' },
-                { to: { name: 'games.find', query: { involvement: 'organized' } }, label: 'layout.navigationMenu.organizedGames', icon: 'manage' },
+                { to: { name: 'games.find', query: { involvement: 'registered', status: 'all', direction: 'desc' } }, label: 'layout.navigationMenu.registeredGames', icon: 'check' },
+                { to: { name: 'games.find', query: { involvement: 'organized', status: 'all', direction: 'desc' } }, label: 'layout.navigationMenu.organizedGames', icon: 'manage' },
             ],
         },
     ];

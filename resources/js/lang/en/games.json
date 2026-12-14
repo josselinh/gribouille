@@ -238,6 +238,7 @@
             "title": "Search a game by its name",
             "titlePlaceholder": "Name of the game…",
             "status": "State:",
+            "activeStatus": "Ongoing & to come",
             "seatsLeft": "Seats left",
             "mine": {
                 "legend": "Mine:",

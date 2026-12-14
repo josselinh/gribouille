@@ -26,8 +26,9 @@ import type { Game, GameLength, GameLocation, GameSize, GameSort, GameStatus, Ga
  * Finding a game to play, in the language of the version of the site, among the games the user can see (public ones,
  * and the private ones they organize, play or opened the link of). Filters, all kept in the address so that a filtered
  * list can be shared: the title (`q`), the groups taken (`groups=id,id`, one of them or each of them with `match=all`),
- * the days (`from`, `to`, `YYYY-MM-DD` on the device), the state (`status`, every state when none is chosen), the games
- * with seats left (`seats=1`, for ongoing games and those to come only) and, for members, one of: the games they joined
+ * the days (`from`, `to`, `YYYY-MM-DD` on the device), the state (`status`: ongoing and to come by default, `past`,
+ * `cancelled`, or `all` when none is chosen), the games with seats left (`seats=1`, for ongoing and to come games
+ * only) and, for members, one of: the games they joined
  * (`involvement=registered`), organized
  * (`involvement=organized`) or do not play yet (`new=1`), the parts
  * of the day and days of the week on the device's clock (`slots`, `days` from 1 for Monday), the sizes and lengths
@@ -46,8 +47,10 @@ const auth = useAuthStore();
 usePageTitle(() => t('games.find.title'));
 
 const PER_PAGE = 24;
-const STATUSES: GameStatus[] = ['ongoing', 'upcoming', 'past', 'cancelled'];
-const SEATS_STATUSES: GameStatus[] = ['ongoing', 'upcoming'];
+type StatusFilter = 'active' | 'past' | 'cancelled';
+const STATUS_FILTERS: StatusFilter[] = ['active', 'past', 'cancelled'];
+const ALL_STATUSES: GameStatus[] = ['ongoing', 'upcoming', 'past', 'cancelled'];
+const ACTIVE_STATUSES: GameStatus[] = ['ongoing', 'upcoming'];
 const TIME_SLOTS: GameTimeSlot[] = ['morning', 'afternoon', 'evening', 'night'];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const SIZES: GameSize[] = ['small', 'medium', 'large'];
@@ -77,17 +80,24 @@ const wordGroupIds = computed(() => [...new Set(queryText('groups').split(',').f
 const wordGroupsMatch = computed<WordGroupsMatch>(() => (queryText('match') === 'all' ? 'all' : 'any'));
 const fromDay = computed(() => (DAY_PATTERN.test(queryText('from')) ? queryText('from') : ''));
 const toDay = computed(() => (DAY_PATTERN.test(queryText('to')) ? queryText('to') : ''));
-const selectedStatus = computed<GameStatus | undefined>(() => queryList('status', STATUSES)[0]);
-/** Seats left only matter to the games that can still be joined. */
-const canFilterSeats = computed(() => !selectedStatus.value || SEATS_STATUSES.includes(selectedStatus.value));
-const seatsLeft = computed(() => canFilterSeats.value && queryText('seats') === '1');
-/** The states shown: the one selected, otherwise all of them, or those with seats to take when looking for seats. */
-const shownStatuses = computed(() => {
-    if (selectedStatus.value) {
-        return [selectedStatus.value];
+const selectedStatus = computed<StatusFilter | undefined>(() => {
+    const value = queryText('status');
+    if (value === 'all') {
+        return undefined;
     }
 
-    return seatsLeft.value ? SEATS_STATUSES : STATUSES;
+    return value === 'past' || value === 'cancelled' ? value : 'active';
+});
+/** Seats left only matter to the games that can still be joined. */
+const canFilterSeats = computed(() => !selectedStatus.value || selectedStatus.value === 'active');
+const seatsLeft = computed(() => canFilterSeats.value && queryText('seats') === '1');
+/** The states shown: ongoing and to come by default, the closed state chosen, or all states (or joinable ones when filtering seats). */
+const shownStatuses = computed<GameStatus[]>(() => {
+    if (!selectedStatus.value) {
+        return seatsLeft.value ? ACTIVE_STATUSES : ALL_STATUSES;
+    }
+
+    return selectedStatus.value === 'active' ? ACTIVE_STATUSES : [selectedStatus.value];
 });
 type Involvement = 'registered' | 'organized';
 const involvement = computed<Involvement | undefined>(() => (isMember.value ? queryList<Involvement>('involvement', ['registered', 'organized'])[0] : undefined));
@@ -178,7 +188,7 @@ const dialogFiltersCount = computed(
         (organizer.value ? 1 : 0),
 );
 const hasFilters = computed(
-    () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value || selectedStatus.value),
+    () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value || selectedStatus.value !== 'active'),
 );
 
 /** Takes out the filters of the dialog, keeping the title, the state, the seats left and the sort. */
@@ -197,10 +207,16 @@ function toggleInQuery<T extends string | number>(key: string, current: T[], val
     replaceQuery({ [key]: next.length ? next.join(',') : undefined });
 }
 
-function toggleStatus(status: GameStatus, isChecked: boolean): void {
+function toggleStatus(status: StatusFilter, isChecked: boolean): void {
+    if (!isChecked) {
+        replaceQuery({ status: 'all' });
+
+        return;
+    }
+
     replaceQuery({
-        status: isChecked ? status : undefined,
-        ...(isChecked && !SEATS_STATUSES.includes(status) ? { seats: undefined } : {}),
+        status: status === 'active' ? undefined : status,
+        ...(status !== 'active' ? { seats: undefined } : {}),
     });
 }
 
@@ -213,7 +229,12 @@ watch(q, (value) => (titleInput.value = value));
 const organizerInput = ref(organizer.value);
 watch(organizer, (value) => (organizerInput.value = value));
 
-const statusOptions = computed(() => STATUSES.map((value) => ({ value, label: t(`games.status.${value}`) })));
+const statusOptions = computed(() =>
+    STATUS_FILTERS.map((value) => ({
+        value,
+        label: value === 'active' ? t('games.find.filters.activeStatus') : t(`games.status.${value}`),
+    })),
+);
 const timeSlotOptions = computed(() => TIME_SLOTS.map((value) => ({ value, label: t(`games.find.filters.timeSlots.${value}`) })));
 /** The days of the week from Monday, named in the interface's language (1 January 2024 was a Monday). */
 const weekdayOptions = computed(() => {
