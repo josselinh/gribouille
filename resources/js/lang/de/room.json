@@ -191,5 +191,9 @@
         "message": "Eine Kopie der Zeichnung, wie du sie siehst, wird für die Moderation aufbewahrt. Die Runde wird abgebrochen, sobald die Hälfte der ratenden Spieler sie gemeldet hat.",
         "confirm": "Melden",
         "cancelled": "Zeichnung gemeldet: Die Runde ist abgebrochen."
+    },
+    "fullscreen": {
+        "enter": "Vollbildmodus aktivieren",
+        "exit": "Vollbildmodus beenden"
     }
 }

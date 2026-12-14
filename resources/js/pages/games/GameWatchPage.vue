@@ -13,6 +13,7 @@ import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { useFullscreen } from '@/composables/useFullscreen';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useRoomDevice } from '@/composables/useRoomDevice';
@@ -48,6 +49,7 @@ const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true, readOnly: props.readOnly });
 const { play, turn, lines, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus } = room;
+const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -173,7 +175,7 @@ watch(
         @pointerdown.once="unlockRoomSounds"
         @keydown.once="unlockRoomSounds"
     >
-        <AppHeader class="shrink-0" />
+        <AppHeader v-if="!isFullscreen" class="shrink-0" />
         <h1 class="sr-only">{{ game?.title ?? $t('room.title') }} — {{ $t('room.watch.badge') }}</h1>
 
         <p v-if="connectionStatus === 'reconnecting' || connectionStatus === 'disconnected'" class="shrink-0 bg-amber-100 px-3 py-1 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
@@ -201,7 +203,13 @@ watch(
                                 {{ $t('room.watch.badge') }}
                             </span>
                         </h2>
-                        <GameRoomControls :players-label="lobbyPlayersTitle" @open-players="isLobbyPlayersOpen = true" />
+                        <GameRoomControls
+                            :players-label="lobbyPlayersTitle"
+                            :shows-fullscreen="isFullscreenSupported"
+                            :is-fullscreen="isFullscreen"
+                            @open-players="isLobbyPlayersOpen = true"
+                            @toggle-fullscreen="toggleFullscreen"
+                        />
                     </div>
                     <p v-if="game" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                         {{ $t('room.lobby.scheduled', { date: formatGameStart(game.scheduled_at) }) }}
@@ -250,7 +258,16 @@ watch(
                     </span>
                     <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.waiting') }}</span>
                 </div>
-                <GameRoomControls :timer="timer" :is-last-seconds="isLastSeconds" :is-paused="isPaused" shows-ranking @open-ranking="isRankingOpen = true" />
+                <GameRoomControls
+                    :timer="timer"
+                    :is-last-seconds="isLastSeconds"
+                    :is-paused="isPaused"
+                    shows-ranking
+                    :shows-fullscreen="isFullscreenSupported"
+                    :is-fullscreen="isFullscreen"
+                    @open-ranking="isRankingOpen = true"
+                    @toggle-fullscreen="toggleFullscreen"
+                />
             </div>
 
             <!-- On a phone in landscape, the chat stands beside the canvas; in portrait, under it; on a wider screen, on its

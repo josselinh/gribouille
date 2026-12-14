@@ -22,10 +22,12 @@ export type IconName =
     | 'delete'
     | 'duplicate'
     | 'eraser'
+    | 'exit-fullscreen'
     | 'export'
     | 'favorites'
     | 'fill'
     | 'filters'
+    | 'fullscreen'
     | 'games'
     | 'globe'
     | 'group-collections'
@@ -271,6 +273,12 @@ defineProps<{
         <template v-else-if="name === 'eye'">
             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
             <circle cx="12" cy="12" r="3" />
+        </template>
+        <template v-else-if="name === 'fullscreen'">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        </template>
+        <template v-else-if="name === 'exit-fullscreen'">
+            <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
         </template>
     </svg>
 </template>

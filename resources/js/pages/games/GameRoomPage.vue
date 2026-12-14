@@ -16,6 +16,7 @@ import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import GameRoomWordChoice from '@/components/GameRoomWordChoice.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { useFullscreen } from '@/composables/useFullscreen';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useRoomDevice } from '@/composables/useRoomDevice';
@@ -44,6 +45,7 @@ const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId);
 const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus } = room;
+const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -411,7 +413,7 @@ watch(
         @pointerdown.once="unlockRoomSounds"
         @keydown.once="unlockRoomSounds"
     >
-        <AppHeader class="shrink-0" />
+        <AppHeader v-if="!isFullscreen" class="shrink-0" />
         <h1 class="sr-only">{{ game?.title ?? $t('room.title') }}</h1>
 
         <p v-if="connectionStatus === 'reconnecting' || connectionStatus === 'disconnected'" class="shrink-0 bg-amber-100 px-3 py-1 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200" role="status">
@@ -435,7 +437,10 @@ watch(
                         <h2 class="text-lg font-semibold">{{ $t('room.lobby.title') }}</h2>
                         <GameRoomControls
                             :players-label="lobbyPlayersTitle"
+                            :shows-fullscreen="isFullscreenSupported"
+                            :is-fullscreen="isFullscreen"
                             @open-players="isLobbyPlayersOpen = true"
+                            @toggle-fullscreen="toggleFullscreen"
                         />
                     </div>
                     <p v-if="game" class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
@@ -502,9 +507,12 @@ watch(
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-end="isOrganizer"
+                    :shows-fullscreen="isFullscreenSupported"
+                    :is-fullscreen="isFullscreen"
                     @open-ranking="isRankingOpen = true"
                     @toggle-pause="togglePause"
                     @end="isConfirmingEnd = true"
+                    @toggle-fullscreen="toggleFullscreen"
                 />
             </div>
 
