@@ -97,11 +97,12 @@ const roomRules = computed(() => {
 
     return [
         t('games.rules.turnSeconds', { n: room.turn_seconds }),
-        t('games.rules.choosingSeconds', { n: room.choosing_seconds }),
+        room.word_choices > 0 ? t('games.rules.choosingSeconds', { n: room.choosing_seconds }) : null,
         room.word_choices === 0 ? t('games.rules.randomWord') : t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),
         t('games.rules.revealedLetters', { n: room.revealed_letters }, room.revealed_letters),
         room.shows_first_letter ? t('games.rules.showsFirstLetter') : null,
         room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        room.only_organizer_draws ? t('games.rules.onlyOrganizerDraws') : null,
     ].filter((rule): rule is string => rule !== null);
 });
 const rules = computed(() => [...roomRules.value, ...(wordRules.value.length > 0 || roomRules.value.length === 0 ? wordRules.value : [t('games.rules.none')])]);
@@ -509,7 +510,7 @@ const hasActions = computed(
             </section>
 
             <!-- Once the play of its room is over and played: its ranking and its drawings. -->
-            <GamePlayResults v-if="isOnGribouille && game.play?.results" class="mt-4" :game-id="game.id" :results="game.play.results" />
+            <GamePlayResults v-if="isOnGribouille && game.play?.results" class="mt-4" :game-id="game.id" :results="game.play.results" :only-organizer-draws="game.room?.only_organizer_draws" />
 
             <!-- The rules of the game: how its room plays on Gribouille, and what its export settings change for the players. -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-rules-title">

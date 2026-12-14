@@ -27,8 +27,10 @@ const props = withDefaults(
         myVotes?: string[];
         /** Whether each player's name links to their user page: in the results, for verified members. */
         linksUsers?: boolean;
+        /** When only the organizer draws, they are shown outside the ranked scores. */
+        onlyOrganizerDraws?: boolean;
     }>(),
-    { showsPresence: true, canModerate: false, isOrganizer: false, myVotes: () => [], linksUsers: false },
+    { showsPresence: true, canModerate: false, isOrganizer: false, myVotes: () => [], linksUsers: false, onlyOrganizerDraws: false },
 );
 
 defineEmits<{
@@ -40,12 +42,37 @@ function isModerable(participant: T): boolean {
     return props.canModerate && participant.id !== props.myId && !participant.is_organizer && !participant.is_excluded;
 }
 
-const ranked = computed(() => [...props.participants].sort((first, second) => second.score - first.score || first.turn_order - second.turn_order));
+const ranked = computed(() =>
+    [...props.participants]
+        .filter((participant) => !(props.onlyOrganizerDraws && participant.is_organizer))
+        .sort((first, second) => second.score - first.score || first.turn_order - second.turn_order),
+);
+const soloDrawer = computed(() => (props.onlyOrganizerDraws ? (props.participants.find((participant) => participant.is_organizer) ?? null) : null));
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => guess.user_id) ?? []));
 </script>
 
 <template>
+    <div
+        v-if="soloDrawer"
+        class="flex items-center gap-3 border-b border-zinc-200 py-2 dark:border-zinc-700"
+        :class="{ 'opacity-60': showsPresence && !soloDrawer.is_connected, 'font-medium': soloDrawer.id === myId }"
+    >
+        <span class="min-w-0 flex-1">
+            <span class="block truncate">
+                <UserLink v-if="linksUsers" :user="soloDrawer" />
+                <template v-else>{{ soloDrawer.name }}</template>
+            </span>
+            <span class="block text-xs text-zinc-500 dark:text-zinc-400">
+                {{ $t('room.players.drawerOnly') }}
+                <template v-if="showsPresence && !soloDrawer.is_connected"> · {{ $t('room.players.disconnected') }}</template>
+            </span>
+        </span>
+        <span v-if="turn && turn.status !== 'ended' && turn.drawer_id === soloDrawer.id" class="text-brand-700 dark:text-brand-300" :title="$t('room.players.drawing')">
+            <AppIcon name="brush" />
+            <span class="sr-only">{{ $t('room.players.drawing') }}</span>
+        </span>
+    </div>
     <ol class="divide-y divide-zinc-100 dark:divide-zinc-800">
         <li
             v-for="(participant, index) in ranked"
@@ -67,7 +94,7 @@ const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => gue
                         {{ $t('room.players.disconnected') }}
                     </template>
                     <template v-if="canModerate && !participant.is_excluded && (participant.exclusion_votes ?? 0) > 0">
-                        <template v-if="showsPresence && !participant.is_connected"> · </template>
+                        <template v-if="participant.is_organizer || (showsPresence && !participant.is_connected)"> · </template>
                         {{ $t('room.players.votes', { votes: participant.exclusion_votes, needed: participant.exclusion_votes_needed }) }}
                     </template>
                 </span>

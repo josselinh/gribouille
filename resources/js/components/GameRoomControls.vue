@@ -6,8 +6,7 @@ import { areRoomSoundsMuted, setRoomSoundsMuted } from '@/lib/roomSounds';
 /**
  * The controls of the room of a game, at the end of the line about the turn (or of the waiting room's title): the time
  * left in the turn, the ranking (opened in a dialog), the players of the waiting room (opened in a dialog on phones,
- * `playersLabel`), the pause of the play (its organizer), the freeze of its time (in development), the sounds and the end
- * of the game (its organizer).
+ * `playersLabel`), the pause of the play (its organizer), the sounds and the end of the game (its organizer).
  */
 defineProps<{
     timer?: string | null;
@@ -18,9 +17,6 @@ defineProps<{
     /** During the play, for the organizer: the button pausing or resuming it. */
     canPause?: boolean;
     isPaused?: boolean;
-    /** During the play, in development: the button freezing or unfreezing its time. */
-    canFreeze?: boolean;
-    isFrozen?: boolean;
     /** During the play, for the organizer: the button ending the game (confirmed by the page). */
     canEnd?: boolean;
 }>();
@@ -29,39 +25,55 @@ const emit = defineEmits<{
     openRanking: [];
     openPlayers: [];
     togglePause: [];
-    toggleFreeze: [];
     end: [];
 }>();
 
-const buttonClass = 'flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
+const buttonBaseClass = 'flex size-9 items-center justify-center rounded-lg';
+const buttonToneClass = 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
+const buttonClass = `${buttonBaseClass} ${buttonToneClass}`;
 </script>
 
 <template>
     <div class="flex shrink-0 items-center gap-1">
         <span
-            v-if="timer"
-            class="mr-1 rounded-md px-2 py-1 text-sm font-semibold tabular-nums"
-            :class="isLastSeconds ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' : 'bg-zinc-100 dark:bg-zinc-800'"
+            v-if="timer || isPaused"
+            class="mr-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold tabular-nums"
+            :class="
+                isPaused
+                    ? 'bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-300/70 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-800'
+                    : isLastSeconds
+                      ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
+                      : 'bg-zinc-100 dark:bg-zinc-800'
+            "
+            :title="isPaused ? $t('room.pause.veil') : undefined"
             role="timer"
         >
-            {{ timer }}
+            <template v-if="isPaused">
+                <AppIcon name="pause" class="size-3.5! shrink-0" />
+                <span :class="timer ? 'hidden sm:inline' : undefined">{{ $t('room.pause.paused') }}</span>
+                <span v-if="timer" class="hidden sm:inline" aria-hidden="true">·</span>
+            </template>
+            <span v-if="timer">{{ timer }}</span>
+            <span v-if="isPaused" class="sr-only">{{ $t('room.pause.veil') }}</span>
         </span>
         <button v-if="showsRanking" type="button" :class="[buttonClass, focusRingClass]" aria-haspopup="dialog" @click="emit('openRanking')">
             <AppIcon name="ranking" />
             <span class="sr-only">{{ $t('room.players.ranking') }}</span>
         </button>
         <button
-            v-if="canFreeze"
+            v-if="canPause"
             type="button"
-            :class="[buttonClass, focusRingClass, { 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300': isFrozen }]"
-            :aria-pressed="isFrozen"
-            :title="isFrozen ? $t('room.freeze.unfreeze') : $t('room.freeze.button')"
-            @click="emit('toggleFreeze')"
+            :class="[
+                buttonBaseClass,
+                focusRingClass,
+                isPaused
+                    ? 'bg-amber-100 text-amber-800 hover:bg-amber-200 hover:text-amber-900 dark:bg-amber-950 dark:text-amber-300 dark:hover:bg-amber-900 dark:hover:text-amber-200'
+                    : buttonToneClass,
+            ]"
+            :aria-pressed="isPaused"
+            :title="isPaused ? $t('room.pause.resume') : $t('room.pause.button')"
+            @click="emit('togglePause')"
         >
-            <AppIcon name="freeze" />
-            <span class="sr-only">{{ isFrozen ? $t('room.freeze.unfreeze') : $t('room.freeze.button') }}</span>
-        </button>
-        <button v-if="canPause" type="button" :class="[buttonClass, focusRingClass]" :aria-pressed="isPaused" @click="emit('togglePause')">
             <AppIcon :name="isPaused ? 'play' : 'pause'" />
             <span class="sr-only">{{ isPaused ? $t('room.pause.resume') : $t('room.pause.button') }}</span>
         </button>

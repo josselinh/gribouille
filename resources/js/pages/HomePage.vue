@@ -36,9 +36,9 @@ const STEPS = [
     { key: 'find', icon: 'search', to: { name: 'explore' } },
     { key: 'together', icon: 'shared', to: { name: 'word-groups.create' } },
     { key: 'prepare', icon: 'games', to: { name: 'games.create' } },
-    { key: 'play', icon: 'copy', to: { name: 'games.find' } },
+    { key: 'play', icon: 'brush', to: { name: 'games.find' } },
 ] as const satisfies readonly { key: string; icon: IconName; to: RouteLocationRaw }[];
-const QUESTIONS = ['customWords', 'limits', 'account', 'together', 'games', 'free', 'languages'] as const;
+const QUESTIONS = ['customWords', 'playing', 'games', 'spectators', 'account', 'together', 'limits', 'languages', 'free'] as const;
 
 const { t } = useI18n();
 const auth = useAuthStore();

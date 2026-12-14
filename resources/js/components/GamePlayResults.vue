@@ -17,9 +17,12 @@ import type { GameGalleryItem, GameResults } from '@/types/models';
 const props = defineProps<{
     gameId: string;
     results: GameResults;
+    onlyOrganizerDraws?: boolean;
 }>();
 
 const auth = useAuthStore();
+
+const hasRankedParticipants = computed(() => props.results.participants.some((participant) => !props.onlyOrganizerDraws || !participant.is_organizer));
 
 const gallery = computed(() => props.results.gallery);
 
@@ -106,13 +109,13 @@ const isEnlarged = computed({
             <h2 id="game-results-title" class="text-lg font-semibold">{{ $t('room.results.title') }}</h2>
         </div>
 
-        <template v-if="results.participants.length > 0">
+        <template v-if="hasRankedParticipants">
             <h3 class="mt-4 font-semibold">{{ $t('room.results.ranking') }}</h3>
-            <GameRoomRanking class="mt-2" :participants="results.participants" :turn="null" :my-id="auth.user?.id ?? ''" :shows-presence="false" :links-users="auth.isVerified" />
+            <GameRoomRanking class="mt-2" :participants="results.participants" :turn="null" :my-id="auth.user?.id ?? ''" :shows-presence="false" :links-users="auth.isVerified" :only-organizer-draws="onlyOrganizerDraws" />
         </template>
 
         <template v-if="gallery.length > 0">
-            <h3 :class="[results.participants.length > 0 ? 'mt-6' : 'mt-4', 'font-semibold']">{{ $t('room.results.gallery') }}</h3>
+            <h3 :class="[hasRankedParticipants ? 'mt-6' : 'mt-4', 'font-semibold']">{{ $t('room.results.gallery') }}</h3>
             <ul class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <li v-for="item in gallery" :key="item.id" class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
                     <button

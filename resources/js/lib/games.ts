@@ -29,9 +29,10 @@ export const ROOM_TURN_SECONDS = [30, 45, 60, 80, 100, 120, 150, 180, 240] as co
 /** The times the drawer may have to pick their word (`GamePlay::CHOOSING_SECONDS`). */
 export const ROOM_CHOOSING_SECONDS = [10, 15, 20, 30, 45, 60] as const;
 /** A number of words offered of 0 is "random": the drawer gets one word, picked at random, without choosing. */
+export const ROOM_MIN_WORD_CHOICES = 2;
 export const ROOM_MAX_WORD_CHOICES = 5;
 export const ROOM_MAX_REVEALED_LETTERS = 5;
-export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, choosing_seconds: 15, word_choices: 3, revealed_letters: 2, shows_first_letter: true, shows_word_group: true };
+export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = { turn_seconds: 80, choosing_seconds: 15, word_choices: 3, revealed_letters: 2, shows_first_letter: true, shows_word_group: true, only_organizer_draws: false };
 /** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
 export const GAME_MAX_WORD_GROUPS = 50;
 export const GAME_TITLE_MAX_LENGTH = 80;
@@ -138,6 +139,7 @@ export interface GamePlaceSettings extends GameRoomSettings {
     score_threshold: number;
     removes_duplicates: boolean;
     shuffles_words: boolean;
+    random_word: boolean;
 }
 
 /** Limit of characters (elsewhere) offered when the organizer turns it on. */
@@ -150,6 +152,7 @@ export const DEFAULT_MAX_CHARACTERS = 5000;
 export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSettings {
     const settings = game?.export;
     const location: GameLocation = game?.location ?? 'gribouille';
+    const room = game?.room ?? DEFAULT_ROOM_SETTINGS;
 
     return {
         location,
@@ -161,7 +164,9 @@ export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSetting
         score_threshold: settings?.score_threshold ?? SCORE_THRESHOLD_MAX,
         removes_duplicates: settings?.removes_duplicates ?? true,
         shuffles_words: settings?.shuffles_words ?? true,
-        ...(game?.room ?? DEFAULT_ROOM_SETTINGS),
+        ...room,
+        random_word: room.word_choices === 0,
+        word_choices: room.word_choices === 0 ? DEFAULT_ROOM_SETTINGS.word_choices : room.word_choices,
     };
 }
 
@@ -185,10 +190,11 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
             ? {
                   turn_seconds: settings.turn_seconds,
                   choosing_seconds: settings.choosing_seconds,
-                  word_choices: settings.word_choices,
+                  word_choices: settings.random_word ? 0 : settings.word_choices,
                   revealed_letters: settings.revealed_letters,
                   shows_first_letter: settings.shows_first_letter,
                   shows_word_group: settings.shows_word_group,
+                  only_organizer_draws: settings.only_organizer_draws,
               }
             : {}),
     };

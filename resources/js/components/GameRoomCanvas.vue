@@ -9,15 +9,19 @@ import {
     CANVAS_HEIGHT,
     CANVAS_WIDTH,
     clearCanvas,
-    DRAWING_COLORS,
+    COLOR_SHADES,
     exportDrawing,
+    FIXED_DRAWING_COLORS,
     operationId,
     renderOperation,
     renderOperations,
     renderStrokeFrom,
+    SHADED_DRAWING_COLORS,
+    type ColorShade,
     type DrawingOperation,
     type DrawingTool,
     type StrokeOperation,
+    type ToolsColumnLayout,
 } from '@/lib/drawing';
 import type { GameTurn } from '@/types/models';
 
@@ -49,21 +53,24 @@ const props = defineProps<{
     fitted?: boolean;
     /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
     toolsBelow?: boolean;
-    /** In a column, the tools stand on this many columns of `TOOLS_CELL_PX` (more when the room is low). */
-    toolsColumns?: number;
+    /** In a column beside a fitted canvas, its adaptive button/swatch sizes and gaps. */
+    toolsLayout?: ToolsColumnLayout;
 }>();
 
-/** The width of a column of the tools beside the canvas, a button with its gap. */
-const TOOLS_CELL_PX = 40;
-/** The grid of the tools in a column beside the canvas. */
-const columnGrid = computed(() =>
-    props.fitted && !props.toolsBelow ? { gridTemplateColumns: `repeat(${props.toolsColumns ?? 3}, minmax(0, 1fr))` } : undefined,
-);
+const DEFAULT_TOOLS_LAYOUT: ToolsColumnLayout = {
+    columns: 3,
+    buttonPx: 36,
+    swatchPx: 30,
+    gapPx: 4,
+    groupGapPx: 8,
+    showShadeLabels: false,
+};
 
-/** Classes of the tools that only apply while they stand in a column beside the fitted canvas. */
-const inColumn = (classes: string): string => (props.fitted && !props.toolsBelow ? classes : '');
-/** Classes of the tools that only apply while they stand under the fitted canvas. */
-const inRow = (classes: string): string => (props.fitted && props.toolsBelow ? classes : '');
+const layout = computed(() => props.toolsLayout ?? DEFAULT_TOOLS_LAYOUT);
+const isColumn = computed(() => props.fitted && !props.toolsBelow);
+const isNineColumn = computed(() => isColumn.value && layout.value.columns === 9);
+const columnInnerWidth = computed(() => layout.value.columns * layout.value.buttonPx + (layout.value.columns - 1) * layout.value.gapPx);
+const isSpaciousIcons = computed(() => isColumn.value && layout.value.buttonPx >= 44);
 
 /** The tools move beside the canvas on a phone in landscape (the `phone-landscape` variant of `app.css`). */
 const phoneLandscapeQuery = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
@@ -99,6 +106,9 @@ let context: CanvasRenderingContext2D | null = null;
 
 const operations: DrawingOperation[] = [];
 const operationsCount = ref(0);
+const lastOperationKind = ref<DrawingOperation['kind'] | null>(null);
+let undoneOperations: DrawingOperation[] = [];
+const undoneCount = ref(0);
 let currentStroke: StrokeOperation | null = null;
 let pending: WireOperation[] = [];
 let isSynced = true;
@@ -113,19 +123,32 @@ let sentCount = 0;
 let receivedCount = 0;
 
 const tool = ref<DrawingTool>('brush');
-const color = ref<string>(DRAWING_COLORS[0]);
+const shade = ref<ColorShade>('normal');
+const color = ref<string>(FIXED_DRAWING_COLORS[0]!.hex);
 const size = ref<number>(BRUSH_SIZES[1]);
+
+const visibleShadedColors = computed(() => SHADED_DRAWING_COLORS.map((family) => family.shades[shade.value]));
+
+/** Switches between dark/normal/light shades; if a shaded hue is active, updates it to the same hue in the chosen shade. */
+function selectShade(nextShade: ColorShade): void {
+    shade.value = nextShade;
+    const family = SHADED_DRAWING_COLORS.find((candidate) => Object.values(candidate.shades).some((swatch) => swatch.hex === color.value));
+    if (family) {
+        color.value = family.shades[nextShade].hex;
+    }
+}
+
+function selectColor(hex: string): void {
+    color.value = hex;
+    tool.value = tool.value === 'eraser' ? 'brush' : tool.value;
+}
 
 const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
 /** Whether the drawer may draw now: not while the play is paused. */
 const canDraw = computed(() => isDrawing.value && !props.isPaused);
-/**
- * Whether what the page puts after the tools shows: for the drawer of the turn, also while the play is paused (their
- * tools hidden), when the chat stays open to everyone.
- */
-const showsToolsEnd = computed(
-    () => props.turn !== null && props.turn.drawer_id === props.myId && props.turn.status !== 'ended' && (canDraw.value || props.isPaused),
-);
+const isCanvasBlank = computed(() => operationsCount.value === 0 || lastOperationKind.value === 'clear');
+/** Whether what the page puts after the tools shows: while the drawer draws. */
+const showsToolsEnd = computed(() => canDraw.value);
 const turnId = computed(() => props.turn?.id ?? null);
 
 /** The drawing as this device shows it, for a report. */
@@ -140,11 +163,17 @@ async function snapshot(): Promise<Blob | null> {
 
 defineExpose({ snapshot });
 
+function clearRedoStack(): void {
+    undoneOperations = [];
+    undoneCount.value = 0;
+}
+
 function render(): void {
     if (context) {
         renderOperations(context, operations);
     }
     operationsCount.value = operations.length;
+    lastOperationKind.value = operations[operations.length - 1]?.kind ?? null;
 }
 
 /**
@@ -153,6 +182,7 @@ function render(): void {
  */
 function resetForTurn(isEntering: boolean): void {
     operations.length = 0;
+    clearRedoStack();
     currentStroke = null;
     pending = [];
     sentCount = 0;
@@ -214,6 +244,7 @@ function onPointerDown(event: PointerEvent): void {
         stopSyncing();
     }
     const [x, y] = logicalPoint(event);
+    clearRedoStack();
     if (tool.value === 'fill') {
         const fill: DrawingOperation = {
             id: operationId(),
@@ -225,6 +256,7 @@ function onPointerDown(event: PointerEvent): void {
         operations.push(fill);
         renderOperation(context, fill);
         operationsCount.value = operations.length;
+        lastOperationKind.value = 'fill';
         queue({ a: 'fill', id: fill.id, c: fill.color, x, y });
 
         return;
@@ -240,6 +272,7 @@ function onPointerDown(event: PointerEvent): void {
     operations.push(currentStroke);
     renderStrokeFrom(context, currentStroke, 0);
     operationsCount.value = operations.length;
+    lastOperationKind.value = 'stroke';
     queue({
         a: 'start',
         id: currentStroke.id,
@@ -274,19 +307,53 @@ function onPointerUp(): void {
     currentStroke = null;
 }
 
+/** Maximum coordinate numbers per wire chunk when replaying a redone stroke (stays well under Reverb's 10 KB limit). */
+const MAX_REDO_STROKE_COORDS = 600;
+
 function undo(): void {
     if (currentStroke !== null || operations.length === 0) {
         return;
     }
-    operations.pop();
+    undoneOperations.push(operations.pop()!);
+    undoneCount.value = undoneOperations.length;
     render();
     queue({ a: 'undo' });
+}
+
+function redo(): void {
+    if (currentStroke !== null || undoneOperations.length === 0 || context === null) {
+        return;
+    }
+    const operation = undoneOperations.pop()!;
+    undoneCount.value = undoneOperations.length;
+    operations.push(operation);
+    renderOperation(context, operation);
+    operationsCount.value = operations.length;
+    lastOperationKind.value = operation.kind;
+    if (operation.kind === 'fill') {
+        queue({ a: 'fill', id: operation.id, c: operation.color, x: operation.x, y: operation.y });
+    } else if (operation.kind === 'clear') {
+        queue({ a: 'clear', id: operation.id });
+    } else if (operation.points.length === 0) {
+        queue({ a: 'start', id: operation.id, c: operation.color, s: operation.size, p: [] });
+    } else {
+        for (let offset = 0; offset < operation.points.length; offset += MAX_REDO_STROKE_COORDS) {
+            const chunk = operation.points.slice(offset, offset + MAX_REDO_STROKE_COORDS);
+            if (offset === 0) {
+                queue({ a: 'start', id: operation.id, c: operation.color, s: operation.size, p: chunk });
+            } else {
+                flush();
+                queue({ a: 'more', id: operation.id, p: chunk });
+            }
+        }
+    }
 }
 
 function clear(): void {
     if (operations.length === 0 || operations[operations.length - 1]!.kind === 'clear') {
         return;
     }
+    clearRedoStack();
     const operation: DrawingOperation = { id: operationId(), kind: 'clear' };
     operations.push(operation);
     render();
@@ -370,6 +437,7 @@ function onDraw(data: { t?: string; n?: number; ops?: WireOperation[] }, meta?: 
         applyWireOperation(operation);
     }
     operationsCount.value = operations.length;
+    lastOperationKind.value = operations[operations.length - 1]?.kind ?? null;
 }
 
 function applyWireOperation(operation: WireOperation): void {
@@ -450,6 +518,7 @@ function onSync(data: { t?: string; to?: string | null; n?: number; part?: numbe
         const count = typeof data.n === 'number' ? data.n : 0;
         if (props.turn.drawer_id === props.myId) {
             sentCount = count;
+            clearRedoStack();
         } else {
             receivedCount = count;
         }
@@ -473,6 +542,7 @@ watch(
             turn === null ||
             turn.drawer_id !== props.myId ||
             turn.word === null ||
+            turn.end_reason === 'reported' ||
             uploadedTurnId === turn.id ||
             operations.length === 0 ||
             !canvas.value
@@ -549,11 +619,32 @@ onUnmounted(() => {
 
 const toolButtonClass = (isActive: boolean): string =>
     [
-        'flex size-8 shrink-0 items-center sm:size-9 justify-center rounded-lg border text-zinc-700 dark:text-zinc-200',
+        'flex shrink-0 items-center justify-center rounded-lg border text-zinc-700 transition-colors duration-150 disabled:opacity-40 dark:text-zinc-200',
+        isColumn.value ? 'w-full' : 'size-7 min-[360px]:size-8 min-[400px]:size-9 sm:size-10',
         isActive
             ? 'border-brand-600 bg-brand-50 dark:border-brand-400 dark:bg-brand-950'
             : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900',
     ].join(' ');
+
+const swatchClass = (hex: string): string =>
+    [
+        'w-full rounded-md border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400',
+        color.value === hex ? 'border-brand-600 ring-2 ring-brand-600 dark:border-brand-400 dark:ring-brand-400' : 'border-zinc-300 dark:border-zinc-600',
+    ].join(' ');
+
+const shadeButtonClass = (isActive: boolean): string =>
+    [
+        'flex items-center justify-center rounded-md px-0.5 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400',
+        isActive
+            ? 'bg-white text-zinc-900 ring-1 ring-zinc-300 dark:bg-zinc-900 dark:text-zinc-100 dark:ring-zinc-600'
+            : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100',
+    ].join(' ');
+
+const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
+    dark: 'bg-zinc-700 border-zinc-800 dark:bg-zinc-500 dark:border-zinc-400',
+    normal: 'bg-zinc-400 border-zinc-500 dark:bg-zinc-300 dark:border-zinc-400',
+    light: 'bg-zinc-200 border-zinc-400 dark:bg-zinc-100 dark:border-zinc-300',
+};
 </script>
 
 <template>
@@ -562,136 +653,386 @@ const toolButtonClass = (isActive: boolean): string =>
          whole height, keeping its proportions (size container), and its tools move to the place the page gives them
          (`toolsTarget`, above the chat). -->
     <div
-        class="flex flex-col gap-2"
-        :class="[fitted ? 'h-full' : 'phone-landscape:h-full phone-landscape:[container-type:size]', inColumn('flex-row items-start')]"
+        class="flex gap-2"
+        :class="[fitted ? 'h-full' : 'phone-landscape:h-full phone-landscape:[container-type:size]', isColumn ? 'flex-row items-start' : 'flex-col']"
     >
-        <canvas
-            ref="canvas"
-            :width="CANVAS_WIDTH"
-            :height="CANVAS_HEIGHT"
-            class="aspect-[4/3] min-w-0 touch-none rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
-            :class="[fitted ? 'w-(--canvas-width)' : 'mx-auto w-full phone-landscape:w-[min(100cqw,calc(100cqh*4/3))]', { 'cursor-crosshair': canDraw }]"
-            :aria-label="$t('room.canvas.label')"
-            role="img"
-            @pointerdown="onPointerDown"
-            @pointermove="onPointerMove"
-            @pointerup="onPointerUp"
-            @pointercancel="onPointerUp"
-            @lostpointercapture="onPointerUp"
-        />
+        <div
+            class="relative aspect-[4/3] min-w-0 shrink-0"
+            :class="fitted ? (toolsBelow ? 'mx-auto w-(--canvas-width)' : 'w-(--canvas-width)') : 'mx-auto w-full phone-landscape:w-[min(100cqw,calc(100cqh*4/3))]'"
+        >
+            <canvas
+                ref="canvas"
+                :width="CANVAS_WIDTH"
+                :height="CANVAS_HEIGHT"
+                class="block size-full touch-none rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
+                :class="{ 'cursor-crosshair': canDraw }"
+                :aria-label="$t('room.canvas.label')"
+                role="img"
+                @pointerdown="onPointerDown"
+                @pointermove="onPointerMove"
+                @pointerup="onPointerUp"
+                @pointercancel="onPointerUp"
+                @lostpointercapture="onPointerUp"
+            />
+            <slot name="canvas-overlay" />
+        </div>
 
         <!-- The tools of the drawer, then what the page puts after them, once fitted (in a column centred between the canvas
              and the edge of the room, or under it); not fitted, on a phone in landscape, they have moved out of it. -->
         <div
             class="flex flex-col"
             :class="[
-                fitted ? (toolsBelow ? '' : 'mx-auto shrink-0') : 'phone-landscape:hidden',
+                fitted ? (toolsBelow ? 'w-full' : layout.fillWidth ? 'my-auto min-w-0 flex-1' : 'mx-auto shrink-0') : 'w-full phone-landscape:hidden',
                 { hidden: !canDraw && !(showsToolsEnd && fitted) },
             ]"
-            :style="fitted && !toolsBelow ? { width: `${(toolsColumns ?? 3) * TOOLS_CELL_PX - 4}px` } : undefined"
+            :style="isColumn && !layout.fillWidth ? { width: `${columnInnerWidth}px` } : undefined"
         >
             <Teleport v-if="canDraw" :to="toolsTarget" :disabled="!toolsTarget || !isPhoneLandscape || fitted" defer>
-                <div class="flex flex-col gap-2" :aria-label="$t('room.tools.label')" role="toolbar">
-                    <div class="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:gap-1.5 phone-landscape:flex-wrap phone-landscape:overflow-visible"
-                        :class="[inColumn('grid! gap-1! overflow-visible'), inRow('flex-wrap overflow-visible')]"
-                        :style="columnGrid"
-                    >
-                        <button
-                            type="button"
-                            :class="toolButtonClass(tool === 'brush')"
-                            :aria-pressed="tool === 'brush'"
-                            :title="$t('room.tools.brush')"
-                            @click="tool = 'brush'"
-                        >
-                            <AppIcon name="brush" />
-                            <span class="sr-only">{{ $t('room.tools.brush') }}</span>
-                        </button>
-                        <button
-                            type="button"
-                            :class="toolButtonClass(tool === 'eraser')"
-                            :aria-pressed="tool === 'eraser'"
-                            :title="$t('room.tools.eraser')"
-                            @click="tool = 'eraser'"
-                        >
-                            <AppIcon name="eraser" />
-                            <span class="sr-only">{{ $t('room.tools.eraser') }}</span>
-                        </button>
-                        <button
-                            type="button"
-                            :class="toolButtonClass(tool === 'fill')"
-                            :aria-pressed="tool === 'fill'"
-                            :title="$t('room.tools.fill')"
-                            @click="tool = 'fill'"
-                        >
-                            <AppIcon name="fill" />
-                            <span class="sr-only">{{ $t('room.tools.fill') }}</span>
-                        </button>
-                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden dark:bg-zinc-700" :class="inColumn('hidden')" aria-hidden="true" />
-                        <button
-                            v-for="brushSize in BRUSH_SIZES"
-                            :key="brushSize"
-                            type="button"
-                            :class="toolButtonClass(size === brushSize)"
-                            :aria-pressed="size === brushSize"
-                            :title="$t('room.tools.size', { size: brushSize })"
-                            @click="size = brushSize"
-                        >
-                            <span
-                                class="rounded-full bg-zinc-800 dark:bg-zinc-100"
-                                :style="{
-                                    width: `${Math.max(4, brushSize / 2)}px`,
-                                    height: `${Math.max(4, brushSize / 2)}px`,
-                                }"
-                            />
-                            <span class="sr-only">{{ $t('room.tools.size', { size: brushSize }) }}</span>
-                        </button>
-                        <span class="mx-1 h-6 w-px shrink-0 bg-zinc-200 phone-landscape:hidden dark:bg-zinc-700" :class="inColumn('hidden')" aria-hidden="true" />
-                        <button type="button" :class="toolButtonClass(false)" :disabled="operationsCount === 0" :title="$t('room.tools.undo')" @click="undo">
-                            <AppIcon name="undo" />
-                            <span class="sr-only">{{ $t('room.tools.undo') }}</span>
-                        </button>
-                        <button
-                            type="button"
-                            :class="toolButtonClass(false)"
-                            :disabled="operationsCount === 0"
-                            :title="$t('room.tools.clear')"
-                            @click="clear"
-                        >
-                            <AppIcon name="delete" />
-                            <span class="sr-only">{{ $t('room.tools.clear') }}</span>
-                        </button>
-                    </div>
+                <div class="flex flex-col gap-2" :style="isColumn ? { gap: `${layout.groupGapPx}px` } : undefined" :aria-label="$t('room.tools.label')" role="toolbar">
                     <div
-                        class="grid grid-cols-8 gap-1.5 sm:flex sm:flex-wrap"
-                        :class="[inColumn('grid! gap-1!'), inRow('flex! flex-wrap')]"
-                        :style="columnGrid"
-                        role="radiogroup" :aria-label="$t('room.tools.colors')">
-                        <button
-                            v-for="swatch in DRAWING_COLORS"
-                            :key="swatch"
-                            type="button"
-                            role="radio"
-                            :aria-checked="color === swatch"
-                            :aria-label="swatch"
-                            class="h-8 rounded-md border sm:w-8"
-                            :class="[
-                                inColumn('w-auto!'),
-                                inRow('w-8'),
-                                color === swatch
-                                    ? 'border-brand-600 ring-2 ring-brand-600 dark:border-brand-400 dark:ring-brand-400'
-                                    : 'border-zinc-300 dark:border-zinc-600',
-                            ]"
-                            :style="{ backgroundColor: swatch }"
-                            @click="
-                                color = swatch;
-                                tool = tool === 'eraser' ? 'brush' : tool;
-                            "
-                        />
+                        :class="isNineColumn ? 'flex w-full items-center gap-3.5' : isColumn ? 'grid' : 'flex w-full items-center justify-between gap-1'"
+                        :style="isColumn && !isNineColumn ? { gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`, gap: `${layout.gapPx}px` } : undefined"
+                    >
+                        <div
+                            :class="isNineColumn ? 'grid flex-1 grid-cols-3' : isColumn ? 'contents' : 'flex items-center gap-1 sm:gap-1.5'"
+                            :style="isNineColumn ? { gap: `${layout.gapPx}px` } : undefined"
+                        >
+                            <button
+                                type="button"
+                                :class="toolButtonClass(tool === 'brush')"
+                                :style="isColumn ? { height: `${layout.buttonPx}px` } : undefined"
+                                :aria-pressed="tool === 'brush'"
+                                :title="$t('room.tools.brush')"
+                                @click="tool = 'brush'"
+                            >
+                                <AppIcon name="brush" :class="isSpaciousIcons ? 'size-5!' : undefined" />
+                                <span class="sr-only">{{ $t('room.tools.brush') }}</span>
+                            </button>
+                            <button
+                                type="button"
+                                :class="toolButtonClass(tool === 'eraser')"
+                                :style="isColumn ? { height: `${layout.buttonPx}px` } : undefined"
+                                :aria-pressed="tool === 'eraser'"
+                                :title="$t('room.tools.eraser')"
+                                @click="tool = 'eraser'"
+                            >
+                                <AppIcon name="eraser" :class="isSpaciousIcons ? 'size-5!' : undefined" />
+                                <span class="sr-only">{{ $t('room.tools.eraser') }}</span>
+                            </button>
+                            <button
+                                type="button"
+                                :class="toolButtonClass(tool === 'fill')"
+                                :style="isColumn ? { height: `${layout.buttonPx}px` } : undefined"
+                                :aria-pressed="tool === 'fill'"
+                                :title="$t('room.tools.fill')"
+                                @click="tool = 'fill'"
+                            >
+                                <AppIcon name="fill" :class="isSpaciousIcons ? 'size-5!' : undefined" />
+                                <span class="sr-only">{{ $t('room.tools.fill') }}</span>
+                            </button>
+                        </div>
+
+                        <div
+                            :class="isNineColumn ? 'grid flex-1 grid-cols-3' : isColumn ? 'contents' : 'flex items-center gap-1 sm:gap-1.5'"
+                            :style="isNineColumn ? { gap: `${layout.gapPx}px` } : undefined"
+                        >
+                            <button
+                                v-for="brushSize in BRUSH_SIZES"
+                                :key="brushSize"
+                                type="button"
+                                :disabled="tool === 'fill'"
+                                :class="toolButtonClass(tool !== 'fill' && size === brushSize)"
+                                :style="isColumn ? { height: `${layout.buttonPx}px` } : undefined"
+                                :aria-pressed="tool !== 'fill' && size === brushSize"
+                                :title="$t('room.tools.size', { size: brushSize })"
+                                @click="size = brushSize"
+                            >
+                                <span
+                                    class="rounded-full bg-zinc-800 dark:bg-zinc-100"
+                                    :style="{
+                                        width: `${Math.max(4, (brushSize / 2) * (isSpaciousIcons ? 1.15 : 1))}px`,
+                                        height: `${Math.max(4, (brushSize / 2) * (isSpaciousIcons ? 1.15 : 1))}px`,
+                                    }"
+                                />
+                                <span class="sr-only">{{ $t('room.tools.size', { size: brushSize }) }}</span>
+                            </button>
+                        </div>
+
+                        <div
+                            :class="isNineColumn ? 'grid flex-1 grid-cols-3' : isColumn ? 'contents' : 'flex items-center gap-1 sm:gap-1.5'"
+                            :style="isNineColumn ? { gap: `${layout.gapPx}px` } : undefined"
+                        >
+                            <button
+                                type="button"
+                                :class="toolButtonClass(false)"
+                                :style="isColumn ? { height: `${layout.buttonPx}px` } : undefined"
+                                :disabled="operationsCount === 0"
+                                :title="$t('room.tools.undo')"
+                                @click="undo"
+                            >
+                                <AppIcon name="undo" :class="isSpaciousIcons ? 'size-5!' : undefined" />
+                                <span class="sr-only">{{ $t('room.tools.undo') }}</span>
+                            </button>
+                            <button
+                                type="button"
+                                :class="toolButtonClass(false)"
+                                :style="isColumn ? { height: `${layout.buttonPx}px` } : undefined"
+                                :disabled="undoneCount === 0"
+                                :title="$t('room.tools.redo')"
+                                @click="redo"
+                            >
+                                <AppIcon name="redo" :class="isSpaciousIcons ? 'size-5!' : undefined" />
+                                <span class="sr-only">{{ $t('room.tools.redo') }}</span>
+                            </button>
+                            <button
+                                type="button"
+                                :class="toolButtonClass(false)"
+                                :style="isColumn ? { height: `${layout.buttonPx}px` } : undefined"
+                                :disabled="isCanvasBlank"
+                                :title="$t('room.tools.clear')"
+                                @click="clear"
+                            >
+                                <AppIcon name="delete" :class="isSpaciousIcons ? 'size-5!' : undefined" />
+                                <span class="sr-only">{{ $t('room.tools.clear') }}</span>
+                            </button>
+                        </div>
                     </div>
+
+                    <!-- Desktop 3-column palette: Black/White pair, Dark/Normal/Light switcher, then 3x3 shaded grid. -->
+                    <div v-if="isColumn && layout.columns === 3" class="flex flex-col" :style="{ gap: `${layout.gapPx}px` }">
+                        <div class="grid grid-cols-2" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                            <button
+                                v-for="swatch in FIXED_DRAWING_COLORS"
+                                :key="swatch.hex"
+                                type="button"
+                                role="radio"
+                                :aria-checked="color === swatch.hex"
+                                :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                :class="swatchClass(swatch.hex)"
+                                :style="{ backgroundColor: swatch.hex, height: `${layout.swatchPx - 2}px` }"
+                                @click="selectColor(swatch.hex)"
+                            />
+                        </div>
+                        <div
+                            role="radiogroup"
+                            :aria-label="$t('room.tools.shades')"
+                            class="grid grid-cols-3 gap-0.5 rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5 dark:border-zinc-700 dark:bg-zinc-800/80"
+                            :style="{ height: layout.showShadeLabels ? '34px' : '28px' }"
+                        >
+                            <button
+                                v-for="option in COLOR_SHADES"
+                                :key="option"
+                                type="button"
+                                role="radio"
+                                :aria-checked="shade === option"
+                                :aria-label="$t(`room.tools.shadeNames.${option}`)"
+                                :title="$t(`room.tools.shadeNames.${option}`)"
+                                :class="shadeButtonClass(shade === option)"
+                                @click="selectShade(option)"
+                            >
+                                <span
+                                    v-if="layout.showShadeLabels"
+                                    class="truncate leading-none"
+                                    :class="layout.buttonPx >= 44 ? 'text-xs' : 'text-[11px]'"
+                                >
+                                    {{ $t(`room.tools.shadeNames.${option}`) }}
+                                </span>
+                                <span v-else class="size-3 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-3" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                            <button
+                                v-for="swatch in visibleShadedColors"
+                                :key="swatch.hex"
+                                type="button"
+                                role="radio"
+                                :aria-checked="color === swatch.hex"
+                                :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                :class="swatchClass(swatch.hex)"
+                                :style="{ backgroundColor: swatch.hex, height: `${layout.swatchPx}px` }"
+                                @click="selectColor(swatch.hex)"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Wide short landscape 9-column palette: Black/White + full shade switcher on top, 9 shaded swatches below. -->
+                    <div v-else-if="isColumn && layout.columns === 9" class="flex flex-col" :style="{ gap: `${layout.gapPx * 2}px` }">
+                        <div class="grid grid-cols-9" :style="{ gap: `${layout.gapPx}px` }">
+                            <div class="col-span-2 grid grid-cols-2" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                                <button
+                                    v-for="swatch in FIXED_DRAWING_COLORS"
+                                    :key="swatch.hex"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="color === swatch.hex"
+                                    :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    :class="swatchClass(swatch.hex)"
+                                    :style="{ backgroundColor: swatch.hex, height: `${layout.swatchPx - 8}px` }"
+                                    @click="selectColor(swatch.hex)"
+                                />
+                            </div>
+                            <div
+                                role="radiogroup"
+                                :aria-label="$t('room.tools.shades')"
+                                class="col-span-7 grid grid-cols-3 gap-0.5 rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5 dark:border-zinc-700 dark:bg-zinc-800/80"
+                                :style="{ height: `${layout.swatchPx - 8}px` }"
+                            >
+                                <button
+                                    v-for="option in COLOR_SHADES"
+                                    :key="option"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="shade === option"
+                                    :aria-label="$t(`room.tools.shadeNames.${option}`)"
+                                    :title="$t(`room.tools.shadeNames.${option}`)"
+                                    class="gap-1.5 text-xs"
+                                    :class="shadeButtonClass(shade === option)"
+                                    @click="selectShade(option)"
+                                >
+                                    <span class="size-2.5 shrink-0 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
+                                    <span class="truncate leading-none">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-9" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                            <button
+                                v-for="swatch in visibleShadedColors"
+                                :key="swatch.hex"
+                                type="button"
+                                role="radio"
+                                :aria-checked="color === swatch.hex"
+                                :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                :class="swatchClass(swatch.hex)"
+                                :style="{ backgroundColor: swatch.hex, height: `${layout.swatchPx}px` }"
+                                @click="selectColor(swatch.hex)"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Short landscape 6-column palette: fixed pair + shade switcher on top, 9 shaded swatches below. -->
+                    <div v-else-if="isColumn && layout.columns === 6" class="flex flex-col" :style="{ gap: `${layout.gapPx}px` }">
+                        <div class="grid grid-cols-6" :style="{ gap: `${layout.gapPx}px` }">
+                            <div class="col-span-2 grid grid-cols-2" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                                <button
+                                    v-for="swatch in FIXED_DRAWING_COLORS"
+                                    :key="swatch.hex"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="color === swatch.hex"
+                                    :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    :class="swatchClass(swatch.hex)"
+                                    :style="{ backgroundColor: swatch.hex, height: `${layout.swatchPx}px` }"
+                                    @click="selectColor(swatch.hex)"
+                                />
+                            </div>
+                            <div
+                                role="radiogroup"
+                                :aria-label="$t('room.tools.shades')"
+                                class="col-span-4 grid grid-cols-3 gap-0.5 rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5 dark:border-zinc-700 dark:bg-zinc-800/80"
+                                :style="{ height: `${layout.swatchPx}px` }"
+                            >
+                                <button
+                                    v-for="option in COLOR_SHADES"
+                                    :key="option"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="shade === option"
+                                    :aria-label="$t(`room.tools.shadeNames.${option}`)"
+                                    :title="$t(`room.tools.shadeNames.${option}`)"
+                                    class="text-[11px]"
+                                    :class="shadeButtonClass(shade === option)"
+                                    @click="selectShade(option)"
+                                >
+                                    <span class="truncate leading-none">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-5" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                            <button
+                                v-for="swatch in visibleShadedColors"
+                                :key="swatch.hex"
+                                type="button"
+                                role="radio"
+                                :aria-checked="color === swatch.hex"
+                                :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                :class="swatchClass(swatch.hex)"
+                                :style="{ backgroundColor: swatch.hex, height: `${layout.swatchPx}px` }"
+                                @click="selectColor(swatch.hex)"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Mobile / horizontal row palette: full-width shade switcher, then one fluid row of 2 fixed + 9 shaded swatches. -->
+                    <template v-else>
+                        <div
+                            role="radiogroup"
+                            :aria-label="$t('room.tools.shades')"
+                            class="grid w-full grid-cols-3 gap-0.5 rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5 dark:border-zinc-700 dark:bg-zinc-800/80"
+                        >
+                            <button
+                                v-for="option in COLOR_SHADES"
+                                :key="option"
+                                type="button"
+                                role="radio"
+                                :aria-checked="shade === option"
+                                :aria-label="$t(`room.tools.shadeNames.${option}`)"
+                                :title="$t(`room.tools.shadeNames.${option}`)"
+                                class="h-7 gap-1.5 text-xs"
+                                :class="shadeButtonClass(shade === option)"
+                                @click="selectShade(option)"
+                            >
+                                <span class="size-2.5 shrink-0 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
+                                <span class="truncate">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                            </button>
+                        </div>
+                        <div class="flex w-full items-center gap-2" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                            <div class="grid flex-2 grid-cols-2 gap-1">
+                                <button
+                                    v-for="swatch in FIXED_DRAWING_COLORS"
+                                    :key="swatch.hex"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="color === swatch.hex"
+                                    :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    class="h-8 min-[360px]:h-9"
+                                    :class="swatchClass(swatch.hex)"
+                                    :style="{ backgroundColor: swatch.hex }"
+                                    @click="selectColor(swatch.hex)"
+                                />
+                            </div>
+                            <div class="grid flex-9 grid-cols-9 gap-1">
+                                <button
+                                    v-for="swatch in visibleShadedColors"
+                                    :key="swatch.hex"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="color === swatch.hex"
+                                    :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    class="h-8 min-[360px]:h-9"
+                                    :class="swatchClass(swatch.hex)"
+                                    :style="{ backgroundColor: swatch.hex }"
+                                    @click="selectColor(swatch.hex)"
+                                />
+                            </div>
+                        </div>
+                    </template>
                 </div>
             </Teleport>
             <!-- What the page puts under the tools of the drawer, on a wider screen only. -->
-            <div v-if="showsToolsEnd && fitted && $slots['tools-end']" class="flex gap-2" :class="[toolsBelow ? 'mt-2' : 'flex-col', canDraw && !toolsBelow && 'mt-3']">
+            <div
+                v-if="showsToolsEnd && fitted && $slots['tools-end']"
+                class="flex gap-2"
+                :class="[toolsBelow ? 'mt-2' : 'flex-col']"
+                :style="isColumn && canDraw ? { marginTop: `${layout.groupGapPx}px` } : undefined"
+            >
                 <slot name="tools-end" />
             </div>
         </div>

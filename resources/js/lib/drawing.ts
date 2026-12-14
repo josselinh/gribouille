@@ -11,27 +11,116 @@ export const CANVAS_HEIGHT = 600;
 /** The background, also the colour of the eraser. */
 export const CANVAS_BACKGROUND = '#ffffff';
 
-/** The palette of the drawer: two rows of eight on phones. */
-export const DRAWING_COLORS = [
-    '#000000',
-    '#6b7280',
-    '#d1d5db',
-    '#ffffff',
-    '#7c2d12',
-    '#d4a373',
-    '#dc2626',
-    '#f97316',
-    '#facc15',
-    '#a3e635',
-    '#16a34a',
-    '#0d9488',
-    '#38bdf8',
-    '#2563eb',
-    '#7c3aed',
-    '#db2777',
-    '#f9a8d4',
-    '#fde68a',
-] as const;
+export type ColorShade = 'dark' | 'normal' | 'light';
+
+export const COLOR_SHADES: readonly ColorShade[] = ['dark', 'normal', 'light'];
+
+export interface DrawingColor {
+    hex: string;
+    key: string;
+}
+
+export interface ShadedColorFamily {
+    family: string;
+    shades: Record<ColorShade, DrawingColor>;
+}
+
+/** Responsive geometry of the drawer's side tool column beside a fitted canvas. */
+export interface ToolsColumnLayout {
+    columns: 3 | 6 | 9;
+    buttonPx: number;
+    swatchPx: number;
+    gapPx: number;
+    groupGapPx: number;
+    showShadeLabels: boolean;
+    fillWidth?: boolean;
+    minWidthPx?: number;
+}
+
+/** Always-available neutral extremes (shown alongside the active shade row). */
+export const FIXED_DRAWING_COLORS: readonly DrawingColor[] = [
+    { hex: '#000000', key: 'black' },
+    { hex: '#ffffff', key: 'white' },
+];
+
+/**
+ * The shaded colour families of the drawer: 9 hues × 3 shades (dark/normal/light), arranged so every shade pair has a
+ * Manhattan RGB distance above `FILL_TOLERANCE`.
+ */
+export const SHADED_DRAWING_COLORS: readonly ShadedColorFamily[] = [
+    {
+        family: 'gray',
+        shades: {
+            dark: { hex: '#595959', key: 'darkGray' },
+            normal: { hex: '#9ca3af', key: 'gray' },
+            light: { hex: '#d1d5db', key: 'lightGray' },
+        },
+    },
+    {
+        family: 'brown',
+        shades: {
+            dark: { hex: '#5c2810', key: 'darkBrown' },
+            normal: { hex: '#9a5026', key: 'brown' },
+            light: { hex: '#d4a373', key: 'lightBrown' },
+        },
+    },
+    {
+        family: 'red',
+        shades: {
+            dark: { hex: '#991b1b', key: 'darkRed' },
+            normal: { hex: '#ef4444', key: 'red' },
+            light: { hex: '#fca5a5', key: 'lightRed' },
+        },
+    },
+    {
+        family: 'green',
+        shades: {
+            dark: { hex: '#166534', key: 'darkGreen' },
+            normal: { hex: '#22c55e', key: 'green' },
+            light: { hex: '#86efac', key: 'lightGreen' },
+        },
+    },
+    {
+        family: 'blue',
+        shades: {
+            dark: { hex: '#1e3a8a', key: 'darkBlue' },
+            normal: { hex: '#2563eb', key: 'blue' },
+            light: { hex: '#7dd3fc', key: 'lightBlue' },
+        },
+    },
+    {
+        family: 'purple',
+        shades: {
+            dark: { hex: '#581c87', key: 'darkPurple' },
+            normal: { hex: '#9333ea', key: 'purple' },
+            light: { hex: '#d8b4fe', key: 'lightPurple' },
+        },
+    },
+    {
+        family: 'orange',
+        shades: {
+            dark: { hex: '#c2410c', key: 'darkOrange' },
+            normal: { hex: '#f97316', key: 'orange' },
+            light: { hex: '#fdba74', key: 'lightOrange' },
+        },
+    },
+    {
+        family: 'pink',
+        shades: {
+            dark: { hex: '#be185d', key: 'darkPink' },
+            normal: { hex: '#ec4899', key: 'pink' },
+            light: { hex: '#f9a8d4', key: 'lightPink' },
+        },
+    },
+    {
+        family: 'yellow',
+        shades: {
+            dark: { hex: '#ca8a04', key: 'darkYellow' },
+            normal: { hex: '#facc15', key: 'yellow' },
+            light: { hex: '#fef08a', key: 'lightYellow' },
+        },
+    },
+];
 
 /** Widths of the brush and of the eraser, in logical pixels. */
 export const BRUSH_SIZES = [4, 14, 32] as const;
