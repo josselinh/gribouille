@@ -238,6 +238,7 @@
             "title": "Rechercher une partie par son nom",
             "titlePlaceholder": "Nom de la partie…",
             "status": "État :",
+            "activeStatus": "En cours & à venir",
             "seatsLeft": "Places libres",
             "mine": {
                 "legend": "Les miennes :",

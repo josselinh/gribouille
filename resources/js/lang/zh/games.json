@@ -238,6 +238,7 @@
             "title": "按名称搜索游戏",
             "titlePlaceholder": "游戏名称…",
             "status": "状态：",
+            "activeStatus": "进行中与即将进行",
             "seatsLeft": "尚有名额",
             "mine": {
                 "legend": "我的：",
