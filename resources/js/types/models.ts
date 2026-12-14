@@ -386,8 +386,8 @@ export interface Game {
     rescheduled_to_id: string | null;
     cancelled_at: string | null;
     created_at: string | null;
-    /** Detail only, for a game played on Gribouille: where its room stands, null until it opens. */
-    play?: { status: GamePlayStatus } | null;
+    /** Detail only, for a game played on Gribouille: where its room stands, null until it opens, with its results once over and played. */
+    play?: { status: GamePlayStatus; results: GameResults | null } | null;
     can: {
         register: boolean;
         update_registration: boolean;
@@ -430,16 +430,19 @@ export type GameTurnEndReason = 'all_guessed' | 'time_up' | 'drawer_left' | 'rep
 /** What became of a message sent in the room (`App\Enums\GuessOutcome`). */
 export type GuessOutcome = 'correct' | 'close' | 'sent' | 'withheld' | 'hidden';
 
-export interface GamePlayParticipant {
+export interface GameResultParticipant {
     id: string;
     name: string;
     score: number;
     /** Order of arrival, which is the order of the turns. */
     turn_order: number;
-    is_connected: boolean;
     is_organizer: boolean;
     /** Excluded from the room, by its organizer or a vote: still ranked, never back. */
     is_excluded: boolean;
+}
+
+export interface GamePlayParticipant extends GameResultParticipant {
+    is_connected: boolean;
     /** Votes of the players connected to exclude them, out of how many would. */
     exclusion_votes: number;
     exclusion_votes_needed: number;
@@ -495,6 +498,11 @@ export interface GameGalleryItem {
     has_drawing: boolean;
 }
 
+export interface GameResults {
+    participants: GameResultParticipant[];
+    gallery: GameGalleryItem[];
+}
+
 /** The state of a room (`GamePlayResource`): as broadcast to everyone, or as the current user sees it (with the optional fields). */
 export interface GamePlay {
     id: string;
@@ -520,8 +528,6 @@ export interface GamePlay {
     choices?: { id: string; name: string; word_group_name: string | null }[];
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
-    /** Once the play is over: its turns with their word. */
-    gallery?: GameGalleryItem[];
     server_time: string;
 }
 

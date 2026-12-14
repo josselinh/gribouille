@@ -3,8 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Enums\GameLocation;
+use App\Enums\GameTurnEndReason;
 use App\Models\Game;
 use App\Models\GamePlay;
+use App\Models\GameTurn;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -19,7 +21,8 @@ use Illuminate\Support\Facades\Gate;
  * are not registered) and `room_url` the link of the room, given to the organizer as soon as it is published and to the
  * players while the game is on. `location` tells where it is played and `export` how its words are exported; a game played
  * on Gribouille also gives the settings of its room (`room`) and, on the detail endpoint, where its room stands (`play`,
- * null until it opens). `can.edit_rules` tells whether its place and rules still change. `ends_at` is its estimated end,
+ * null until it opens), with its results (`results`, ranking and gallery anonymized for guests) once over and played.
+ * `can.edit_rules` tells whether its place and rules still change. `ends_at` is its estimated end,
  * `ended_at` when its organizer (or its room) ended it.
  *
  * @mixin Game
@@ -77,6 +80,7 @@ class GameResource extends JsonResource
             'room_opens_at' => $this->when($this->location === GameLocation::Gribouille, fn (): string => $this->scheduled_at->copy()->subMinutes(GamePlay::OPENS_MINUTES_BEFORE)->toIso8601String()),
             'play' => $this->when($isDetail && $this->location === GameLocation::Gribouille, fn (): ?array => $this->play === null ? null : [
                 'status' => $this->play->status->value,
+                'results' => $this->playResults($user),
             ]),
             'rescheduled_to_id' => $this->rescheduled_to_id,
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
@@ -100,6 +104,72 @@ class GameResource extends JsonResource
                 'manage_play' => Gate::allows('managePlay', $this->resource),
             ],
         ];
+    }
+
+    /**
+     * The ranking and gallery of an ended play that was launched, or null when there are no results to show.
+     * Guests never receive user ids or names: each player is named after their place in the order of the turns.
+     *
+     * @return ?array{participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>}
+     */
+    private function playResults(?User $user): ?array
+    {
+        $play = $this->play;
+        if ($play === null || ! $play->isEnded() || $play->started_at === null) {
+            return null;
+        }
+
+        $isForGuest = $user === null;
+        $participants = $play->participants()->orderByPivot('turn_order')->get();
+        $turnOrders = $isForGuest
+            ? $participants->mapWithKeys(fn (User $participant): array => [$participant->id => $participant->participation->turn_order])
+            : null;
+
+        $gallery = $play->turns()
+            ->with('drawer')
+            ->whereNotNull('word')
+            ->where('end_reason', '!=', GameTurnEndReason::Reported)
+            ->orderBy('number')
+            ->get()
+            ->map(fn (GameTurn $turn): array => [
+                'id' => $turn->id,
+                'number' => $turn->number,
+                'word' => $turn->word,
+                'drawer' => match (true) {
+                    $turn->drawer === null => null,
+                    $isForGuest => isset($turnOrders[$turn->drawer->id]) ? $this->anonymousPlayer($turnOrders[$turn->drawer->id]) : null,
+                    default => ['id' => $turn->drawer->id, 'name' => $turn->drawer->name],
+                },
+                'has_drawing' => $turn->drawing_path !== null,
+            ])
+            ->all();
+
+        if ($participants->isEmpty() && $gallery === []) {
+            return null;
+        }
+
+        return [
+            'participants' => $participants
+                ->map(fn (User $participant): array => [
+                    ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name]),
+                    'score' => $participant->participation->score,
+                    'turn_order' => $participant->participation->turn_order,
+                    'is_organizer' => $this->isOrganizedBy($participant),
+                    'is_excluded' => $participant->participation->excluded_at !== null,
+                ])
+                ->all(),
+            'gallery' => $gallery,
+        ];
+    }
+
+    /**
+     * A player as a guest sees them.
+     *
+     * @return array{id: string, name: string}
+     */
+    private function anonymousPlayer(int $turnOrder): array
+    {
+        return ['id' => (string) $turnOrder, 'name' => __('games.play.anonymous_player', ['number' => $turnOrder])];
     }
 
     /**

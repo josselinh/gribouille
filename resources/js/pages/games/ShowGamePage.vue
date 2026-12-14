@@ -508,8 +508,8 @@ const hasActions = computed(
                 </div>
             </section>
 
-            <!-- Once the play of its room is over: its ranking and its drawings. -->
-            <GamePlayResults v-if="isOnGribouille && game.play?.status === 'ended'" class="mt-4" :game-id="game.id" />
+            <!-- Once the play of its room is over and played: its ranking and its drawings. -->
+            <GamePlayResults v-if="isOnGribouille && game.play?.results" class="mt-4" :game-id="game.id" :results="game.play.results" />
 
             <!-- The rules of the game: how its room plays on Gribouille, and what its export settings change for the players. -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-rules-title">

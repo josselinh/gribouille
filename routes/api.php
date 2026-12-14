@@ -131,6 +131,7 @@ Route::middleware('auth:sanctum')->group(function () {
         });
         // The room of a game played on Gribouille, its play, and the drawings of its gallery.
         Route::controller(GamePlayController::class)->prefix('games/{game}/play')->name('games.play.')->group(function () {
+            Route::get('/', 'show')->name('show');
             Route::post('start', 'start')->name('start');
             Route::post('end', 'end')->name('end');
             Route::post('pause', 'pause')->name('pause');
@@ -190,11 +191,9 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
 });
 
 /*
- * The state of a room and the drawings of its turns, open to guests once the play of a public game is over (its ranking
- * and gallery, without the names). Apart from the public reading above, as the players of a room ask for its state at
- * every change: only guests are limited.
+ * The drawings of a game's turns, open to guests once the play of a public game is over. Apart from the public reading
+ * above, as a gallery loads one image per turn: only guests are limited.
  */
 Route::middleware([AuthenticateIfVerified::class, 'throttle:game-results'])->group(function () {
-    Route::get('games/{game}/play', [GamePlayController::class, 'show'])->name('games.play.show');
     Route::get('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'show'])->name('games.play.drawing.show');
 });
