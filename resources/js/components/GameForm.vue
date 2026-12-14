@@ -116,8 +116,6 @@ function initialData() {
 
 const form = useForm(initialData());
 const failure = ref<string | null>(null);
-/** Only a game being planned chooses its place and export settings. */
-const isPlanning = computed(() => props.game === undefined);
 /** A game started keeps its start, place and rules. */
 const isLocked = computed(() => props.game !== undefined && !props.game.can.reschedule);
 /** Its place and rules also stay once its room on Gribouille opened, which took them. */
@@ -296,7 +294,7 @@ const inputClass =
                 <p id="game-timezone" class="text-sm text-zinc-500 dark:text-zinc-400">
                     {{ $t('games.form.timezone', { zone: timeZoneCity(timezone) }) }}
                 </p>
-                <div v-if="isPlanning" class="ml-auto flex flex-wrap justify-end gap-1.5">
+                <div v-if="!isLocked" class="ml-auto flex flex-wrap justify-end gap-1.5">
                     <button type="button" :class="listPillClass(false)" @click="startIn(0)">
                         {{ $t('games.form.rightNow') }}
                     </button>

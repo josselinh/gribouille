@@ -16,6 +16,7 @@
     "seats": "{taken} / {capacity} 名玩家",
     "registered": "已报名",
     "organizer": "组织者",
+    "onlyOrganizerDraws": "仅组织者作画",
     "moved": "已改期",
     "organizedBy": "由 {user} 组织",
     "form": {
@@ -38,7 +39,7 @@
         "scheduled": "你的游戏已创建。",
         "rescheduled": "游戏已改期，已通知其玩家。",
         "gameTitle": "标题（可选）",
-        "gameTitleHint": "所有能看到这场游戏的人都会看到。留空时，保存时会根据时段和词组自动生成，例如“晚上：动物和职业”。",
+        "gameTitleHint": "所有能看到这场游戏的人都会看到。留空时，保存时会根据时段和词组自动生成，例如“🌆 晚上：动物和职业”。",
         "visibility": {
             "public": "所有用户都能看到并报名。",
             "private": "只有你、游戏的玩家和你发送链接的人能看到。"
@@ -83,6 +84,21 @@
         "thisEvening": "今晚",
         "room": {
             "help": "游戏房间的玩法，以及它使用的词语。",
+            "groups": {
+                "turn": "回合与选词",
+                "hints": "猜词提示",
+                "drawers": "谁来画",
+                "words": "使用的词语"
+            },
+            "preview": {
+                "label": "猜词玩家看到的画面",
+                "word": "butterfly",
+                "group": "动物",
+                "randomWord": "随机词语",
+                "wordChoices": "提供 {n} 个词（{seconds} 秒）",
+                "everyoneDraws": "所有人轮流画",
+                "onlyOrganizerDraws": "仅你作画"
+            },
             "turnSeconds": "每轮时长",
             "choosingSeconds": "选词时间",
             "seconds": "{n} 秒",
@@ -91,10 +107,12 @@
             "revealedLetters": "每轮揭示的字母数",
             "letters": "不揭示 | {n} 个字母 | {n} 个字母",
             "showsFirstLetter": "始终显示第一个字母",
-            "randomWord": "随机",
-            "randomWord": "随机为绘画者选词，无需选择",
-        "showsWordGroup": "显示词语所属组的名称",
-            "showsWordGroupHint": "为猜词玩家提供类别提示，即使他们看不到该组也会显示。"
+            "randomWord": "随机词语（无需选择）",
+            "randomWordHint": "系统直接为画手随机抽词，跳过选词步骤。",
+            "showsWordGroup": "显示词语所属组的名称",
+            "showsWordGroupHint": "为猜词玩家提供类别提示，即使他们看不到该组也会显示。",
+            "onlyOrganizerDraws": "仅组织者作画",
+            "onlyOrganizerDrawsHint": "只有你来画，其他玩家始终猜词，且你不计分。"
         }
     },
     "show": {
@@ -290,6 +308,11 @@
                 "skribbl": "Skribbl.io",
                 "other": "外部"
             },
+            "drawers": {
+                "legend": "谁来画：",
+                "everyone": "所有人轮流画",
+                "organizer": "仅组织者作画"
+            },
             "organizer": "组织者：",
             "organizerPlaceholder": "组织者名称…",
             "reset": "重置筛选",
@@ -359,9 +382,11 @@
         "none": "词组中的所有词语都会被使用。",
         "turnSeconds": "每轮 {n} 秒",
         "choosingSeconds": "{n} 秒选词时间",
+        "randomWord": "随机为画手选词，无需选择",
         "wordChoices": "画手从 {n} 个词中选择",
         "revealedLetters": "每轮不揭示字母 | 每轮揭示 {n} 个字母 | 每轮揭示 {n} 个字母",
         "showsFirstLetter": "始终显示词语的第一个字母",
-        "showsWordGroup": "词语所属组的名称作为提示显示"
+        "showsWordGroup": "词语所属组的名称作为提示显示",
+        "onlyOrganizerDraws": "仅组织者作画（且不计分）"
     }
 }

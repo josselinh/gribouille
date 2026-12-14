@@ -57,6 +57,12 @@ const isFaded = computed(() => props.game.status === 'past' || props.game.status
                     {{ $t('games.moved') }}
                 </span>
                 <GameStatusBadge v-else :status="game.status" />
+                <span
+                    v-if="game.room?.only_organizer_draws"
+                    class="inline-flex shrink-0 items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
+                    {{ $t('games.onlyOrganizerDraws') }}
+                </span>
                 <template v-if="!hideRegistered">
                     <span
                         v-if="game.is_organizer"

@@ -127,7 +127,7 @@ class GameControllerTest extends TestCase
             'scheduled_at' => Carbon::parse('2027-01-15 17:30:00', 'UTC')->toIso8601String(),
         ]))
             ->assertCreated()
-            ->assertJsonPath('data.title', 'Soirée Animaux, Métiers et 2 autres');
+            ->assertJsonPath('data.title', '🌆 Soirée Animaux, Métiers et 2 autres');
     }
 
     public function test_a_title_emptied_when_editing_a_game_is_generated_again(): void
@@ -144,7 +144,7 @@ class GameControllerTest extends TestCase
             ...$this->placePayload(),
         ])
             ->assertOk()
-            ->assertJsonPath('data.title', 'Morning: Animals');
+            ->assertJsonPath('data.title', '🌅 Morning: Animals');
     }
 
     public function test_a_group_hidden_from_the_organizer_or_in_another_language_is_refused(): void
@@ -564,7 +564,7 @@ class GameControllerTest extends TestCase
         $gribouille = ['location' => 'gribouille', 'room_url' => 'https://skribbl.io/?abc', 'shuffles_words' => false];
 
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], $gribouille))
-            ->assertJsonValidationErrors(['turn_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group']);
+            ->assertJsonValidationErrors(['turn_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws']);
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
             ...$gribouille,
             'turn_seconds' => GamePlay::MAX_TURN_SECONDS + 1,
@@ -572,6 +572,7 @@ class GameControllerTest extends TestCase
             'revealed_letters' => 2,
             'shows_first_letter' => false,
             'shows_word_group' => true,
+            'only_organizer_draws' => false,
         ]))->assertJsonValidationErrors(['turn_seconds', 'word_choices']);
 
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([$wordGroup], [
@@ -582,13 +583,30 @@ class GameControllerTest extends TestCase
             'revealed_letters' => 0,
             'shows_first_letter' => true,
             'shows_word_group' => true,
+            'only_organizer_draws' => true,
         ]))
             ->assertCreated()
             ->assertJsonPath('data.location', 'gribouille')
             ->assertJsonPath('data.room_url', null)
-            ->assertJsonPath('data.room', ['turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true, 'shows_word_group' => true])
+            ->assertJsonPath('data.room', ['turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true, 'shows_word_group' => true, 'only_organizer_draws' => true])
             ->assertJsonPath('data.export.max_characters', null)
             ->assertJsonPath('data.export.shuffles_words', true);
+    }
+
+    public function test_switching_from_gribouille_resets_only_organizer_draws(): void
+    {
+        $game = Game::factory()->onGribouille()->startingAt(now()->addDays(2))->create(['only_organizer_draws' => true]);
+
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", [
+            'title' => $game->title,
+            'visibility' => 'public',
+            'capacity' => 8,
+            ...$this->placePayload(['location' => 'skribbl']),
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.location', 'skribbl');
+
+        $this->assertFalse($game->fresh()->only_organizer_draws);
     }
 
     public function test_the_place_and_rules_of_a_game_no_longer_change_once_its_room_is_open(): void
@@ -1186,6 +1204,17 @@ class GameControllerTest extends TestCase
         $this->getJson('/api/games?locations[]=other')->assertJsonPath('data.*.id', [$elsewhere->id]);
         $this->getJson('/api/games?locations[]=gribouille&locations[]=other')->assertJsonPath('data.*.id', [$gribouille->id, $elsewhere->id]);
         $this->getJson('/api/games?locations[]=discord')->assertJsonValidationErrors(['locations.0']);
+    }
+
+    public function test_filters_the_games_by_drawers(): void
+    {
+        $soloOrganizer = Game::factory()->onGribouille()->startingAt(now()->addDay())->create(['only_organizer_draws' => true]);
+        $everyoneGribouille = Game::factory()->onGribouille()->startingAt(now()->addDays(2))->create(['only_organizer_draws' => false]);
+        $skribbl = Game::factory()->startingAt(now()->addDays(3))->create();
+
+        $this->getJson('/api/games?drawers=organizer')->assertOk()->assertJsonPath('data.*.id', [$soloOrganizer->id]);
+        $this->getJson('/api/games?drawers=everyone')->assertOk()->assertJsonPath('data.*.id', [$everyoneGribouille->id, $skribbl->id]);
+        $this->getJson('/api/games?drawers=nobody')->assertJsonValidationErrors(['drawers']);
     }
 
     public function test_members_filter_the_games_by_organizer_name_but_guests_cannot(): void

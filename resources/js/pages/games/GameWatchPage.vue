@@ -47,7 +47,7 @@ const auth = useAuthStore();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true, readOnly: props.readOnly });
-const { play, turn, lines, isPaused, secondsLeft, channel, connectionStatus } = room;
+const { play, turn, lines, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus } = room;
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -65,6 +65,20 @@ const timer = computed(() => {
     }
 
     return `${Math.floor(secondsLeft.value / 60)}:${String(secondsLeft.value % 60).padStart(2, '0')}`;
+});
+const waitingMessage = computed(() => {
+    if (isPaused.value) {
+        return null;
+    }
+    const isBetweenTurns = turn.value === null || (turn.value.status === 'ended' && secondsLeft.value === 0);
+    if (!isBetweenTurns || (connectedCount.value >= 2 && hasConnectedDrawer.value)) {
+        return null;
+    }
+    if (onlyOrganizerDraws.value && !isOrganizerConnected.value) {
+        return t('room.turn.waitingForOrganizer');
+    }
+
+    return t('room.turn.waiting');
 });
 /** What the waiting room waits for: the organizer, the countdown to the launch, or a second player. */
 const lobbyWait = computed(() => {
@@ -93,24 +107,37 @@ const lobbyPlayers = computed(() => {
         .sort((first, second) => Number(connected.has(second.id)) - Number(connected.has(first.id)))
         .map((player) => ({ ...player, isConnected: connected.has(player.id), participant: participants.value.find((participant) => participant.id === player.id) }));
 });
-const connectedCount = computed(() => participants.value.filter((participant) => participant.is_connected).length);
 const lobbyPlayersTitle = computed(() => t('room.lobby.players', { connected: connectedCount.value, registered: lobbyPlayers.value.length }));
 const isLobbyPlayersOpen = ref(false);
 const isRankingOpen = ref(false);
 
-/** On a wider screen (a TV, a computer: the `wide-landscape` variant of `app.css`), the canvas fits the room. */
+/** In landscape, the canvas fits the room beside the chat; on a wider screen (`wide-landscape`), the chat gets more width. */
+const landscapeQuery = window.matchMedia('(orientation: landscape)');
+const isLandscape = ref(landscapeQuery.matches);
+const onLandscapeChange = (event: MediaQueryListEvent): void => {
+    isLandscape.value = event.matches;
+};
+landscapeQuery.addEventListener('change', onLandscapeChange);
+
 const wideLandscapeQuery = window.matchMedia('(orientation: landscape) and (min-height: 501px)');
-const isFitted = ref(wideLandscapeQuery.matches);
+const isWideLandscape = ref(wideLandscapeQuery.matches);
 const onWideLandscapeChange = (event: MediaQueryListEvent): void => {
-    isFitted.value = event.matches;
+    isWideLandscape.value = event.matches;
 };
 wideLandscapeQuery.addEventListener('change', onWideLandscapeChange);
-onUnmounted(() => wideLandscapeQuery.removeEventListener('change', onWideLandscapeChange));
+onUnmounted(() => {
+    landscapeQuery.removeEventListener('change', onLandscapeChange);
+    wideLandscapeQuery.removeEventListener('change', onWideLandscapeChange);
+});
+
+const isFitted = computed(() => isLandscape.value);
 
 /** While the drawer picks their word, the canvas makes way for the whole chat. */
 const isWaitingForWord = computed(() => turn.value?.status === 'choosing');
+/** The canvas makes way for the whole chat: while the drawer picks their word, or while the play is paused. */
+const showsFullChat = computed(() => isWaitingForWord.value || isPaused.value);
 /** On a fitted canvas, the chat stands in a column on its right (20 rem at least), taking the room it leaves. */
-const hasChatByCanvas = computed(() => isFitted.value && !isWaitingForWord.value);
+const hasChatByCanvas = computed(() => isFitted.value && !showsFullChat.value);
 /**
  * On a phone in portrait, while the spectator types in the field of the chat, its lines make way for the on-screen
  * keyboard: the canvas keeps its size, and the field stands at the bottom of the room, over it if need be.
@@ -122,7 +149,7 @@ function onChatFocusOut(event: FocusEvent): void {
         isTypingInChat.value = false;
     }
 }
-const hidesChatLines = computed(() => isTypingInChat.value && !isWaitingForWord.value);
+const hidesChatLines = computed(() => isTypingInChat.value && !showsFullChat.value);
 
 /* Once the play is over, the room closes: the spectator goes to the page of the game. */
 watch(
@@ -181,6 +208,7 @@ watch(
                     </p>
                     <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
                         {{ $t(play.settings.word_choices === 0 ? 'room.lobby.settingsRandomWord' : 'room.lobby.settings', { seconds: play.settings.turn_seconds, choices: play.settings.word_choices, letters: play.settings.revealed_letters }) }}
+                        <template v-if="onlyOrganizerDraws"> · {{ $t('room.lobby.settingsOnlyOrganizerDraws') }}</template>
                     </p>
                     <p class="mt-2 text-sm font-medium tabular-nums">{{ lobbyWait }}</p>
                 </div>
@@ -204,7 +232,9 @@ watch(
                     <span class="sr-only sm:not-sr-only">{{ $t('room.watch.badge') }}</span>
                 </span>
                 <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3" aria-live="polite">
-                    <span v-if="turn?.status === 'choosing'" class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.choosing', { name: drawerName }) }}</span>
+                    <span v-if="isPaused" class="font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
+                    <span v-else-if="waitingMessage" class="text-zinc-600 dark:text-zinc-400">{{ waitingMessage }}</span>
+                    <span v-else-if="turn?.status === 'choosing'" class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.choosing', { name: drawerName }) }}</span>
                     <template v-else-if="turn?.status === 'drawing'">
                         <span class="font-mono text-xl font-semibold tracking-[0.3em]" :aria-label="$t('room.turn.letters', lettersCount)">
                             <span v-for="(character, index) in turn.hint ?? []" :key="index">{{ character ?? '_' }}</span>
@@ -220,46 +250,48 @@ watch(
                     </span>
                     <span v-else class="text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.waiting') }}</span>
                 </div>
-                <GameRoomControls :timer="timer" :is-last-seconds="isLastSeconds" shows-ranking @open-ranking="isRankingOpen = true" />
+                <GameRoomControls :timer="timer" :is-last-seconds="isLastSeconds" :is-paused="isPaused" shows-ranking @open-ranking="isRankingOpen = true" />
             </div>
 
             <!-- On a phone in landscape, the chat stands beside the canvas; in portrait, under it; on a wider screen, on its
                  right. -->
             <div class="flex min-h-0 flex-1 flex-col gap-2 landscape:flex-row">
-                <!-- While the drawer picks their word, the canvas makes way for the chat (kept mounted, so is the drawing
-                     received meanwhile). -->
+                <!-- While the drawer picks their word or the play is paused, the canvas makes way for the chat (kept mounted, so
+                     is the drawing received meanwhile). -->
                 <section
                     class="flex flex-col gap-2 landscape:min-h-0 landscape:shrink"
-                    :class="[isFitted ? 'min-h-0 min-w-0 flex-1' : 'shrink-0 phone-landscape:w-3/5', { hidden: isWaitingForWord }]"
+                    :class="[isFitted ? 'min-h-0 min-w-0 flex-1' : 'shrink-0 phone-landscape:w-3/5', { hidden: showsFullChat }]"
                 >
                     <!-- Fitted, the canvas takes the room the chat leaves, keeping its proportions (size container: its width
                          is `--canvas-width`, which the veils over it take too). -->
                     <div
                         class="relative landscape:min-h-0 landscape:flex-1"
-                        :class="isFitted && 'min-h-0 flex-1 [container-type:size] [--canvas-width:min(calc(100cqw-20.75rem),calc(100cqh*4/3))]'"
+                        :class="[
+                            isFitted && 'min-h-0 flex-1 [container-type:size]',
+                            isFitted &&
+                                (isWideLandscape
+                                    ? '[--canvas-width:min(calc(100cqw-20.75rem),calc(100cqh*4/3))]'
+                                    : '[--canvas-width:min(calc(100cqw-14.5rem),calc(100cqh*4/3))]'),
+                        ]"
                     >
-                        <GameRoomCanvas :game-id="gameId" :channel="channel" :turn="turn" my-id="" :is-paused="isPaused" :fitted="isFitted" />
+                        <GameRoomCanvas :game-id="gameId" :channel="channel" :turn="turn" my-id="" :is-paused="isPaused" :fitted="isFitted">
+                            <template #canvas-overlay>
+                                <!-- A reported drawing is hidden once its turn is cancelled. -->
+                                <div
+                                    v-if="turn?.status === 'ended' && turn.end_reason === 'reported'"
+                                    class="absolute inset-0 flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+                                >
+                                    {{ $t('room.report.cancelled') }}
+                                </div>
+                            </template>
+                        </GameRoomCanvas>
                         <!-- The chat on the right of a fitted canvas, in the room it leaves. -->
-                        <div v-if="hasChatByCanvas" class="absolute top-0 right-0 bottom-0 left-[calc(var(--canvas-width)+0.75rem)] flex">
+                        <div
+                            v-if="hasChatByCanvas"
+                            class="absolute top-0 right-0 bottom-0 flex"
+                            :class="isWideLandscape ? 'left-[calc(var(--canvas-width)+0.75rem)]' : 'left-[calc(var(--canvas-width)+0.5rem)]'"
+                        >
                             <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" :read-only="readOnly" />
-                        </div>
-                        <!-- A reported drawing is hidden once its turn is cancelled. -->
-                        <div
-                            v-if="turn?.status === 'ended' && turn.end_reason === 'reported'"
-                            :class="{ 'right-auto bottom-auto h-[calc(var(--canvas-width)*3/4)] w-(--canvas-width)': isFitted }"
-                            class="absolute inset-0 flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
-                        >
-                            {{ $t('room.report.cancelled') }}
-                        </div>
-                        <!-- While the play is paused, the drawing is hidden from everyone. -->
-                        <div
-                            v-if="isPaused"
-                            :class="{ 'right-auto bottom-auto h-[calc(var(--canvas-width)*3/4)] w-(--canvas-width)': isFitted }"
-                            class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-lg bg-zinc-100 p-4 text-center font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                            role="status"
-                        >
-                            <AppIcon name="pause" class="size-8!" />
-                            {{ $t('room.pause.veil') }}
                         </div>
                     </div>
                 </section>
@@ -270,7 +302,7 @@ watch(
                     class="flex min-h-0 flex-1 flex-col gap-2"
                     :class="[
                         { hidden: hasChatByCanvas },
-                        !isWaitingForWord && 'wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80',
+                        !showsFullChat && 'wide-landscape:absolute wide-landscape:right-4 wide-landscape:bottom-3 wide-landscape:z-30 wide-landscape:w-80',
                         hidesChatLines && 'portrait:absolute portrait:inset-x-0 portrait:bottom-0 portrait:z-30 portrait:flex-none',
                     ]"
                     @focusin="isTypingInChat = ($event.target as HTMLElement).tagName === 'INPUT' || isTypingInChat"
@@ -282,7 +314,7 @@ watch(
                         my-id=""
                         :field-label="chatFieldLabel"
                         :send="room.say" :read-only="readOnly"
-                        :floats="!isWaitingForWord"
+                        :floats="!showsFullChat"
                         :hides-lines-in-portrait="hidesChatLines"
                     />
                 </section>
@@ -326,7 +358,7 @@ watch(
                     <AppIcon name="close" />
                 </button>
             </template>
-            <GameRoomRanking :participants="participants" :turn="turn" my-id="" />
+            <GameRoomRanking :participants="participants" :turn="turn" my-id="" :only-organizer-draws="onlyOrganizerDraws" />
             <GameRoomSpectators class="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800" :spectators="spectators" />
         </ModalDialog>
     </div>

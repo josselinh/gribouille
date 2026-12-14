@@ -16,6 +16,7 @@
     "seats": "{taken} / {capacity} players",
     "registered": "Registered",
     "organizer": "Organizer",
+    "onlyOrganizerDraws": "Organizer draws",
     "moved": "Moved",
     "organizedBy": "Organized by {user}",
     "form": {
@@ -38,7 +39,7 @@
         "scheduled": "Your game is created.",
         "rescheduled": "The game was moved. Its players were told.",
         "gameTitle": "Title (optional)",
-        "gameTitleHint": "Shown to everyone who sees the game. Left empty, it is made when saving from the time of day and the groups, e.g. “Evening: Animals and Jobs”.",
+        "gameTitleHint": "Shown to everyone who sees the game. Left empty, it is made when saving from the time of day and the groups, e.g. “🌆 Evening: Animals and Jobs”.",
         "visibility": {
             "public": "Listed for every user, who can register.",
             "private": "Seen only by you, its players and those you send its link to."
@@ -83,6 +84,21 @@
         "thisEvening": "This evening",
         "room": {
             "help": "How the room of the game plays, then which words it plays.",
+            "groups": {
+                "turn": "Turn and word choice",
+                "hints": "Hints for guessers",
+                "drawers": "Who draws",
+                "words": "Words played"
+            },
+            "preview": {
+                "label": "What guessers see",
+                "word": "butterfly",
+                "group": "Animals",
+                "randomWord": "Random word",
+                "wordChoices": "{n} word offered ({seconds} s) | {n} words offered ({seconds} s)",
+                "everyoneDraws": "Everyone draws",
+                "onlyOrganizerDraws": "Only you draw"
+            },
             "turnSeconds": "Duration of a turn",
             "choosingSeconds": "Time to choose the word",
             "seconds": "{n} s",
@@ -91,10 +107,12 @@
             "revealedLetters": "Letters revealed during a turn",
             "letters": "None | {n} letter | {n} letters",
             "showsFirstLetter": "Always show the first letter",
-            "randomWord": "Random",
-            "randomWord": "The word is picked at random for the drawer, who does not choose",
-        "showsWordGroup": "Show the name of the word's group",
-            "showsWordGroupHint": "A category hint for the guessers, shown even to those who cannot see the group."
+            "randomWord": "Random word (no choice)",
+            "randomWordHint": "The word is picked at random for the drawer, without a choosing step.",
+            "showsWordGroup": "Show the name of the word's group",
+            "showsWordGroupHint": "A category hint for the guessers, shown even to those who cannot see the group.",
+            "onlyOrganizerDraws": "Only the organizer draws",
+            "onlyOrganizerDrawsHint": "Only you draw; everyone else always guesses, and you score no points."
         }
     },
     "show": {
@@ -290,6 +308,11 @@
                 "skribbl": "Skribbl.io",
                 "other": "External"
             },
+            "drawers": {
+                "legend": "Who draws:",
+                "everyone": "Everyone draws",
+                "organizer": "Only the organizer draws"
+            },
             "organizer": "Organizer:",
             "organizerPlaceholder": "Name of the organizer…",
             "reset": "Reset the filters",
@@ -359,9 +382,11 @@
         "none": "Every word of the groups is played.",
         "turnSeconds": "{n} seconds per turn",
         "choosingSeconds": "{n} seconds to choose the word",
+        "randomWord": "The word is picked at random for the drawer, who does not choose",
         "wordChoices": "The drawer picks from {n} word | The drawer picks from {n} words",
         "revealedLetters": "No letter revealed during a turn | {n} letter revealed during a turn | {n} letters revealed during a turn",
         "showsFirstLetter": "The first letter of the word is always shown",
-        "showsWordGroup": "The name of the word's group is shown as a hint"
+        "showsWordGroup": "The name of the word's group is shown as a hint",
+        "onlyOrganizerDraws": "Only the organizer draws (and scores no points)"
     }
 }

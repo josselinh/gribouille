@@ -353,6 +353,39 @@ class GamePlayTest extends TestCase
         $this->assertTrue($play->fresh()->isEnded());
     }
 
+    public function test_when_only_the_organizer_draws_only_they_draw_and_score_no_points(): void
+    {
+        $game = $this->gameWithWords(['apple', 'banana'], ['only_organizer_draws' => true]);
+        $play = GamePlay::open($game);
+        $guesser = $this->registeredPlayer($game);
+        $other = $this->registeredPlayer($game);
+        $play->markPresent($guesser);
+        $play->markPresent($other);
+        $this->assertFalse($play->canLaunch());
+        $this->assertNull($play->launches_at);
+
+        $play->markPresent($game->organizer);
+        $this->assertTrue($play->canLaunch());
+        $this->assertTrue($play->launchByOrganizer());
+
+        $turn = $play->currentTurn();
+        $this->assertTrue($turn->isDrawnBy($game->organizer));
+        $play->choose($game->organizer, $turn->choices[0]);
+        $word = (string) $play->currentTurn()->word;
+        $play->say($guesser, $word);
+        $play->say($other, $word);
+
+        $endedTurn = $play->currentTurn();
+        $this->assertSame(0, $endedTurn->drawer_points);
+        $this->assertSame(0, $play->participationOf($game->organizer)->score);
+        $this->assertGreaterThan(0, $play->participationOf($guesser)->score);
+
+        $this->travel(GamePlay::PAUSE_SECONDS)->seconds();
+        $this->keepConnected($play, $game->organizer, $guesser, $other);
+        $this->assertSame(2, $play->currentTurn()->number);
+        $this->assertTrue($play->currentTurn()->isDrawnBy($game->organizer));
+    }
+
     /**
      * A game on Gribouille starting now (unless said otherwise), organized by its group's creator, whose group has these words.
      *

@@ -1,7 +1,7 @@
 {
     "hero": {
-        "title": "Des listes de mots pour vos jeux de dessin et de devinettes, prêtes à jouer ou à construire ensemble",
-        "subtitle": "Choisissez des groupes de mots tout faits ou créez les vôtres avec vos amis, puis exportez-les pour votre jeu ou planifiez une partie.",
+        "title": "Jouez au dessin et aux devinettes avec vos propres mots, directement sur Gribouille",
+        "subtitle": "Choisissez des groupes de mots de la communauté ou créez les vôtres entre amis, puis dessinez et devinez en direct dans un salon Gribouille — ou exportez vos mots pour Skribbl.io et d’autres jeux.",
         "explore": "Parcourir les listes de mots",
         "findGame": "Trouver une partie"
     },
@@ -17,11 +17,11 @@
         },
         "prepare": {
             "title": "Créez une partie",
-            "description": "Partez d’un groupe ou d’une collection, puis ajoutez d’autres groupes à votre guise : leurs mots forment une seule liste."
+            "description": "Combinez un ou plusieurs groupes, réglez les paramètres des tours et choisissez de jouer directement sur Gribouille ou sur un autre site."
         },
         "play": {
-            "title": "Jouez maintenant ou plus tard",
-            "description": "Exportez la liste pour le jeu de votre choix, comme Skribbl.io, ou planifiez la partie : les joueurs s’inscrivent, reçoivent un rappel et le lien du salon avant le début."
+            "title": "Dessinez et devinez en direct",
+            "description": "Commencez tout de suite ou planifiez pour plus tard : les joueurs s’inscrivent et rejoignent le salon Gribouille pour dessiner et deviner ensemble — ou vous pouvez exporter la liste de mots pour Skribbl.io et d’autres jeux."
         }
     },
     "latest": {
@@ -31,31 +31,39 @@
         "title": "Questions fréquentes",
         "customWords": {
             "question": "Comment jouer avec mes propres mots ?",
-            "answer": "Préparez ici une partie avec les groupes de votre choix, puis exportez ses mots, séparés par des virgules ou un par ligne, selon ce qu’attend votre jeu. Sur Skribbl.io par exemple, collez-les dans le champ de mots personnalisés d’un salon privé et cochez l’option qui n’utilise que vos mots."
+            "answer": "Créez une partie avec les groupes qui vous plaisent et jouez directement ici dans un salon Gribouille en n’utilisant que vos mots. Si vous jouez sur un autre site comme Skribbl.io, vous pouvez aussi exporter les mots séparés par des virgules ou un par ligne et les coller dans un salon privé."
         },
-        "limits": {
-            "question": "Combien de mots faut-il ?",
-            "answer": "Cela dépend de votre jeu. Ici, un mot fait {length} caractères au plus, sans virgule. L’export compte les mots et les caractères de la liste, et peut garder une sélection aléatoire du nombre de mots que vous voulez."
-        },
-        "account": {
-            "question": "Faut-il un compte ?",
-            "answer": "Non pour parcourir les listes publiques et préparer une partie avec. Un compte gratuit permet de créer vos listes, de contribuer à celles des autres, de voter, de garder vos favoris et de dupliquer une liste pour la modifier à votre goût."
-        },
-        "together": {
-            "question": "Peut-on créer une liste à plusieurs ?",
-            "answer": "Oui : ouvrez-la aux contributions. Une liste publique peut accueillir les mots de tout le monde ou seulement de ceux que vous invitez, et une liste privée se partage avec un lien d’invitation. Les votes aident à repérer les meilleurs mots, et l’export peut laisser de côté ceux qui sont mal notés."
+        "playing": {
+            "question": "Comment se déroule une partie sur Gribouille ?",
+            "answer": "Les joueurs dessinent à tour de rôle (ou seul l’organisateur dessine si l’option est activée) pendant que les autres devinent dans le chat. Vous choisissez la durée des tours, le choix de mots ou le tirage au hasard et les indices affichés. L’organisateur peut mettre la partie en pause à tout moment, et le classement ainsi que la galerie des dessins restent consultables à la fin."
         },
         "games": {
             "question": "Peut-on organiser une partie avec d’autres joueurs ?",
-            "answer": "Oui : préparez une partie, puis planifiez-la à la date de votre choix, jusqu’à {players} joueurs. Rendez-la publique, ou privée et partagez son lien. Les joueurs s’inscrivent, choisissent leur rappel et l’ajoutent à leur agenda. Vous publiez le lien du salon Skribbl.io quand vous voulez : seuls les inscrits le voient, à partir de {linkMinutes} minutes avant le début."
+            "answer": "Oui : créez une partie pour tout de suite ou une date ultérieure, jusqu’à {players} joueurs, publique ou privée avec un lien de partage. Les joueurs s’inscrivent, choisissent un rappel et entrent dans le salon Gribouille dès son ouverture ({linkMinutes} minutes avant le début) — ou reçoivent le lien de votre salon Skribbl.io ou externe si vous jouez ailleurs."
         },
-        "free": {
-            "question": "Est-ce gratuit ?",
-            "answer": "Oui, entièrement gratuit et open source. Gribouille est un projet indépendant, sans lien avec Skribbl.io."
+        "spectators": {
+            "question": "Peut-on regarder une partie sans jouer ?",
+            "answer": "Oui : toute personne connectée qui peut voir une partie sur Gribouille peut rejoindre son salon en spectateur, sans y être inscrite, et commenter avec les autres spectateurs sans que les joueurs le voient. Un mode lecture seule existe aussi pour afficher la partie sur une télévision ou un deuxième écran."
+        },
+        "account": {
+            "question": "Faut-il un compte ?",
+            "answer": "Non pour parcourir les listes publiques, les parties publiques, ainsi que le classement et les dessins des parties terminées. Un compte gratuit vous permet de créer, rejoindre ou regarder en direct des parties sur Gribouille, de créer vos propres listes, de contribuer à celles des autres, de voter, de garder vos favoris et de dupliquer des listes."
+        },
+        "together": {
+            "question": "Peut-on créer une liste à plusieurs ?",
+            "answer": "Oui : ouvrez-la aux contributions. Une liste publique peut accueillir les mots de tout le monde ou seulement de ceux que vous invitez, et une liste privée se partage avec un lien d’invitation. Les votes aident à repérer les meilleurs mots, et vous pouvez laisser de côté ceux qui sont mal notés dans vos parties comme à l’export."
+        },
+        "limits": {
+            "question": "Combien de mots faut-il ?",
+            "answer": "Sur Gribouille, même quelques mots suffisent : ils ne reviennent pas tant que tous n’ont pas été proposés. Un mot fait {length} caractères au plus, sans virgule. Si vous exportez la liste pour un autre jeu, l’export compte les mots et les caractères et peut garder une sélection aléatoire adaptée à sa limite."
         },
         "languages": {
             "question": "Dans quelles langues sont les listes ?",
             "answer": "Les listes de mots sont en anglais, en français ou en allemand, une seule langue par liste. L’interface est disponible en anglais, en français, en allemand et en chinois."
+        },
+        "free": {
+            "question": "Est-ce gratuit ?",
+            "answer": "Oui, entièrement gratuit et open source. Gribouille est un projet indépendant, sans lien avec Skribbl.io."
         }
     }
 }

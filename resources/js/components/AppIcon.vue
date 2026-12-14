@@ -44,6 +44,7 @@ export type IconName =
     | 'plus'
     | 'profile'
     | 'ranking'
+    | 'redo'
     | 'regenerate'
     | 'search'
     | 'security'
@@ -53,7 +54,6 @@ export type IconName =
     | 'sound'
     | 'stop'
     | 'flag'
-    | 'freeze'
     | 'exclude'
     | 'eye'
     | 'thumbs-down'
@@ -223,6 +223,9 @@ defineProps<{
         <template v-else-if="name === 'undo'">
             <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
         </template>
+        <template v-else-if="name === 'redo'">
+            <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+        </template>
         <template v-else-if="name === 'chat'">
             <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
         </template>
@@ -236,9 +239,6 @@ defineProps<{
         <template v-else-if="name === 'muted'">
             <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
             <path d="m22 9-6 6M16 9l6 6" />
-        </template>
-        <template v-else-if="name === 'freeze'">
-            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93 4.93 19.07M9 3l3 3 3-3M9 21l3-3 3 3M3 9l3 3-3 3M21 9l-3 3 3 3" />
         </template>
         <template v-else-if="name === 'pause'">
             <path d="M8 5v14M16 5v14" />

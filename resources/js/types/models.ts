@@ -313,6 +313,9 @@ export type WordGroupsMatch = 'all' | 'any';
 /** Where a game is played: here (not available yet), in a Skribbl.io room, or on another site. */
 export type GameLocation = 'gribouille' | 'skribbl' | 'other';
 
+/** Who draws in a game, used to filter games in "Find a game". */
+export type GameDrawers = 'everyone' | 'organizer';
+
 /** How exported words are separated: by commas, or one per line. */
 export type WordSeparator = 'comma' | 'line';
 
@@ -338,6 +341,8 @@ export interface GameRoomSettings {
     shows_first_letter: boolean;
     /** The name of the word's group is shown to the guessers as a hint. */
     shows_word_group: boolean;
+    /** Only the organizer draws (and scores no points); everyone else always guesses. */
+    only_organizer_draws: boolean;
 }
 
 export interface Game {
@@ -508,14 +513,12 @@ export interface GamePlay {
     id: string;
     game_id: string;
     status: GamePlayStatus;
-    settings: { turn_seconds: number; choosing_seconds: number; word_choices: number; revealed_letters: number; shows_first_letter: boolean; shows_word_group: boolean };
+    settings: { turn_seconds: number; choosing_seconds: number; word_choices: number; revealed_letters: number; shows_first_letter: boolean; shows_word_group: boolean; only_organizer_draws: boolean };
     started_at: string | null;
     ended_at: string | null;
     end_reason: GamePlayEndReason | null;
     /** When the organizer paused the play, its time standing still since; null while it goes on. */
     paused_at: string | null;
-    /** When a player froze the time of the play, in development; null while it goes on. */
-    frozen_at: string | null;
     /** When the waiting room launches its play by itself (its organizer absent, two players there); null otherwise. */
     launches_at: string | null;
     participants: GamePlayParticipant[];

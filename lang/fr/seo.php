@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 return [
     'site_name' => 'Gribouille',
-    'description' => 'Créez vos listes de mots personnalisés pour Skribbl.io, seul ou à plusieurs, puis réunissez-les dans une partie et copiez ses mots dans votre salon Skribbl.io.',
+    'description' => 'Créez vos listes de mots personnalisés seul ou entre amis, puis jouez à des parties de dessin et de devinettes en direct sur Gribouille ou exportez vos mots pour d’autres sites.',
     'explore' => [
         'title' => 'Explorer',
-        'description' => 'Parcourez les listes de mots partagées par la communauté et exportez-les pour vos parties de Skribbl.io.',
+        'description' => 'Parcourez les listes de mots partagées par la communauté pour jouer sur Gribouille ou les exporter pour vos parties.',
     ],
     'privacy' => [
         'title' => 'Politique de confidentialité',

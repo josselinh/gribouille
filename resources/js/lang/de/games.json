@@ -16,6 +16,7 @@
     "seats": "{taken} / {capacity} Spieler",
     "registered": "Angemeldet",
     "organizer": "Organisator",
+    "onlyOrganizerDraws": "Organisator zeichnet",
     "moved": "Verschoben",
     "organizedBy": "Organisiert von {user}",
     "form": {
@@ -38,7 +39,7 @@
         "scheduled": "Dein Spiel ist erstellt.",
         "rescheduled": "Das Spiel wurde verschoben. Seine Spieler wurden benachrichtigt.",
         "gameTitle": "Titel (optional)",
-        "gameTitleHint": "Wird allen angezeigt, die das Spiel sehen. Bleibt er leer, wird er beim Speichern aus der Tageszeit und den Gruppen gebildet, z. B. „Abend: Tiere und Berufe“.",
+        "gameTitleHint": "Wird allen angezeigt, die das Spiel sehen. Bleibt er leer, wird er beim Speichern aus der Tageszeit und den Gruppen gebildet, z. B. „🌆 Abend: Tiere und Berufe“.",
         "visibility": {
             "public": "Für alle Nutzer aufgelistet, die sich anmelden können.",
             "private": "Nur für dich, seine Spieler und alle sichtbar, denen du den Link schickst."
@@ -83,6 +84,21 @@
         "thisEvening": "Am Abend",
         "room": {
             "help": "Wie der Raum des Spiels abläuft, dann welche Wörter er spielt.",
+            "groups": {
+                "turn": "Runde und Wortwahl",
+                "hints": "Hinweise für Ratende",
+                "drawers": "Wer zeichnet",
+                "words": "Gespielte Wörter"
+            },
+            "preview": {
+                "label": "Was die Ratenden sehen",
+                "word": "Schmetterling",
+                "group": "Tiere",
+                "randomWord": "Zufälliges Wort",
+                "wordChoices": "{n} Wort zur Wahl ({seconds} s) | {n} Wörter zur Wahl ({seconds} s)",
+                "everyoneDraws": "Alle zeichnen",
+                "onlyOrganizerDraws": "Nur du zeichnest"
+            },
             "turnSeconds": "Dauer einer Runde",
             "choosingSeconds": "Zeit zum Wählen des Worts",
             "seconds": "{n} s",
@@ -91,10 +107,12 @@
             "revealedLetters": "Aufgedeckte Buchstaben pro Runde",
             "letters": "Keine | {n} Buchstabe | {n} Buchstaben",
             "showsFirstLetter": "Den ersten Buchstaben immer anzeigen",
-            "randomWord": "Zufällig",
-            "randomWord": "Das Wort wird für die zeichnende Person zufällig gewählt, ohne Auswahl",
-        "showsWordGroup": "Namen der Gruppe des Worts anzeigen",
-            "showsWordGroupHint": "Ein Kategorie-Hinweis für die Ratenden, auch für die, die die Gruppe nicht sehen."
+            "randomWord": "Zufälliges Wort (ohne Auswahl)",
+            "randomWordHint": "Das Wort wird für den Zeichner zufällig gewählt, ohne Auswahlschritt.",
+            "showsWordGroup": "Namen der Gruppe des Worts anzeigen",
+            "showsWordGroupHint": "Ein Kategorie-Hinweis für die Ratenden, auch für die, die die Gruppe nicht sehen.",
+            "onlyOrganizerDraws": "Nur der Organisator zeichnet",
+            "onlyOrganizerDrawsHint": "Nur du zeichnest; alle anderen raten immer, und du erhältst keine Punkte."
         }
     },
     "show": {
@@ -290,6 +308,11 @@
                 "skribbl": "Skribbl.io",
                 "other": "Extern"
             },
+            "drawers": {
+                "legend": "Wer zeichnet:",
+                "everyone": "Alle zeichnen",
+                "organizer": "Nur der Organisator zeichnet"
+            },
             "organizer": "Organisator:",
             "organizerPlaceholder": "Name des Organisators…",
             "reset": "Filter zurücksetzen",
@@ -359,9 +382,11 @@
         "none": "Alle Wörter der Gruppen werden gespielt.",
         "turnSeconds": "{n} Sekunden pro Runde",
         "choosingSeconds": "{n} Sekunden, um das Wort zu wählen",
+        "randomWord": "Das Wort wird für den Zeichner zufällig gewählt, ohne Auswahl",
         "wordChoices": "Der Zeichner wählt aus {n} Wort | Der Zeichner wählt aus {n} Wörtern",
         "revealedLetters": "Kein Buchstabe wird pro Runde aufgedeckt | {n} Buchstabe wird pro Runde aufgedeckt | {n} Buchstaben werden pro Runde aufgedeckt",
         "showsFirstLetter": "Der erste Buchstabe des Wortes wird immer angezeigt",
-        "showsWordGroup": "Der Name der Gruppe des Worts wird als Hinweis angezeigt"
+        "showsWordGroup": "Der Name der Gruppe des Worts wird als Hinweis angezeigt",
+        "onlyOrganizerDraws": "Nur der Organisator zeichnet (und erhält keine Punkte)"
     }
 }

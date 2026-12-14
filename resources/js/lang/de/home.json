@@ -1,7 +1,7 @@
 {
     "hero": {
-        "title": "Wortlisten für deine Mal- und Ratespiele, bereit zum Spielen oder gemeinsamen Erstellen",
-        "subtitle": "Wähle fertige Wortgruppen oder erstelle deine eigenen mit deinen Freunden, exportiere sie dann für dein Spiel oder plane ein Spiel.",
+        "title": "Spiele Mal- und Ratespiele mit deinen eigenen Wörtern, direkt auf Gribouille",
+        "subtitle": "Wähle Wortgruppen der Community oder erstelle deine eigenen mit Freunden, dann zeichne und rate live in einem Gribouille-Raum – oder exportiere deine Wörter für Skribbl.io und andere Spiele.",
         "explore": "Wortlisten durchstöbern",
         "findGame": "Ein Spiel finden"
     },
@@ -17,11 +17,11 @@
         },
         "prepare": {
             "title": "Erstelle ein Spiel",
-            "description": "Starte mit einer Gruppe oder einer Sammlung und füge dann nach Belieben weitere Gruppen hinzu: Ihre Wörter ergeben eine einzige Liste."
+            "description": "Kombiniere eine oder mehrere Gruppen, passe die Rundenregeln an und entscheide, ob ihr direkt auf Gribouille oder auf einer anderen Seite spielt."
         },
         "play": {
-            "title": "Jetzt oder später spielen",
-            "description": "Exportiere die Liste für das Spiel deiner Wahl, etwa Skribbl.io, oder plane das Spiel: Die Spieler melden sich an, erhalten eine Erinnerung und vor Beginn den Link zum Raum."
+            "title": "Live zeichnen und raten",
+            "description": "Starte sofort oder plane für später: Die Spieler melden sich an und treten dem Gribouille-Raum bei, um gemeinsam zu zeichnen und zu raten – oder du exportierst die Wortliste für Skribbl.io und andere Spiele."
         }
     },
     "latest": {
@@ -31,31 +31,39 @@
         "title": "Häufige Fragen",
         "customWords": {
             "question": "Wie spiele ich mit meinen eigenen Wörtern?",
-            "answer": "Bereite hier ein Spiel mit den Gruppen deiner Wahl vor und exportiere dann seine Wörter, durch Kommas getrennt oder eines pro Zeile, je nachdem, was dein Spiel erwartet. Auf Skribbl.io zum Beispiel fügst du sie in das Feld für eigene Wörter eines privaten Raums ein und aktivierst die Option, nur deine Wörter zu verwenden."
+            "answer": "Erstelle ein Spiel mit den Gruppen deiner Wahl und spiele direkt hier in einem Gribouille-Raum ausschließlich mit deinen Wörtern. Wenn du auf einer anderen Seite wie Skribbl.io spielst, kannst du die Wörter auch durch Kommas getrennt oder eines pro Zeile exportieren und in einen privaten Raum einfügen."
         },
-        "limits": {
-            "question": "Wie viele Wörter brauche ich?",
-            "answer": "Das hängt von deinem Spiel ab. Hier hat ein Wort höchstens {length} Zeichen und kein Komma. Der Export zählt die Wörter und Zeichen der Liste und kann eine zufällige Auswahl mit der gewünschten Anzahl Wörter behalten."
-        },
-        "account": {
-            "question": "Brauche ich ein Konto?",
-            "answer": "Nicht, um die öffentlichen Listen zu durchstöbern und damit ein Spiel vorzubereiten. Mit einem kostenlosen Konto kannst du deine eigenen Listen erstellen, zu denen anderer beitragen, abstimmen, deine Favoriten speichern und eine Liste duplizieren, um sie nach Belieben zu ändern."
-        },
-        "together": {
-            "question": "Können mehrere Personen gemeinsam eine Liste erstellen?",
-            "answer": "Ja: Öffne sie für Beiträge. Eine öffentliche Liste kann die Wörter aller aufnehmen oder nur die der Personen, die du einlädst, und eine private Liste wird über einen Einladungslink geteilt. Abstimmungen helfen, die besten Wörter zu finden, und der Export kann die schlecht bewerteten weglassen."
+        "playing": {
+            "question": "Wie läuft ein Spiel auf Gribouille ab?",
+            "answer": "Die Spieler zeichnen abwechselnd (oder nur der Organisator zeichnet, wenn die Option aktiviert ist), während die anderen im Chat raten. Du legst die Rundendauer, die Wortauswahl oder zufällige Wörter und die angezeigten Hinweise fest. Der Organisator kann das Spiel jederzeit pausieren, und am Ende bleiben Rangliste und Zeichnungsgalerie abrufbar."
         },
         "games": {
             "question": "Kann ich ein Spiel mit anderen Spielern organisieren?",
-            "answer": "Ja: Bereite ein Spiel vor und plane es an einem Datum deiner Wahl, für bis zu {players} Spieler. Mach es öffentlich, oder privat und teile seinen Link. Die Spieler melden sich an, wählen ihre Erinnerung und fügen es ihrem Kalender hinzu. Du veröffentlichst den Link des Skribbl.io-Raums, wann du willst: Nur die angemeldeten Spieler sehen ihn, ab {linkMinutes} Minuten vor Beginn."
+            "answer": "Ja: Erstelle ein Spiel für sofort oder einen späteren Zeitpunkt, für bis zu {players} Spieler, öffentlich oder privat mit einem Teilen-Link. Die Spieler melden sich an, wählen eine Erinnerung und betreten den Gribouille-Raum, sobald er öffnet ({linkMinutes} Minuten vor Beginn) – oder erhalten den Link zu deinem Skribbl.io- oder externen Raum, wenn ihr woanders spielt."
         },
-        "free": {
-            "question": "Ist es kostenlos?",
-            "answer": "Ja, völlig kostenlos und Open Source. Gribouille ist ein unabhängiges Projekt, nicht mit Skribbl.io verbunden."
+        "spectators": {
+            "question": "Kann ich ein Spiel verfolgen, ohne mitzuspielen?",
+            "answer": "Ja: Jede angemeldete Person, die ein Spiel auf Gribouille sehen kann, kann seinem Raum als Zuschauer beitreten, ohne sich zum Mitspielen anzumelden, und mit den anderen Zuschauern kommentieren, ohne dass die Spieler es sehen. Es gibt auch einen Nur-Lese-Modus, um das Spiel auf einem Fernseher oder einem zweiten Bildschirm anzuzeigen."
+        },
+        "account": {
+            "question": "Brauche ich ein Konto?",
+            "answer": "Nicht, um die öffentlichen Listen und Spiele zu durchstöbern oder die Rangliste und Zeichnungen beendeter Spiele anzusehen. Mit einem kostenlosen Konto kannst du Spiele auf Gribouille erstellen, ihnen beitreten oder sie live verfolgen, eigene Listen erstellen, zu denen anderer beitragen, abstimmen, Favoriten speichern und Listen duplizieren."
+        },
+        "together": {
+            "question": "Können mehrere Personen gemeinsam eine Liste erstellen?",
+            "answer": "Ja: Öffne sie für Beiträge. Eine öffentliche Liste kann die Wörter aller aufnehmen oder nur die der Personen, die du einlädst, und eine private Liste wird über einen Einladungslink geteilt. Abstimmungen helfen, die besten Wörter zu finden, und schlecht bewertete Wörter lassen sich sowohl in deinen Spielen als auch beim Export weglassen."
+        },
+        "limits": {
+            "question": "Wie viele Wörter brauche ich?",
+            "answer": "Auf Gribouille reichen schon wenige Wörter: Sie wiederholen sich erst, wenn alle einmal angeboten wurden. Ein Wort hat höchstens {length} Zeichen und kein Komma. Wenn du die Liste für ein anderes Spiel exportierst, zählt der Export die Wörter und Zeichen und kann eine zufällige Auswahl passend zu dessen Grenze behalten."
         },
         "languages": {
             "question": "In welchen Sprachen sind die Listen?",
             "answer": "Die Wortlisten sind auf Englisch, Französisch oder Deutsch, eine Sprache pro Liste. Die Oberfläche ist auf Englisch, Französisch, Deutsch und Chinesisch verfügbar."
+        },
+        "free": {
+            "question": "Ist es kostenlos?",
+            "answer": "Ja, völlig kostenlos und Open Source. Gribouille ist ein unabhängiges Projekt, nicht mit Skribbl.io verbunden."
         }
     }
 }

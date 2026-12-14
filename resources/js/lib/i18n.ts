@@ -6,7 +6,7 @@ import zh from '@/lang/zh';
 import { DEFAULT_SITE_VERSION, type SiteVersion, siteVersionOfPath } from '@/lib/siteVersion';
 import type { FavoriteKind, InterfaceLocale } from '@/types/models';
 
-export type MessageSchema = typeof fr;
+export type MessageSchema = typeof en;
 
 declare module 'vue-i18n' {
     export interface DefineLocaleMessage extends MessageSchema {}
@@ -89,7 +89,13 @@ export const i18n = createI18n<[MessageSchema], InterfaceLocale, false>({
     legacy: false,
     locale: localeForSiteVersion(siteVersionOfPath(window.location.pathname)),
     fallbackLocale: 'en',
-    messages: { fr, en, de, zh },
+    messages: {
+        en,
+        // Other languages catch up to English when shipping (`LocaleTest` checks that every language has the same keys).
+        fr: fr as unknown as MessageSchema,
+        de: de as unknown as MessageSchema,
+        zh: zh as unknown as MessageSchema,
+    },
     pluralRules: { fr: frenchPluralRule, zh: chinesePluralRule },
 });
 

@@ -3,6 +3,7 @@ import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
 import type {
     Game,
+    GameDrawers,
     GameExportSettings,
     GameInvolvement,
     GameLength,
@@ -45,6 +46,8 @@ export interface GameFilters {
     lengths?: GameLength[];
     /** Where the games are played. */
     locations?: GameLocation[];
+    /** Who draws in the game's turns. */
+    drawers?: GameDrawers;
     /** In the organizer's name (members). */
     organizer?: string;
 }
@@ -73,6 +76,7 @@ function gameFilterParams(filters: GameFilters | undefined): Record<string, unkn
         sizes: filters.sizes?.length ? filters.sizes : undefined,
         lengths: filters.lengths?.length ? filters.lengths : undefined,
         locations: filters.locations?.length ? filters.locations : undefined,
+        drawers: filters.drawers,
         organizer: filters.organizer || undefined,
     };
 }

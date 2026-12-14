@@ -20,7 +20,7 @@ import { intlLocale } from '@/lib/i18n';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import type { SortCriterion } from '@/lib/sorting';
 import { useAuthStore } from '@/stores/auth';
-import type { Game, GameLength, GameLocation, GameSize, GameSort, GameStatus, GameTimeSlot, SortDirection, WordGroup, WordGroupsMatch } from '@/types/models';
+import type { Game, GameDrawers, GameLength, GameLocation, GameSize, GameSort, GameStatus, GameTimeSlot, SortDirection, WordGroup, WordGroupsMatch } from '@/types/models';
 
 /**
  * Finding a game to play, in the language of the version of the site, among the games the user can see (public ones,
@@ -56,6 +56,7 @@ const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 const SIZES: GameSize[] = ['small', 'medium', 'large'];
 const LENGTHS: GameLength[] = ['short', 'medium', 'long'];
 const LOCATIONS: GameLocation[] = ['gribouille', 'skribbl', 'other'];
+const DRAWERS: GameDrawers[] = ['everyone', 'organizer'];
 const SORTS: GameSort[] = ['date', 'seats_left', 'players'];
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -118,6 +119,10 @@ const weekdays = computed(() => queryList('days', WEEKDAYS));
 const sizes = computed(() => queryList('sizes', SIZES));
 const lengths = computed(() => queryList('lengths', LENGTHS));
 const locations = computed(() => queryList('locations', LOCATIONS));
+const drawers = computed<GameDrawers | undefined>(() => queryList('drawers', DRAWERS)[0]);
+function chooseDrawers(choice: GameDrawers, isChecked: boolean): void {
+    replaceQuery({ drawers: isChecked ? choice : undefined });
+}
 const organizer = computed(() => (isMember.value ? queryText('organizer') : ''));
 const availableSorts = computed<GameSort[]>(() => (canFilterSeats.value ? SORTS : SORTS.filter((value) => value !== 'seats_left')));
 const sort = computed<GameSort>(() => queryList('sort', availableSorts.value)[0] ?? 'date');
@@ -151,6 +156,7 @@ const filters = computed<GameFilters>(() => ({
     sizes: sizes.value,
     lengths: lengths.value,
     locations: locations.value,
+    drawers: drawers.value,
     organizer: organizer.value,
 }));
 
@@ -190,6 +196,7 @@ const dialogFiltersCount = computed(
         sizes.value.length +
         lengths.value.length +
         locations.value.length +
+        (drawers.value ? 1 : 0) +
         (organizer.value ? 1 : 0),
 );
 const hasFilters = computed(
@@ -198,7 +205,7 @@ const hasFilters = computed(
 
 /** Takes out the filters of the dialog, keeping the title, the state, the seats left and the sort. */
 function resetDialogFilters(): void {
-    replaceQuery({ involvement: undefined, new: undefined, groups: undefined, match: undefined, from: undefined, to: undefined, slots: undefined, days: undefined, sizes: undefined, lengths: undefined, locations: undefined, organizer: undefined });
+    replaceQuery({ involvement: undefined, new: undefined, groups: undefined, match: undefined, from: undefined, to: undefined, slots: undefined, days: undefined, sizes: undefined, lengths: undefined, locations: undefined, drawers: undefined, organizer: undefined });
 }
 
 /** Changes the address, without adding to the history. */
@@ -255,6 +262,7 @@ const weekdayOptions = computed(() => {
 const sizeOptions = computed(() => SIZES.map((value) => ({ value, label: t(`games.find.filters.sizes.${value}`) })));
 const lengthOptions = computed(() => LENGTHS.map((value) => ({ value, label: t(`games.find.filters.lengths.${value}`) })));
 const locationOptions = computed(() => LOCATIONS.map((value) => ({ value, label: t(`games.find.filters.location.${value}`) })));
+const drawersOptions = computed(() => DRAWERS.map((value) => ({ value, label: t(`games.find.filters.drawers.${value}`) })));
 /** A day of the address (`YYYY-MM-DD`), as the interface's language writes it. */
 function formatDay(day: string): string {
     return new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00`));
@@ -281,6 +289,7 @@ const activeFilters = computed<{ key: string; label: string; remove: () => void 
     ...locationOptions.value
         .filter((option) => locations.value.includes(option.value))
         .map((option) => ({ key: `location-${option.value}`, label: option.label, remove: () => toggleInQuery('locations', locations.value, option.value, false) })),
+    ...(drawers.value ? [{ key: 'drawers', label: t(`games.find.filters.drawers.${drawers.value}`), remove: () => chooseDrawers(drawers.value!, false) }] : []),
     ...(organizer.value ? [{ key: 'organizer', label: t('games.find.filters.organizerChip', { name: organizer.value }), remove: () => replaceQuery({ organizer: undefined }) }] : []),
 ]);
 
@@ -644,6 +653,16 @@ const dialogLegendClass = 'mb-2 block text-sm font-medium';
                     <div class="flex flex-wrap gap-2">
                         <label v-for="option in locationOptions" :key="option.value" :class="explorerPillClass(locations.includes(option.value))">
                             <input type="checkbox" class="sr-only" :checked="locations.includes(option.value)" @change="toggleInQuery('locations', locations, option.value, ($event.target as HTMLInputElement).checked)" />
+                            {{ option.label }}
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.drawers.legend') }}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        <label v-for="option in drawersOptions" :key="option.value" :class="explorerPillClass(drawers === option.value)">
+                            <input type="checkbox" class="sr-only" :checked="drawers === option.value" @change="chooseDrawers(option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
                     </div>
