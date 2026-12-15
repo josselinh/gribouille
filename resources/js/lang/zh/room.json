@@ -52,6 +52,9 @@
     },
     "tools": {
         "label": "绘图工具",
+        "moveLeft": "将绘图工具移至左侧",
+        "moveRight": "将绘图工具移至右侧",
+        "splitSides": "将绘图工具分布到两侧",
         "brush": "画笔",
         "eraser": "橡皮擦",
         "fill": "填充",

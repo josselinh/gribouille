@@ -36,6 +36,14 @@
     "preferences": {
         "saved": "你的偏好设置已保存。",
         "failed": "无法保存你的偏好设置，请重试。",
+        "drawingToolsPosition": {
+            "title": "绘图",
+            "label": "绘图工具位置",
+            "description": "选择屏幕足够宽时绘图工具显示在画布的哪一侧。",
+            "right": "右侧",
+            "left": "左侧",
+            "split": "两侧"
+        },
         "theme": {
             "title": "主题",
             "system": "系统",

@@ -59,6 +59,9 @@ export type IconName =
     | 'shuffle'
     | 'sound'
     | 'stop'
+    | 'tools-left'
+    | 'tools-right'
+    | 'tools-split'
     | 'flag'
     | 'exclude'
     | 'eye'
@@ -296,6 +299,18 @@ defineProps<{
         </template>
         <template v-else-if="name === 'exit-fullscreen'">
             <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+        </template>
+        <template v-else-if="name === 'tools-right'">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M15 4v16" />
+        </template>
+        <template v-else-if="name === 'tools-left'">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M9 4v16" />
+        </template>
+        <template v-else-if="name === 'tools-split'">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M8 4v16M16 4v16" />
         </template>
     </svg>
 </template>

@@ -10,6 +10,9 @@ export type Locale = 'en' | 'fr' | 'de';
 /** A language of the interface (and of the emails), chosen independently of the content's: neither includes the other. */
 export type InterfaceLocale = 'en' | 'fr' | 'de' | 'zh';
 
+/** Side where the drawing tools stand beside the canvas. */
+export type DrawingToolsPosition = 'right' | 'left' | 'split';
+
 /** Kinds of emails the user chooses to receive or not (account emails are always sent). */
 export type EmailNotification =
     | 'word_group_access_requested'
@@ -49,6 +52,8 @@ export interface User {
     style: Style;
     /** Language of the interface and of the emails. */
     locale: InterfaceLocale;
+    /** Side where the drawing tools stand beside the canvas. */
+    drawing_tools_position: DrawingToolsPosition;
     /** Whether each kind of email is sent to the user. */
     email_notifications: Record<EmailNotification, boolean>;
     created_at: string | null;

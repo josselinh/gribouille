@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DrawingToolsPosition;
 use App\Enums\EmailNotification;
 use App\Enums\InterfaceLocale;
 use App\Enums\Role;
@@ -20,7 +21,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'theme', 'style', 'locale', 'email_notifications'])]
+#[Fillable(['name', 'email', 'password', 'theme', 'style', 'locale', 'drawing_tools_position', 'email_notifications'])]
 #[Hidden(['password', 'google_id', 'avatar_url', 'remember_token'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
@@ -34,6 +35,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     protected $attributes = [
         'locale' => 'en',
+        'drawing_tools_position' => 'right',
         'role' => 'user',
     ];
 
@@ -50,6 +52,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'theme' => Theme::class,
             'style' => Style::class,
             'locale' => InterfaceLocale::class,
+            'drawing_tools_position' => DrawingToolsPosition::class,
             'role' => Role::class,
             'email_notifications' => 'array',
         ];

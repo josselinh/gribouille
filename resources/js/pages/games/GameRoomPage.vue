@@ -19,6 +19,7 @@ import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import GameRoomWordChoice from '@/components/GameRoomWordChoice.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { useCanvasDownload } from '@/composables/useCanvasDownload';
+import { useDrawingToolsPosition } from '@/composables/useDrawingToolsPosition';
 import { useFittedCanvasLayout } from '@/composables/useFittedCanvasLayout';
 import { useFullscreen } from '@/composables/useFullscreen';
 import { useGameRoom } from '@/composables/useGameRoom';
@@ -49,6 +50,7 @@ const game = ref<Game | null>(null);
 const room = useGameRoom(gameId);
 const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus, reactions, sendReaction } = room;
 const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
+const { toolsPosition, toggleToolsPosition } = useDrawingToolsPosition();
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -268,7 +270,9 @@ onUnmounted(() => {
 /** The canvas fits the room left under the line of the turn: in landscape, and for the drawer on every screen. */
 const isFitted = computed(() => isLandscape.value || isDrawer.value);
 
-const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout();
+const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout({
+    isSplit: () => toolsPosition.value === 'split',
+});
 const isToolsBelow = computed(() => isDrawer.value && leavesMoreRoomBelow.value);
 /** On a fitted canvas, a guesser's chat stands in a column on its right (20 rem at least), taking the room it leaves. */
 const hasChatByCanvas = computed(() => isFitted.value && !isDrawer.value && !showsFullChat.value);
@@ -451,6 +455,8 @@ watch(
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-end="isOrganizer"
+                    :shows-tools-position="isDrawer && turn?.status === 'drawing' && isFitted && !isToolsBelow"
+                    :tools-position="toolsPosition"
                     shows-download
                     :can-download="canDownloadDrawing"
                     :shows-fullscreen="isFullscreenSupported"
@@ -458,6 +464,7 @@ watch(
                     @open-ranking="isRankingOpen = true"
                     @toggle-pause="togglePause"
                     @end="isConfirmingEnd = true"
+                    @toggle-tools-position="toggleToolsPosition"
                     @download="download"
                     @toggle-fullscreen="toggleFullscreen"
                 />
@@ -505,6 +512,7 @@ watch(
                             tools-target="#room-tools"
                             :fitted="isFitted"
                             :tools-below="isToolsBelow"
+                            :tools-position="toolsPosition"
                             :tools-layout="toolsLayout"
                         >
                             <template #canvas-overlay>

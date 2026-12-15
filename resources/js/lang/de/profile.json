@@ -36,6 +36,14 @@
     "preferences": {
         "saved": "Deine Einstellungen wurden gespeichert.",
         "failed": "Deine Einstellungen konnten nicht gespeichert werden. Versuche es erneut.",
+        "drawingToolsPosition": {
+            "title": "Zeichnen",
+            "label": "Position der Zeichenwerkzeuge",
+            "description": "Wähle, auf welcher Seite der Zeichenfläche die Werkzeuge angezeigt werden, wenn dein Bildschirm breit genug ist.",
+            "right": "Rechts",
+            "left": "Links",
+            "split": "Beidseitig"
+        },
         "theme": {
             "title": "Design",
             "system": "System",

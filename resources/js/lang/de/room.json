@@ -52,6 +52,9 @@
     },
     "tools": {
         "label": "Zeichenwerkzeuge",
+        "moveLeft": "Zeichenwerkzeuge nach links verschieben",
+        "moveRight": "Zeichenwerkzeuge nach rechts verschieben",
+        "splitSides": "Zeichenwerkzeuge auf beide Seiten verteilen",
         "brush": "Pinsel",
         "eraser": "Radierer",
         "fill": "Füllen",

@@ -52,6 +52,9 @@
     },
     "tools": {
         "label": "Outils de dessin",
+        "moveLeft": "Placer les outils de dessin à gauche",
+        "moveRight": "Placer les outils de dessin à droite",
+        "splitSides": "Répartir les outils de dessin des deux côtés",
         "brush": "Pinceau",
         "eraser": "Gomme",
         "fill": "Remplissage",

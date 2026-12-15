@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Api;
 
+use App\Enums\DrawingToolsPosition;
 use App\Enums\EmailNotification;
 use App\Enums\InterfaceLocale;
 use App\Enums\Style;
@@ -128,16 +129,46 @@ class PreferencesControllerTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->patchJson('/api/user/preferences', ['theme' => 'pink', 'style' => 'neon', 'locale' => 'es', 'email_notifications' => ['newsletter' => true]])
+            ->patchJson('/api/user/preferences', ['theme' => 'pink', 'style' => 'neon', 'locale' => 'es', 'drawing_tools_position' => 'top', 'email_notifications' => ['newsletter' => true]])
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
                 'theme' => 'The selected theme is invalid.',
                 'style' => 'The selected style is invalid.',
                 'locale' => 'The selected language is invalid.',
+                'drawing_tools_position' => 'The selected drawing tools position is invalid.',
                 'email_notifications',
             ]);
 
         $this->assertSame(Theme::System, $user->fresh()->theme);
         $this->assertSame(Style::Christmas, $user->fresh()->style);
+        $this->assertSame(DrawingToolsPosition::Right, $user->fresh()->drawing_tools_position);
+    }
+
+    public function test_updates_the_drawing_tools_position(): void
+    {
+        $user = User::factory()->create();
+
+        $this->assertSame(DrawingToolsPosition::Right, $user->drawing_tools_position);
+
+        $this->actingAs($user)
+            ->patchJson('/api/user/preferences', ['drawing_tools_position' => 'left'])
+            ->assertOk()
+            ->assertJsonPath('data.drawing_tools_position', 'left');
+
+        $this->assertSame(DrawingToolsPosition::Left, $user->fresh()->drawing_tools_position);
+
+        $this->actingAs($user)
+            ->patchJson('/api/user/preferences', ['drawing_tools_position' => 'split'])
+            ->assertOk()
+            ->assertJsonPath('data.drawing_tools_position', 'split');
+
+        $this->assertSame(DrawingToolsPosition::Split, $user->fresh()->drawing_tools_position);
+
+        $this->actingAs($user)
+            ->patchJson('/api/user/preferences', ['drawing_tools_position' => 'right'])
+            ->assertOk()
+            ->assertJsonPath('data.drawing_tools_position', 'right');
+
+        $this->assertSame(DrawingToolsPosition::Right, $user->fresh()->drawing_tools_position);
     }
 }
