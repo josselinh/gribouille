@@ -791,10 +791,11 @@ async function saveAlert(): Promise<void> {
             @add-all="addWordGroups"
         />
 
-        <ModalDialog v-model:open="isAlertDialogOpen" :title="$t('games.alerts.dialogTitle')">
+        <ModalDialog v-model:open="isAlertDialogOpen" :title="$t('games.alerts.dialogTitle')" is-dialog-focused>
             <form class="flex flex-col gap-4 text-zinc-900 dark:text-zinc-100" @submit.prevent="saveAlert">
-                <p class="text-sm text-zinc-600 dark:text-zinc-400">
-                    {{ $t('games.alerts.dialogDescription') }}
+                <p class="flex items-start gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+                    <AppIcon name="globe" class="mt-0.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+                    <span>{{ $t('games.alerts.dialogDescription') }}</span>
                 </p>
 
                 <div>

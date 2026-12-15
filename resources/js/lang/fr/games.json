@@ -231,7 +231,7 @@
         }
     },
     "prepare": {
-        "title": "Créer une partie",
+        "title": "Nouvelle partie",
         "content": "Mots de la partie",
         "addGroups": "Ajouter des groupes",
         "manageGroups": "Gérer les groupes",
@@ -392,7 +392,7 @@
     "alerts": {
         "createButton": "Créer une alerte",
         "manageLink": "Mes alertes",
-        "dialogTitle": "Créer une alerte de partie",
+        "dialogTitle": "Nouvelle alerte",
         "dialogDescription": "Soyez prévenu lorsqu’une nouvelle partie à venir correspond à ces filtres dans cette langue.",
         "criteriaLabel": "Filtres enregistrés",
         "nameLabel": "Nom (optionnel)",
@@ -400,7 +400,7 @@
         "channelsLabel": "Me prévenir par",
         "inApp": "Notification dans l’application",
         "email": "E-mail",
-        "save": "Enregistrer l’alerte",
+        "save": "Créer l’alerte",
         "created": "Alerte enregistrée.",
         "saved": "Alerte mise à jour.",
         "deleted": "Alerte supprimée.",
