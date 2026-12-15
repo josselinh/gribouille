@@ -9,6 +9,10 @@ return [
         'title' => '探索',
         'description' => '浏览社区分享的词语列表，在 Gribouille 上游玩或导出用于你的游戏。',
     ],
+    'draw' => [
+        'title' => '自由绘画',
+        'description' => '在 Gribouille 上练习绘画或自由试用各种绘画工具。',
+    ],
     'privacy' => [
         'title' => '隐私政策',
         'description' => 'Gribouille 会保存你的哪些数据、原因以及如何删除。',

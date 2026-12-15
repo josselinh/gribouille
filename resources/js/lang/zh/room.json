@@ -2,6 +2,13 @@
     "title": "房间",
     "loading": "正在进入房间…",
     "backToGame": "返回游戏",
+    "reactions": {
+        "label": "快捷表情",
+        "clap": "鼓掌",
+        "heart": "喜欢",
+        "laugh": "大笑",
+        "wow": "哇塞"
+    },
     "sounds": "声音",
     "reconnecting": "连接已断开，正在重新连接…",
     "ended": "游戏已结束：这里是排名和画作。",

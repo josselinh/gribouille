@@ -270,6 +270,7 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                 :is-loading="groupCollections.isLoading.value"
                 :has-failed="groupCollections.hasFailed.value"
                 :empty-message="$t('search.emptyGroupCollections')"
+                empty-icon="collections"
                 :see-all="
                     seeAll(
                         'group-collections',
@@ -300,6 +301,7 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                 :is-loading="wordGroups.isLoading.value"
                 :has-failed="wordGroups.hasFailed.value"
                 :empty-message="$t('wordGroups.search.empty')"
+                empty-icon="words"
                 :see-all="seeAll('word-groups', wordGroups.result.value?.meta.total, $t('search.seeAll.wordGroups', { count: wordGroups.result.value?.meta.total ?? 0 }))"
                 :paginated="false"
                 :load-more="

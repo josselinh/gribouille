@@ -2,6 +2,13 @@
     "title": "Room",
     "loading": "Entering the room…",
     "backToGame": "Back to the game",
+    "reactions": {
+        "label": "Quick reactions",
+        "clap": "Applaud",
+        "heart": "Love",
+        "laugh": "Laugh",
+        "wow": "Wow"
+    },
     "sounds": "Sounds",
     "reconnecting": "Connection lost, reconnecting…",
     "ended": "The game is over: here are its ranking and its drawings.",

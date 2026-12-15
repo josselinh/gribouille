@@ -1,6 +1,12 @@
 {
     "notFound": "User not found",
     "loadFailed": "This user could not be loaded.",
+    "stats": {
+        "wordGroups": "Groups",
+        "groupCollections": "Collections",
+        "playedGames": "Games played",
+        "organizedGames": "Games organized"
+    },
     "wordGroups": {
         "empty": "No visible group."
     },

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { uploadGameDrawing } from '@/api/gamePlays';
-import AppIcon from '@/components/AppIcon.vue';
+import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import type { RoomChannel } from '@/composables/useGameRoom';
 import {
     BRUSH_SIZES,
@@ -37,25 +37,36 @@ import type { GameTurn } from '@/types/models';
  * they ask the others for their drawing, and the first player to answer sends it back to them (`to`). Once their turn
  * is over, the drawer's device sends the picture for the gallery.
  */
-const props = defineProps<{
-    gameId: string;
-    channel: RoomChannel | null;
-    turn: GameTurn | null;
-    myId: string;
-    /** While the organizer pauses the play, nobody draws. */
-    isPaused?: boolean;
-    /** Where the tools go on a phone in landscape (a selector), beside the canvas rather than under it. */
-    toolsTarget?: string;
-    /**
-     * The canvas fits the room the page gives it (a size container giving `--canvas-width`: on a wider screen, and for
-     * the drawer everywhere), its tools in a column on its right or, with `toolsBelow`, under it.
-     */
-    fitted?: boolean;
-    /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
-    toolsBelow?: boolean;
-    /** In a column beside a fitted canvas, its adaptive button/swatch sizes and gaps. */
-    toolsLayout?: ToolsColumnLayout;
-}>();
+const props = withDefaults(
+    defineProps<{
+        gameId?: string;
+        channel?: RoomChannel | null;
+        turn?: GameTurn | null;
+        myId?: string;
+        /** Free-draw mode outside a game: always drawable, no WebSocket sync or upload. */
+        sandbox?: boolean;
+        /** While the organizer pauses the play, nobody draws. */
+        isPaused?: boolean;
+        /** Where the tools go on a phone in landscape (a selector), beside the canvas rather than under it. */
+        toolsTarget?: string;
+        /**
+         * The canvas fits the room the page gives it (a size container giving `--canvas-width`: on a wider screen, and for
+         * the drawer everywhere), its tools in a column on its right or, with `toolsBelow`, under it.
+         */
+        fitted?: boolean;
+        /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
+        toolsBelow?: boolean;
+        /** In a column beside a fitted canvas, its adaptive button/swatch sizes and gaps. */
+        toolsLayout?: ToolsColumnLayout;
+    }>(),
+    {
+        gameId: '',
+        channel: null,
+        turn: null,
+        myId: '',
+        sandbox: false,
+    },
+);
 
 const DEFAULT_TOOLS_LAYOUT: ToolsColumnLayout = {
     columns: 3,
@@ -143,9 +154,47 @@ function selectColor(hex: string): void {
     tool.value = tool.value === 'eraser' ? 'brush' : tool.value;
 }
 
-const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
+const isDrawing = computed(() => props.sandbox || (props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId));
 /** Whether the drawer may draw now: not while the play is paused. */
 const canDraw = computed(() => isDrawing.value && !props.isPaused);
+
+const brushCursor = ref<{ x: number; y: number; scale: number } | null>(null);
+const showBrushCursor = computed(() => canDraw.value && brushCursor.value !== null && (tool.value === 'brush' || tool.value === 'eraser'));
+const brushCursorStyle = computed(() => {
+    if (!brushCursor.value) {
+        return undefined;
+    }
+    const diameter = Math.max(4, size.value * brushCursor.value.scale);
+
+    return {
+        left: `${brushCursor.value.x}px`,
+        top: `${brushCursor.value.y}px`,
+        width: `${diameter}px`,
+        height: `${diameter}px`,
+        backgroundColor: tool.value === 'eraser' ? CANVAS_BACKGROUND : color.value,
+    };
+});
+
+function updateBrushCursor(event: PointerEvent): void {
+    if (!canDraw.value || event.pointerType === 'touch' || !canvas.value) {
+        brushCursor.value = null;
+
+        return;
+    }
+    const rect = canvas.value.getBoundingClientRect();
+    if (rect.width === 0) {
+        return;
+    }
+    brushCursor.value = {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+        scale: rect.width / CANVAS_WIDTH,
+    };
+}
+
+function clearBrushCursor(): void {
+    brushCursor.value = null;
+}
 const isCanvasBlank = computed(() => operationsCount.value === 0 || lastOperationKind.value === 'clear');
 /** Whether what the page puts after the tools shows: while the drawer draws. */
 const showsToolsEnd = computed(() => canDraw.value);
@@ -161,7 +210,7 @@ async function snapshot(): Promise<Blob | null> {
     return exportDrawing(canvas.value);
 }
 
-defineExpose({ snapshot });
+defineExpose({ snapshot, isCanvasBlank });
 
 function clearRedoStack(): void {
     undoneOperations = [];
@@ -190,7 +239,7 @@ function resetForTurn(isEntering: boolean): void {
     stopSyncing();
     render();
     const turn = props.turn;
-    isSynced = turn === null || turn.status !== 'drawing' || (turn.drawer_id === props.myId && !isEntering);
+    isSynced = props.sandbox || turn === null || turn.status !== 'drawing' || (turn.drawer_id === props.myId && !isEntering);
     if (!isSynced) {
         startSyncing();
     }
@@ -283,6 +332,7 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
+    updateBrushCursor(event);
     if (currentStroke === null || context === null) {
         return;
     }
@@ -362,6 +412,9 @@ function clear(): void {
 
 /** Adds an operation to those to send, merging the points of a stroke being drawn. */
 function queue(operation: WireOperation): void {
+    if (props.sandbox) {
+        return;
+    }
     const last = pending[pending.length - 1];
     if (operation.a === 'more' && last !== undefined && (last.a === 'more' || last.a === 'start') && last.id === operation.id) {
         last.p.push(...operation.p);
@@ -640,10 +693,10 @@ const shadeButtonClass = (isActive: boolean): string =>
             : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100',
     ].join(' ');
 
-const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
-    dark: 'bg-zinc-700 border-zinc-800 dark:bg-zinc-500 dark:border-zinc-400',
-    normal: 'bg-zinc-400 border-zinc-500 dark:bg-zinc-300 dark:border-zinc-400',
-    light: 'bg-zinc-200 border-zinc-400 dark:bg-zinc-100 dark:border-zinc-300',
+const SHADE_ICONS: Record<ColorShade, IconName> = {
+    dark: 'shade-dark',
+    normal: 'shade-normal',
+    light: 'shade-light',
 };
 </script>
 
@@ -665,14 +718,22 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                 :width="CANVAS_WIDTH"
                 :height="CANVAS_HEIGHT"
                 class="block size-full touch-none rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
-                :class="{ 'cursor-crosshair': canDraw }"
+                :class="{ 'cursor-none': showBrushCursor, 'cursor-crosshair': canDraw && !showBrushCursor }"
                 :aria-label="$t('room.canvas.label')"
                 role="img"
                 @pointerdown="onPointerDown"
+                @pointerenter="updateBrushCursor"
                 @pointermove="onPointerMove"
+                @pointerleave="clearBrushCursor"
                 @pointerup="onPointerUp"
                 @pointercancel="onPointerUp"
                 @lostpointercapture="onPointerUp"
+            />
+            <div
+                v-if="showBrushCursor"
+                aria-hidden="true"
+                class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-zinc-900/80 opacity-80 ring-1 ring-white/80"
+                :style="brushCursorStyle"
             />
             <slot name="canvas-overlay" />
         </div>
@@ -831,14 +892,8 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                                 :class="shadeButtonClass(shade === option)"
                                 @click="selectShade(option)"
                             >
-                                <span
-                                    v-if="layout.showShadeLabels"
-                                    class="truncate leading-none"
-                                    :class="layout.buttonPx >= 44 ? 'text-xs' : 'text-[11px]'"
-                                >
-                                    {{ $t(`room.tools.shadeNames.${option}`) }}
-                                </span>
-                                <span v-else class="size-3 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
+                                <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
                             </button>
                         </div>
                         <div class="grid grid-cols-3" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
@@ -892,8 +947,8 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                                     :class="shadeButtonClass(shade === option)"
                                     @click="selectShade(option)"
                                 >
-                                    <span class="size-2.5 shrink-0 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
-                                    <span class="truncate leading-none">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                    <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                    <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
                                 </button>
                             </div>
                         </div>
@@ -948,7 +1003,8 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                                     :class="shadeButtonClass(shade === option)"
                                     @click="selectShade(option)"
                                 >
-                                    <span class="truncate leading-none">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                    <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                    <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
                                 </button>
                             </div>
                         </div>
@@ -983,12 +1039,12 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                                 :aria-checked="shade === option"
                                 :aria-label="$t(`room.tools.shadeNames.${option}`)"
                                 :title="$t(`room.tools.shadeNames.${option}`)"
-                                class="h-7 gap-1.5 text-xs"
+                                class="h-7"
                                 :class="shadeButtonClass(shade === option)"
                                 @click="selectShade(option)"
                             >
-                                <span class="size-2.5 shrink-0 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
-                                <span class="truncate">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
                             </button>
                         </div>
                         <div class="flex w-full items-center gap-2" role="radiogroup" :aria-label="$t('room.tools.colors')">

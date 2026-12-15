@@ -13,16 +13,19 @@ import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
 import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
+import GameRoomReactionsBar from '@/components/GameRoomReactionsBar.vue';
+import GameRoomReactionsOverlay from '@/components/GameRoomReactionsOverlay.vue';
 import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import GameRoomWordChoice from '@/components/GameRoomWordChoice.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { useCanvasDownload } from '@/composables/useCanvasDownload';
+import { useFittedCanvasLayout } from '@/composables/useFittedCanvasLayout';
 import { useFullscreen } from '@/composables/useFullscreen';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useRoomDevice } from '@/composables/useRoomDevice';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { type ToolsColumnLayout } from '@/lib/drawing';
 import { formatGameStart } from '@/lib/games';
 import { unlockRoomSounds } from '@/lib/roomSounds';
 import type { Game, GamePlayParticipant, GamePlaySpectator } from '@/types/models';
@@ -44,7 +47,7 @@ const { showToast } = useToasts();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId);
-const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus } = room;
+const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus, reactions, sendReaction } = room;
 const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
 useRoomDevice();
 
@@ -64,6 +67,33 @@ const timer = computed(() => {
     return `${Math.floor(secondsLeft.value / 60)}:${String(secondsLeft.value % 60).padStart(2, '0')}`;
 });
 const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10);
+const canReact = computed(() => !isPaused.value && ((turn.value?.status === 'drawing' && !isDrawer.value && hasGuessed.value) || turn.value?.status === 'ended'));
+
+const foundCelebration = ref<{ word: string; points: number | null } | null>(null);
+let foundCelebrationTimer: number | undefined;
+
+function clearFoundCelebration(): void {
+    window.clearTimeout(foundCelebrationTimer);
+    foundCelebration.value = null;
+}
+
+watch(
+    [hasGuessed, () => turn.value?.id],
+    ([guessed, currentTurnId], [wasGuessed, previousTurnId]) => {
+        if (currentTurnId !== previousTurnId) {
+            clearFoundCelebration();
+        }
+        if (guessed && !wasGuessed && turn.value?.status === 'drawing' && !isDrawer.value) {
+            const points = turn.value.guesses.find((guess) => guess.user_id === myId.value)?.points ?? null;
+            foundCelebration.value = { word: turn.value.word ?? '', points };
+            window.clearTimeout(foundCelebrationTimer);
+            foundCelebrationTimer = window.setTimeout(() => {
+                foundCelebration.value = null;
+            }, 1800);
+        }
+    },
+);
+onUnmounted(clearFoundCelebration);
 const lettersCount = computed(() => turn.value?.hint?.filter((character) => character === null || /[\p{L}\p{N}]/u.test(character)).length ?? 0);
 /** The current player picks the word of their turn (not during a pause, which hides the words offered). */
 const isChoosingWord = computed(() => isDrawer.value && turn.value?.status === 'choosing' && !isPaused.value);
@@ -187,6 +217,10 @@ async function confirmSpectatorExclusion(): Promise<void> {
 
 /* Reporting the drawing being drawn, with a copy of it as the device shows it. */
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
+const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
+const canDownloadDrawing = computed(
+    () => !isBlank.value && !isDownloading.value && turn.value !== null && turn.value.status !== 'choosing' && turn.value.end_reason !== 'reported',
+);
 const isConfirmingReport = ref(false);
 const canReport = computed(() => turn.value?.status === 'drawing' && !isDrawer.value);
 
@@ -234,97 +268,7 @@ onUnmounted(() => {
 /** The canvas fits the room left under the line of the turn: in landscape, and for the drawer on every screen. */
 const isFitted = computed(() => isLandscape.value || isDrawer.value);
 
-/**
- * Once fitted, the drawer's tools stand where they leave the canvas the most room, as the room of the canvas is
- * measured: in a column on its right (expanding buttons and gaps when spare horizontal room allows, without ever
- * shrinking the canvas), or under it, the button of the chat under them.
- */
-const BUTTON_HEIGHT_PX = 34;
-const CHAT_BUTTON_COLUMN_HEIGHT_PX = 38;
-const SHORT_CHAT_BUTTON_HEIGHT_PX = 34;
-
-const SPACIOUS_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 48, swatchPx: 40, gapPx: 8, groupGapPx: 12, showShadeLabels: true };
-const MEDIUM_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 40, swatchPx: 34, gapPx: 6, groupGapPx: 10, showShadeLabels: true };
-const COMPACT_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 36, swatchPx: 30, gapPx: 4, groupGapPx: 8, showShadeLabels: false };
-const WIDE_SHORT_COLUMN: ToolsColumnLayout = { columns: 9, buttonPx: 48, swatchPx: 52, gapPx: 6, groupGapPx: 14, showShadeLabels: true, fillWidth: true, minWidthPx: 380 };
-const WIDE_TIGHT_SHORT_COLUMN: ToolsColumnLayout = { columns: 9, buttonPx: 40, swatchPx: 40, gapPx: 6, groupGapPx: 10, showShadeLabels: true, fillWidth: true, minWidthPx: 380 };
-const SHORT_COLUMN: ToolsColumnLayout = { columns: 6, buttonPx: 36, swatchPx: 32, gapPx: 6, groupGapPx: 8, showShadeLabels: true, fillWidth: true, minWidthPx: 212 };
-const TIGHT_SHORT_COLUMN: ToolsColumnLayout = { columns: 6, buttonPx: 32, swatchPx: 28, gapPx: 4, groupGapPx: 6, showShadeLabels: true, fillWidth: true, minWidthPx: 212 };
-
-function columnInnerWidth(layout: ToolsColumnLayout): number {
-    return layout.minWidthPx ?? layout.columns * layout.buttonPx + (layout.columns - 1) * layout.gapPx;
-}
-
-function columnReservedWidth(layout: ToolsColumnLayout): number {
-    return columnInnerWidth(layout) + 8;
-}
-
-function columnHeight(layout: ToolsColumnLayout): number {
-    if (layout.columns === 9) {
-        return layout.buttonPx + layout.groupGapPx + (layout.swatchPx - 8) + layout.gapPx * 2 + layout.swatchPx + layout.groupGapPx + 42;
-    }
-    if (layout.columns === 6) {
-        return 2 * layout.buttonPx + layout.gapPx + layout.groupGapPx + layout.swatchPx + layout.gapPx + 2 * layout.swatchPx + layout.gapPx + layout.groupGapPx + SHORT_CHAT_BUTTON_HEIGHT_PX;
-    }
-
-    return (
-        3 * layout.buttonPx +
-        2 * layout.gapPx +
-        layout.groupGapPx +
-        (layout.swatchPx - 2) +
-        layout.gapPx +
-        (layout.showShadeLabels ? 34 : 28) +
-        layout.gapPx +
-        3 * layout.swatchPx +
-        2 * layout.gapPx +
-        layout.groupGapPx +
-        CHAT_BUTTON_COLUMN_HEIGHT_PX
-    );
-}
-
-const canvasArea = ref<HTMLElement | null>(null);
-const leavesMoreRoomBelow = ref(false);
-const toolsRowHeight = ref(0);
-const toolsLayout = ref<ToolsColumnLayout>(COMPACT_COLUMN);
-const canvasAreaObserver = new ResizeObserver(([entry]) => {
-    if (!entry || entry.contentRect.width === 0 || entry.contentRect.height === 0) {
-        return;
-    }
-    const { width, height } = entry.contentRect;
-    const rowToolPx = width < 360 ? 28 : width < 400 ? 32 : width < 640 ? 36 : 40;
-    const rowSwatchPx = width < 360 ? 32 : 36;
-    toolsRowHeight.value = rowToolPx + 8 + 34 + 8 + rowSwatchPx + 8 + BUTTON_HEIGHT_PX + 10;
-
-    const minCol = columnHeight(COMPACT_COLUMN) <= height
-        ? COMPACT_COLUMN
-        : columnHeight(SHORT_COLUMN) <= height
-          ? SHORT_COLUMN
-          : TIGHT_SHORT_COLUMN;
-    leavesMoreRoomBelow.value = Math.min(width, ((height - toolsRowHeight.value) * 4) / 3) > Math.min(width - columnReservedWidth(minCol), (height * 4) / 3);
-
-    const freeWidth = Math.max(0, width - (height * 4) / 3);
-    const wideShort = columnHeight(WIDE_SHORT_COLUMN) <= height ? WIDE_SHORT_COLUMN : WIDE_TIGHT_SHORT_COLUMN;
-    if (columnHeight(SPACIOUS_COLUMN) <= height) {
-        toolsLayout.value =
-            [SPACIOUS_COLUMN, MEDIUM_COLUMN, COMPACT_COLUMN].find(
-                (preset) => columnReservedWidth(preset) <= freeWidth && columnHeight(preset) <= height,
-            ) ?? COMPACT_COLUMN;
-    } else if (columnReservedWidth(wideShort) <= freeWidth) {
-        toolsLayout.value = wideShort;
-    } else {
-        toolsLayout.value =
-            [MEDIUM_COLUMN, COMPACT_COLUMN].find(
-                (preset) => columnReservedWidth(preset) <= freeWidth && columnHeight(preset) <= height,
-            ) ?? minCol;
-    }
-});
-watch(canvasArea, (element) => {
-    canvasAreaObserver.disconnect();
-    if (element) {
-        canvasAreaObserver.observe(element);
-    }
-});
-onUnmounted(() => canvasAreaObserver.disconnect());
+const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout();
 const isToolsBelow = computed(() => isDrawer.value && leavesMoreRoomBelow.value);
 /** On a fitted canvas, a guesser's chat stands in a column on its right (20 rem at least), taking the room it leaves. */
 const hasChatByCanvas = computed(() => isFitted.value && !isDrawer.value && !showsFullChat.value);
@@ -507,11 +451,14 @@ watch(
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-end="isOrganizer"
+                    shows-download
+                    :can-download="canDownloadDrawing"
                     :shows-fullscreen="isFullscreenSupported"
                     :is-fullscreen="isFullscreen"
                     @open-ranking="isRankingOpen = true"
                     @toggle-pause="togglePause"
                     @end="isConfirmingEnd = true"
+                    @download="download"
                     @toggle-fullscreen="toggleFullscreen"
                 />
             </div>
@@ -561,6 +508,27 @@ watch(
                             :tools-layout="toolsLayout"
                         >
                             <template #canvas-overlay>
+                                <Transition
+                                    enter-from-class="opacity-0 scale-95"
+                                    leave-to-class="opacity-0 scale-95"
+                                    enter-active-class="transition duration-200 ease-out"
+                                    leave-active-class="transition duration-300 ease-in"
+                                >
+                                    <div
+                                        v-if="foundCelebration"
+                                        class="pointer-events-none absolute inset-0 flex items-start justify-center rounded-lg p-3 ring-2 ring-emerald-500/80 ring-inset dark:ring-emerald-400/80"
+                                        role="status"
+                                    >
+                                        <div class="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-md dark:bg-emerald-500">
+                                            <AppIcon name="check" />
+                                            <span>{{ $t('room.turn.found', { word: foundCelebration.word }) }}</span>
+                                            <span v-if="foundCelebration.points !== null" class="rounded-full bg-white/20 px-2 py-0.5 text-xs tabular-nums">
+                                                +{{ foundCelebration.points }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </Transition>
+                                <GameRoomReactionsOverlay :reactions="reactions" />
                                 <!-- A guesser reports the drawing being drawn. -->
                                 <button
                                     v-if="canReport"
@@ -600,7 +568,11 @@ watch(
                             class="absolute top-0 right-0 bottom-0 flex"
                             :class="isWideLandscape ? 'left-[calc(var(--canvas-width)+0.75rem)]' : 'left-[calc(var(--canvas-width)+0.5rem)]'"
                         >
-                            <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" />
+                            <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say">
+                                <template v-if="canReact" #above-field>
+                                    <GameRoomReactionsBar @react="sendReaction" />
+                                </template>
+                            </GameRoomChat>
                         </div>
                     </div>
                     <div
@@ -634,7 +606,11 @@ watch(
                         :send="room.say"
                         :floats="!showsFullChat"
                         :hides-lines-in-portrait="hidesChatLines"
-                    />
+                    >
+                        <template v-if="canReact" #above-field>
+                            <GameRoomReactionsBar @react="sendReaction" />
+                        </template>
+                    </GameRoomChat>
                 </section>
             </div>
 

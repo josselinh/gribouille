@@ -133,6 +133,12 @@ export const router = createRouter({
                     meta: { isPublic: true },
                 },
                 {
+                    path: 'draw',
+                    name: 'draw',
+                    component: () => import('@/pages/DrawPage.vue'),
+                    meta: { isPublic: true },
+                },
+                {
                     path: 'privacy',
                     name: 'privacy',
                     component: () => import('@/pages/PrivacyPage.vue'),

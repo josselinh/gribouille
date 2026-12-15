@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\GroupCollectionResource;
 use App\Http\Resources\WordGroupResource;
+use App\Models\Game;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -27,9 +29,50 @@ class UserProfileController extends Controller
      */
     private const int PER_PAGE = 12;
 
-    public function show(User $user): JsonResponse
+    public function show(Request $request, User $user): JsonResponse
     {
-        return response()->json(['data' => ['id' => $user->id, 'name' => $user->name]]);
+        $viewer = $this->viewer($request, $user);
+        $language = $this->language($request);
+
+        $wordGroupsCount = WordGroup::visibleTo($viewer)
+            ->createdBy($user)
+            ->inLanguage($language)
+            ->count();
+
+        $groupCollectionsCount = GroupCollection::visibleTo($viewer)
+            ->createdBy($user)
+            ->inLanguage($language)
+            ->count();
+
+        $organizedGamesCount = Game::query()
+            ->organizedBy($user)
+            ->visibleTo(null)
+            ->notCancelled()
+            ->when($language !== null, fn ($query) => $query->where('language', $language))
+            ->count();
+
+        $playedGamesCount = Game::query()
+            ->visibleTo(null)
+            ->withStatus(GameStatus::Past)
+            ->when($language !== null, fn ($query) => $query->where('language', $language))
+            ->whereHas('play.participants', fn ($query) => $query
+                ->where('users.id', $user->getKey())
+                ->whereNull('game_play_participants.excluded_at'))
+            ->count();
+
+        return response()->json([
+            'data' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'avatar_url' => $request->user() !== null ? $user->avatar_url : null,
+                'stats' => [
+                    'word_groups_count' => $wordGroupsCount,
+                    'group_collections_count' => $groupCollectionsCount,
+                    'organized_games_count' => $organizedGamesCount,
+                    'played_games_count' => $playedGamesCount,
+                ],
+            ],
+        ]);
     }
 
     public function wordGroups(Request $request, User $user): AnonymousResourceCollection

@@ -2,9 +2,23 @@ import { http } from '@/lib/http';
 import type { PaginatedResponse, ResourceResponse } from '@/types/api';
 import type { GroupCollection, Locale, User, WordGroup } from '@/types/models';
 
-/** Another user's public identity (no email). */
-export async function fetchUser(id: string): Promise<Pick<User, 'id' | 'name'>> {
-    const { data } = await http.get<ResourceResponse<Pick<User, 'id' | 'name'>>>(`/api/users/${id}`);
+export interface UserProfileStats {
+    word_groups_count: number;
+    group_collections_count: number;
+    organized_games_count: number;
+    played_games_count: number;
+}
+
+export type UserProfile = Pick<User, 'id' | 'name'> & {
+    avatar_url?: string | null;
+    stats: UserProfileStats;
+};
+
+/** Another user's public identity and visible stats (no email). */
+export async function fetchUser(id: string, language?: Locale): Promise<UserProfile> {
+    const { data } = await http.get<ResourceResponse<UserProfile>>(`/api/users/${id}`, {
+        params: language ? { language } : undefined,
+    });
 
     return data.data;
 }

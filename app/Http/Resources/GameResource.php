@@ -70,7 +70,7 @@ class GameResource extends JsonResource
                 'name' => $this->organizer->name,
             ])),
             'players' => $this->when($user !== null && $isDetail, fn (): array => $this->players
-                ->map(fn (User $player): array => ['id' => $player->id, 'name' => $player->name])
+                ->map(fn (User $player): array => ['id' => $player->id, 'name' => $player->name, 'avatar_url' => $player->avatar_url])
                 ->all()),
             'is_organizer' => $this->when($user !== null, fn (): bool => $this->isOrganizedBy($user)),
             'is_registered' => $this->whenHas('is_registered', fn (mixed $isRegistered): bool => (bool) $isRegistered),
@@ -138,7 +138,7 @@ class GameResource extends JsonResource
                 'drawer' => match (true) {
                     $turn->drawer === null => null,
                     $isForGuest => isset($turnOrders[$turn->drawer->id]) ? $this->anonymousPlayer($turnOrders[$turn->drawer->id]) : null,
-                    default => ['id' => $turn->drawer->id, 'name' => $turn->drawer->name],
+                    default => ['id' => $turn->drawer->id, 'name' => $turn->drawer->name, 'avatar_url' => $turn->drawer->avatar_url],
                 },
                 'has_drawing' => $turn->drawing_path !== null,
             ])
@@ -151,7 +151,7 @@ class GameResource extends JsonResource
         return [
             'participants' => $participants
                 ->map(fn (User $participant): array => [
-                    ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name]),
+                    ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name, 'avatar_url' => $participant->avatar_url]),
                     'score' => $participant->participation->score,
                     'turn_order' => $participant->participation->turn_order,
                     'is_organizer' => $this->isOrganizedBy($participant),

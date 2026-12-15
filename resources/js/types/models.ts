@@ -376,7 +376,7 @@ export interface Game {
     /** Left out for visitors. */
     organizer?: Pick<User, 'id' | 'name'>;
     /** Detail only, left out for visitors: in the order they registered. */
-    players?: Pick<User, 'id' | 'name'>[];
+    players?: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null })[];
     /** For logged-in users. */
     is_organizer?: boolean;
     /** Lists only, for logged-in users. */
@@ -440,6 +440,7 @@ export type GuessOutcome = 'correct' | 'close' | 'sent' | 'withheld' | 'hidden';
 export interface GameResultParticipant {
     id: string;
     name: string;
+    avatar_url?: string | null;
     score: number;
     /** Order of arrival, which is the order of the turns. */
     turn_order: number;
@@ -501,7 +502,7 @@ export interface GameGalleryItem {
     id: string;
     number: number;
     word: string;
-    drawer: Pick<User, 'id' | 'name'> | null;
+    drawer: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
     has_drawing: boolean;
 }
 

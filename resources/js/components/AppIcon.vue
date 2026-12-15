@@ -20,6 +20,7 @@ export type IconName =
     | 'contribute'
     | 'copy'
     | 'delete'
+    | 'download'
     | 'duplicate'
     | 'eraser'
     | 'exit-fullscreen'
@@ -51,6 +52,9 @@ export type IconName =
     | 'search'
     | 'security'
     | 'send'
+    | 'shade-dark'
+    | 'shade-light'
+    | 'shade-normal'
     | 'shared'
     | 'shuffle'
     | 'sound'
@@ -162,11 +166,24 @@ defineProps<{
             <rect x="5" y="11" width="14" height="10" rx="2" />
             <path d="M8 11V7a4 4 0 0 1 8 0v4" />
         </template>
+        <template v-else-if="name === 'shade-dark'">
+            <circle cx="12" cy="12" r="8" fill="currentColor" />
+        </template>
+        <template v-else-if="name === 'shade-normal'">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M12 4a8 8 0 0 0 0 16Z" fill="currentColor" stroke="none" />
+        </template>
+        <template v-else-if="name === 'shade-light'">
+            <circle cx="12" cy="12" r="8" />
+        </template>
         <template v-else-if="name === 'arrow-up'">
             <path d="M12 19V5M6 11l6-6 6 6" />
         </template>
         <template v-else-if="name === 'arrow-down'">
             <path d="M12 5v14M6 13l6 6 6-6" />
+        </template>
+        <template v-else-if="name === 'download'">
+            <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
         </template>
         <template v-else-if="name === 'bell'">
             <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10.3 20a1.94 1.94 0 0 0 3.4 0" />

@@ -33,6 +33,18 @@ export const ROOM_PAUSE_SECONDS = 5;
 /** How many lines the chat keeps. */
 const MAX_LINES = 100;
 
+export const ROOM_REACTIONS = ['clap', 'heart', 'laugh', 'wow'] as const;
+export type RoomReactionKind = (typeof ROOM_REACTIONS)[number];
+export interface RoomReactionBubble {
+    id: string;
+    kind: RoomReactionKind;
+    senderName?: string;
+}
+
+const MAX_REACTIONS = 6;
+const REACTION_LIFETIME_MS = 2200;
+const REACTION_COOLDOWN_MS = 600;
+
 /** The presence channel of a room, as Echo gives it. */
 export type RoomChannel = ReturnType<ReturnType<typeof echo>['join']>;
 
@@ -93,6 +105,30 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
     const serverNow = computed(() => deviceNow.value + clockOffset.value);
     const channel = shallowRef<RoomChannel | null>(null);
     const connectionStatus = useConnectionStatus();
+    const reactions = ref<RoomReactionBubble[]>([]);
+    const reactionTimers = new Set<number>();
+    let lastReactionAt = 0;
+
+    function pushReaction(kind: RoomReactionKind, senderName?: string): void {
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        reactions.value = [...reactions.value, { id, kind, senderName }].slice(-MAX_REACTIONS);
+        const timer = window.setTimeout(() => {
+            reactionTimers.delete(timer);
+            reactions.value = reactions.value.filter((reaction) => reaction.id !== id);
+        }, REACTION_LIFETIME_MS);
+        reactionTimers.add(timer);
+    }
+
+    function sendReaction(kind: RoomReactionKind): void {
+        const now = Date.now();
+        if (channel.value === null || now - lastReactionAt < REACTION_COOLDOWN_MS) {
+            return;
+        }
+        lastReactionAt = now;
+        const senderName = auth.user?.name;
+        channel.value.whisper('reaction', { k: kind, n: senderName });
+        pushReaction(kind, senderName);
+    }
 
     const turn = computed<GameTurn | null>(() => play.value?.turn ?? null);
     const isDrawer = computed(() => turn.value !== null && turn.value.drawer_id === myId.value && turn.value.status !== 'ended');
@@ -399,7 +435,12 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         channel.value = echo()
             .join(channelName)
             .listen('.play.updated', (state: GamePlay) => onBroadcast(state))
-            .listen('.chat.message', (message: GameChatMessage) => addMessage(message));
+            .listen('.chat.message', (message: GameChatMessage) => addMessage(message))
+            .listenForWhisper('reaction', (data: { k?: string; n?: string }) => {
+                if (data.k && (ROOM_REACTIONS as readonly string[]).includes(data.k)) {
+                    pushReaction(data.k as RoomReactionKind, typeof data.n === 'string' ? data.n : undefined);
+                }
+            });
         if (watching) {
             echo()
                 .private(spectatorsChannelName)
@@ -445,6 +486,7 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         window.clearInterval(presenceTimer);
         window.clearInterval(clockTimer);
         window.clearTimeout(refreshTimer);
+        reactionTimers.forEach((timer) => window.clearTimeout(timer));
         document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('pagehide', leave);
         if (channel.value !== null) {
@@ -464,6 +506,8 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         serverNow,
         channel,
         connectionStatus,
+        reactions,
+        sendReaction,
         turn,
         isDrawer,
         hasGuessed,

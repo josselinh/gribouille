@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends GameResultParticipant & Partial<Pick<GamePlayParticipant, 'is_connected' | 'exclusion_votes' | 'exclusion_votes_needed'>>">
 import { computed } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import UserLink from '@/components/UserLink.vue';
 import { focusRingClass } from '@/lib/buttons';
 import { intlLocale } from '@/lib/i18n';
@@ -50,6 +51,7 @@ const ranked = computed(() =>
 const soloDrawer = computed(() => (props.onlyOrganizerDraws ? (props.participants.find((participant) => participant.is_organizer) ?? null) : null));
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => guess.user_id) ?? []));
+const guessPointsByUserId = computed(() => new Map((props.turn?.guesses ?? []).map((guess) => [guess.user_id, guess.points])));
 </script>
 
 <template>
@@ -58,6 +60,7 @@ const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => gue
         class="flex items-center gap-3 border-b border-zinc-200 py-2 dark:border-zinc-700"
         :class="{ 'opacity-60': showsPresence && !soloDrawer.is_connected, 'font-medium': soloDrawer.id === myId }"
     >
+        <UserAvatar :user="soloDrawer" size="sm" />
         <span class="min-w-0 flex-1">
             <span class="block truncate">
                 <UserLink v-if="linksUsers" :user="soloDrawer" />
@@ -77,10 +80,15 @@ const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => gue
         <li
             v-for="(participant, index) in ranked"
             :key="participant.id"
-            class="flex items-center gap-3 py-2"
-            :class="{ 'opacity-60': (showsPresence && !participant.is_connected) || participant.is_excluded, 'font-medium': participant.id === myId }"
+            class="-mx-1.5 flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors duration-300"
+            :class="{
+                'opacity-60': (showsPresence && !participant.is_connected) || participant.is_excluded,
+                'font-medium': participant.id === myId,
+                'bg-emerald-50/70 dark:bg-emerald-950/30': turn?.status === 'drawing' && guesserIds.has(participant.id),
+            }"
         >
             <span class="w-5 text-right text-sm text-zinc-500 tabular-nums dark:text-zinc-400">{{ index + 1 }}</span>
+            <UserAvatar :user="participant" size="sm" />
             <span class="min-w-0 flex-1">
                 <span class="block truncate">
                     <UserLink v-if="linksUsers" :user="participant" />
@@ -103,8 +111,9 @@ const guesserIds = computed(() => new Set(props.turn?.guesses.map((guess) => gue
                 <AppIcon name="brush" />
                 <span class="sr-only">{{ $t('room.players.drawing') }}</span>
             </span>
-            <span v-else-if="guesserIds.has(participant.id)" class="text-emerald-600 dark:text-emerald-400" :title="$t('room.players.found')">
+            <span v-else-if="guesserIds.has(participant.id)" class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400" :title="$t('room.players.found')">
                 <AppIcon name="check" />
+                <span v-if="guessPointsByUserId.get(participant.id)" class="text-xs font-medium tabular-nums">+{{ numberFormat.format(guessPointsByUserId.get(participant.id)!) }}</span>
                 <span class="sr-only">{{ $t('room.players.found') }}</span>
             </span>
             <span class="text-sm tabular-nums">{{ numberFormat.format(participant.score) }}</span>

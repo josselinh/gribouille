@@ -7,6 +7,7 @@ import { fetchGroupCollection } from '@/api/groupCollections';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import DuplicateButton from '@/components/DuplicateButton.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import FilterPills from '@/components/FilterPills.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
@@ -252,19 +253,21 @@ watch(
                     </p>
                 </template>
 
-                <p
+                <EmptyState
                     v-if="groupCollection.word_groups.length === 0"
-                    class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400"
-                >
-                    {{ $t('groupCollections.show.empty') }}
-                </p>
+                    class="mt-4"
+                    icon="collections"
+                    :message="$t('groupCollections.show.empty')"
+                    boxed
+                />
 
-                <p
+                <EmptyState
                     v-else-if="shownWordGroups.length === 0 && isFiltered"
-                    class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400"
-                >
-                    {{ $t('groupCollections.show.groups.noResult') }}
-                </p>
+                    class="mt-4"
+                    icon="search"
+                    :message="$t('groupCollections.show.groups.noResult')"
+                    boxed
+                />
 
                 <ul v-if="shownWordGroups.length > 0" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <li v-for="wordGroup in shownWordGroups" :key="wordGroup.id" :class="cardGridItemClass">

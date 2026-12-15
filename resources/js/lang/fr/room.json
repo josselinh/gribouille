@@ -2,6 +2,13 @@
     "title": "Salon",
     "loading": "Entrée dans le salon…",
     "backToGame": "Retour à la partie",
+    "reactions": {
+        "label": "Réactions rapides",
+        "clap": "Applaudir",
+        "heart": "Cœur",
+        "laugh": "Rire",
+        "wow": "Impressionné"
+    },
     "sounds": "Sons",
     "reconnecting": "Connexion perdue, reconnexion…",
     "ended": "La partie est terminée : voici son classement et ses dessins.",
