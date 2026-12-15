@@ -11,6 +11,8 @@ import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
 import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
+import GameRoomReactionsBar from '@/components/GameRoomReactionsBar.vue';
+import GameRoomReactionsOverlay from '@/components/GameRoomReactionsOverlay.vue';
 import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { useCanvasDownload } from '@/composables/useCanvasDownload';
@@ -49,7 +51,7 @@ const auth = useAuthStore();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true, readOnly: props.readOnly });
-const { play, turn, lines, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus } = room;
+const { play, turn, lines, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus, reactions, sendReaction } = room;
 const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
 const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
@@ -100,6 +102,7 @@ const lobbyWait = computed(() => {
     }
 });
 const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10);
+const canReact = computed(() => !props.readOnly && !isPaused.value && (turn.value?.status === 'drawing' || turn.value?.status === 'ended'));
 const lettersCount = computed(() => turn.value?.hint?.filter((character) => character === null || /[\p{L}\p{N}]/u.test(character)).length ?? 0);
 
 /** The comments of the spectators reach everyone while the room waits or the play is paused, else the spectators only. */
@@ -302,6 +305,7 @@ watch(
                     >
                         <GameRoomCanvas ref="canvasRef" :game-id="gameId" :channel="channel" :turn="turn" my-id="" :is-paused="isPaused" :fitted="isFitted">
                             <template #canvas-overlay>
+                                <GameRoomReactionsOverlay :reactions="reactions" />
                                 <!-- A reported drawing is hidden once its turn is cancelled. -->
                                 <div
                                     v-if="turn?.status === 'ended' && turn.end_reason === 'reported'"
@@ -317,7 +321,11 @@ watch(
                             class="absolute top-0 right-0 bottom-0 flex"
                             :class="isWideLandscape ? 'left-[calc(var(--canvas-width)+0.75rem)]' : 'left-[calc(var(--canvas-width)+0.5rem)]'"
                         >
-                            <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" :read-only="readOnly" />
+                            <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" :read-only="readOnly">
+                                <template v-if="canReact" #above-field>
+                                    <GameRoomReactionsBar @react="sendReaction" />
+                                </template>
+                            </GameRoomChat>
                         </div>
                     </div>
                 </section>
@@ -342,7 +350,11 @@ watch(
                         :send="room.say" :read-only="readOnly"
                         :floats="!showsFullChat"
                         :hides-lines-in-portrait="hidesChatLines"
-                    />
+                    >
+                        <template v-if="canReact" #above-field>
+                            <GameRoomReactionsBar @react="sendReaction" />
+                        </template>
+                    </GameRoomChat>
                 </section>
             </div>
 

@@ -13,6 +13,8 @@ import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
 import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
+import GameRoomReactionsBar from '@/components/GameRoomReactionsBar.vue';
+import GameRoomReactionsOverlay from '@/components/GameRoomReactionsOverlay.vue';
 import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import GameRoomWordChoice from '@/components/GameRoomWordChoice.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
@@ -45,7 +47,7 @@ const { showToast } = useToasts();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId);
-const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus } = room;
+const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus, reactions, sendReaction } = room;
 const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
 useRoomDevice();
 
@@ -65,6 +67,7 @@ const timer = computed(() => {
     return `${Math.floor(secondsLeft.value / 60)}:${String(secondsLeft.value % 60).padStart(2, '0')}`;
 });
 const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10);
+const canReact = computed(() => !isPaused.value && ((turn.value?.status === 'drawing' && !isDrawer.value && hasGuessed.value) || turn.value?.status === 'ended'));
 
 const foundCelebration = ref<{ word: string; points: number | null } | null>(null);
 let foundCelebrationTimer: number | undefined;
@@ -525,6 +528,7 @@ watch(
                                         </div>
                                     </div>
                                 </Transition>
+                                <GameRoomReactionsOverlay :reactions="reactions" />
                                 <!-- A guesser reports the drawing being drawn. -->
                                 <button
                                     v-if="canReport"
@@ -564,7 +568,11 @@ watch(
                             class="absolute top-0 right-0 bottom-0 flex"
                             :class="isWideLandscape ? 'left-[calc(var(--canvas-width)+0.75rem)]' : 'left-[calc(var(--canvas-width)+0.5rem)]'"
                         >
-                            <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" />
+                            <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say">
+                                <template v-if="canReact" #above-field>
+                                    <GameRoomReactionsBar @react="sendReaction" />
+                                </template>
+                            </GameRoomChat>
                         </div>
                     </div>
                     <div
@@ -598,7 +606,11 @@ watch(
                         :send="room.say"
                         :floats="!showsFullChat"
                         :hides-lines-in-portrait="hidesChatLines"
-                    />
+                    >
+                        <template v-if="canReact" #above-field>
+                            <GameRoomReactionsBar @react="sendReaction" />
+                        </template>
+                    </GameRoomChat>
                 </section>
             </div>
 

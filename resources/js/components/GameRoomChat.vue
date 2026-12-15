@@ -191,6 +191,7 @@ watch(
                 <span v-else-if="line.kind === 'drawing'" class="text-zinc-500 dark:text-zinc-400">{{ $t('room.chat.drawing', { name: displayName(line.drawerId) }) }}</span>
             </li>
         </ol>
+        <slot name="above-field" />
         <form v-if="!readOnly" class="flex items-center gap-2 border-zinc-200 p-2 dark:border-zinc-800" :class="{
                 'border-t': !hidesLinesInPortrait,
                 'portrait:border-t-0 portrait:py-1': hidesLinesInPortrait,
