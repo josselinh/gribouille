@@ -33,6 +33,7 @@ class CurrentUserTest extends TestCase
                 'theme' => 'system',
                 'style' => 'christmas',
                 'locale' => 'en',
+                'drawing_tools_position' => 'right',
                 'email_notifications' => [
                     'word_group_access_requested' => true,
                     'group_collection_access_requested' => true,

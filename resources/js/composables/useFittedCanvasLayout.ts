@@ -1,4 +1,4 @@
-import { onUnmounted, ref, watch } from 'vue';
+import { onUnmounted, ref, toValue, watch, type MaybeRefOrGetter } from 'vue';
 import type { ToolsColumnLayout } from '@/lib/drawing';
 
 const BUTTON_HEIGHT_PX = 34;
@@ -44,48 +44,94 @@ function columnHeight(layout: ToolsColumnLayout): number {
     );
 }
 
+function splitColumnHeight(layout: ToolsColumnLayout): number {
+    return (
+        (layout.swatchPx - 2) +
+        layout.gapPx +
+        (layout.showShadeLabels ? 34 : 28) +
+        layout.gapPx +
+        3 * layout.swatchPx +
+        2 * layout.gapPx +
+        layout.groupGapPx +
+        CHAT_BUTTON_COLUMN_HEIGHT_PX
+    );
+}
+
 /**
- * Measures the canvas area (`canvasArea`) and chooses whether the drawer's tools stand in a column on its right
+ * Measures the canvas area (`canvasArea`) and chooses whether the drawer's tools stand in a column beside the canvas
  * (expanding buttons and gaps when spare horizontal room allows, without shrinking the canvas) or under it.
  */
-export function useFittedCanvasLayout() {
+export function useFittedCanvasLayout(options?: { isSplit?: MaybeRefOrGetter<boolean> }) {
     const canvasArea = ref<HTMLElement | null>(null);
     const leavesMoreRoomBelow = ref(false);
     const toolsRowHeight = ref(0);
     const toolsLayout = ref<ToolsColumnLayout>(COMPACT_COLUMN);
+    let lastSize: { width: number; height: number } | null = null;
 
-    const canvasAreaObserver = new ResizeObserver(([entry]) => {
-        if (!entry || entry.contentRect.width === 0 || entry.contentRect.height === 0) {
-            return;
-        }
-        const { width, height } = entry.contentRect;
+    function reservedWidth(layout: ToolsColumnLayout): number {
+        const single = columnReservedWidth(layout);
+
+        return toValue(options?.isSplit) ? single * 2 : single;
+    }
+
+    function recompute(width: number, height: number): void {
         const rowToolPx = width < 360 ? 28 : width < 400 ? 32 : width < 640 ? 36 : 40;
         const rowSwatchPx = width < 360 ? 32 : 36;
         toolsRowHeight.value = rowToolPx + 8 + 34 + 8 + rowSwatchPx + 8 + BUTTON_HEIGHT_PX + 10;
+
+        const isSplit = Boolean(toValue(options?.isSplit));
+        const freeWidth = Math.max(0, width - (height * 4) / 3);
+
+        if (isSplit) {
+            leavesMoreRoomBelow.value =
+                Math.min(width, ((height - toolsRowHeight.value) * 4) / 3) > Math.min(width - reservedWidth(COMPACT_COLUMN), (height * 4) / 3);
+            toolsLayout.value =
+                [SPACIOUS_COLUMN, MEDIUM_COLUMN, COMPACT_COLUMN].find(
+                    (preset) => reservedWidth(preset) <= freeWidth && splitColumnHeight(preset) <= height,
+                ) ?? COMPACT_COLUMN;
+
+            return;
+        }
 
         const minCol = columnHeight(COMPACT_COLUMN) <= height
             ? COMPACT_COLUMN
             : columnHeight(SHORT_COLUMN) <= height
               ? SHORT_COLUMN
               : TIGHT_SHORT_COLUMN;
-        leavesMoreRoomBelow.value = Math.min(width, ((height - toolsRowHeight.value) * 4) / 3) > Math.min(width - columnReservedWidth(minCol), (height * 4) / 3);
+        leavesMoreRoomBelow.value = Math.min(width, ((height - toolsRowHeight.value) * 4) / 3) > Math.min(width - reservedWidth(minCol), (height * 4) / 3);
 
-        const freeWidth = Math.max(0, width - (height * 4) / 3);
         const wideShort = columnHeight(WIDE_SHORT_COLUMN) <= height ? WIDE_SHORT_COLUMN : WIDE_TIGHT_SHORT_COLUMN;
         if (columnHeight(SPACIOUS_COLUMN) <= height) {
             toolsLayout.value =
                 [SPACIOUS_COLUMN, MEDIUM_COLUMN, COMPACT_COLUMN].find(
-                    (preset) => columnReservedWidth(preset) <= freeWidth && columnHeight(preset) <= height,
+                    (preset) => reservedWidth(preset) <= freeWidth && columnHeight(preset) <= height,
                 ) ?? COMPACT_COLUMN;
-        } else if (columnReservedWidth(wideShort) <= freeWidth) {
+        } else if (reservedWidth(wideShort) <= freeWidth) {
             toolsLayout.value = wideShort;
         } else {
             toolsLayout.value =
                 [MEDIUM_COLUMN, COMPACT_COLUMN].find(
-                    (preset) => columnReservedWidth(preset) <= freeWidth && columnHeight(preset) <= height,
+                    (preset) => reservedWidth(preset) <= freeWidth && columnHeight(preset) <= height,
                 ) ?? minCol;
         }
+    }
+
+    const canvasAreaObserver = new ResizeObserver(([entry]) => {
+        if (!entry || entry.contentRect.width === 0 || entry.contentRect.height === 0) {
+            return;
+        }
+        lastSize = { width: entry.contentRect.width, height: entry.contentRect.height };
+        recompute(lastSize.width, lastSize.height);
     });
+
+    watch(
+        () => toValue(options?.isSplit),
+        () => {
+            if (lastSize) {
+                recompute(lastSize.width, lastSize.height);
+            }
+        },
+    );
 
     watch(canvasArea, (element) => {
         canvasAreaObserver.disconnect();
@@ -101,6 +147,6 @@ export function useFittedCanvasLayout() {
         leavesMoreRoomBelow,
         toolsRowHeight,
         toolsLayout,
-        columnReservedWidth,
+        columnReservedWidth: reservedWidth,
     };
 }

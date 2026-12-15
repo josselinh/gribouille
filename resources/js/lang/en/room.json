@@ -52,6 +52,9 @@
     },
     "tools": {
         "label": "Drawing tools",
+        "moveLeft": "Move drawing tools to the left",
+        "moveRight": "Move drawing tools to the right",
+        "splitSides": "Split drawing tools on both sides",
         "brush": "Brush",
         "eraser": "Eraser",
         "fill": "Fill",

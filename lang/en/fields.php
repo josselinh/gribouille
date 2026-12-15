@@ -11,6 +11,7 @@ return [
     'style' => 'style',
     'language' => 'language',
     'locale' => 'language',
+    'drawing_tools_position' => 'drawing tools position',
     'email_notifications' => 'email notifications',
     'visibility' => 'visibility',
     'accepts_contributions' => 'open to contributions',

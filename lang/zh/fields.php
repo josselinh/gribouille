@@ -11,6 +11,7 @@ return [
     'style' => '风格',
     'language' => '语言',
     'locale' => '语言',
+    'drawing_tools_position' => '绘图工具位置',
     'email_notifications' => '邮件通知',
     'visibility' => '可见性',
     'accepts_contributions' => '开放贡献',

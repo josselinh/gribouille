@@ -5,6 +5,7 @@ import AppHeader from '@/components/AppHeader.vue';
 import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
 import { useCanvasDownload } from '@/composables/useCanvasDownload';
+import { useDrawingToolsPosition } from '@/composables/useDrawingToolsPosition';
 import { useFittedCanvasLayout } from '@/composables/useFittedCanvasLayout';
 import { useFullscreen } from '@/composables/useFullscreen';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -19,7 +20,10 @@ usePageTitle(() => t('draw.title'));
 useRoomDevice();
 
 const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
-const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout();
+const { toolsPosition, toggleToolsPosition } = useDrawingToolsPosition();
+const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout({
+    isSplit: () => toolsPosition.value === 'split',
+});
 
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
 const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
@@ -41,10 +45,13 @@ const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
                 </div>
                 <GameRoomControls
                     :shows-sounds="false"
+                    :shows-tools-position="!leavesMoreRoomBelow"
+                    :tools-position="toolsPosition"
                     shows-download
                     :can-download="!isBlank && !isDownloading"
                     :shows-fullscreen="isFullscreenSupported"
                     :is-fullscreen="isFullscreen"
+                    @toggle-tools-position="toggleToolsPosition"
                     @download="download"
                     @toggle-fullscreen="toggleFullscreen"
                 />
@@ -65,6 +72,7 @@ const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
                     sandbox
                     fitted
                     :tools-below="leavesMoreRoomBelow"
+                    :tools-position="toolsPosition"
                     :tools-layout="toolsLayout"
                 />
             </div>
