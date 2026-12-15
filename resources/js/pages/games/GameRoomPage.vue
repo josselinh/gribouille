@@ -65,6 +65,32 @@ const timer = computed(() => {
     return `${Math.floor(secondsLeft.value / 60)}:${String(secondsLeft.value % 60).padStart(2, '0')}`;
 });
 const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10);
+
+const foundCelebration = ref<{ word: string; points: number | null } | null>(null);
+let foundCelebrationTimer: number | undefined;
+
+function clearFoundCelebration(): void {
+    window.clearTimeout(foundCelebrationTimer);
+    foundCelebration.value = null;
+}
+
+watch(
+    [hasGuessed, () => turn.value?.id],
+    ([guessed, currentTurnId], [wasGuessed, previousTurnId]) => {
+        if (currentTurnId !== previousTurnId) {
+            clearFoundCelebration();
+        }
+        if (guessed && !wasGuessed && turn.value?.status === 'drawing' && !isDrawer.value) {
+            const points = turn.value.guesses.find((guess) => guess.user_id === myId.value)?.points ?? null;
+            foundCelebration.value = { word: turn.value.word ?? '', points };
+            window.clearTimeout(foundCelebrationTimer);
+            foundCelebrationTimer = window.setTimeout(() => {
+                foundCelebration.value = null;
+            }, 1800);
+        }
+    },
+);
+onUnmounted(clearFoundCelebration);
 const lettersCount = computed(() => turn.value?.hint?.filter((character) => character === null || /[\p{L}\p{N}]/u.test(character)).length ?? 0);
 /** The current player picks the word of their turn (not during a pause, which hides the words offered). */
 const isChoosingWord = computed(() => isDrawer.value && turn.value?.status === 'choosing' && !isPaused.value);
@@ -479,6 +505,26 @@ watch(
                             :tools-layout="toolsLayout"
                         >
                             <template #canvas-overlay>
+                                <Transition
+                                    enter-from-class="opacity-0 scale-95"
+                                    leave-to-class="opacity-0 scale-95"
+                                    enter-active-class="transition duration-200 ease-out"
+                                    leave-active-class="transition duration-300 ease-in"
+                                >
+                                    <div
+                                        v-if="foundCelebration"
+                                        class="pointer-events-none absolute inset-0 flex items-start justify-center rounded-lg p-3 ring-2 ring-emerald-500/80 ring-inset dark:ring-emerald-400/80"
+                                        role="status"
+                                    >
+                                        <div class="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-md dark:bg-emerald-500">
+                                            <AppIcon name="check" />
+                                            <span>{{ $t('room.turn.found', { word: foundCelebration.word }) }}</span>
+                                            <span v-if="foundCelebration.points !== null" class="rounded-full bg-white/20 px-2 py-0.5 text-xs tabular-nums">
+                                                +{{ foundCelebration.points }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </Transition>
                                 <!-- A guesser reports the drawing being drawn. -->
                                 <button
                                     v-if="canReport"
