@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { uploadGameDrawing } from '@/api/gamePlays';
-import AppIcon from '@/components/AppIcon.vue';
+import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import type { RoomChannel } from '@/composables/useGameRoom';
 import {
     BRUSH_SIZES,
@@ -693,10 +693,10 @@ const shadeButtonClass = (isActive: boolean): string =>
             : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100',
     ].join(' ');
 
-const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
-    dark: 'bg-zinc-700 border-zinc-800 dark:bg-zinc-500 dark:border-zinc-400',
-    normal: 'bg-zinc-400 border-zinc-500 dark:bg-zinc-300 dark:border-zinc-400',
-    light: 'bg-zinc-200 border-zinc-400 dark:bg-zinc-100 dark:border-zinc-300',
+const SHADE_ICONS: Record<ColorShade, IconName> = {
+    dark: 'shade-dark',
+    normal: 'shade-normal',
+    light: 'shade-light',
 };
 </script>
 
@@ -892,14 +892,8 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                                 :class="shadeButtonClass(shade === option)"
                                 @click="selectShade(option)"
                             >
-                                <span
-                                    v-if="layout.showShadeLabels"
-                                    class="truncate leading-none"
-                                    :class="layout.buttonPx >= 44 ? 'text-xs' : 'text-[11px]'"
-                                >
-                                    {{ $t(`room.tools.shadeNames.${option}`) }}
-                                </span>
-                                <span v-else class="size-3 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
+                                <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
                             </button>
                         </div>
                         <div class="grid grid-cols-3" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
@@ -953,8 +947,8 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                                     :class="shadeButtonClass(shade === option)"
                                     @click="selectShade(option)"
                                 >
-                                    <span class="size-2.5 shrink-0 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
-                                    <span class="truncate leading-none">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                    <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                    <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
                                 </button>
                             </div>
                         </div>
@@ -1009,7 +1003,8 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                                     :class="shadeButtonClass(shade === option)"
                                     @click="selectShade(option)"
                                 >
-                                    <span class="truncate leading-none">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                    <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                    <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
                                 </button>
                             </div>
                         </div>
@@ -1044,12 +1039,12 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                                 :aria-checked="shade === option"
                                 :aria-label="$t(`room.tools.shadeNames.${option}`)"
                                 :title="$t(`room.tools.shadeNames.${option}`)"
-                                class="h-7 gap-1.5 text-xs"
+                                class="h-7"
                                 :class="shadeButtonClass(shade === option)"
                                 @click="selectShade(option)"
                             >
-                                <span class="size-2.5 shrink-0 rounded-full border" :class="SHADE_DOT_CLASSES[option]" aria-hidden="true" />
-                                <span class="truncate">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
                             </button>
                         </div>
                         <div class="flex w-full items-center gap-2" role="radiogroup" :aria-label="$t('room.tools.colors')">
