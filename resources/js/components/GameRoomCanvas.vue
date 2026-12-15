@@ -146,6 +146,44 @@ function selectColor(hex: string): void {
 const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
 /** Whether the drawer may draw now: not while the play is paused. */
 const canDraw = computed(() => isDrawing.value && !props.isPaused);
+
+const brushCursor = ref<{ x: number; y: number; scale: number } | null>(null);
+const showBrushCursor = computed(() => canDraw.value && brushCursor.value !== null && (tool.value === 'brush' || tool.value === 'eraser'));
+const brushCursorStyle = computed(() => {
+    if (!brushCursor.value) {
+        return undefined;
+    }
+    const diameter = Math.max(4, size.value * brushCursor.value.scale);
+
+    return {
+        left: `${brushCursor.value.x}px`,
+        top: `${brushCursor.value.y}px`,
+        width: `${diameter}px`,
+        height: `${diameter}px`,
+        backgroundColor: tool.value === 'eraser' ? CANVAS_BACKGROUND : color.value,
+    };
+});
+
+function updateBrushCursor(event: PointerEvent): void {
+    if (!canDraw.value || event.pointerType === 'touch' || !canvas.value) {
+        brushCursor.value = null;
+
+        return;
+    }
+    const rect = canvas.value.getBoundingClientRect();
+    if (rect.width === 0) {
+        return;
+    }
+    brushCursor.value = {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+        scale: rect.width / CANVAS_WIDTH,
+    };
+}
+
+function clearBrushCursor(): void {
+    brushCursor.value = null;
+}
 const isCanvasBlank = computed(() => operationsCount.value === 0 || lastOperationKind.value === 'clear');
 /** Whether what the page puts after the tools shows: while the drawer draws. */
 const showsToolsEnd = computed(() => canDraw.value);
@@ -283,6 +321,7 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
+    updateBrushCursor(event);
     if (currentStroke === null || context === null) {
         return;
     }
@@ -665,14 +704,22 @@ const SHADE_DOT_CLASSES: Record<ColorShade, string> = {
                 :width="CANVAS_WIDTH"
                 :height="CANVAS_HEIGHT"
                 class="block size-full touch-none rounded-lg border border-zinc-200 bg-white select-none dark:border-zinc-700"
-                :class="{ 'cursor-crosshair': canDraw }"
+                :class="{ 'cursor-none': showBrushCursor, 'cursor-crosshair': canDraw && !showBrushCursor }"
                 :aria-label="$t('room.canvas.label')"
                 role="img"
                 @pointerdown="onPointerDown"
+                @pointerenter="updateBrushCursor"
                 @pointermove="onPointerMove"
+                @pointerleave="clearBrushCursor"
                 @pointerup="onPointerUp"
                 @pointercancel="onPointerUp"
                 @lostpointercapture="onPointerUp"
+            />
+            <div
+                v-if="showBrushCursor"
+                aria-hidden="true"
+                class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-zinc-900/80 opacity-80 ring-1 ring-white/80"
+                :style="brushCursorStyle"
             />
             <slot name="canvas-overlay" />
         </div>
