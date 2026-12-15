@@ -3,6 +3,8 @@
 namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\Locale;
+use App\Models\Game;
+use App\Models\GamePlay;
 use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -13,14 +15,61 @@ class UserProfileControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_show_returns_the_name_without_the_email(): void
+    public function test_show_returns_the_name_and_public_stats_without_the_email(): void
     {
         $user = User::factory()->create(['name' => 'Alice']);
 
         $this->actingAs(User::factory()->create())
             ->getJson("/api/users/{$user->id}")
             ->assertOk()
-            ->assertExactJson(['data' => ['id' => $user->id, 'name' => 'Alice']]);
+            ->assertExactJson([
+                'data' => [
+                    'id' => $user->id,
+                    'name' => 'Alice',
+                    'stats' => [
+                        'word_groups_count' => 0,
+                        'group_collections_count' => 0,
+                        'organized_games_count' => 0,
+                        'played_games_count' => 0,
+                    ],
+                ],
+            ]);
+    }
+
+    public function test_show_counts_only_visible_items_and_public_games(): void
+    {
+        $viewer = User::factory()->create();
+        $alice = User::factory()->create(['name' => 'Alice']);
+
+        $publicGroup = WordGroup::factory()->public()->createdBy($alice)->create();
+        WordGroup::factory()->private()->createdBy($alice)->create();
+        $sharedGroup = WordGroup::factory()->private()->openToContributions()->createdBy($alice)->create();
+        $sharedGroup->members()->attach($viewer);
+
+        GroupCollection::factory()->public()->createdBy($alice)->create();
+        GroupCollection::factory()->private()->createdBy($alice)->create();
+
+        Game::factory()->on($publicGroup)->organizedBy($alice)->create();
+        Game::factory()->on($publicGroup)->private()->organizedBy($alice)->create();
+        Game::factory()->on($publicGroup)->cancelled()->organizedBy($alice)->create();
+
+        $playedGame = Game::factory()->past()->create();
+        $play = GamePlay::factory()->for($playedGame)->create();
+        $play->participants()->attach($alice->id, ['score' => 100, 'turn_order' => 1]);
+
+        $excludedGame = Game::factory()->past()->create();
+        $excludedPlay = GamePlay::factory()->for($excludedGame)->create();
+        $excludedPlay->participants()->attach($alice->id, ['score' => 0, 'turn_order' => 1, 'excluded_at' => now()]);
+
+        $this->actingAs($viewer)
+            ->getJson("/api/users/{$alice->id}")
+            ->assertOk()
+            ->assertJsonPath('data.stats', [
+                'word_groups_count' => 2,
+                'group_collections_count' => 1,
+                'organized_games_count' => 1,
+                'played_games_count' => 1,
+            ]);
     }
 
     public function test_returns_404_for_unknown_user(): void
