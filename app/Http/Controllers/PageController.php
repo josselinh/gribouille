@@ -63,6 +63,22 @@ class PageController extends Controller
     }
 
     /**
+     * The free-draw page, indexed in every version of the site.
+     */
+    public function draw(Request $request): Response
+    {
+        $interfaceLocale = $this->interfaceLocale($request);
+
+        return $this->render(new PageMeta(
+            title: __('seo.draw.title'),
+            description: __('seo.draw.description'),
+            path: '/draw',
+            indexable: true,
+            interfaceLocale: $interfaceLocale,
+        ));
+    }
+
+    /**
      * The privacy policy, indexed in every version of the site.
      */
     public function privacy(Request $request): Response

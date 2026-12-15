@@ -13,6 +13,7 @@ import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { useCanvasDownload } from '@/composables/useCanvasDownload';
 import { useFullscreen } from '@/composables/useFullscreen';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -50,6 +51,11 @@ const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true, readOnly: props.readOnly });
 const { play, turn, lines, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus } = room;
 const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
+const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
+const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
+const canDownloadDrawing = computed(
+    () => !isBlank.value && !isDownloading.value && turn.value !== null && turn.value.status !== 'choosing' && turn.value.end_reason !== 'reported',
+);
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -263,9 +269,12 @@ watch(
                     :is-last-seconds="isLastSeconds"
                     :is-paused="isPaused"
                     shows-ranking
+                    :shows-download="!readOnly"
+                    :can-download="canDownloadDrawing"
                     :shows-fullscreen="isFullscreenSupported"
                     :is-fullscreen="isFullscreen"
                     @open-ranking="isRankingOpen = true"
+                    @download="download"
                     @toggle-fullscreen="toggleFullscreen"
                 />
             </div>
@@ -291,7 +300,7 @@ watch(
                                     : '[--canvas-width:min(calc(100cqw-14.5rem),calc(100cqh*4/3))]'),
                         ]"
                     >
-                        <GameRoomCanvas :game-id="gameId" :channel="channel" :turn="turn" my-id="" :is-paused="isPaused" :fitted="isFitted">
+                        <GameRoomCanvas ref="canvasRef" :game-id="gameId" :channel="channel" :turn="turn" my-id="" :is-paused="isPaused" :fitted="isFitted">
                             <template #canvas-overlay>
                                 <!-- A reported drawing is hidden once its turn is cancelled. -->
                                 <div

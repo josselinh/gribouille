@@ -8,30 +8,40 @@ import { areRoomSoundsMuted, setRoomSoundsMuted } from '@/lib/roomSounds';
  * left in the turn, the ranking (opened in a dialog), the players of the waiting room (opened in a dialog on phones,
  * `playersLabel`), the pause of the play (its organizer), the sounds and the end of the game (its organizer).
  */
-defineProps<{
-    timer?: string | null;
-    isLastSeconds?: boolean;
-    showsRanking?: boolean;
-    /** In the waiting room: the label of the button opening its players, shown on phones only. */
-    playersLabel?: string;
-    /** During the play, for the organizer: the button pausing or resuming it. */
-    canPause?: boolean;
-    isPaused?: boolean;
-    /** During the play, for the organizer: the button ending the game (confirmed by the page). */
-    canEnd?: boolean;
-    showsFullscreen?: boolean;
-    isFullscreen?: boolean;
-}>();
+withDefaults(
+    defineProps<{
+        timer?: string | null;
+        isLastSeconds?: boolean;
+        showsRanking?: boolean;
+        /** In the waiting room: the label of the button opening its players, shown on phones only. */
+        playersLabel?: string;
+        /** During the play, for the organizer: the button pausing or resuming it. */
+        canPause?: boolean;
+        isPaused?: boolean;
+        /** During the play, for the organizer: the button ending the game (confirmed by the page). */
+        canEnd?: boolean;
+        showsDownload?: boolean;
+        canDownload?: boolean;
+        showsSounds?: boolean;
+        showsFullscreen?: boolean;
+        isFullscreen?: boolean;
+    }>(),
+    {
+        canDownload: true,
+        showsSounds: true,
+    },
+);
 
 const emit = defineEmits<{
     openRanking: [];
     openPlayers: [];
     togglePause: [];
     end: [];
+    download: [];
     toggleFullscreen: [];
 }>();
 
-const buttonBaseClass = 'flex size-9 items-center justify-center rounded-lg';
+const buttonBaseClass = 'flex size-9 items-center justify-center rounded-lg disabled:opacity-40';
 const buttonToneClass = 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
 const buttonClass = `${buttonBaseClass} ${buttonToneClass}`;
 </script>
@@ -84,9 +94,26 @@ const buttonClass = `${buttonBaseClass} ${buttonToneClass}`;
             <AppIcon name="players" />
             <span class="sr-only">{{ playersLabel }}</span>
         </button>
-        <button type="button" :class="[buttonClass, focusRingClass]" :aria-pressed="!areRoomSoundsMuted" @click="setRoomSoundsMuted(!areRoomSoundsMuted)">
+        <button
+            v-if="showsSounds"
+            type="button"
+            :class="[buttonClass, focusRingClass]"
+            :aria-pressed="!areRoomSoundsMuted"
+            @click="setRoomSoundsMuted(!areRoomSoundsMuted)"
+        >
             <AppIcon :name="areRoomSoundsMuted ? 'muted' : 'sound'" />
             <span class="sr-only">{{ $t('room.sounds') }}</span>
+        </button>
+        <button
+            v-if="showsDownload"
+            type="button"
+            :class="[buttonClass, focusRingClass]"
+            :disabled="!canDownload"
+            :title="$t('draw.download')"
+            @click="emit('download')"
+        >
+            <AppIcon name="download" />
+            <span class="sr-only">{{ $t('draw.download') }}</span>
         </button>
         <button
             v-if="showsFullscreen"

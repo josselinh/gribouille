@@ -37,25 +37,36 @@ import type { GameTurn } from '@/types/models';
  * they ask the others for their drawing, and the first player to answer sends it back to them (`to`). Once their turn
  * is over, the drawer's device sends the picture for the gallery.
  */
-const props = defineProps<{
-    gameId: string;
-    channel: RoomChannel | null;
-    turn: GameTurn | null;
-    myId: string;
-    /** While the organizer pauses the play, nobody draws. */
-    isPaused?: boolean;
-    /** Where the tools go on a phone in landscape (a selector), beside the canvas rather than under it. */
-    toolsTarget?: string;
-    /**
-     * The canvas fits the room the page gives it (a size container giving `--canvas-width`: on a wider screen, and for
-     * the drawer everywhere), its tools in a column on its right or, with `toolsBelow`, under it.
-     */
-    fitted?: boolean;
-    /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
-    toolsBelow?: boolean;
-    /** In a column beside a fitted canvas, its adaptive button/swatch sizes and gaps. */
-    toolsLayout?: ToolsColumnLayout;
-}>();
+const props = withDefaults(
+    defineProps<{
+        gameId?: string;
+        channel?: RoomChannel | null;
+        turn?: GameTurn | null;
+        myId?: string;
+        /** Free-draw mode outside a game: always drawable, no WebSocket sync or upload. */
+        sandbox?: boolean;
+        /** While the organizer pauses the play, nobody draws. */
+        isPaused?: boolean;
+        /** Where the tools go on a phone in landscape (a selector), beside the canvas rather than under it. */
+        toolsTarget?: string;
+        /**
+         * The canvas fits the room the page gives it (a size container giving `--canvas-width`: on a wider screen, and for
+         * the drawer everywhere), its tools in a column on its right or, with `toolsBelow`, under it.
+         */
+        fitted?: boolean;
+        /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
+        toolsBelow?: boolean;
+        /** In a column beside a fitted canvas, its adaptive button/swatch sizes and gaps. */
+        toolsLayout?: ToolsColumnLayout;
+    }>(),
+    {
+        gameId: '',
+        channel: null,
+        turn: null,
+        myId: '',
+        sandbox: false,
+    },
+);
 
 const DEFAULT_TOOLS_LAYOUT: ToolsColumnLayout = {
     columns: 3,
@@ -143,7 +154,7 @@ function selectColor(hex: string): void {
     tool.value = tool.value === 'eraser' ? 'brush' : tool.value;
 }
 
-const isDrawing = computed(() => props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId);
+const isDrawing = computed(() => props.sandbox || (props.turn?.status === 'drawing' && props.turn.drawer_id === props.myId));
 /** Whether the drawer may draw now: not while the play is paused. */
 const canDraw = computed(() => isDrawing.value && !props.isPaused);
 
@@ -199,7 +210,7 @@ async function snapshot(): Promise<Blob | null> {
     return exportDrawing(canvas.value);
 }
 
-defineExpose({ snapshot });
+defineExpose({ snapshot, isCanvasBlank });
 
 function clearRedoStack(): void {
     undoneOperations = [];
@@ -228,7 +239,7 @@ function resetForTurn(isEntering: boolean): void {
     stopSyncing();
     render();
     const turn = props.turn;
-    isSynced = turn === null || turn.status !== 'drawing' || (turn.drawer_id === props.myId && !isEntering);
+    isSynced = props.sandbox || turn === null || turn.status !== 'drawing' || (turn.drawer_id === props.myId && !isEntering);
     if (!isSynced) {
         startSyncing();
     }
@@ -401,6 +412,9 @@ function clear(): void {
 
 /** Adds an operation to those to send, merging the points of a stroke being drawn. */
 function queue(operation: WireOperation): void {
+    if (props.sandbox) {
+        return;
+    }
     const last = pending[pending.length - 1];
     if (operation.a === 'more' && last !== undefined && (last.a === 'more' || last.a === 'start') && last.id === operation.id) {
         last.p.push(...operation.p);

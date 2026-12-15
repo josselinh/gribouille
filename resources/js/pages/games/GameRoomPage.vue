@@ -16,13 +16,14 @@ import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
 import GameRoomWordChoice from '@/components/GameRoomWordChoice.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import { useCanvasDownload } from '@/composables/useCanvasDownload';
+import { useFittedCanvasLayout } from '@/composables/useFittedCanvasLayout';
 import { useFullscreen } from '@/composables/useFullscreen';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useRoomDevice } from '@/composables/useRoomDevice';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { type ToolsColumnLayout } from '@/lib/drawing';
 import { formatGameStart } from '@/lib/games';
 import { unlockRoomSounds } from '@/lib/roomSounds';
 import type { Game, GamePlayParticipant, GamePlaySpectator } from '@/types/models';
@@ -187,6 +188,10 @@ async function confirmSpectatorExclusion(): Promise<void> {
 
 /* Reporting the drawing being drawn, with a copy of it as the device shows it. */
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
+const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
+const canDownloadDrawing = computed(
+    () => !isBlank.value && !isDownloading.value && turn.value !== null && turn.value.status !== 'choosing' && turn.value.end_reason !== 'reported',
+);
 const isConfirmingReport = ref(false);
 const canReport = computed(() => turn.value?.status === 'drawing' && !isDrawer.value);
 
@@ -234,97 +239,7 @@ onUnmounted(() => {
 /** The canvas fits the room left under the line of the turn: in landscape, and for the drawer on every screen. */
 const isFitted = computed(() => isLandscape.value || isDrawer.value);
 
-/**
- * Once fitted, the drawer's tools stand where they leave the canvas the most room, as the room of the canvas is
- * measured: in a column on its right (expanding buttons and gaps when spare horizontal room allows, without ever
- * shrinking the canvas), or under it, the button of the chat under them.
- */
-const BUTTON_HEIGHT_PX = 34;
-const CHAT_BUTTON_COLUMN_HEIGHT_PX = 38;
-const SHORT_CHAT_BUTTON_HEIGHT_PX = 34;
-
-const SPACIOUS_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 48, swatchPx: 40, gapPx: 8, groupGapPx: 12, showShadeLabels: true };
-const MEDIUM_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 40, swatchPx: 34, gapPx: 6, groupGapPx: 10, showShadeLabels: true };
-const COMPACT_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 36, swatchPx: 30, gapPx: 4, groupGapPx: 8, showShadeLabels: false };
-const WIDE_SHORT_COLUMN: ToolsColumnLayout = { columns: 9, buttonPx: 48, swatchPx: 52, gapPx: 6, groupGapPx: 14, showShadeLabels: true, fillWidth: true, minWidthPx: 380 };
-const WIDE_TIGHT_SHORT_COLUMN: ToolsColumnLayout = { columns: 9, buttonPx: 40, swatchPx: 40, gapPx: 6, groupGapPx: 10, showShadeLabels: true, fillWidth: true, minWidthPx: 380 };
-const SHORT_COLUMN: ToolsColumnLayout = { columns: 6, buttonPx: 36, swatchPx: 32, gapPx: 6, groupGapPx: 8, showShadeLabels: true, fillWidth: true, minWidthPx: 212 };
-const TIGHT_SHORT_COLUMN: ToolsColumnLayout = { columns: 6, buttonPx: 32, swatchPx: 28, gapPx: 4, groupGapPx: 6, showShadeLabels: true, fillWidth: true, minWidthPx: 212 };
-
-function columnInnerWidth(layout: ToolsColumnLayout): number {
-    return layout.minWidthPx ?? layout.columns * layout.buttonPx + (layout.columns - 1) * layout.gapPx;
-}
-
-function columnReservedWidth(layout: ToolsColumnLayout): number {
-    return columnInnerWidth(layout) + 8;
-}
-
-function columnHeight(layout: ToolsColumnLayout): number {
-    if (layout.columns === 9) {
-        return layout.buttonPx + layout.groupGapPx + (layout.swatchPx - 8) + layout.gapPx * 2 + layout.swatchPx + layout.groupGapPx + 42;
-    }
-    if (layout.columns === 6) {
-        return 2 * layout.buttonPx + layout.gapPx + layout.groupGapPx + layout.swatchPx + layout.gapPx + 2 * layout.swatchPx + layout.gapPx + layout.groupGapPx + SHORT_CHAT_BUTTON_HEIGHT_PX;
-    }
-
-    return (
-        3 * layout.buttonPx +
-        2 * layout.gapPx +
-        layout.groupGapPx +
-        (layout.swatchPx - 2) +
-        layout.gapPx +
-        (layout.showShadeLabels ? 34 : 28) +
-        layout.gapPx +
-        3 * layout.swatchPx +
-        2 * layout.gapPx +
-        layout.groupGapPx +
-        CHAT_BUTTON_COLUMN_HEIGHT_PX
-    );
-}
-
-const canvasArea = ref<HTMLElement | null>(null);
-const leavesMoreRoomBelow = ref(false);
-const toolsRowHeight = ref(0);
-const toolsLayout = ref<ToolsColumnLayout>(COMPACT_COLUMN);
-const canvasAreaObserver = new ResizeObserver(([entry]) => {
-    if (!entry || entry.contentRect.width === 0 || entry.contentRect.height === 0) {
-        return;
-    }
-    const { width, height } = entry.contentRect;
-    const rowToolPx = width < 360 ? 28 : width < 400 ? 32 : width < 640 ? 36 : 40;
-    const rowSwatchPx = width < 360 ? 32 : 36;
-    toolsRowHeight.value = rowToolPx + 8 + 34 + 8 + rowSwatchPx + 8 + BUTTON_HEIGHT_PX + 10;
-
-    const minCol = columnHeight(COMPACT_COLUMN) <= height
-        ? COMPACT_COLUMN
-        : columnHeight(SHORT_COLUMN) <= height
-          ? SHORT_COLUMN
-          : TIGHT_SHORT_COLUMN;
-    leavesMoreRoomBelow.value = Math.min(width, ((height - toolsRowHeight.value) * 4) / 3) > Math.min(width - columnReservedWidth(minCol), (height * 4) / 3);
-
-    const freeWidth = Math.max(0, width - (height * 4) / 3);
-    const wideShort = columnHeight(WIDE_SHORT_COLUMN) <= height ? WIDE_SHORT_COLUMN : WIDE_TIGHT_SHORT_COLUMN;
-    if (columnHeight(SPACIOUS_COLUMN) <= height) {
-        toolsLayout.value =
-            [SPACIOUS_COLUMN, MEDIUM_COLUMN, COMPACT_COLUMN].find(
-                (preset) => columnReservedWidth(preset) <= freeWidth && columnHeight(preset) <= height,
-            ) ?? COMPACT_COLUMN;
-    } else if (columnReservedWidth(wideShort) <= freeWidth) {
-        toolsLayout.value = wideShort;
-    } else {
-        toolsLayout.value =
-            [MEDIUM_COLUMN, COMPACT_COLUMN].find(
-                (preset) => columnReservedWidth(preset) <= freeWidth && columnHeight(preset) <= height,
-            ) ?? minCol;
-    }
-});
-watch(canvasArea, (element) => {
-    canvasAreaObserver.disconnect();
-    if (element) {
-        canvasAreaObserver.observe(element);
-    }
-});
-onUnmounted(() => canvasAreaObserver.disconnect());
+const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout();
 const isToolsBelow = computed(() => isDrawer.value && leavesMoreRoomBelow.value);
 /** On a fitted canvas, a guesser's chat stands in a column on its right (20 rem at least), taking the room it leaves. */
 const hasChatByCanvas = computed(() => isFitted.value && !isDrawer.value && !showsFullChat.value);
@@ -507,11 +422,14 @@ watch(
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-end="isOrganizer"
+                    shows-download
+                    :can-download="canDownloadDrawing"
                     :shows-fullscreen="isFullscreenSupported"
                     :is-fullscreen="isFullscreen"
                     @open-ranking="isRankingOpen = true"
                     @toggle-pause="togglePause"
                     @end="isConfirmingEnd = true"
+                    @download="download"
                     @toggle-fullscreen="toggleFullscreen"
                 />
             </div>
