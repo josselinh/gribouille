@@ -10,6 +10,8 @@ import { onMounted, onUnmounted } from 'vue';
  */
 export function useRoomDevice() {
     let wakeLock: WakeLockSentinel | null = null;
+    let fullscreenSyncTimer: number | undefined;
+    let fullscreenSyncFrame: number | undefined;
 
     async function keepScreenOn(): Promise<void> {
         if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || (wakeLock !== null && !wakeLock.released)) {
@@ -35,6 +37,19 @@ export function useRoomDevice() {
         void keepScreenOn();
     }
 
+    function onFullscreenChange(): void {
+        updateVisibleArea();
+        if (fullscreenSyncFrame !== undefined) {
+            window.cancelAnimationFrame(fullscreenSyncFrame);
+        }
+        fullscreenSyncFrame = window.requestAnimationFrame(() => {
+            fullscreenSyncFrame = undefined;
+            updateVisibleArea();
+        });
+        window.clearTimeout(fullscreenSyncTimer);
+        fullscreenSyncTimer = window.setTimeout(updateVisibleArea, 150);
+    }
+
     onMounted(() => {
         void keepScreenOn();
         document.documentElement.classList.add('room-shown');
@@ -43,14 +58,20 @@ export function useRoomDevice() {
         window.visualViewport?.addEventListener('scroll', updateVisibleArea);
         window.addEventListener('resize', updateVisibleArea);
         document.addEventListener('visibilitychange', onVisibilityChange);
+        document.addEventListener('fullscreenchange', onFullscreenChange);
     });
 
     onUnmounted(() => {
         void wakeLock?.release();
+        if (fullscreenSyncFrame !== undefined) {
+            window.cancelAnimationFrame(fullscreenSyncFrame);
+        }
+        window.clearTimeout(fullscreenSyncTimer);
         window.visualViewport?.removeEventListener('resize', updateVisibleArea);
         window.visualViewport?.removeEventListener('scroll', updateVisibleArea);
         window.removeEventListener('resize', updateVisibleArea);
         document.removeEventListener('visibilitychange', onVisibilityChange);
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
         document.documentElement.style.removeProperty('--room-height');
         document.documentElement.style.removeProperty('--room-top');
         document.documentElement.style.removeProperty('--room-bottom');

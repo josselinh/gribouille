@@ -676,7 +676,7 @@ watch(
             <!-- On phones, the chat reaches the edges and the bottom of the sheet, so that its field is a bar above the keyboard,
                  and never takes more than the visible part of the screen leaves under the title. -->
             <div
-                class="flex h-[min(28rem,60dvh)] flex-col max-sm:-mx-5 max-sm:-mb-[max(1.25rem,env(safe-area-inset-bottom))] max-sm:h-[min(28rem,calc(var(--room-height,100dvh)-5rem))]"
+                class="flex h-[min(28rem,60dvh)] flex-col max-sm:-mx-5 max-sm:-mb-[max(1.25rem,env(safe-area-inset-bottom))] max-sm:h-[min(28rem,calc(var(--room-height,100dvh)-5rem))] phone-landscape:-mx-4 phone-landscape:-mb-2.5 phone-landscape:h-[min(28rem,calc(var(--room-height,100dvh)-4rem))]"
             >
                 <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="chatFieldLabel" :send="room.say" fills-sheet focuses-field />
             </div>
