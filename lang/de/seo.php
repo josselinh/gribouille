@@ -9,6 +9,10 @@ return [
         'title' => 'Entdecken',
         'description' => 'Durchstöbere die von der Community geteilten Wortlisten, um direkt auf Gribouille zu spielen oder sie für deine Spiele zu exportieren.',
     ],
+    'draw' => [
+        'title' => 'Freies Zeichnen',
+        'description' => 'Übe das Zeichnen oder probiere die Werkzeuge auf Gribouille frei aus.',
+    ],
     'privacy' => [
         'title' => 'Datenschutzerklärung',
         'description' => 'Welche Daten Gribouille über dich speichert, warum und wie du sie löschst.',

@@ -2,6 +2,13 @@
     "title": "Raum",
     "loading": "Raum wird betreten…",
     "backToGame": "Zurück zum Spiel",
+    "reactions": {
+        "label": "Schnellreaktionen",
+        "clap": "Applaudieren",
+        "heart": "Gefällt mir",
+        "laugh": "Lachen",
+        "wow": "Wow"
+    },
     "sounds": "Töne",
     "reconnecting": "Verbindung verloren, neu verbinden…",
     "ended": "Das Spiel ist vorbei: Hier sind die Rangliste und die Zeichnungen.",

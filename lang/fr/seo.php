@@ -9,6 +9,10 @@ return [
         'title' => 'Explorer',
         'description' => 'Parcourez les listes de mots partagées par la communauté pour jouer sur Gribouille ou les exporter pour vos parties.',
     ],
+    'draw' => [
+        'title' => 'Dessin libre',
+        'description' => 'Entraînez-vous à dessiner ou testez librement les outils sur Gribouille.',
+    ],
     'privacy' => [
         'title' => 'Politique de confidentialité',
         'description' => 'Les données que Gribouille conserve à votre sujet, pourquoi, et comment les supprimer.',

@@ -3,6 +3,7 @@ import auth from './auth.json';
 import common from './common.json';
 import contributions from './contributions.json';
 import deletion from './deletion.json';
+import draw from './draw.json';
 import duplication from './duplication.json';
 import editing from './editing.json';
 import exports from './exports.json';
@@ -32,6 +33,7 @@ export default {
     common,
     contributions,
     deletion,
+    draw,
     duplication,
     editing,
     exports,

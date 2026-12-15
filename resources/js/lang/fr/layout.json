@@ -51,6 +51,7 @@
         },
         "findGame": "Trouver une partie",
         "createGame": "Créer une partie",
+        "freeDraw": "Dessin libre",
         "explore": "Explorer",
         "registeredGames": "Parties où je suis inscrit",
         "organizedGames": "Parties que j’ai organisées",
