@@ -8,6 +8,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import AddToCollectionButton from '@/components/AddToCollectionButton.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import DuplicateButton from '@/components/DuplicateButton.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import ItemHeader from '@/components/ItemHeader.vue';
 import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
@@ -216,9 +217,13 @@ watch(wordGroupId, loadWords, { immediate: true });
 
                 <LoadError v-if="haveWordsFailed" class="mt-4" :message="$t('exports.panel.loadFailed')" @retry="loadWords" />
 
-                <p v-else-if="words && shownWords.length === 0" class="mt-4 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
-                    {{ search ? $t('words.search.noResult', { q: search }) : $t('wordGroups.show.empty') }}
-                </p>
+                <EmptyState
+                    v-else-if="words && shownWords.length === 0"
+                    class="mt-4"
+                    :icon="search ? 'search' : 'words'"
+                    :message="search ? $t('words.search.noResult', { q: search }) : $t('wordGroups.show.empty')"
+                    boxed
+                />
 
                 <template v-else-if="words">
                     <ul

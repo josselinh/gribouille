@@ -5,6 +5,7 @@ import { RouterLink, type LocationQueryRaw, type RouteLocationNamedRaw } from 'v
 import { deleteGameAlert, fetchGameAlerts, updateGameAlert, type GameAlert } from '@/api/gameAlerts';
 import AccountNav from '@/components/AccountNav.vue';
 import AppIcon from '@/components/AppIcon.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import LoadError from '@/components/LoadError.vue';
@@ -272,13 +273,12 @@ const sectionClass = `mt-6 ${listPanelClass}`;
                 <LoadError v-if="status === 'failed'" class="mt-6" :message="$t('games.alerts.loadFailed')" @retry="load" />
                 <p v-else-if="status === 'loading'" class="mt-6 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
 
-                <div v-else-if="!alerts.length" class="mt-6 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 p-6 text-center">
-                    <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.alerts.empty') }}</p>
-                    <RouterLink :to="{ name: 'games.find' }" :class="[primaryButtonClass, 'mt-4']">
+                <EmptyState v-else-if="!alerts.length" class="mt-6" icon="alerts" :message="$t('games.alerts.empty')" boxed>
+                    <RouterLink :to="{ name: 'games.find' }" :class="[primaryButtonClass, 'mt-1']">
                         <AppIcon name="bell" />
                         {{ $t('games.alerts.findGames') }}
                     </RouterLink>
-                </div>
+                </EmptyState>
 
                 <ul v-else class="mt-6 divide-y divide-zinc-200 dark:divide-zinc-800">
                     <li v-for="alert in alerts" :key="alert.id" class="py-5 first:pt-0 last:pb-0">

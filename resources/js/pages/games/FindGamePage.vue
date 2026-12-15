@@ -7,6 +7,7 @@ import { createGameAlert } from '@/api/gameAlerts';
 import { fetchGames, type GameFilters } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import GameListRow from '@/components/GameListRow.vue';
 import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
@@ -769,9 +770,12 @@ async function saveAlert(): Promise<void> {
                     </ul>
                 </div>
             </div>
-            <p v-else-if="isEmpty" class="text-sm text-zinc-500 dark:text-zinc-400">
-                {{ hasFilters ? $t('games.find.emptyFiltered') : $t('games.find.empty') }}
-            </p>
+            <EmptyState
+                v-else-if="isEmpty"
+                :icon="hasFilters ? 'search' : 'games'"
+                :message="hasFilters ? $t('games.find.emptyFiltered') : $t('games.find.empty')"
+                boxed
+            />
 
             <p v-if="list.status === 'loading' || ongoing.status === 'loading'" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('common.loading') }}</p>
             <LoadError v-else-if="list.status === 'failed'" class="mt-4" :message="$t('games.find.loadFailed')" @retry="loadPage(list.page + 1)" />

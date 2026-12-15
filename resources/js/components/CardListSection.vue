@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends { id: string }">
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import CardGridSkeleton from '@/components/CardGridSkeleton.vue';
+import EmptyState, { type EmptyStateIcon } from '@/components/EmptyState.vue';
 import LoadError from '@/components/LoadError.vue';
 import PaginationNav from '@/components/PaginationNav.vue';
 import { secondaryButtonClass } from '@/lib/buttons';
@@ -26,6 +27,7 @@ withDefaults(
         hasFailed: boolean;
         /** Shown when the list is empty, unless the `empty` slot is given. */
         emptyMessage?: string;
+        emptyIcon?: EmptyStateIcon;
         /** Shown in preview mode when there are more results than displayed. */
         seeAll?: { label: string; to: RouteLocationRaw };
         paginated: boolean;
@@ -71,7 +73,7 @@ defineSlots<{
         <LoadError v-else-if="hasFailed" class="mt-4" :message="$t('common.listLoadFailed')" @retry="$emit('retry')" />
         <div v-else-if="result?.data.length === 0" class="mt-4">
             <slot name="empty">
-                <p class="text-zinc-500 dark:text-zinc-400">{{ emptyMessage }}</p>
+                <EmptyState :message="emptyMessage" :icon="emptyIcon" boxed />
             </slot>
         </div>
         <template v-else-if="result">
