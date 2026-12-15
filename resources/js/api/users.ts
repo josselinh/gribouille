@@ -10,6 +10,7 @@ export interface UserProfileStats {
 }
 
 export type UserProfile = Pick<User, 'id' | 'name'> & {
+    avatar_url?: string | null;
     stats: UserProfileStats;
 };
 

@@ -17,7 +17,7 @@ class UserProfileControllerTest extends TestCase
 
     public function test_show_returns_the_name_and_public_stats_without_the_email(): void
     {
-        $user = User::factory()->create(['name' => 'Alice']);
+        $user = User::factory()->create(['name' => 'Alice', 'avatar_url' => 'https://example.com/alice.jpg']);
 
         $this->actingAs(User::factory()->create())
             ->getJson("/api/users/{$user->id}")
@@ -26,6 +26,7 @@ class UserProfileControllerTest extends TestCase
                 'data' => [
                     'id' => $user->id,
                     'name' => 'Alice',
+                    'avatar_url' => 'https://example.com/alice.jpg',
                     'stats' => [
                         'word_groups_count' => 0,
                         'group_collections_count' => 0,

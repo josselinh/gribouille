@@ -24,6 +24,7 @@ import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import SignInCallout from '@/components/SignInCallout.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
@@ -553,14 +554,19 @@ const hasActions = computed(
             </section>
 
             <ModalDialog v-if="game.players" v-model:open="isShowingPlayers" :title="`${$t('games.players.title')} (${game.players_count} / ${game.capacity})`">
-                <ul class="mt-2 flex flex-wrap gap-2 text-zinc-900 dark:text-zinc-100">
+                <ul class="mt-2 divide-y divide-zinc-100 text-zinc-900 dark:divide-zinc-800 dark:text-zinc-100">
                     <li
                         v-for="player in game.players"
                         :key="player.id"
-                        class="rounded-full border border-zinc-200 dark:border-zinc-800 px-3 py-1 text-sm"
+                        class="flex items-center gap-3 py-2 text-sm"
                     >
-                        <UserLink :user="player" />
-                        <span v-if="player.id === game.organizer?.id" class="text-zinc-500 dark:text-zinc-400"> · {{ $t('games.players.organizer') }}</span>
+                        <UserAvatar :user="player" size="sm" />
+                        <span class="min-w-0 flex-1 truncate font-medium">
+                            <UserLink :user="player" />
+                        </span>
+                        <span v-if="player.id === game.organizer?.id" class="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ $t('games.players.organizer') }}
+                        </span>
                     </li>
                 </ul>
                 <template #actions>

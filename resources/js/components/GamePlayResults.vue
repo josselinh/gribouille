@@ -4,6 +4,7 @@ import { gameDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import { focusRingClass } from '@/lib/buttons';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
@@ -130,10 +131,13 @@ const isEnlarged = computed({
                     <div v-else class="flex aspect-[4/3] items-center justify-center bg-zinc-50 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
                         {{ $t('room.results.noDrawing') }}
                     </div>
-                    <p class="px-2 py-1.5 text-sm">
-                        <span class="font-medium">{{ item.word }}</span>
-                        <span v-if="item.drawer" class="text-zinc-500 dark:text-zinc-400"> · {{ $t('room.results.drawnBy', { name: item.drawer.name }) }}</span>
-                    </p>
+                    <div class="flex items-center gap-2 px-2.5 py-2 text-sm">
+                        <UserAvatar v-if="item.drawer" :user="item.drawer" size="xs" />
+                        <p class="min-w-0 truncate">
+                            <span class="font-medium">{{ item.word }}</span>
+                            <span v-if="item.drawer" class="text-zinc-500 dark:text-zinc-400"> · {{ $t('room.results.drawnBy', { name: item.drawer.name }) }}</span>
+                        </p>
+                    </div>
                 </li>
             </ul>
         </template>
@@ -152,7 +156,10 @@ const isEnlarged = computed({
                     </div>
                 </div>
                 <div v-if="enlarged.drawer || drawings.length > 1" class="mt-3 flex items-center justify-between gap-3">
-                    <p v-if="enlarged.drawer" class="min-w-0 truncate">{{ $t('room.results.drawnBy', { name: enlarged.drawer.name }) }}</p>
+                    <div v-if="enlarged.drawer" class="flex min-w-0 items-center gap-2">
+                        <UserAvatar :user="enlarged.drawer" size="sm" />
+                        <p class="min-w-0 truncate">{{ $t('room.results.drawnBy', { name: enlarged.drawer.name }) }}</p>
+                    </div>
                     <div v-if="drawings.length > 1" class="ml-auto flex shrink-0 items-center gap-1.5" role="group" :aria-label="$t('room.results.gallery')">
                         <button type="button" :class="navButtonClass" :aria-label="$t('room.results.previous')" @click="browse(-1)">
                             <AppIcon name="chevron-left" class="size-5" />

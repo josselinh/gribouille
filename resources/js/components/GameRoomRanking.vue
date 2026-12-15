@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T extends GameResultParticipant & Partial<Pick<GamePlayParticipant, 'is_connected' | 'exclusion_votes' | 'exclusion_votes_needed'>>">
 import { computed } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import UserLink from '@/components/UserLink.vue';
 import { focusRingClass } from '@/lib/buttons';
 import { intlLocale } from '@/lib/i18n';
@@ -59,6 +60,7 @@ const guessPointsByUserId = computed(() => new Map((props.turn?.guesses ?? []).m
         class="flex items-center gap-3 border-b border-zinc-200 py-2 dark:border-zinc-700"
         :class="{ 'opacity-60': showsPresence && !soloDrawer.is_connected, 'font-medium': soloDrawer.id === myId }"
     >
+        <UserAvatar :user="soloDrawer" size="sm" />
         <span class="min-w-0 flex-1">
             <span class="block truncate">
                 <UserLink v-if="linksUsers" :user="soloDrawer" />
@@ -86,6 +88,7 @@ const guessPointsByUserId = computed(() => new Map((props.turn?.guesses ?? []).m
             }"
         >
             <span class="w-5 text-right text-sm text-zinc-500 tabular-nums dark:text-zinc-400">{{ index + 1 }}</span>
+            <UserAvatar :user="participant" size="sm" />
             <span class="min-w-0 flex-1">
                 <span class="block truncate">
                     <UserLink v-if="linksUsers" :user="participant" />

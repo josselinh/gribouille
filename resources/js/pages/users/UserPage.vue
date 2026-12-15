@@ -10,6 +10,7 @@ import CardListSection from '@/components/CardListSection.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import LoadError from '@/components/LoadError.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useLoadMoreList } from '@/composables/useLoadMoreList';
@@ -23,15 +24,6 @@ import { useAuthStore } from '@/stores/auth';
  * shared), each list growing a page at a time ("Show more"). On their own page, users see what the others see: their
  * public items only.
  */
-const AVATAR_TONES = [
-    'bg-brand-100 text-brand-800 dark:bg-brand-900/70 dark:text-brand-200',
-    'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/70 dark:text-emerald-200',
-    'bg-amber-100 text-amber-800 dark:bg-amber-900/70 dark:text-amber-200',
-    'bg-rose-100 text-rose-800 dark:bg-rose-900/70 dark:text-rose-200',
-    'bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-200',
-    'bg-sky-100 text-sky-800 dark:bg-sky-900/70 dark:text-sky-200',
-] as const;
-
 const route = useRoute();
 const auth = useAuthStore();
 const { t } = useI18n();
@@ -62,28 +54,6 @@ const groupCollections = useLoadMoreList((page) => fetchUserGroupCollections(use
 
 watch([userId, language], loadUser, { immediate: true });
 
-const initials = computed(() => {
-    const parts = (user.value?.name ?? '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) {
-        return '?';
-    }
-    if (parts.length === 1) {
-        return parts[0]!.slice(0, 2).toUpperCase();
-    }
-
-    return `${parts[0]![0]}${parts[parts.length - 1]![0]}`.toUpperCase();
-});
-
-const avatarTone = computed(() => {
-    const seed = user.value?.id ?? '';
-    let hash = 0;
-    for (let index = 0; index < seed.length; index++) {
-        hash = (hash * 31 + seed.charCodeAt(index)) | 0;
-    }
-
-    return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length]!;
-});
-
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 
 const statCards = computed<{ key: string; icon: IconName; label: string; value: number }[]>(() => {
@@ -113,13 +83,7 @@ const statCards = computed<{ key: string; icon: IconName; label: string; value: 
 
         <template v-else-if="user">
             <div class="mt-2 flex items-center gap-4">
-                <div
-                    aria-hidden="true"
-                    class="flex size-14 shrink-0 items-center justify-center rounded-2xl text-lg font-semibold tracking-tight select-none"
-                    :class="avatarTone"
-                >
-                    {{ initials }}
-                </div>
+                <UserAvatar :user="user" size="lg" shape="rounded" />
                 <div class="min-w-0">
                     <h1 class="truncate text-2xl font-semibold">{{ user.name }}</h1>
                     <SiteVersionNote class="mt-1" :message="isOwnPage ? 'contentIn.ownPage' : 'contentIn.user'" />

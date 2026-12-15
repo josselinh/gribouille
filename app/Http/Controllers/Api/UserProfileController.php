@@ -64,6 +64,7 @@ class UserProfileController extends Controller
             'data' => [
                 'id' => $user->id,
                 'name' => $user->name,
+                'avatar_url' => $request->user() !== null ? $user->avatar_url : null,
                 'stats' => [
                     'word_groups_count' => $wordGroupsCount,
                     'group_collections_count' => $groupCollectionsCount,
