@@ -115,6 +115,12 @@ html.room-shown body {
     }
 }
 
+@media (orientation: landscape) and (max-height: 500px) {
+    html.room-shown .modal-sheet {
+        max-height: calc(var(--room-height, 100dvh) - 0.5rem);
+    }
+}
+
 /*
  * Bottom sheets (`ModalDialog` on phones) slide up from the bottom of the screen while their backdrop fades in, and slide
  * back down when closed. `@starting-style` gives the state they enter from; `display` and `overlay` change at the end of

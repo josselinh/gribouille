@@ -141,7 +141,7 @@ watch(
         :class="{
             'wide-landscape:shadow-lg': floats,
             'portrait:rounded-none portrait:border-x-0 portrait:border-b-0': hidesLinesInPortrait,
-            'max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0': fillsSheet,
+            'max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 phone-landscape:rounded-none phone-landscape:border-x-0 phone-landscape:border-b-0': fillsSheet,
         }"
     >
         <button
@@ -195,7 +195,7 @@ watch(
         <form v-if="!readOnly" class="flex items-center gap-2 border-zinc-200 p-2 dark:border-zinc-800" :class="{
                 'border-t': !hidesLinesInPortrait,
                 'portrait:border-t-0 portrait:py-1': hidesLinesInPortrait,
-                'max-sm:pt-1 max-sm:pb-[max(0.25rem,env(safe-area-inset-bottom))]': fillsSheet,
+                'max-sm:pt-1 max-sm:pb-[max(0.25rem,env(safe-area-inset-bottom))] phone-landscape:py-1': fillsSheet,
             }" @submit.prevent="submit">
             <label class="sr-only" :for="fieldId">{{ fieldLabel }}</label>
             <input

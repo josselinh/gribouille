@@ -84,7 +84,7 @@ function onClick(event: MouseEvent): void {
         @cancel="onCancel"
         @click="onClick"
     >
-        <div class="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6" :class="isLarge && 'flex min-h-full flex-col'">
+        <div class="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 phone-landscape:px-4 phone-landscape:py-2.5" :class="isLarge && 'flex min-h-full flex-col'">
             <div v-if="$slots['title-end']" class="flex items-center justify-between gap-4">
                 <h2 :id="titleId" class="min-w-0 text-lg font-semibold">{{ title }}</h2>
                 <div class="shrink-0">
