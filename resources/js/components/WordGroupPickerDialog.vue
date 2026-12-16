@@ -359,7 +359,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 </script>
 
 <template>
-    <ModalDialog v-model:open="isOpen" :title="title" is-large is-dialog-focused :is-dismissible="!isSaving">
+    <ModalDialog v-model:open="isOpen" :title="title" is-large :has-sticky-actions="false" is-dialog-focused :is-dismissible="!isSaving">
         <!-- Back to the search while a collection is open, and the cross closing the dialog when not confirmable. -->
         <template #title-end>
             <div v-if="isCollectionOpen || !isConfirmable" class="flex items-center gap-3">

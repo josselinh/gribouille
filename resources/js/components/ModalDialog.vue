@@ -22,9 +22,10 @@ const props = withDefaults(
         isDismissible?: boolean;
         isWide?: boolean;
         isLarge?: boolean;
+        hasStickyActions?: boolean;
         isDialogFocused?: boolean;
     }>(),
-    { role: 'dialog', isDismissible: true, isWide: false, isLarge: false, isDialogFocused: false },
+    { role: 'dialog', isDismissible: true, isWide: false, isLarge: false, hasStickyActions: true, isDialogFocused: false },
 );
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
@@ -98,7 +99,12 @@ function onClick(event: MouseEvent): void {
             <div
                 v-if="$slots.actions"
                 class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
-                :class="isLarge && 'sticky bottom-0 z-20 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:items-center sm:px-6 sm:pb-4'"
+                :class="
+                    isLarge &&
+                    (hasStickyActions
+                        ? 'sticky bottom-0 z-20 -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:items-center sm:px-6 sm:pb-4'
+                        : 'border-t border-zinc-200 dark:border-zinc-800 pt-4 sm:items-center')
+                "
             >
                 <slot name="actions" />
             </div>
