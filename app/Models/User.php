@@ -55,6 +55,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'drawing_tools_position' => DrawingToolsPosition::class,
             'role' => Role::class,
             'suspended_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'email_notifications' => 'array',
         ];
     }

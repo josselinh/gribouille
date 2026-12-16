@@ -52,6 +52,7 @@
         "sort": {
             "legend": "Trier les utilisateurs par",
             "createdAt": "Inscription",
+            "lastLogin": "Dernière connexion",
             "name": "Pseudo",
             "email": "E-mail",
             "wordGroupsCount": "Groupes",
@@ -69,12 +70,14 @@
             "status": "Vérification",
             "auth": "Connexion",
             "activity": "Activité",
+            "lastLogin": "Dernière connexion",
             "joined": "Inscription"
         },
         "status": {
             "verified": "Vérifié",
             "unverified": "Non vérifié",
-            "suspended": "Suspendu"
+            "suspended": "Suspendu",
+            "never": "Jamais"
         },
         "auth": {
             "password": "Mot de passe",

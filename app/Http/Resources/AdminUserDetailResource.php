@@ -37,6 +37,7 @@ class AdminUserDetailResource extends JsonResource
             'has_password' => $this->password !== null,
             'has_google' => $this->google_id !== null,
             'locale' => ($this->locale ?? InterfaceLocale::En)->value,
+            'last_login_at' => $this->last_login_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'counts' => [
                 'word_groups' => $this->word_groups_count ?? 0,

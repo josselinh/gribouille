@@ -260,4 +260,23 @@ class AdminUsersTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('name');
     }
+
+    public function test_login_records_last_login_at_and_admin_can_sort_by_it(): void
+    {
+        $admin = User::factory()->create(['role' => Role::Admin, 'last_login_at' => now()->subDays(2)]);
+        $recent = User::factory()->create(['password' => bcrypt('secret-password'), 'last_login_at' => null]);
+
+        $this->postJson('/login', [
+            'email' => $recent->email,
+            'password' => 'secret-password',
+        ])->assertOk();
+
+        $this->assertNotNull($recent->fresh()->last_login_at);
+
+        $this->actingAs($admin)
+            ->getJson('/api/admin/users?sort=last_login_at&direction=desc')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $recent->id)
+            ->assertJsonPath('data.1.id', $admin->id);
+    }
 }

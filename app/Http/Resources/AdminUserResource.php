@@ -37,6 +37,7 @@ class AdminUserResource extends JsonResource
             'group_collections_count' => $this->whenCounted('groupCollections'),
             'organized_games_count' => $this->whenCounted('organizedGames'),
             'exclusions_count' => (int) ($this->excluded_player_count ?? 0) + (int) ($this->excluded_spectator_count ?? 0),
+            'last_login_at' => $this->last_login_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

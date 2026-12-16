@@ -79,6 +79,7 @@ export interface AdminUser {
     group_collections_count?: number;
     organized_games_count?: number;
     exclusions_count?: number;
+    last_login_at: string | null;
     created_at: string | null;
 }
 
@@ -94,6 +95,7 @@ export interface AdminUserDetail {
     has_password: boolean;
     has_google: boolean;
     locale: InterfaceLocale;
+    last_login_at: string | null;
     created_at: string | null;
     counts: {
         word_groups: number;

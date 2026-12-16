@@ -52,6 +52,7 @@
         "sort": {
             "legend": "排序方式",
             "createdAt": "注册时间",
+            "lastLogin": "最后登录",
             "name": "昵称",
             "email": "邮箱",
             "wordGroupsCount": "词组数",
@@ -69,12 +70,14 @@
             "status": "验证状态",
             "auth": "登录方式",
             "activity": "活动",
+            "lastLogin": "最后登录",
             "joined": "注册时间"
         },
         "status": {
             "verified": "已验证",
             "unverified": "未验证",
-            "suspended": "已停用"
+            "suspended": "已停用",
+            "never": "从未"
         },
         "auth": {
             "password": "密码",

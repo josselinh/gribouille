@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import AdminNav from '@/components/admin/AdminNav.vue';
 import AppLayout from '@/components/AppLayout.vue';
+import LanguageCode from '@/components/LanguageCode.vue';
 import LoadError from '@/components/LoadError.vue';
 import SkeletonBlock from '@/components/SkeletonBlock.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -134,7 +135,10 @@ onMounted(loadStats);
                                 :key="locale"
                                 class="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4"
                             >
-                                <p class="text-sm font-semibold">{{ $t(`languages.${locale}`) }}</p>
+                                <p class="flex items-center gap-2 text-sm font-semibold">
+                                    <LanguageCode :locale="locale" />
+                                    <span>{{ $t(`languages.names.${locale}`) }}</span>
+                                </p>
                                 <dl class="mt-2 space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
                                     <div class="flex justify-between">
                                         <dt>{{ $t('admin.dashboard.cards.wordGroups') }}</dt>
