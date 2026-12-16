@@ -20,7 +20,7 @@
     "require-dev": {
         "barryvdh/laravel-debugbar": "^4.4",
         "fakerphp/faker": "^1.23",
-        "laravel-lang/common": "^6.9",
+        "laravel-lang/common": "^20.0",
         "laravel/boost": "^2.10",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
