@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\AccessRequestController;
+use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\Admin\ExclusionController as AdminExclusionController;
+use App\Http\Controllers\Api\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\CurrentUserController;
 use App\Http\Controllers\Api\DuplicateGroupCollectionController;
 use App\Http\Controllers\Api\DuplicateWordGroupController;
@@ -30,9 +34,12 @@ use App\Http\Controllers\Api\WordGroupController;
 use App\Http\Controllers\Api\WordGroupSharingController;
 use App\Http\Controllers\Api\WordVoteController;
 use App\Http\Middleware\AuthenticateIfVerified;
+use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserIsNotSuspended;
+use App\Http\Middleware\EnsureUserIsStaff;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(function () {
     // Reachable unverified: the SPA needs the user to redirect, and anyone may delete their account.
     Route::get('/user', [CurrentUserController::class, 'show'])->name('api.user');
     Route::delete('/user', [CurrentUserController::class, 'destroy'])->name('api.user.destroy');
@@ -169,6 +176,28 @@ Route::middleware('auth:sanctum')->group(function () {
             ->name('group-collections.word-groups.store');
         Route::delete('group-collections/{group_collection}/word-groups', [GroupCollectionWordGroupController::class, 'destroy'])
             ->name('group-collections.word-groups.destroy');
+
+        Route::prefix('admin')->name('admin.')->middleware(EnsureUserIsStaff::class)->group(function () {
+            Route::get('stats', AdminDashboardController::class)->name('stats');
+
+            Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+            Route::get('users/{user}', [AdminUserController::class, 'show'])->name('users.show');
+            Route::patch('users/{user}/name', [AdminUserController::class, 'updateName'])->name('users.name.update');
+            Route::post('users/{user}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
+            Route::delete('users/{user}/suspend', [AdminUserController::class, 'unsuspend'])->name('users.unsuspend');
+
+            Route::middleware(EnsureUserIsAdmin::class)->group(function () {
+                Route::patch('users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role.update');
+                Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+            });
+
+            Route::get('reports', [AdminReportController::class, 'index'])->name('reports.index');
+            Route::get('reports/{report}/drawing', [AdminReportController::class, 'drawing'])->name('reports.drawing');
+            Route::post('reports/{report}/review', [AdminReportController::class, 'review'])->name('reports.review');
+            Route::delete('reports/{report}', [AdminReportController::class, 'destroy'])->name('reports.destroy');
+
+            Route::get('exclusions', [AdminExclusionController::class, 'index'])->name('exclusions.index');
+        });
     });
 });
 

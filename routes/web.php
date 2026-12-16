@@ -64,6 +64,11 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/user/security', 'application');
     Route::get('/user/emails', 'application');
     Route::get('/user/alerts', 'application');
+    Route::get('/admin', 'application');
+    Route::get('/admin/users', 'application');
+    Route::get('/admin/users/{id}', 'application');
+    Route::get('/admin/reports', 'application');
+    Route::get('/admin/exclusions', 'application');
 
     // After `/groups/new`, `/collections/new` and `/games/new`, which they would match.
     Route::get('/groups/{wordGroupId}', 'wordGroup');

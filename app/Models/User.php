@@ -54,6 +54,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'locale' => InterfaceLocale::class,
             'drawing_tools_position' => DrawingToolsPosition::class,
             'role' => Role::class,
+            'suspended_at' => 'datetime',
             'email_notifications' => 'array',
         ];
     }
@@ -162,6 +163,20 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->hasMany(Game::class, 'organizer_id');
     }
 
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    public function suspensionMessage(): string
+    {
+        if ($this->suspension_reason !== null && $this->suspension_reason !== '') {
+            return __('auth.suspended_reason', ['reason' => $this->suspension_reason]);
+        }
+
+        return __('auth.suspended');
+    }
+
     /**
      * Saved search alerts for upcoming games.
      *
@@ -170,5 +185,15 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function gameAlerts(): HasMany
     {
         return $this->hasMany(GameAlert::class);
+    }
+
+    /**
+     * Drawing reports received by this user as the drawer.
+     *
+     * @return HasMany<GameDrawingReport, $this>
+     */
+    public function drawingReports(): HasMany
+    {
+        return $this->hasMany(GameDrawingReport::class, 'drawer_id');
     }
 }

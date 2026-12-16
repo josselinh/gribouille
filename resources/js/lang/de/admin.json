@@ -1,0 +1,194 @@
+{
+    "title": "Verwaltung",
+    "nav": {
+        "label": "Verwaltungsbereiche",
+        "dashboard": "Übersicht",
+        "users": "Nutzer",
+        "reports": "Meldungen",
+        "exclusions": "Ausschlüsse"
+    },
+    "dashboard": {
+        "title": "Übersicht",
+        "subtitle": "Überblick über die Aktivität auf Gribouille.",
+        "loadFailed": "Plattformstatistiken konnten nicht geladen werden.",
+        "cards": {
+            "users": "Nutzer",
+            "usersVerified": "{verified} bestätigt · {recent} in den letzten 30 Tagen",
+            "usersRoles": "{admins} Admin · {moderators} Moderator | {admins} Admins · {moderators} Moderatoren",
+            "wordGroups": "Wortgruppen",
+            "publicCount": "{count} öffentlich",
+            "groupCollections": "Sammlungen",
+            "games": "Spiele",
+            "gamesStatus": "{ongoing} laufend · {upcoming} bevorstehend",
+            "reports": "Gemeldete Zeichnungen",
+            "reportsPending": "{pending} ausstehend",
+            "reportsAllClear": "Alles erledigt"
+        },
+        "byLanguage": {
+            "title": "Inhalte nach Sprache",
+            "groups": "{n} Gruppe | {n} Gruppen",
+            "collections": "{n} Sammlung | {n} Sammlungen",
+            "games": "{n} Spiel | {n} Spiele"
+        }
+    },
+    "users": {
+        "title": "Nutzer",
+        "totalCount": "{n} Nutzer | {n} Nutzer",
+        "loadFailed": "Nutzerliste konnte nicht geladen werden.",
+        "empty": "Keine Nutzer entsprechen diesen Filtern.",
+        "searchLabel": "Nutzer suchen",
+        "searchPlaceholder": "Nach Name oder E-Mail suchen…",
+        "filters": {
+            "roleLegend": "Nach Rolle filtern",
+            "rolePrefix": "Rolle:",
+            "verifiedLegend": "Nach E-Mail-Bestätigung filtern",
+            "verifiedPrefix": "E-Mail:",
+            "verified": "Bestätigt",
+            "unverified": "Unbestätigt",
+            "excludedLegend": "Nach Spielausschlüssen filtern",
+            "excludedPrefix": "Ausschlüsse:",
+            "excludedOnly": "Aus Spiel ausgeschlossen"
+        },
+        "sort": {
+            "legend": "Nutzer sortieren nach",
+            "createdAt": "Registriert",
+            "name": "Name",
+            "email": "E-Mail",
+            "wordGroupsCount": "Gruppen",
+            "asc": "Aufsteigend",
+            "desc": "Absteigend"
+        },
+        "roles": {
+            "user": "Nutzer",
+            "moderator": "Moderator",
+            "admin": "Admin"
+        },
+        "columns": {
+            "user": "Nutzer",
+            "role": "Rolle",
+            "status": "Bestätigung",
+            "auth": "Anmeldung",
+            "activity": "Aktivität",
+            "joined": "Registriert"
+        },
+        "status": {
+            "verified": "Bestätigt",
+            "unverified": "Unbestätigt",
+            "suspended": "Gesperrt"
+        },
+        "auth": {
+            "password": "Passwort",
+            "google": "Google"
+        },
+        "activity": {
+            "groups": "{n} Gruppe | {n} Gruppen",
+            "collections": "{n} Sammlung | {n} Sammlungen",
+            "games": "{n} Spiel | {n} Spiele",
+            "exclusions": "{n} Ausschluss | {n} Ausschlüsse"
+        },
+        "detail": {
+            "backToList": "Zurück zu den Nutzern",
+            "publicProfile": "Öffentliche Seite",
+            "loadFailed": "Dieser Nutzer konnte nicht geladen werden.",
+            "roleLabel": "Rolle",
+            "roleSaved": "Rolle aktualisiert.",
+            "roleFailed": "Rolle konnte nicht aktualisiert werden.",
+            "roleConfirmTitle": "Rolle für {name} ändern?",
+            "roleConfirmMessage": "Rolle dieses Nutzers von {from} auf {to} ändern?",
+            "roleConfirmButton": "Rolle ändern",
+            "nameLabel": "Benutzername",
+            "rename": "Umbenennen",
+            "nameSaved": "Benutzername aktualisiert.",
+            "nameFailed": "Benutzername konnte nicht aktualisiert werden.",
+            "suspend": "Konto sperren",
+            "unsuspend": "Konto reaktivieren",
+            "suspendedToast": "Konto gesperrt.",
+            "unsuspendedToast": "Konto reaktiviert.",
+            "suspendFailed": "Sperrstatus konnte nicht aktualisiert werden.",
+            "suspendConfirmTitle": "{name} sperren?",
+            "suspendConfirmMessage": "Dieser Nutzer wird abgemeldet und kann sich nicht mehr anmelden oder seine E-Mail-Adresse verwenden, bis das Konto reaktiviert wird.",
+            "suspendReasonLabel": "Grund (dem Nutzer angezeigt, optional)",
+            "suspendReasonPlaceholder": "z. B. Unangemessene Zeichnungen oder Benutzername",
+            "suspendedReasonDisplay": "Sperrgrund: {reason}",
+            "delete": "Konto löschen",
+            "deleteConfirmTitle": "{name} löschen?",
+            "deleteConfirmMessage": "Dadurch werden das Konto sowie alle Wortgruppen, Sammlungen und organisierten Spiele dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
+            "deletedToast": "Konto gelöscht.",
+            "deleteFailed": "Konto konnte nicht gelöscht werden.",
+            "selfActionDisabled": "Du kannst dein eigenes Konto hier nicht sperren, herabstufen oder löschen.",
+            "recentGroups": "Neueste Wortgruppen",
+            "recentCollections": "Neueste Sammlungen",
+            "recentGames": "Neueste organisierte Spiele",
+            "recentReports": "Neueste Meldungen",
+            "recentExclusions": "Neueste Spielausschlüsse",
+            "exclusionsCount": "Ausschlüsse",
+            "none": "Noch keine.",
+            "reportsCount": "{n} Meldung | {n} Meldungen",
+            "dangerZone": "Kontoaktionen"
+        }
+    },
+    "exclusions": {
+        "title": "Spielausschlüsse",
+        "totalCount": "{n} Ausschluss | {n} Ausschlüsse",
+        "loadFailed": "Spielausschlüsse konnten nicht geladen werden.",
+        "empty": "Keine Spielausschlüsse entsprechen diesen Filtern.",
+        "searchLabel": "Ausschlüsse suchen",
+        "searchPlaceholder": "Nach Nutzer oder Spiel suchen…",
+        "filters": {
+            "kindLegend": "Nach Teilnehmertyp filtern",
+            "kindPrefix": "Rolle:",
+            "player": "Spieler",
+            "spectator": "Zuschauer"
+        },
+        "columns": {
+            "user": "Nutzer",
+            "game": "Spiel",
+            "kind": "Rolle",
+            "reason": "Stimmen",
+            "date": "Ausgeschlossen"
+        },
+        "kinds": {
+            "player": "Spieler",
+            "spectator": "Zuschauer"
+        },
+        "votes": "{n} Stimme | {n} Stimmen",
+        "organizer": "Vom Organisator"
+    },
+    "reports": {
+        "title": "Gemeldete Zeichnungen",
+        "totalCount": "{n} Meldung | {n} Meldungen",
+        "loadFailed": "Gemeldete Zeichnungen konnten nicht geladen werden.",
+        "empty": "Keine gemeldeten Zeichnungen entsprechen diesen Filtern.",
+        "searchLabel": "Meldungen suchen",
+        "searchPlaceholder": "Nach Wort oder Zeichner suchen…",
+        "filters": {
+            "statusLegend": "Nach Prüfstatus filtern",
+            "statusPrefix": "Status:",
+            "pending": "Ausstehend",
+            "reviewed": "Geprüft"
+        },
+        "status": {
+            "pending": "Ausstehend",
+            "reviewed": "Geprüft",
+            "approved": "Genehmigt",
+            "hidden": "Verborgen"
+        },
+        "word": "Wort: {word}",
+        "drawer": "Gezeichnet von {name}",
+        "reporter": "Gemeldet von {name}",
+        "reviewer": "Geprüft von {name}",
+        "unknownUser": "Gelöschtes Konto",
+        "game": "Spiel: {title}",
+        "unknownGame": "Gelöschtes Spiel",
+        "approve": "Genehmigen & im Spiel zeigen",
+        "keepHidden": "Verborgen lassen",
+        "approvedToast": "Zeichnung genehmigt und in den Spielergebnissen sichtbar.",
+        "hiddenToast": "Meldung als geprüft markiert (verborgen geblieben).",
+        "reviewFailed": "Diese Meldung konnte nicht aktualisiert werden.",
+        "delete": "Löschen",
+        "deleteConfirmTitle": "Diese Meldung löschen?",
+        "deleteConfirmMessage": "Dadurch werden die Meldung und die gespeicherte Zeichnung dauerhaft entfernt.",
+        "deletedToast": "Meldung gelöscht.",
+        "deleteFailed": "Diese Meldung konnte nicht gelöscht werden."
+    }
+}

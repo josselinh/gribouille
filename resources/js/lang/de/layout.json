@@ -28,6 +28,7 @@
         "emails": "E-Mail-Benachrichtigungen",
         "alerts": "Spielalarme",
         "linkDevice": "Gerät anmelden",
+        "admin": "Verwaltung",
         "logout": "Abmelden"
     },
     "toasts": {

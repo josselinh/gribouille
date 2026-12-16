@@ -4,6 +4,8 @@ import { ref } from 'vue';
 import { fetchNotifications, fetchUnreadNotificationCount, markAllNotificationsAsRead, markNotificationAsRead } from '@/api/notifications';
 import { useToasts } from '@/composables/useToasts';
 import { i18n } from '@/lib/i18n';
+import { router } from '@/router';
+import { useAuthStore } from '@/stores/auth';
 import type { AppNotification } from '@/types/models';
 
 /**
@@ -39,7 +41,12 @@ export const useNotificationsStore = defineStore('notifications', () => {
     function listen(userId: string): void {
         echo()
             .private(channelName(userId))
-            .listen('.notification.stored', () => void refreshCount());
+            .listen('.notification.stored', () => void refreshCount())
+            .listen('.user.suspended', (payload: { message?: string }) => {
+                useAuthStore().clear();
+                useToasts().showToast(payload.message || i18n.global.t('auth.suspended'));
+                void router.push({ name: 'login' });
+            });
         let previous = echo().connectionStatus();
         stopWatchingConnection = echo().connector.onConnectionChange((status) => {
             if (status === 'connected' && previous !== 'connected') {

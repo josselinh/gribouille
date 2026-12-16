@@ -25,7 +25,7 @@ class AuthenticateIfVerified
         Auth::shouldUse('sanctum');
 
         $user = $request->user();
-        if (! $user instanceof MustVerifyEmail || $user->hasVerifiedEmail()) {
+        if ($user === null || (! $user->isSuspended() && (! $user instanceof MustVerifyEmail || $user->hasVerifiedEmail()))) {
             return $next($request);
         }
 

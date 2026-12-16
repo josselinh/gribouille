@@ -392,6 +392,27 @@ class GamePlayControllerTest extends TestCase
         $this->actingAs($third)->getJson("/api/games/{$game->id}")->assertJsonPath('data.play.results.gallery', []);
     }
 
+    public function test_reporting_in_two_player_game_records_report_without_cancelling_turn(): void
+    {
+        Storage::fake('local');
+        $game = $this->gameWithWords(['apple']);
+        [$play, $guesser] = $this->launchedPlay($game);
+        $play->choose($game->organizer, $play->words()->value('id'));
+        $turn = $play->currentTurn();
+
+        $this->actingAs($guesser)->post(
+            "/api/games/{$game->id}/play/turns/{$turn->id}/report",
+            ['drawing' => UploadedFile::fake()->create('drawing.webp', 20, 'image/webp')],
+            ['Accept' => 'application/json'],
+        )
+            ->assertOk()
+            ->assertJsonPath('data.turn.status', 'drawing')
+            ->assertJsonPath('data.turn.end_reason', null)
+            ->assertJsonPath('data.turn.reported_by_me', true);
+
+        $this->assertDatabaseCount('game_drawing_reports', 1);
+    }
+
     public function test_whoever_sees_the_game_watches_its_room_without_being_one_of_its_players(): void
     {
         $game = $this->gameWithWords(['apple']);

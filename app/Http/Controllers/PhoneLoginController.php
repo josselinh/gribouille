@@ -38,6 +38,8 @@ class PhoneLoginController extends Controller
             return response()->json(['data' => ['status' => 'pending']]);
         }
 
+        abort_if($user->isSuspended(), 403, __('auth.suspended'));
+
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 

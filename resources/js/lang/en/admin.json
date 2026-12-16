@@ -1,0 +1,194 @@
+{
+    "title": "Administration",
+    "nav": {
+        "label": "Administration sections",
+        "dashboard": "Dashboard",
+        "users": "Users",
+        "reports": "Reports",
+        "exclusions": "Exclusions"
+    },
+    "dashboard": {
+        "title": "Dashboard",
+        "subtitle": "Overview of Gribouille activity.",
+        "loadFailed": "Could not load platform statistics.",
+        "cards": {
+            "users": "Users",
+            "usersVerified": "{verified} verified · {recent} in the last 30 days",
+            "usersRoles": "{admins} admin · {moderators} moderator | {admins} admins · {moderators} moderators",
+            "wordGroups": "Word groups",
+            "publicCount": "{count} public",
+            "groupCollections": "Collections",
+            "games": "Games",
+            "gamesStatus": "{ongoing} ongoing · {upcoming} upcoming",
+            "reports": "Reported drawings",
+            "reportsPending": "{pending} pending review",
+            "reportsAllClear": "All caught up"
+        },
+        "byLanguage": {
+            "title": "Content by language",
+            "groups": "{n} group | {n} groups",
+            "collections": "{n} collection | {n} collections",
+            "games": "{n} game | {n} games"
+        }
+    },
+    "users": {
+        "title": "Users",
+        "totalCount": "{n} user | {n} users",
+        "loadFailed": "Could not load the list of users.",
+        "empty": "No users match these filters.",
+        "searchLabel": "Search users",
+        "searchPlaceholder": "Search by name or email…",
+        "filters": {
+            "roleLegend": "Filter by role",
+            "rolePrefix": "Role:",
+            "verifiedLegend": "Filter by email verification",
+            "verifiedPrefix": "Email:",
+            "verified": "Verified",
+            "unverified": "Unverified",
+            "excludedLegend": "Filter by game exclusions",
+            "excludedPrefix": "Exclusions:",
+            "excludedOnly": "Kicked from a game"
+        },
+        "sort": {
+            "legend": "Sort users by",
+            "createdAt": "Joined",
+            "name": "Name",
+            "email": "Email",
+            "wordGroupsCount": "Groups",
+            "asc": "Ascending",
+            "desc": "Descending"
+        },
+        "roles": {
+            "user": "User",
+            "moderator": "Moderator",
+            "admin": "Admin"
+        },
+        "columns": {
+            "user": "User",
+            "role": "Role",
+            "status": "Verification",
+            "auth": "Sign-in",
+            "activity": "Activity",
+            "joined": "Joined"
+        },
+        "status": {
+            "verified": "Verified",
+            "unverified": "Unverified",
+            "suspended": "Suspended"
+        },
+        "auth": {
+            "password": "Password",
+            "google": "Google"
+        },
+        "activity": {
+            "groups": "{n} group | {n} groups",
+            "collections": "{n} collection | {n} collections",
+            "games": "{n} game | {n} games",
+            "exclusions": "{n} kick | {n} kicks"
+        },
+        "detail": {
+            "backToList": "Back to users",
+            "publicProfile": "Public page",
+            "loadFailed": "Could not load this user.",
+            "roleLabel": "Role",
+            "roleSaved": "Role updated.",
+            "roleFailed": "Could not update the role.",
+            "roleConfirmTitle": "Change role for {name}?",
+            "roleConfirmMessage": "Change this user's role from {from} to {to}?",
+            "roleConfirmButton": "Change role",
+            "nameLabel": "Username",
+            "rename": "Rename",
+            "nameSaved": "Username updated.",
+            "nameFailed": "Could not update the username.",
+            "suspend": "Suspend account",
+            "unsuspend": "Reactivate account",
+            "suspendedToast": "Account suspended.",
+            "unsuspendedToast": "Account reactivated.",
+            "suspendFailed": "Could not update suspension status.",
+            "suspendConfirmTitle": "Suspend {name}?",
+            "suspendConfirmMessage": "This user will be logged out and unable to sign in or reuse their email until reactivated.",
+            "suspendReasonLabel": "Reason (shown to the user, optional)",
+            "suspendReasonPlaceholder": "e.g. Inappropriate drawings or username",
+            "suspendedReasonDisplay": "Suspension reason: {reason}",
+            "delete": "Delete account",
+            "deleteConfirmTitle": "Delete {name}?",
+            "deleteConfirmMessage": "This permanently deletes the account and all of their word groups, collections and organized games. This cannot be undone.",
+            "deletedToast": "Account deleted.",
+            "deleteFailed": "Could not delete the account.",
+            "selfActionDisabled": "You cannot suspend, demote or delete your own account from here.",
+            "recentGroups": "Recent word groups",
+            "recentCollections": "Recent collections",
+            "recentGames": "Recent organized games",
+            "recentReports": "Recent drawing reports",
+            "recentExclusions": "Recent game exclusions",
+            "exclusionsCount": "Game exclusions",
+            "none": "None yet.",
+            "reportsCount": "{n} report | {n} reports",
+            "dangerZone": "Account actions"
+        }
+    },
+    "exclusions": {
+        "title": "Game exclusions",
+        "totalCount": "{n} exclusion | {n} exclusions",
+        "loadFailed": "Could not load game exclusions.",
+        "empty": "No game exclusions match these filters.",
+        "searchLabel": "Search exclusions",
+        "searchPlaceholder": "Search by user or game…",
+        "filters": {
+            "kindLegend": "Filter by participant type",
+            "kindPrefix": "Role:",
+            "player": "Player",
+            "spectator": "Spectator"
+        },
+        "columns": {
+            "user": "User",
+            "game": "Game",
+            "kind": "Role",
+            "reason": "Votes",
+            "date": "Excluded"
+        },
+        "kinds": {
+            "player": "Player",
+            "spectator": "Spectator"
+        },
+        "votes": "{n} vote | {n} votes",
+        "organizer": "By organizer"
+    },
+    "reports": {
+        "title": "Reported drawings",
+        "totalCount": "{n} report | {n} reports",
+        "loadFailed": "Could not load reported drawings.",
+        "empty": "No reported drawings match these filters.",
+        "searchLabel": "Search reports",
+        "searchPlaceholder": "Search by word or drawer…",
+        "filters": {
+            "statusLegend": "Filter by review status",
+            "statusPrefix": "Status:",
+            "pending": "Pending",
+            "reviewed": "Reviewed"
+        },
+        "status": {
+            "pending": "Pending",
+            "reviewed": "Reviewed",
+            "approved": "Approved",
+            "hidden": "Kept hidden"
+        },
+        "word": "Word: {word}",
+        "drawer": "Drawn by {name}",
+        "reporter": "Reported by {name}",
+        "reviewer": "Reviewed by {name}",
+        "unknownUser": "Deleted account",
+        "game": "Game: {title}",
+        "unknownGame": "Deleted game",
+        "approve": "Approve & show in game",
+        "keepHidden": "Keep hidden",
+        "approvedToast": "Drawing approved and visible in the game results.",
+        "hiddenToast": "Report marked as reviewed (kept hidden).",
+        "reviewFailed": "Could not update this report.",
+        "delete": "Delete",
+        "deleteConfirmTitle": "Delete this report?",
+        "deleteConfirmMessage": "This removes the report and its saved drawing permanently.",
+        "deletedToast": "Report deleted.",
+        "deleteFailed": "Could not delete this report."
+    }
+}
