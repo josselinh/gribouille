@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter, RouterLink, type LocationQuery, type LocationQueryRaw } from 'vue-router';
+import { useRoute, useRouter, RouterLink, type LocationQueryRaw } from 'vue-router';
 import { fetchWordGroupsExport } from '@/api/exports';
 import { createGameAlert } from '@/api/gameAlerts';
 import { fetchGames, type GameFilters } from '@/api/games';
@@ -165,30 +165,80 @@ const filters = computed<GameFilters>(() => ({
 }));
 
 /**
- * The dialog of the filters other than the title, the states and the seats left. They apply as they change, the games
- * showing behind it; only "Show the games" keeps them: cancelling, Esc or a click beside it brings back the filters the
- * dialog was opened with.
+ * The dialog of the filters other than the title, the states and the seats left. Changes stay in a local draft while
+ * the dialog is open; only "Show the games" applies them to the URL and reloads the list.
  */
 const areFiltersOpen = ref(false);
-/** The address when the dialog was opened, until it is closed. */
-let queryOnFiltersOpening: LocationQuery | null = null;
+const draft = reactive({
+    mineChoice: undefined as MineChoice | undefined,
+    wordGroupIds: [] as string[],
+    wordGroupsMatch: 'any' as WordGroupsMatch,
+    fromDay: '',
+    toDay: '',
+    timeSlots: [] as GameTimeSlot[],
+    weekdays: [] as number[],
+    sizes: [] as GameSize[],
+    lengths: [] as GameLength[],
+    locations: [] as GameLocation[],
+    drawers: undefined as GameDrawers | undefined,
+    organizer: '',
+});
 
 function openFilters(): void {
-    queryOnFiltersOpening = { ...route.query };
+    draft.mineChoice = mineChoice.value;
+    draft.wordGroupIds = [...wordGroupIds.value];
+    draft.wordGroupsMatch = wordGroupsMatch.value;
+    draft.fromDay = fromDay.value;
+    draft.toDay = toDay.value;
+    draft.timeSlots = [...timeSlots.value];
+    draft.weekdays = [...weekdays.value];
+    draft.sizes = [...sizes.value];
+    draft.lengths = [...lengths.value];
+    draft.locations = [...locations.value];
+    draft.drawers = drawers.value;
+    draft.organizer = organizer.value;
     areFiltersOpen.value = true;
 }
 
 function keepFilters(): void {
-    queryOnFiltersOpening = null;
+    const trimmedOrganizer = draft.organizer.trim();
+    const groups = draft.wordGroupIds.slice(0, GAME_MAX_WORD_GROUPS);
+    replaceQuery({
+        involvement: draft.mineChoice && draft.mineChoice !== 'new' ? draft.mineChoice : undefined,
+        new: draft.mineChoice === 'new' ? '1' : undefined,
+        groups: groups.length ? groups.join(',') : undefined,
+        match: groups.length > 1 && draft.wordGroupsMatch === 'all' ? 'all' : undefined,
+        from: draft.fromDay || undefined,
+        to: draft.toDay || undefined,
+        slots: draft.timeSlots.length ? draft.timeSlots.join(',') : undefined,
+        days: draft.weekdays.length ? draft.weekdays.join(',') : undefined,
+        sizes: draft.sizes.length ? draft.sizes.join(',') : undefined,
+        lengths: draft.lengths.length ? draft.lengths.join(',') : undefined,
+        locations: draft.locations.length ? draft.locations.join(',') : undefined,
+        drawers: draft.drawers,
+        organizer: trimmedOrganizer || undefined,
+    });
     areFiltersOpen.value = false;
 }
 
-watch(areFiltersOpen, (isOpen) => {
-    if (!isOpen && queryOnFiltersOpening !== null) {
-        void router.replace({ query: queryOnFiltersOpening });
-        queryOnFiltersOpening = null;
-    }
-});
+function toggleDraftList<T extends string | number>(list: T[], value: T, isChecked: boolean): T[] {
+    return isChecked ? (list.includes(value) ? list : [...list, value]) : list.filter((item) => item !== value);
+}
+
+const draftDialogFiltersCount = computed(
+    () =>
+        (draft.mineChoice ? 1 : 0) +
+        draft.wordGroupIds.length +
+        (draft.fromDay ? 1 : 0) +
+        (draft.toDay ? 1 : 0) +
+        draft.timeSlots.length +
+        draft.weekdays.length +
+        draft.sizes.length +
+        draft.lengths.length +
+        draft.locations.length +
+        (draft.drawers ? 1 : 0) +
+        (draft.organizer.trim() ? 1 : 0),
+);
 const dialogFiltersCount = computed(
     () =>
         (mineChoice.value ? 1 : 0) +
@@ -207,9 +257,20 @@ const hasFilters = computed(
     () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value || selectedStatus.value !== 'active'),
 );
 
-/** Takes out the filters of the dialog, keeping the title, the state, the seats left and the sort. */
+/** Clears the filters inside the dialog draft without touching the URL yet. */
 function resetDialogFilters(): void {
-    replaceQuery({ involvement: undefined, new: undefined, groups: undefined, match: undefined, from: undefined, to: undefined, slots: undefined, days: undefined, sizes: undefined, lengths: undefined, locations: undefined, drawers: undefined, organizer: undefined });
+    draft.mineChoice = undefined;
+    draft.wordGroupIds = [];
+    draft.wordGroupsMatch = 'any';
+    draft.fromDay = '';
+    draft.toDay = '';
+    draft.timeSlots = [];
+    draft.weekdays = [];
+    draft.sizes = [];
+    draft.lengths = [];
+    draft.locations = [];
+    draft.drawers = undefined;
+    draft.organizer = '';
 }
 
 /** Changes the address, without adding to the history. */
@@ -247,8 +308,6 @@ function resetFilters(): void {
 
 const titleInput = ref(q.value);
 watch(q, (value) => (titleInput.value = value));
-const organizerInput = ref(organizer.value);
-watch(organizer, (value) => (organizerInput.value = value));
 
 const statusOptions = computed(() =>
     STATUS_FILTERS.map((value) => ({
@@ -323,7 +382,19 @@ watch(
     { immediate: true },
 );
 const chosenWordGroups = computed(() => wordGroupIds.value.flatMap((id) => wordGroups.value.find((wordGroup) => wordGroup.id === id) ?? []));
-const pickerSummary = computed(() => t('games.find.filters.groups.chosen', { n: wordGroupIds.value.length }, wordGroupIds.value.length));
+const draftChosenWordGroups = computed(() => draft.wordGroupIds.flatMap((id) => wordGroups.value.find((wordGroup) => wordGroup.id === id) ?? []));
+
+const draftPickerWordGroupIds = ref<string[]>([]);
+const draftPickerWordGroups = computed(() =>
+    draftPickerWordGroupIds.value.flatMap((id) => wordGroups.value.find((wordGroup) => wordGroup.id === id) ?? []),
+);
+const pickerSummary = computed(() => t('games.find.filters.groups.chosen', { n: draftPickerWordGroupIds.value.length }, draftPickerWordGroupIds.value.length));
+
+watch(isPickerOpen, (open) => {
+    if (open) {
+        draftPickerWordGroupIds.value = [...draft.wordGroupIds];
+    }
+});
 
 function setWordGroupIds(ids: string[]): void {
     replaceQuery({ groups: ids.length ? ids.slice(0, GAME_MAX_WORD_GROUPS).join(',') : undefined, match: ids.length > 1 ? route.query.match : undefined });
@@ -336,9 +407,36 @@ function toggleWordGroup(wordGroup: WordGroup): void {
     setWordGroupIds(wordGroupIds.value.includes(wordGroup.id) ? wordGroupIds.value.filter((id) => id !== wordGroup.id) : [...wordGroupIds.value, wordGroup.id]);
 }
 
-function addWordGroups(added: WordGroup[]): void {
+function removeDraftWordGroup(wordGroupId: string): void {
+    draft.wordGroupIds = draft.wordGroupIds.filter((id) => id !== wordGroupId);
+    if (draft.wordGroupIds.length <= 1) {
+        draft.wordGroupsMatch = 'any';
+    }
+}
+
+function togglePickerWordGroup(wordGroup: WordGroup): void {
+    if (!wordGroups.value.some((known) => known.id === wordGroup.id)) {
+        wordGroups.value = [...wordGroups.value, wordGroup];
+    }
+    draftPickerWordGroupIds.value = draftPickerWordGroupIds.value.includes(wordGroup.id)
+        ? draftPickerWordGroupIds.value.filter((id) => id !== wordGroup.id)
+        : [...draftPickerWordGroupIds.value, wordGroup.id].slice(0, GAME_MAX_WORD_GROUPS);
+}
+
+function addPickerWordGroups(added: WordGroup[]): void {
     wordGroups.value = [...wordGroups.value, ...added.filter((wordGroup) => !wordGroups.value.some((known) => known.id === wordGroup.id))];
-    setWordGroupIds([...new Set([...wordGroupIds.value, ...added.map((wordGroup) => wordGroup.id)])]);
+    draftPickerWordGroupIds.value = [...new Set([...draftPickerWordGroupIds.value, ...added.map((wordGroup) => wordGroup.id)])].slice(
+        0,
+        GAME_MAX_WORD_GROUPS,
+    );
+}
+
+function applyPickerWordGroups(): void {
+    draft.wordGroupIds = [...draftPickerWordGroupIds.value];
+    if (draft.wordGroupIds.length <= 1) {
+        draft.wordGroupsMatch = 'any';
+    }
+    isPickerOpen.value = false;
 }
 
 /** The games being played, shown apart when the ongoing ones are among the states shown. */
@@ -602,9 +700,9 @@ async function saveAlert(): Promise<void> {
             />
         </div>
 
-        <!-- The other filters, applied as they change: the results show under the dialog once it is closed. -->
+        <!-- The other filters, kept in a local draft until "Show the games" is clicked. -->
         <ModalDialog v-model:open="areFiltersOpen" :title="$t('games.find.filters.button')" is-wide is-dialog-focused>
-            <template v-if="dialogFiltersCount" #title-end>
+            <template v-if="draftDialogFiltersCount" #title-end>
                 <button type="button" class="-my-1 py-1 text-sm font-medium text-brand-700 dark:text-brand-300 underline" @click="resetDialogFilters">
                     {{ $t('games.find.filters.resetDialog') }}
                 </button>
@@ -613,8 +711,8 @@ async function saveAlert(): Promise<void> {
                 <fieldset v-if="isMember">
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.mine.legend') }}</legend>
                     <div class="flex flex-wrap gap-2">
-                        <label v-for="choice in MINE_CHOICES" :key="choice" :class="explorerPillClass(mineChoice === choice)">
-                            <input type="checkbox" class="sr-only" :checked="mineChoice === choice" @change="chooseMine(choice, ($event.target as HTMLInputElement).checked)" />
+                        <label v-for="choice in MINE_CHOICES" :key="choice" :class="explorerPillClass(draft.mineChoice === choice)">
+                            <input type="checkbox" class="sr-only" :checked="draft.mineChoice === choice" @change="draft.mineChoice = ($event.target as HTMLInputElement).checked ? choice : undefined" />
                             {{ $t(`games.find.filters.mine.${choice}`) }}
                         </label>
                     </div>
@@ -624,7 +722,7 @@ async function saveAlert(): Promise<void> {
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.groups.legend') }}</legend>
                     <div class="flex flex-wrap items-center gap-2">
                         <span
-                            v-for="wordGroup in chosenWordGroups"
+                            v-for="wordGroup in draftChosenWordGroups"
                             :key="wordGroup.id"
                             class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-950 py-1 pr-1 pl-3 text-sm text-brand-800 dark:text-brand-200"
                         >
@@ -633,7 +731,7 @@ async function saveAlert(): Promise<void> {
                                 type="button"
                                 class="touch-target rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-brand-900"
                                 :aria-label="$t('games.find.filters.groups.remove', { name: wordGroup.name })"
-                                @click="toggleWordGroup(wordGroup)"
+                                @click="removeDraftWordGroup(wordGroup.id)"
                             >
                                 <AppIcon name="close" class="size-3.5!" />
                             </button>
@@ -643,9 +741,9 @@ async function saveAlert(): Promise<void> {
                             {{ $t('games.find.filters.groups.choose') }}
                         </button>
                     </div>
-                    <div v-if="wordGroupIds.length > 1" class="mt-2 flex flex-wrap gap-2">
-                        <label v-for="match in ['any', 'all'] as const" :key="match" :class="explorerPillClass(wordGroupsMatch === match)">
-                            <input type="radio" name="groups-match" class="sr-only" :checked="wordGroupsMatch === match" @change="replaceQuery({ match: match === 'all' ? 'all' : undefined })" />
+                    <div v-if="draft.wordGroupIds.length > 1" class="mt-2 flex flex-wrap gap-2">
+                        <label v-for="match in ['any', 'all'] as const" :key="match" :class="explorerPillClass(draft.wordGroupsMatch === match)">
+                            <input type="radio" name="groups-match" class="sr-only" :checked="draft.wordGroupsMatch === match" @change="draft.wordGroupsMatch = match" />
                             {{ $t(`games.find.filters.groups.match.${match}`) }}
                         </label>
                     </div>
@@ -656,11 +754,11 @@ async function saveAlert(): Promise<void> {
                     <div class="flex flex-wrap items-center gap-2">
                         <label class="flex items-center gap-2 text-sm">
                             {{ $t('games.find.filters.dates.from') }}
-                            <input type="date" :value="fromDay" :max="toDay || undefined" :class="[fieldClass, 'w-auto py-1']" @change="replaceQuery({ from: ($event.target as HTMLInputElement).value || undefined })" />
+                            <input v-model="draft.fromDay" type="date" :max="draft.toDay || undefined" :class="[fieldClass, 'w-auto py-1']" />
                         </label>
                         <label class="flex items-center gap-2 text-sm">
                             {{ $t('games.find.filters.dates.to') }}
-                            <input type="date" :value="toDay" :min="fromDay || undefined" :class="[fieldClass, 'w-auto py-1']" @change="replaceQuery({ to: ($event.target as HTMLInputElement).value || undefined })" />
+                            <input v-model="draft.toDay" type="date" :min="draft.fromDay || undefined" :class="[fieldClass, 'w-auto py-1']" />
                         </label>
                     </div>
                 </fieldset>
@@ -668,8 +766,8 @@ async function saveAlert(): Promise<void> {
                 <fieldset>
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.timeSlots.legend') }}</legend>
                     <div class="flex flex-wrap gap-2">
-                        <label v-for="option in timeSlotOptions" :key="option.value" :class="explorerPillClass(timeSlots.includes(option.value))">
-                            <input type="checkbox" class="sr-only" :checked="timeSlots.includes(option.value)" @change="toggleInQuery('slots', timeSlots, option.value, ($event.target as HTMLInputElement).checked)" />
+                        <label v-for="option in timeSlotOptions" :key="option.value" :class="explorerPillClass(draft.timeSlots.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="draft.timeSlots.includes(option.value)" @change="draft.timeSlots = toggleDraftList(draft.timeSlots, option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
                     </div>
@@ -678,8 +776,8 @@ async function saveAlert(): Promise<void> {
                 <fieldset>
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.weekdays') }}</legend>
                     <div class="flex flex-wrap gap-2">
-                        <label v-for="option in weekdayOptions" :key="option.value" :class="explorerPillClass(weekdays.includes(option.value))">
-                            <input type="checkbox" class="sr-only" :checked="weekdays.includes(option.value)" @change="toggleInQuery('days', weekdays, option.value, ($event.target as HTMLInputElement).checked)" />
+                        <label v-for="option in weekdayOptions" :key="option.value" :class="explorerPillClass(draft.weekdays.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="draft.weekdays.includes(option.value)" @change="draft.weekdays = toggleDraftList(draft.weekdays, option.value, ($event.target as HTMLInputElement).checked)" />
                             <span class="first-letter:uppercase">{{ option.label }}</span>
                         </label>
                     </div>
@@ -688,8 +786,8 @@ async function saveAlert(): Promise<void> {
                 <fieldset>
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.sizes.legend') }}</legend>
                     <div class="flex flex-wrap gap-2">
-                        <label v-for="option in sizeOptions" :key="option.value" :class="explorerPillClass(sizes.includes(option.value))">
-                            <input type="checkbox" class="sr-only" :checked="sizes.includes(option.value)" @change="toggleInQuery('sizes', sizes, option.value, ($event.target as HTMLInputElement).checked)" />
+                        <label v-for="option in sizeOptions" :key="option.value" :class="explorerPillClass(draft.sizes.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="draft.sizes.includes(option.value)" @change="draft.sizes = toggleDraftList(draft.sizes, option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
                     </div>
@@ -698,8 +796,8 @@ async function saveAlert(): Promise<void> {
                 <fieldset>
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.lengths.legend') }}</legend>
                     <div class="flex flex-wrap gap-2">
-                        <label v-for="option in lengthOptions" :key="option.value" :class="explorerPillClass(lengths.includes(option.value))">
-                            <input type="checkbox" class="sr-only" :checked="lengths.includes(option.value)" @change="toggleInQuery('lengths', lengths, option.value, ($event.target as HTMLInputElement).checked)" />
+                        <label v-for="option in lengthOptions" :key="option.value" :class="explorerPillClass(draft.lengths.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="draft.lengths.includes(option.value)" @change="draft.lengths = toggleDraftList(draft.lengths, option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
                     </div>
@@ -708,8 +806,8 @@ async function saveAlert(): Promise<void> {
                 <fieldset>
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.location.legend') }}</legend>
                     <div class="flex flex-wrap gap-2">
-                        <label v-for="option in locationOptions" :key="option.value" :class="explorerPillClass(locations.includes(option.value))">
-                            <input type="checkbox" class="sr-only" :checked="locations.includes(option.value)" @change="toggleInQuery('locations', locations, option.value, ($event.target as HTMLInputElement).checked)" />
+                        <label v-for="option in locationOptions" :key="option.value" :class="explorerPillClass(draft.locations.includes(option.value))">
+                            <input type="checkbox" class="sr-only" :checked="draft.locations.includes(option.value)" @change="draft.locations = toggleDraftList(draft.locations, option.value, ($event.target as HTMLInputElement).checked)" />
                             {{ option.label }}
                         </label>
                     </div>
@@ -718,8 +816,8 @@ async function saveAlert(): Promise<void> {
                 <fieldset>
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.drawers.legend') }}</legend>
                     <div class="flex flex-wrap gap-2">
-                        <label v-for="option in drawersOptions" :key="option.value" :class="explorerPillClass(drawers === option.value)">
-                            <input type="checkbox" class="sr-only" :checked="drawers === option.value" @change="chooseDrawers(option.value, ($event.target as HTMLInputElement).checked)" />
+                        <label v-for="option in drawersOptions" :key="option.value" :class="explorerPillClass(draft.drawers === option.value)">
+                            <input type="checkbox" class="sr-only" :checked="draft.drawers === option.value" @change="draft.drawers = ($event.target as HTMLInputElement).checked ? option.value : undefined" />
                             {{ option.label }}
                         </label>
                     </div>
@@ -728,12 +826,11 @@ async function saveAlert(): Promise<void> {
                 <label v-if="isMember" class="block">
                     <span :class="dialogLegendClass">{{ $t('games.find.filters.organizer') }}</span>
                     <input
-                        v-model="organizerInput"
+                        v-model="draft.organizer"
                         type="search"
                         maxlength="80"
                         :placeholder="$t('games.find.filters.organizerPlaceholder')"
                         :class="fieldClass"
-                        @change="replaceQuery({ organizer: organizerInput.trim() || undefined })"
                     />
                 </label>
             </div>
@@ -788,11 +885,15 @@ async function saveAlert(): Promise<void> {
             v-model:open="isPickerOpen"
             :title="$t('games.find.filters.groups.pickerTitle')"
             :language="currentSiteVersion()"
-            :selected-ids="wordGroupIds"
+            :selected-ids="draftPickerWordGroupIds"
+            :selected-groups="draftPickerWordGroups"
             :pending-ids="[]"
             :summary="pickerSummary"
-            @toggle="toggleWordGroup"
-            @add-all="addWordGroups"
+            is-confirmable
+            :confirm-label="$t('games.find.filters.groups.apply')"
+            @toggle="togglePickerWordGroup"
+            @add-all="addPickerWordGroups"
+            @save="applyPickerWordGroups"
         />
 
         <ModalDialog v-model:open="isAlertDialogOpen" :title="$t('games.alerts.dialogTitle')" is-dialog-focused>

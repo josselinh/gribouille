@@ -51,6 +51,7 @@
         "allAdded": "Tous ses groupes sont ajoutés",
         "wordGroupsFound": "Aucun groupe trouvé | 1 groupe | {n} groupes",
         "groupCollectionsFound": "Aucune collection trouvée | 1 collection | {n} collections",
+        "selected": "Sélectionnés",
         "done": "Terminé"
     }
 }

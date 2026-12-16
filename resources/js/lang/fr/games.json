@@ -268,6 +268,7 @@
                 "legend": "Groupes :",
                 "choose": "Choisir des groupes",
                 "pickerTitle": "Parties avec ces groupes",
+                "apply": "Appliquer",
                 "chosen": "Aucun groupe choisi | 1 groupe choisi | {n} groupes choisis",
                 "remove": "Retirer {name} du filtre",
                 "match": {

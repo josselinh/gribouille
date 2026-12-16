@@ -554,6 +554,17 @@ const hasActions = computed(
             </section>
 
             <ModalDialog v-if="game.players" v-model:open="isShowingPlayers" :title="`${$t('games.players.title')} (${game.players_count} / ${game.capacity})`">
+                <template #title-end>
+                    <button
+                        type="button"
+                        class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                        :aria-label="$t('common.close')"
+                        :title="$t('common.close')"
+                        @click="isShowingPlayers = false"
+                    >
+                        <AppIcon name="close" />
+                    </button>
+                </template>
                 <ul class="mt-2 divide-y divide-zinc-100 text-zinc-900 dark:divide-zinc-800 dark:text-zinc-100">
                     <li
                         v-for="player in game.players"
@@ -569,9 +580,6 @@ const hasActions = computed(
                         </span>
                     </li>
                 </ul>
-                <template #actions>
-                    <button type="button" :class="secondaryButtonClass" @click="isShowingPlayers = false">{{ $t('common.close') }}</button>
-                </template>
             </ModalDialog>
 
             <ConfirmDialog

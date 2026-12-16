@@ -57,13 +57,22 @@ const props = withDefaults(
         lockedIds?: string[];
         /** A collection left out of the results: the one the groups are added to. */
         excludedCollectionId?: string;
+        /** Defer changes until confirmed with "Save" (hides the close cross and shows Cancel / Save buttons). */
+        isConfirmable?: boolean;
+        /** Whether a save is currently in progress (disables actions and prevents dismissing). */
+        isSaving?: boolean;
+        /** Selected groups list, enabling a "Selected" filter pill in the dialog. */
+        selectedGroups?: WordGroup[];
+        /** Label of the confirm button when `isConfirmable` is true (defaults to `common.save`). */
+        confirmLabel?: string;
     }>(),
-    { removable: true, lockedIds: () => [], excludedCollectionId: undefined },
+    { removable: true, lockedIds: () => [], excludedCollectionId: undefined, isConfirmable: false, isSaving: false, selectedGroups: undefined, confirmLabel: undefined },
 );
 
 const emit = defineEmits<{
     toggle: [wordGroup: WordGroup];
     addAll: [wordGroups: WordGroup[]];
+    save: [];
 }>();
 
 const { t } = useI18n();
@@ -74,11 +83,14 @@ const isMember = computed(() => auth.isVerified);
 
 const PAGE_SIZE = 12;
 
-type TypeName = 'word-groups' | 'group-collections';
-const TYPE_NAMES: TypeName[] = ['word-groups', 'group-collections'];
+type TypeName = 'word-groups' | 'group-collections' | 'selected';
+const typeNames = computed<TypeName[]>(() =>
+    props.selectedGroups !== undefined ? ['word-groups', 'group-collections', 'selected'] : ['word-groups', 'group-collections'],
+);
 const TYPE_LABELS: Record<TypeName, string> = {
     'word-groups': 'search.types.wordGroups',
     'group-collections': 'search.types.groupCollections',
+    selected: 'wordGroups.picker.selected',
 };
 
 /** The search applied for what the user typed, as `useListSearch()` does: nothing while it is too short. */
@@ -139,7 +151,24 @@ const status = ref<'loading' | 'loaded' | 'failed'>('loading');
 /** Number of the latest request, so that an older answer arriving late is ignored. */
 let request = 0;
 
-const wordGroupResults = computed(() => (type.value === 'word-groups' ? (items.value as WordGroup[]) : []));
+const selectedWordGroupResults = computed(() =>
+    props.selectedGroups !== undefined
+        ? listCollectionGroups(props.selectedGroups, {
+              search: search.value,
+              filter: 'all',
+              order: DEFAULT_COLLECTION_GROUP_ORDER,
+              userId: auth.user?.id ?? null,
+              locale: intlLocale(),
+          })
+        : [],
+);
+const wordGroupResults = computed(() => {
+    if (type.value === 'selected') {
+        return selectedWordGroupResults.value;
+    }
+
+    return type.value === 'word-groups' ? (items.value as WordGroup[]) : [];
+});
 const groupCollectionResults = computed(() =>
     type.value === 'group-collections'
         ? (items.value as GroupCollection[]).filter((groupCollection) => groupCollection.id !== props.excludedCollectionId)
@@ -148,6 +177,9 @@ const groupCollectionResults = computed(() =>
 
 /** Loads the given page of the results, the first one replacing the list, the next ones adding to it. */
 async function load(page: number): Promise<void> {
+    if (type.value === 'selected') {
+        return;
+    }
     const current = ++request;
     status.value = 'loading';
     const params = {
@@ -188,7 +220,7 @@ watch(isOpen, (open) => {
     }
 });
 watch([type, search, owner, sort, direction, () => props.language], () => {
-    if (hasOpened.value) {
+    if (hasOpened.value && type.value !== 'selected') {
         items.value = [];
         void load(1);
     }
@@ -318,7 +350,7 @@ function pickIcon(wordGroup: WordGroup): IconName {
 }
 
 function pick(wordGroup: WordGroup): void {
-    if (!isPending(wordGroup) && (!isPicked(wordGroup) || isRemovable(wordGroup))) {
+    if (!props.isSaving && !isPending(wordGroup) && (!isPicked(wordGroup) || isRemovable(wordGroup))) {
         emit('toggle', wordGroup);
     }
 }
@@ -327,10 +359,10 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 </script>
 
 <template>
-    <ModalDialog v-model:open="isOpen" :title="title" is-large is-dialog-focused>
-        <!-- Back to the search while a collection is open, and the cross closing the dialog. -->
+    <ModalDialog v-model:open="isOpen" :title="title" is-large is-dialog-focused :is-dismissible="!isSaving">
+        <!-- Back to the search while a collection is open, and the cross closing the dialog when not confirmable. -->
         <template #title-end>
-            <div class="flex items-center gap-3">
+            <div v-if="isCollectionOpen || !isConfirmable" class="flex items-center gap-3">
                 <button
                     v-if="isCollectionOpen"
                     type="button"
@@ -341,6 +373,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                     {{ $t('wordGroups.picker.back') }}
                 </button>
                 <button
+                    v-if="!isConfirmable"
                     type="button"
                     class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
                     :aria-label="$t('common.close')"
@@ -377,7 +410,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                         <button
                             type="button"
                             :class="secondaryButtonClass"
-                            :disabled="missingWordGroups.length === 0"
+                            :disabled="isSaving || missingWordGroups.length === 0"
                             @click="emit('addAll', missingWordGroups)"
                         >
                             <AppIcon :name="missingWordGroups.length === 0 ? 'check' : 'plus'" />
@@ -455,14 +488,14 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                         <legend class="sr-only">{{ $t('search.filters.type') }}</legend>
                         <span class="shrink-0 text-xs text-zinc-500 dark:text-zinc-400" aria-hidden="true">{{ $t('search.filters.typePrefix') }}</span>
                         <ScrollingRow class="gap-1.5 pointer-coarse:-my-3 pointer-coarse:py-3">
-                            <label v-for="value in TYPE_NAMES" :key="value" :class="listPillClass(type === value)">
+                            <label v-for="value in typeNames" :key="value" :class="listPillClass(type === value)">
                                 <input v-model="type" type="radio" name="picker-type" class="sr-only" :value="value" />
                                 {{ $t(TYPE_LABELS[value]) }}
                             </label>
                         </ScrollingRow>
                     </fieldset>
                     <FilterPills
-                        v-if="isMember"
+                        v-if="isMember && type !== 'selected'"
                         v-model="owner"
                         :options="ownerOptions"
                         :legend="$t('search.filters.owner.legend')"
@@ -471,6 +504,7 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                         none-value="all"
                     />
                     <SortControl
+                        v-if="type !== 'selected'"
                         :criteria="sortCriteria"
                         :sort="sort"
                         :direction="direction"
@@ -480,15 +514,19 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                     />
                 </div>
 
-                <p v-if="status === 'loaded' || items.length > 0" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400" aria-live="polite">
+                <p v-if="type === 'selected' || status === 'loaded' || items.length > 0" class="mt-4 text-sm text-zinc-500 dark:text-zinc-400" aria-live="polite">
                     {{
-                        type === 'word-groups'
-                            ? $t('wordGroups.picker.wordGroupsFound', { n: numberFormat.format(total) }, total)
-                            : $t('wordGroups.picker.groupCollectionsFound', { n: numberFormat.format(total) }, total)
+                        type === 'group-collections'
+                            ? $t('wordGroups.picker.groupCollectionsFound', { n: numberFormat.format(total) }, total)
+                            : $t(
+                                  'wordGroups.picker.wordGroupsFound',
+                                  { n: numberFormat.format(type === 'selected' ? selectedWordGroupResults.length : total) },
+                                  type === 'selected' ? selectedWordGroupResults.length : total,
+                              )
                     }}
                 </p>
 
-                <ul v-if="type === 'word-groups' && wordGroupResults.length > 0" class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul v-if="(type === 'word-groups' || type === 'selected') && wordGroupResults.length > 0" class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <li v-for="wordGroup in wordGroupResults" :key="wordGroup.id" :class="cardGridItemClass">
                         <WordGroupCard :word-group="wordGroup" pickable :is-picked="isPicked(wordGroup)" @pick="pick(wordGroup)">
                             <template #footer>
@@ -513,16 +551,35 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
                     </li>
                 </ul>
 
-                <CardGridSkeleton v-if="status === 'loading'" class="mt-4" />
-                <LoadError v-else-if="status === 'failed'" class="mt-4" :message="$t('common.listLoadFailed')" @retry="retry" />
-                <div v-else-if="hasMore" class="mt-4 flex justify-center">
-                    <button type="button" :class="secondaryButtonClass" @click="load(lastLoadedPage + 1)">{{ $t('common.showMore') }}</button>
-                </div>
+                <template v-if="type !== 'selected'">
+                    <CardGridSkeleton v-if="status === 'loading'" class="mt-4" />
+                    <LoadError v-else-if="status === 'failed'" class="mt-4" :message="$t('common.listLoadFailed')" @retry="retry" />
+                    <div v-else-if="hasMore" class="mt-4 flex justify-center">
+                        <button type="button" :class="secondaryButtonClass" @click="load(lastLoadedPage + 1)">{{ $t('common.showMore') }}</button>
+                    </div>
+                </template>
             </template>
         </div>
 
         <template #actions>
-            <button type="button" :class="[primaryButtonClass, 'w-full sm:w-auto']" @click="isOpen = false">{{ $t('wordGroups.picker.done') }}</button>
+            <template v-if="isConfirmable">
+                <button
+                    type="button"
+                    :class="[secondaryButtonClass, 'w-full sm:w-auto']"
+                    :disabled="isSaving"
+                    @click="isOpen = false"
+                >
+                    {{ $t('common.cancel') }}
+                </button>
+                <button
+                    type="button"
+                    :class="[primaryButtonClass, 'w-full sm:w-auto']"
+                    :disabled="isSaving"
+                    @click="emit('save')"
+                >
+                    {{ isSaving ? $t('common.saving') : (confirmLabel ?? $t('common.save')) }}
+                </button>
+            </template>
             <p class="text-sm text-zinc-600 dark:text-zinc-400 sm:order-first sm:mr-auto" aria-live="polite">{{ summary }}</p>
         </template>
     </ModalDialog>

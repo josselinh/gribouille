@@ -43,7 +43,7 @@ const groupCollectionId = computed(() => String(route.params.id));
 
 const groupCollection = ref<GroupCollectionDetail | null>(null);
 const status = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
-const isUpdatingGroups = ref(false);
+const isSavingGroups = ref(false);
 
 const isCreator = computed(() => groupCollection.value?.can.update ?? false);
 /** The creator and the members with a full sharing manage every group; other contributors only those they added. */
@@ -122,82 +122,97 @@ function groupChangeErrorMessage(error: unknown): string {
 }
 
 const isPickerOpen = ref(false);
-/** The groups being added or removed from the dialog. */
-const pendingWordGroupIds = ref<string[]>([]);
+/** Draft selection edited inside the dialog until the user clicks "Save". */
+const draftWordGroups = ref<WordGroup[]>([]);
+const draftWordGroupIds = computed(() => draftWordGroups.value.map((wordGroup) => wordGroup.id));
 /** Groups of the collection the user may not remove, shown as added but locked in the dialog. */
 const lockedWordGroupIds = computed(
     () => groupCollection.value?.word_groups.filter((wordGroup) => !wordGroup.can.remove_from_collection).map((wordGroup) => wordGroup.id) ?? [],
 );
 const pickerSummary = computed(() => {
-    const count = groupCollection.value?.word_groups.length ?? 0;
+    const count = draftWordGroups.value.length;
 
     return t('wordGroups.count', { n: new Intl.NumberFormat(intlLocale()).format(count) }, count);
 });
 
-/**
- * Adds the groups picked in the dialog one after another, then reloads the collection once; tells how many were added,
- * or what kept one from being added (the others stay added).
- */
-async function addWordGroups(wordGroups: WordGroup[]): Promise<void> {
-    const added = wordGroups.filter((wordGroup) => !wordGroupIds.value.includes(wordGroup.id) && !pendingWordGroupIds.value.includes(wordGroup.id));
-    if (added.length === 0) {
+watch(isPickerOpen, (open) => {
+    if (open) {
+        draftWordGroups.value = [...(groupCollection.value?.word_groups ?? [])];
+    }
+});
+
+/** Selects or unselects a group in the draft without saving it to the collection yet. */
+function toggleDraftWordGroup(wordGroup: WordGroup): void {
+    if (draftWordGroupIds.value.includes(wordGroup.id)) {
+        draftWordGroups.value = draftWordGroups.value.filter((item) => item.id !== wordGroup.id);
+    } else {
+        draftWordGroups.value = [...draftWordGroups.value, wordGroup];
+    }
+}
+
+/** Selects all missing groups from an opened collection in the draft without saving them yet. */
+function addDraftWordGroups(wordGroups: WordGroup[]): void {
+    const toAdd = wordGroups.filter((wordGroup) => !draftWordGroupIds.value.includes(wordGroup.id));
+    if (toAdd.length === 0) {
         return;
     }
-    pendingWordGroupIds.value = [...pendingWordGroupIds.value, ...added.map((wordGroup) => wordGroup.id)];
-    isUpdatingGroups.value = true;
+    draftWordGroups.value = [...draftWordGroups.value, ...toAdd];
+}
+
+/**
+ * Applies the draft additions and removals to the collection, reloads it once, and closes the dialog on success.
+ */
+async function saveWordGroupChanges(): Promise<void> {
+    if (isSavingGroups.value) {
+        return;
+    }
+    const initialIds = wordGroupIds.value;
+    const toAdd = draftWordGroups.value.filter((wordGroup) => !initialIds.includes(wordGroup.id));
+    const toRemoveIds = initialIds.filter((id) => !draftWordGroupIds.value.includes(id));
+
+    if (toAdd.length === 0 && toRemoveIds.length === 0) {
+        isPickerOpen.value = false;
+        return;
+    }
+
+    isSavingGroups.value = true;
     let addedCount = 0;
+    let removedCount = 0;
+    let hasError = false;
+
     try {
-        for (const wordGroup of added) {
+        if (toRemoveIds.length > 0) {
+            await detachWordGroups(groupCollectionId.value, toRemoveIds);
+            removedCount = toRemoveIds.length;
+        }
+        for (const wordGroup of toAdd) {
             await attachWordGroup(groupCollectionId.value, wordGroup.id);
             addedCount++;
         }
     } catch (error) {
+        hasError = true;
         showToast(groupChangeErrorMessage(error), 'error', 6000);
     } finally {
         await loadGroupCollection();
-        pendingWordGroupIds.value = pendingWordGroupIds.value.filter((id) => !added.some((wordGroup) => wordGroup.id === id));
-        isUpdatingGroups.value = false;
+        isSavingGroups.value = false;
     }
-    if (addedCount === 0) {
-        return;
+
+    if (removedCount > 0) {
+        showToast(t('groupCollections.show.removal.done', removedCount));
     }
-    if (added.length === 1) {
-        const [wordGroup] = added as [WordGroup];
+    if (addedCount === 1 && toAdd.length === 1) {
+        const [wordGroup] = toAdd as [WordGroup];
         showToast(
             t(wordGroup.visibility === 'private' ? 'groupCollections.show.addition.donePrivate' : 'groupCollections.show.addition.done', {
                 name: wordGroup.name,
             }),
         );
-    } else {
+    } else if (addedCount > 0) {
         showToast(t('groupCollections.edit.groupsAdded', { n: addedCount }, addedCount));
     }
-}
 
-/** Adds a group picked in the dialog, or removes it when it is already in the collection. */
-function toggleWordGroup(wordGroup: WordGroup): void {
-    if (wordGroupIds.value.includes(wordGroup.id)) {
-        void removeWordGroup(wordGroup);
-    } else {
-        void addWordGroups([wordGroup]);
-    }
-}
-
-/** Removes a group taken out in the dialog, then reloads the collection. */
-async function removeWordGroup(wordGroup: WordGroup): Promise<void> {
-    if (pendingWordGroupIds.value.includes(wordGroup.id)) {
-        return;
-    }
-    pendingWordGroupIds.value = [...pendingWordGroupIds.value, wordGroup.id];
-    isUpdatingGroups.value = true;
-    try {
-        await detachWordGroups(groupCollectionId.value, [wordGroup.id]);
-        showToast(t('groupCollections.show.removal.done', 1));
-    } catch (error) {
-        showToast(groupChangeErrorMessage(error), 'error', 6000);
-    } finally {
-        await loadGroupCollection();
-        pendingWordGroupIds.value = pendingWordGroupIds.value.filter((id) => id !== wordGroup.id);
-        isUpdatingGroups.value = false;
+    if (!hasError) {
+        isPickerOpen.value = false;
     }
 }
 
@@ -301,13 +316,17 @@ const headingClass = 'text-lg font-semibold';
                             v-model:open="isPickerOpen"
                             :title="$t('groupCollections.edit.pickerTitle')"
                             :language="groupCollection.language"
-                            :selected-ids="wordGroupIds"
-                            :pending-ids="pendingWordGroupIds"
+                            :selected-ids="draftWordGroupIds"
+                            :selected-groups="draftWordGroups"
+                            :pending-ids="[]"
                             :summary="pickerSummary"
                             :locked-ids="lockedWordGroupIds"
                             :excluded-collection-id="groupCollection.id"
-                            @toggle="toggleWordGroup"
-                            @add-all="addWordGroups"
+                            is-confirmable
+                            :is-saving="isSavingGroups"
+                            @toggle="toggleDraftWordGroup"
+                            @add-all="addDraftWordGroups"
+                            @save="saveWordGroupChanges"
                         />
                     </template>
 
@@ -321,7 +340,6 @@ const headingClass = 'text-lg font-semibold';
                     <ul
                         v-else
                         class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                        :class="{ 'opacity-60': isUpdatingGroups }"
                     >
                         <li v-for="wordGroup in listedWordGroups" :key="wordGroup.id" :class="cardGridItemClass">
                             <WordGroupCard :word-group="wordGroup" />
