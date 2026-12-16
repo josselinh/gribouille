@@ -52,6 +52,7 @@
         "sort": {
             "legend": "Sort users by",
             "createdAt": "Joined",
+            "lastLogin": "Last login",
             "name": "Name",
             "email": "Email",
             "wordGroupsCount": "Groups",
@@ -69,12 +70,14 @@
             "status": "Verification",
             "auth": "Sign-in",
             "activity": "Activity",
+            "lastLogin": "Last login",
             "joined": "Joined"
         },
         "status": {
             "verified": "Verified",
             "unverified": "Unverified",
-            "suspended": "Suspended"
+            "suspended": "Suspended",
+            "never": "Never"
         },
         "auth": {
             "password": "Password",

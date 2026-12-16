@@ -226,6 +226,11 @@ async function deleteAccount(): Promise<void> {
                             <p v-if="user.created_at" class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                                 {{ $t('admin.users.columns.joined') }}: <RelativeTime :date="user.created_at" />
                             </p>
+                            <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ $t('admin.users.columns.lastLogin') }}:
+                                <RelativeTime v-if="user.last_login_at" :date="user.last_login_at" />
+                                <span v-else>{{ $t('admin.users.status.never') }}</span>
+                            </p>
                             <p
                                 v-if="user.suspended_at && user.suspension_reason"
                                 class="mt-2 rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300"

@@ -25,7 +25,7 @@ class ListUsersRequest extends FormRequest
             'role' => ['nullable', Rule::enum(Role::class)],
             'verified' => ['nullable', Rule::in(['verified', 'unverified'])],
             'excluded' => ['nullable', 'boolean'],
-            'sort' => ['nullable', Rule::in(['created_at', 'name', 'email', 'word_groups_count'])],
+            'sort' => ['nullable', Rule::in(['created_at', 'last_login_at', 'name', 'email', 'word_groups_count'])],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];

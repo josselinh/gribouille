@@ -21,12 +21,13 @@ import type { SortCriterion } from '@/lib/sorting';
 import type { PaginatedResponse } from '@/types/api';
 import type { AdminUser, Role, SortDirection } from '@/types/models';
 
-type UserSort = 'created_at' | 'name' | 'email' | 'word_groups_count';
+type UserSort = 'created_at' | 'last_login_at' | 'name' | 'email' | 'word_groups_count';
 type RoleFilter = Role | 'all';
 type VerifiedFilter = 'all' | 'verified' | 'unverified';
 
 const DEFAULT_DIRECTIONS: Record<UserSort, SortDirection> = {
     created_at: 'desc',
+    last_login_at: 'desc',
     name: 'asc',
     email: 'asc',
     word_groups_count: 'desc',
@@ -70,7 +71,7 @@ const excludedFilter = computed<'all' | 'excluded'>({
 
 const sort = computed<UserSort>(() => {
     const value = route.query.sort;
-    return value === 'name' || value === 'email' || value === 'word_groups_count' ? value : 'created_at';
+    return value === 'last_login_at' || value === 'name' || value === 'email' || value === 'word_groups_count' ? value : 'created_at';
 });
 
 const direction = computed<SortDirection>(() => {
@@ -106,6 +107,7 @@ const sortCriteria = computed<SortCriterion<UserSort>[]>(() => {
     const directionLabels = { asc: t('admin.users.sort.asc'), desc: t('admin.users.sort.desc') };
     return [
         { value: 'created_at', label: t('admin.users.sort.createdAt'), directionLabels },
+        { value: 'last_login_at', label: t('admin.users.sort.lastLogin'), directionLabels },
         { value: 'name', label: t('admin.users.sort.name'), directionLabels },
         { value: 'email', label: t('admin.users.sort.email'), directionLabels },
         { value: 'word_groups_count', label: t('admin.users.sort.wordGroupsCount'), directionLabels },
@@ -251,6 +253,7 @@ function roleBadgeClass(role: Role): string {
                                 <th scope="col" class="px-3 py-2.5">{{ $t('admin.users.columns.status') }}</th>
                                 <th scope="col" class="px-3 py-2.5">{{ $t('admin.users.columns.auth') }}</th>
                                 <th scope="col" class="px-3 py-2.5">{{ $t('admin.users.columns.activity') }}</th>
+                                <th scope="col" class="px-3 py-2.5">{{ $t('admin.users.columns.lastLogin') }}</th>
                                 <th scope="col" class="py-2.5 pl-3 text-right">{{ $t('admin.users.columns.joined') }}</th>
                             </tr>
                         </thead>
@@ -310,6 +313,10 @@ function roleBadgeClass(role: Role): string {
                                     >
                                         {{ $t('admin.users.activity.exclusions', user.exclusions_count ?? 0) }}
                                     </span>
+                                </td>
+                                <td class="px-3 py-3 text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                                    <RelativeTime v-if="user.last_login_at" :date="user.last_login_at" />
+                                    <span v-else>{{ $t('admin.users.status.never') }}</span>
                                 </td>
                                 <td class="py-3 pl-3 text-right text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
                                     <RelativeTime v-if="user.created_at" :date="user.created_at" />
