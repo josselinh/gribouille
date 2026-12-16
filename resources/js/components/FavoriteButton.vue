@@ -3,12 +3,11 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { setFavorite } from '@/api/favorites';
 import { useToasts } from '@/composables/useToasts';
-import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind } from '@/types/models';
 
 /**
- * Star toggling a group or a collection in the user's favorites. The change is shown at once, confirmed in a
- * notification once saved, and reverted (with an error notification) if the request fails.
+ * Star toggling a group or a collection in the user's favorites. The change is shown at once, and reverted (with an
+ * error notification) if the request fails.
  */
 const props = defineProps<{
     kind: FavoriteKind;
@@ -28,10 +27,6 @@ const { t } = useI18n();
 
 const isSaving = ref(false);
 
-function savedMessage(isNowFavorite: boolean): string {
-    return t(`favorites.${isNowFavorite ? 'added' : 'removed'}.${itemKey(props.kind)}`, { name: props.name });
-}
-
 async function toggle(): Promise<void> {
     if (isSaving.value) {
         return;
@@ -42,7 +37,6 @@ async function toggle(): Promise<void> {
     try {
         await setFavorite(props.kind, props.id, newValue);
         emit('saved', newValue);
-        showToast(savedMessage(newValue));
     } catch {
         isFavorite.value = !newValue;
         showToast(t('favorites.failed'), 'error');

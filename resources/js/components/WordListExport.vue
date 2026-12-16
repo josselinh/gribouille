@@ -55,7 +55,6 @@ async function copy(): Promise<void> {
     try {
         await navigator.clipboard.writeText(exportedList.value);
         showCopied();
-        showToast(t('exports.list.copied'));
         if (isRandom.value) {
             redraw();
         }

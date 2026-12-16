@@ -39,7 +39,6 @@ export function useDrawingToolsPosition(): {
         }
         try {
             await auth.updatePreferences({ drawing_tools_position: nextPosition });
-            showToast(t('profile.preferences.saved'));
         } catch {
             applyDrawingToolsPosition(previousPosition);
             showToast(t('profile.preferences.failed'), 'error');

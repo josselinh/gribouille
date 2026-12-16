@@ -43,7 +43,6 @@ async function toggleEmail(notification: EmailNotification, isWanted: boolean): 
     isSaving.value = true;
     try {
         await auth.updatePreferences({ email_notifications: { [notification]: isWanted } });
-        showToast(t('profile.preferences.saved'));
     } catch {
         emailNotifications.value[notification] = !isWanted;
         showToast(t('profile.preferences.failed'), 'error');

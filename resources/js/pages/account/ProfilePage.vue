@@ -7,10 +7,11 @@ import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import FormField from '@/components/FormField.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
+import SavedIndicator from '@/components/SavedIndicator.vue';
 import { DRAWING_TOOLS_POSITIONS, useDrawingToolsPosition } from '@/composables/useDrawingToolsPosition';
 import { useForm } from '@/composables/useForm';
 import { usePageTitle } from '@/composables/usePageTitle';
-import { useToasts } from '@/composables/useToasts';
+import { useSavedFeedback } from '@/composables/useSavedFeedback';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { listPanelClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
@@ -19,8 +20,8 @@ import type { DrawingToolsPosition } from '@/types/models';
 
 const auth = useAuthStore();
 const router = useRouter();
-const { showToast } = useToasts();
 const { t } = useI18n();
+const { isSaved: isProfileSaved, showSaved: showProfileSaved } = useSavedFeedback();
 usePageTitle(() => t('profile.title'));
 const { toolsPosition, changeToolsPosition } = useDrawingToolsPosition();
 
@@ -44,7 +45,7 @@ async function saveProfile(): Promise<void> {
 
         return;
     }
-    showToast(t('profile.information.saved'));
+    showProfileSaved();
 }
 
 const deletionForm = useForm({ password: '' });
@@ -111,7 +112,8 @@ const sectionClass = `mt-6 ${listPanelClass}`;
                             {{ $t('profile.information.emailHint') }}
                         </p>
                     </div>
-                    <div class="flex justify-end">
+                    <div class="flex items-center justify-end gap-3">
+                        <SavedIndicator :visible="isProfileSaved" />
                         <button type="submit" :disabled="profileForm.isProcessing.value" :class="primaryButtonClass">{{ $t('common.save') }}</button>
                     </div>
                 </form>

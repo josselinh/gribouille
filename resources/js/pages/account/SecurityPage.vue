@@ -5,9 +5,11 @@ import AccountNav from '@/components/AccountNav.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import FormField from '@/components/FormField.vue';
 import GoogleButton from '@/components/GoogleButton.vue';
+import SavedIndicator from '@/components/SavedIndicator.vue';
 import { useForm } from '@/composables/useForm';
 import { useGoogleAuthResult } from '@/composables/useGoogleAuthResult';
 import { usePageTitle } from '@/composables/usePageTitle';
+import { useSavedFeedback } from '@/composables/useSavedFeedback';
 import { useToasts } from '@/composables/useToasts';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { listPanelClass } from '@/lib/sections';
@@ -23,6 +25,9 @@ usePageTitle(() => t('profile.security.title'));
 const hasPassword = computed(() => auth.user?.has_password ?? true);
 const passwordForm = useForm({ current_password: '', password: '', password_confirmation: '' });
 
+const { isSaved: isPasswordSaved, showSaved: showPasswordSaved } = useSavedFeedback();
+const passwordSavedLabel = ref<string | undefined>(undefined);
+
 async function savePassword(): Promise<void> {
     const wasSet = !hasPassword.value;
     const isSuccessful = await passwordForm.submit(({ current_password, ...data }) =>
@@ -31,7 +36,8 @@ async function savePassword(): Promise<void> {
     passwordForm.reset();
 
     if (isSuccessful) {
-        showToast(t(wasSet ? 'profile.password.created' : 'profile.password.saved'));
+        passwordSavedLabel.value = t(wasSet ? 'profile.password.created' : 'profile.password.saved');
+        showPasswordSaved();
     }
 }
 
@@ -99,7 +105,8 @@ const sectionClass = `mt-6 ${listPanelClass}`;
                         :error="passwordForm.errors.value.password_confirmation"
                         required
                     />
-                    <div class="flex justify-end">
+                    <div class="flex items-center justify-end gap-3">
+                        <SavedIndicator :visible="isPasswordSaved" :label="passwordSavedLabel" />
                         <button type="submit" :disabled="passwordForm.isProcessing.value" :class="primaryButtonClass">
                             {{ $t(hasPassword ? 'profile.password.submit' : 'profile.password.create') }}
                         </button>
