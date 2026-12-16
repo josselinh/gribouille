@@ -41,9 +41,16 @@ const language = computed(() => currentSiteVersion());
 /** The groups added, in the order they were added, with their words. */
 const wordGroups = ref<PreparedWordGroup[]>([]);
 const status = ref<'loading' | 'loaded' | 'failed'>('loading');
-/** The groups being added, whose words are being loaded. */
-const pendingIds = ref<string[]>([]);
 const isPickerOpen = ref(false);
+const isSavingGroups = ref(false);
+const draftWordGroups = ref<WordGroup[]>([]);
+const draftWordGroupIds = computed(() => draftWordGroups.value.map((wordGroup) => wordGroup.id));
+
+watch(isPickerOpen, (open) => {
+    if (open) {
+        draftWordGroups.value = [...wordGroups.value];
+    }
+});
 
 const wordGroupIds = computed(() => wordGroups.value.map((wordGroup) => wordGroup.id));
 /** The groups of the game planned, whose names make its title. */
@@ -55,13 +62,17 @@ const words = computed(() =>
     wordGroups.value.flatMap((wordGroup) => wordGroup.words).sort((a, b) => a.name.localeCompare(b.name, intlLocale())),
 );
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
-/** "3 groups · 120 words". */
-const summary = computed(
+const pickerWordsCount = computed(() => {
+    const byId = new Map(wordGroups.value.map((wordGroup) => [wordGroup.id, wordGroup.words.length]));
+
+    return draftWordGroups.value.reduce((total, wordGroup) => total + (byId.get(wordGroup.id) ?? wordGroup.words_count ?? 0), 0);
+});
+const pickerSummary = computed(
     () =>
-        `${t('games.prepare.selected', { n: wordGroups.value.length }, wordGroups.value.length)} · ${t(
+        `${t('games.prepare.selected', { n: draftWordGroups.value.length }, draftWordGroups.value.length)} · ${t(
             'games.prepare.wordsCount',
-            { n: numberFormat.value.format(words.value.length) },
-            words.value.length,
+            { n: numberFormat.value.format(pickerWordsCount.value) },
+            pickerWordsCount.value,
         )}`,
 );
 
@@ -83,8 +94,16 @@ async function loadTemplateGame(): Promise<void> {
     }
 }
 
-/**
- * Restores the selection of the address: the groups the user can still see, in the language of the game. With a former
+const summary = computed(
+    () =>
+        `${t('games.prepare.selected', { n: wordGroups.value.length }, wordGroups.value.length)} · ${t(
+            'games.prepare.wordsCount',
+            { n: numberFormat.value.format(words.value.length) },
+            words.value.length,
+        )}`,
+);
+
+/** Restores the selection of the address: the groups the user can still see, in the language of the game. With a former
  * game to plan again, the planning unfolds at once.
  */
 async function restore(): Promise<void> {
@@ -116,51 +135,60 @@ watch([language, wordGroupIds], () => {
 /** Another version of the site (footer) keeps the groups of its language only. */
 watch(language, restore);
 
-/**
- * Adds the groups not there yet, as many as the game still takes, once their words are loaded; tells when some did not
- * fit. Returns how many were added.
- */
-async function add(added: WordGroup[]): Promise<number> {
-    const fresh = added.filter((wordGroup) => !wordGroupIds.value.includes(wordGroup.id) && !pendingIds.value.includes(wordGroup.id));
-    const room = GAME_MAX_WORD_GROUPS - wordGroups.value.length - pendingIds.value.length;
-    const kept = fresh.slice(0, Math.max(room, 0)).map((wordGroup) => wordGroup.id);
+/** Selects or unselects a group in the draft without loading or applying it yet. */
+function toggleDraftWordGroup(wordGroup: WordGroup): void {
+    if (draftWordGroupIds.value.includes(wordGroup.id)) {
+        draftWordGroups.value = draftWordGroups.value.filter((selected) => selected.id !== wordGroup.id);
+
+        return;
+    }
+    if (draftWordGroups.value.length >= GAME_MAX_WORD_GROUPS) {
+        showToast(t('games.prepare.tooManyGroups', { max: GAME_MAX_WORD_GROUPS }), 'error', 6000);
+
+        return;
+    }
+    draftWordGroups.value = [...draftWordGroups.value, wordGroup];
+}
+
+/** Selects all missing groups from an opened collection in the draft, up to the maximum allowed. */
+function addDraftWordGroups(added: WordGroup[]): void {
+    const fresh = added.filter((wordGroup) => !draftWordGroupIds.value.includes(wordGroup.id));
+    const room = GAME_MAX_WORD_GROUPS - draftWordGroups.value.length;
+    const kept = fresh.slice(0, Math.max(room, 0));
     if (kept.length < fresh.length) {
         showToast(t('games.prepare.tooManyGroups', { max: GAME_MAX_WORD_GROUPS }), 'error', 6000);
     }
-    if (kept.length === 0) {
-        return 0;
+    if (kept.length > 0) {
+        draftWordGroups.value = [...draftWordGroups.value, ...kept];
     }
-    pendingIds.value = [...pendingIds.value, ...kept];
-    try {
-        const loaded = await fetchWordGroupsExport(kept);
-        const byId = new Map(loaded.map((wordGroup) => [wordGroup.id, wordGroup]));
-        // In the order they were picked; a group removed meanwhile from the address' language is left out.
-        const ready = kept.flatMap((id) => byId.get(id) ?? []).filter((wordGroup) => !wordGroupIds.value.includes(wordGroup.id));
-        wordGroups.value = [...wordGroups.value, ...ready];
+}
 
-        return ready.length;
+/** Applies the draft selection to the game, loading the words of newly added groups before closing the dialog. */
+async function applyWordGroups(): Promise<void> {
+    if (isSavingGroups.value) {
+        return;
+    }
+    const existingById = new Map(wordGroups.value.map((wordGroup) => [wordGroup.id, wordGroup]));
+    const toAddIds = draftWordGroupIds.value.filter((id) => !existingById.has(id));
+
+    if (toAddIds.length === 0) {
+        wordGroups.value = draftWordGroupIds.value.flatMap((id) => existingById.get(id) ?? []);
+        isPickerOpen.value = false;
+
+        return;
+    }
+
+    isSavingGroups.value = true;
+    try {
+        const loaded = await fetchWordGroupsExport(toAddIds);
+        const loadedById = new Map(loaded.map((wordGroup) => [wordGroup.id, wordGroup]));
+        wordGroups.value = draftWordGroupIds.value.flatMap((id) => existingById.get(id) ?? loadedById.get(id) ?? []);
+        isPickerOpen.value = false;
     } catch {
         showToast(t('games.prepare.addFailed'), 'error');
-
-        return 0;
     } finally {
-        pendingIds.value = pendingIds.value.filter((id) => !kept.includes(id));
+        isSavingGroups.value = false;
     }
-}
-
-/** A group's card in the dialog: adds the group, or takes it out of the game (it can be added again at once). */
-function toggle(wordGroup: WordGroup): void {
-    if (wordGroupIds.value.includes(wordGroup.id)) {
-        wordGroups.value = wordGroups.value.filter((selected) => selected.id !== wordGroup.id);
-    } else {
-        void add([wordGroup]);
-    }
-}
-
-/** "Add all" in a collection opened in the dialog. */
-async function addAll(added: WordGroup[]): Promise<void> {
-    const count = await add(added);
-    showToast(t('games.prepare.groupsAdded', { n: count }, count));
 }
 
 /* Planning, under the groups. */
@@ -233,7 +261,7 @@ async function onPlanned(game: Game): Promise<void> {
                         <button
                             type="submit"
                             form="plan-game-form"
-                            :disabled="isProcessing || wordGroups.length === 0 || pendingIds.length > 0"
+                            :disabled="isProcessing || wordGroups.length === 0 || isSavingGroups"
                             :class="primaryButtonClass"
                         >
                             {{ isProcessing ? $t('games.form.processing') : $t('games.form.submit.schedule') }}
@@ -247,11 +275,16 @@ async function onPlanned(game: Game): Promise<void> {
             v-model:open="isPickerOpen"
             :title="$t('games.prepare.pickerTitle')"
             :language="language"
-            :selected-ids="wordGroupIds"
-            :pending-ids="pendingIds"
-            :summary="summary"
-            @toggle="toggle"
-            @add-all="addAll"
+            :selected-ids="draftWordGroupIds"
+            :selected-groups="draftWordGroups"
+            :pending-ids="[]"
+            :summary="pickerSummary"
+            is-confirmable
+            :is-saving="isSavingGroups"
+            :confirm-label="$t('games.find.filters.groups.apply')"
+            @toggle="toggleDraftWordGroup"
+            @add-all="addDraftWordGroups"
+            @save="applyWordGroups"
         />
     </AppLayout>
 </template>
