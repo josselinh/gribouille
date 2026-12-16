@@ -5,9 +5,10 @@ import { useI18n } from 'vue-i18n';
 import { deleteWords, updateWords, type WordRename } from '@/api/words';
 import AppIcon from '@/components/AppIcon.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import SavedIndicator from '@/components/SavedIndicator.vue';
 import WordInfoButton from '@/components/WordInfoButton.vue';
 import WordVoteButtons from '@/components/WordVoteButtons.vue';
-import { useToasts } from '@/composables/useToasts';
+import { useSavedFeedback } from '@/composables/useSavedFeedback';
 import { focusRingClass } from '@/lib/buttons';
 import { WORD_MAX_LENGTH } from '@/lib/wordExport';
 import type { ValidationErrorResponse } from '@/types/api';
@@ -32,7 +33,8 @@ const emit = defineEmits<{
     changed: [changedCount: number];
 }>();
 
-const { showToast } = useToasts();
+const { isSaved, showSaved } = useSavedFeedback();
+const savedLabel = ref<string | undefined>(undefined);
 const { t } = useI18n();
 
 /** Names being typed, by word id. */
@@ -138,7 +140,8 @@ async function save(): Promise<void> {
     try {
         await updateWords(props.wordGroupId, sentWords);
         emit('saved', sentWords.length);
-        showToast(t('words.editor.saved', sentWords.length));
+        savedLabel.value = t('words.editor.saved', sentWords.length);
+        showSaved();
     } catch (error) {
         if (isAxiosError<ValidationErrorResponse>(error) && error.response?.status === 422) {
             nameErrors.value = errorsByWordId(sentWords, error.response.data.errors);
@@ -165,7 +168,6 @@ async function confirmDelete(): Promise<void> {
         isConfirmingDelete.value = false;
         selectedWordIds.value = [];
         emit('deleted', deletedCount);
-        showToast(t('words.editor.deleted', deletedCount));
     } catch {
         deleteError.value = t('words.editor.deleteFailed');
     } finally {
@@ -269,11 +271,12 @@ const checkboxClass = 'size-4 pointer-coarse:size-5 shrink-0 rounded border-zinc
 
             <!-- Sticks to the bottom of the screen while there are changes, so that saving stays at hand under the list. -->
             <div
-                v-if="changedWords.length > 0 || isSaving"
+                v-if="changedWords.length > 0 || isSaving || isSaved"
                 class="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-10 mt-2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-xl border border-brand-200 dark:border-brand-800 bg-white/95 dark:bg-zinc-900/95 px-4 py-2 text-sm shadow-lg backdrop-blur"
             >
+                <SavedIndicator v-if="isSaved && changedWords.length === 0" :visible="true" :label="savedLabel" class="mr-auto" />
                 <!-- Phones only get the buttons, on one line: "Save (N)" already gives the number of changes. -->
-                <p class="mr-auto hidden text-zinc-600 sm:block dark:text-zinc-400">{{ $t('words.editor.unsaved', changedWords.length) }}</p>
+                <p v-else class="mr-auto hidden text-zinc-600 sm:block dark:text-zinc-400">{{ $t('words.editor.unsaved', changedWords.length) }}</p>
                 <div class="flex items-center gap-3">
                     <button
                         type="button"

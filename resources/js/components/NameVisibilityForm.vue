@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { ref, watch } from 'vue';
 import ContributionsField from '@/components/ContributionsField.vue';
 import FormField from '@/components/FormField.vue';
+import SavedIndicator from '@/components/SavedIndicator.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
-import { useToasts } from '@/composables/useToasts';
+import { useSavedFeedback } from '@/composables/useSavedFeedback';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind, Visibility } from '@/types/models';
 
 export interface NameVisibilityPayload {
@@ -41,20 +40,21 @@ const emit = defineEmits<{
     change: [payload: NameVisibilityPayload];
 }>();
 
-const { showToast } = useToasts();
-const { t } = useI18n();
+const { isSaved, showSaved } = useSavedFeedback();
+const savedLabel = ref<string | undefined>(undefined);
 
 const form = useForm<NameVisibilityPayload>({ ...props.initial });
 
 watch(() => ({ ...form.data }), (payload) => emit('change', payload), { immediate: true });
 
 async function submit(): Promise<void> {
-    let message: string | null = null;
-    const isSaved = await form.submit(async (data) => {
-        message = (await props.save({ ...data })) ?? null;
+    let message: string | undefined;
+    const isOk = await form.submit(async (data) => {
+        message = (await props.save({ ...data })) ?? undefined;
     });
-    if (isSaved) {
-        showToast(message ?? t(`editing.done.${itemKey(props.kind)}`));
+    if (isOk) {
+        savedLabel.value = message;
+        showSaved();
         emit('saved');
     }
 }
@@ -72,7 +72,8 @@ async function submit(): Promise<void> {
             :error="form.errors.value.accepts_contributions"
             :members-only-error="form.errors.value.contributions_members_only"
         />
-        <div class="flex justify-end gap-2">
+        <div class="flex items-center justify-end gap-3">
+            <SavedIndicator :visible="isSaved" :label="savedLabel" class="mr-auto" />
             <button
                 v-if="cancelable"
                 type="button"

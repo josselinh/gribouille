@@ -37,7 +37,6 @@ export function useAppearanceChoice(): {
         }
         try {
             await save(newValue);
-            showToast(t('profile.preferences.saved'));
         } catch {
             apply(previousValue);
             showToast(t('profile.preferences.failed'), 'error');

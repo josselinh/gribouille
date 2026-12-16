@@ -201,7 +201,6 @@ async function toggleActive(alert: GameAlert, value: boolean): Promise<void> {
     setBusy(alert.id, true);
     try {
         await updateGameAlert(alert.id, { is_active: value });
-        showToast(t('games.alerts.saved'));
     } catch {
         alert.is_active = previous;
         showToast(t('games.alerts.failed'), 'error');
@@ -249,7 +248,6 @@ async function confirmDelete(): Promise<void> {
         await deleteGameAlert(target.id);
         alerts.value = alerts.value.filter((item) => item.id !== target.id);
         alertToDelete.value = null;
-        showToast(t('games.alerts.deleted'));
     } catch {
         deleteError.value = t('games.alerts.failed');
     } finally {

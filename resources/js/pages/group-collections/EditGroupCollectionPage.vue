@@ -197,20 +197,6 @@ async function saveWordGroupChanges(): Promise<void> {
         isSavingGroups.value = false;
     }
 
-    if (removedCount > 0) {
-        showToast(t('groupCollections.show.removal.done', removedCount));
-    }
-    if (addedCount === 1 && toAdd.length === 1) {
-        const [wordGroup] = toAdd as [WordGroup];
-        showToast(
-            t(wordGroup.visibility === 'private' ? 'groupCollections.show.addition.donePrivate' : 'groupCollections.show.addition.done', {
-                name: wordGroup.name,
-            }),
-        );
-    } else if (addedCount > 0) {
-        showToast(t('groupCollections.edit.groupsAdded', { n: addedCount }, addedCount));
-    }
-
     if (!hasError) {
         isPickerOpen.value = false;
     }

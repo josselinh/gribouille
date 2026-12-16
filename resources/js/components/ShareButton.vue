@@ -85,7 +85,6 @@ async function copy(): Promise<void> {
     try {
         await navigator.clipboard.writeText(url.value);
         showCopied();
-        showToast(t('sharing.link.copied'));
     } catch {
         showToast(t('sharing.link.copyFailed'), 'error', 6000);
     }

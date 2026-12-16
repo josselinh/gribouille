@@ -26,7 +26,6 @@ export function useLocaleChoice(): { locale: ComputedRef<InterfaceLocale>; chang
         }
         try {
             await auth.updatePreferences({ locale });
-            showToast(t('profile.preferences.saved'));
         } catch {
             setLocale(previousLocale);
             showToast(t('profile.preferences.failed'), 'error');

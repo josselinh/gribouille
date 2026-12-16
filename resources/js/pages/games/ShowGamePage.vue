@@ -163,7 +163,6 @@ async function chooseReminder(reminder: GameReminderTime | null): Promise<void> 
     registration.reminder = reminder;
     try {
         game.value.registration = await changeGameReminder(game.value.id, reminder);
-        showToast(t('games.reminders.saved'));
     } catch {
         registration.reminder = previous;
         showToast(t('games.reminders.failed'), 'error');
