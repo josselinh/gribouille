@@ -28,6 +28,7 @@
         "emails": "Email notifications",
         "alerts": "Game alerts",
         "linkDevice": "Log in a device",
+        "admin": "Administration",
         "logout": "Log out"
     },
     "toasts": {

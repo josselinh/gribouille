@@ -50,6 +50,14 @@ http.interceptors.response.use(undefined, async (error: unknown) => {
         if (status === 401 || status === 419) {
             auth.clear();
             await router.push({ name: 'login' });
+        } else if (status === 403 && error.response?.data?.suspended === true) {
+            auth.clear();
+            const message =
+                typeof error.response.data.message === 'string' && error.response.data.message !== ''
+                    ? error.response.data.message
+                    : i18n.global.t('auth.suspended');
+            useToasts().showToast(message);
+            await router.push({ name: 'login' });
         } else if (status === 403 && auth.isAuthenticated && !auth.isVerified) {
             await router.push({ name: 'verify-email' });
         }

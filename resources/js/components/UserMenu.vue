@@ -100,6 +100,16 @@ async function logout(): Promise<void> {
                 <AppIcon :name="link.icon" class="text-zinc-500 dark:text-zinc-400" />
                 {{ $t(link.label) }}
             </RouterLink>
+            <RouterLink
+                v-if="auth.isStaff"
+                :to="{ name: 'admin.dashboard' }"
+                role="menuitem"
+                :class="[menuItemClass, 'border-t border-zinc-100 dark:border-zinc-800']"
+                @click="close"
+            >
+                <AppIcon name="manage" class="text-zinc-500 dark:text-zinc-400" />
+                {{ $t('layout.userMenu.admin') }}
+            </RouterLink>
             <button
                 type="button"
                 role="menuitem"

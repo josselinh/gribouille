@@ -4,7 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\DrawingToolsPosition;
 use App\Enums\InterfaceLocale;
-use App\Enums\Locale;
+use App\Enums\Role;
 use App\Enums\Style;
 use App\Enums\Theme;
 use App\Models\User;
@@ -21,7 +21,7 @@ class UserResource extends JsonResource
     /**
      * Transform the resource into an array.
      *
-     * @return array{id: string, name: string, email: string, email_verified_at: ?string, has_password: bool, has_google: bool, avatar_url: ?string, theme: string, style: string, locale: string, drawing_tools_position: string, email_notifications: array<string, bool>, created_at: ?string}
+     * @return array{id: string, name: string, email: string, role: string, email_verified_at: ?string, has_password: bool, has_google: bool, avatar_url: ?string, theme: string, style: string, locale: string, drawing_tools_position: string, email_notifications: array<string, bool>, created_at: ?string}
      */
     public function toArray(Request $request): array
     {
@@ -29,6 +29,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'role' => ($this->role ?? Role::User)->value,
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
             'has_password' => $this->password !== null,
             'has_google' => $this->google_id !== null,

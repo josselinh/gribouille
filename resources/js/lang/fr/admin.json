@@ -1,0 +1,194 @@
+{
+    "title": "Administration",
+    "nav": {
+        "label": "Sections d’administration",
+        "dashboard": "Tableau de bord",
+        "users": "Utilisateurs",
+        "reports": "Signalements",
+        "exclusions": "Exclusions"
+    },
+    "dashboard": {
+        "title": "Tableau de bord",
+        "subtitle": "Aperçu de l’activité sur Gribouille.",
+        "loadFailed": "Impossible de charger les statistiques de la plateforme.",
+        "cards": {
+            "users": "Utilisateurs",
+            "usersVerified": "{verified} vérifiés · {recent} ces 30 derniers jours",
+            "usersRoles": "{admins} admin · {moderators} modérateur | {admins} admins · {moderators} modérateurs",
+            "wordGroups": "Groupes de mots",
+            "publicCount": "{count} publics",
+            "groupCollections": "Collections",
+            "games": "Parties",
+            "gamesStatus": "{ongoing} en cours · {upcoming} à venir",
+            "reports": "Dessins signalés",
+            "reportsPending": "{pending} en attente",
+            "reportsAllClear": "Tout est traité"
+        },
+        "byLanguage": {
+            "title": "Contenus par langue",
+            "groups": "{n} groupe | {n} groupes",
+            "collections": "{n} collection | {n} collections",
+            "games": "{n} partie | {n} parties"
+        }
+    },
+    "users": {
+        "title": "Utilisateurs",
+        "totalCount": "{n} utilisateur | {n} utilisateurs",
+        "loadFailed": "Impossible de charger la liste des utilisateurs.",
+        "empty": "Aucun utilisateur ne correspond à ces filtres.",
+        "searchLabel": "Rechercher des utilisateurs",
+        "searchPlaceholder": "Rechercher par pseudo ou e-mail…",
+        "filters": {
+            "roleLegend": "Filtrer par rôle",
+            "rolePrefix": "Rôle :",
+            "verifiedLegend": "Filtrer par vérification d’e-mail",
+            "verifiedPrefix": "E-mail :",
+            "verified": "Vérifié",
+            "unverified": "Non vérifié",
+            "excludedLegend": "Filtrer par exclusions de parties",
+            "excludedPrefix": "Exclusions :",
+            "excludedOnly": "Exclu d’une partie"
+        },
+        "sort": {
+            "legend": "Trier les utilisateurs par",
+            "createdAt": "Inscription",
+            "name": "Pseudo",
+            "email": "E-mail",
+            "wordGroupsCount": "Groupes",
+            "asc": "Croissant",
+            "desc": "Décroissant"
+        },
+        "roles": {
+            "user": "Utilisateur",
+            "moderator": "Modérateur",
+            "admin": "Admin"
+        },
+        "columns": {
+            "user": "Utilisateur",
+            "role": "Rôle",
+            "status": "Vérification",
+            "auth": "Connexion",
+            "activity": "Activité",
+            "joined": "Inscription"
+        },
+        "status": {
+            "verified": "Vérifié",
+            "unverified": "Non vérifié",
+            "suspended": "Suspendu"
+        },
+        "auth": {
+            "password": "Mot de passe",
+            "google": "Google"
+        },
+        "activity": {
+            "groups": "{n} groupe | {n} groupes",
+            "collections": "{n} collection | {n} collections",
+            "games": "{n} partie | {n} parties",
+            "exclusions": "{n} exclusion | {n} exclusions"
+        },
+        "detail": {
+            "backToList": "Retour aux utilisateurs",
+            "publicProfile": "Page publique",
+            "loadFailed": "Impossible de charger cet utilisateur.",
+            "roleLabel": "Rôle",
+            "roleSaved": "Rôle mis à jour.",
+            "roleFailed": "Impossible de mettre à jour le rôle.",
+            "roleConfirmTitle": "Changer le rôle de {name} ?",
+            "roleConfirmMessage": "Passer le rôle de cet utilisateur de {from} à {to} ?",
+            "roleConfirmButton": "Changer le rôle",
+            "nameLabel": "Pseudo",
+            "rename": "Renommer",
+            "nameSaved": "Pseudo mis à jour.",
+            "nameFailed": "Impossible de modifier le pseudo.",
+            "suspend": "Suspendre le compte",
+            "unsuspend": "Réactiver le compte",
+            "suspendedToast": "Compte suspendu.",
+            "unsuspendedToast": "Compte réactivé.",
+            "suspendFailed": "Impossible de modifier le statut de suspension.",
+            "suspendConfirmTitle": "Suspendre {name} ?",
+            "suspendConfirmMessage": "Cet utilisateur sera déconnecté et ne pourra plus se connecter ni réutiliser son e-mail tant qu’il n’est pas réactivé.",
+            "suspendReasonLabel": "Raison (affichée à l’utilisateur, optionnel)",
+            "suspendReasonPlaceholder": "ex. Dessins ou pseudo inappropriés",
+            "suspendedReasonDisplay": "Raison de la suspension : {reason}",
+            "delete": "Supprimer le compte",
+            "deleteConfirmTitle": "Supprimer {name} ?",
+            "deleteConfirmMessage": "Cette action supprime définitivement le compte ainsi que tous ses groupes de mots, collections et parties organisées. C’est irréversible.",
+            "deletedToast": "Compte supprimé.",
+            "deleteFailed": "Impossible de supprimer le compte.",
+            "selfActionDisabled": "Tu ne peux pas suspendre, rétrograder ou supprimer ton propre compte depuis ici.",
+            "recentGroups": "Derniers groupes de mots",
+            "recentCollections": "Dernières collections",
+            "recentGames": "Dernières parties organisées",
+            "recentReports": "Derniers signalements reçus",
+            "recentExclusions": "Dernières exclusions de parties",
+            "exclusionsCount": "Exclusions",
+            "none": "Aucun pour le moment.",
+            "reportsCount": "{n} signalement | {n} signalements",
+            "dangerZone": "Actions sur le compte"
+        }
+    },
+    "exclusions": {
+        "title": "Exclusions de parties",
+        "totalCount": "{n} exclusion | {n} exclusions",
+        "loadFailed": "Impossible de charger les exclusions.",
+        "empty": "Aucune exclusion ne correspond à ces filtres.",
+        "searchLabel": "Rechercher des exclusions",
+        "searchPlaceholder": "Rechercher par utilisateur ou partie…",
+        "filters": {
+            "kindLegend": "Filtrer par type de participant",
+            "kindPrefix": "Rôle :",
+            "player": "Joueur",
+            "spectator": "Spectateur"
+        },
+        "columns": {
+            "user": "Utilisateur",
+            "game": "Partie",
+            "kind": "Rôle",
+            "reason": "Votes",
+            "date": "Exclus le"
+        },
+        "kinds": {
+            "player": "Joueur",
+            "spectator": "Spectateur"
+        },
+        "votes": "{n} vote | {n} votes",
+        "organizer": "Par l’organisateur"
+    },
+    "reports": {
+        "title": "Dessins signalés",
+        "totalCount": "{n} signalement | {n} signalements",
+        "loadFailed": "Impossible de charger les dessins signalés.",
+        "empty": "Aucun dessin signalé ne correspond à ces filtres.",
+        "searchLabel": "Rechercher des signalements",
+        "searchPlaceholder": "Rechercher par mot ou dessinateur…",
+        "filters": {
+            "statusLegend": "Filtrer par statut",
+            "statusPrefix": "Statut :",
+            "pending": "En attente",
+            "reviewed": "Traités"
+        },
+        "status": {
+            "pending": "En attente",
+            "reviewed": "Traité",
+            "approved": "Approuvé",
+            "hidden": "Masqué"
+        },
+        "word": "Mot : {word}",
+        "drawer": "Dessiné par {name}",
+        "reporter": "Signalé par {name}",
+        "reviewer": "Traité par {name}",
+        "unknownUser": "Compte supprimé",
+        "game": "Partie : {title}",
+        "unknownGame": "Partie supprimée",
+        "approve": "Approuver et afficher",
+        "keepHidden": "Laisser masqué",
+        "approvedToast": "Dessin approuvé et visible dans les résultats de la partie.",
+        "hiddenToast": "Signalement traité (dessin laissé masqué).",
+        "reviewFailed": "Impossible de mettre à jour ce signalement.",
+        "delete": "Supprimer",
+        "deleteConfirmTitle": "Supprimer ce signalement ?",
+        "deleteConfirmMessage": "Cela supprime définitivement le signalement et son image enregistrée.",
+        "deletedToast": "Signalement supprimé.",
+        "deleteFailed": "Impossible de supprimer ce signalement."
+    }
+}

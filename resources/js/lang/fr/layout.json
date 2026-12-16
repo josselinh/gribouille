@@ -28,6 +28,7 @@
         "emails": "Notifications par e-mail",
         "alerts": "Alertes de parties",
         "linkDevice": "Connecter un appareil",
+        "admin": "Administration",
         "logout": "Se déconnecter"
     },
     "toasts": {

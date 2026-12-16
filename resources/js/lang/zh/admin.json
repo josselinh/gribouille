@@ -1,0 +1,194 @@
+{
+    "title": "管理后台",
+    "nav": {
+        "label": "管理版块",
+        "dashboard": "概览",
+        "users": "用户",
+        "reports": "举报",
+        "exclusions": "踢出记录"
+    },
+    "dashboard": {
+        "title": "概览",
+        "subtitle": "Gribouille 平台活动总览。",
+        "loadFailed": "无法加载平台统计数据。",
+        "cards": {
+            "users": "用户",
+            "usersVerified": "{verified} 已验证 · 近 30 天新增 {recent}",
+            "usersRoles": "{admins} 管理员 · {moderators} 版主",
+            "wordGroups": "词组",
+            "publicCount": "{count} 公开",
+            "groupCollections": "合集",
+            "games": "游戏",
+            "gamesStatus": "{ongoing} 进行中 · {upcoming} 即将开始",
+            "reports": "被举报的画作",
+            "reportsPending": "{pending} 待审核",
+            "reportsAllClear": "已全部处理"
+        },
+        "byLanguage": {
+            "title": "各语言内容",
+            "groups": "{n} 个词组",
+            "collections": "{n} 个合集",
+            "games": "{n} 场游戏"
+        }
+    },
+    "users": {
+        "title": "用户",
+        "totalCount": "{n} 位用户",
+        "loadFailed": "无法加载用户列表。",
+        "empty": "没有符合筛选条件的用户。",
+        "searchLabel": "搜索用户",
+        "searchPlaceholder": "按昵称或邮箱搜索…",
+        "filters": {
+            "roleLegend": "按角色筛选",
+            "rolePrefix": "角色：",
+            "verifiedLegend": "按邮箱验证状态筛选",
+            "verifiedPrefix": "邮箱：",
+            "verified": "已验证",
+            "unverified": "未验证",
+            "excludedLegend": "按被踢出记录筛选",
+            "excludedPrefix": "踢出记录：",
+            "excludedOnly": "曾被踢出游戏"
+        },
+        "sort": {
+            "legend": "排序方式",
+            "createdAt": "注册时间",
+            "name": "昵称",
+            "email": "邮箱",
+            "wordGroupsCount": "词组数",
+            "asc": "升序",
+            "desc": "降序"
+        },
+        "roles": {
+            "user": "用户",
+            "moderator": "版主",
+            "admin": "管理员"
+        },
+        "columns": {
+            "user": "用户",
+            "role": "角色",
+            "status": "验证状态",
+            "auth": "登录方式",
+            "activity": "活动",
+            "joined": "注册时间"
+        },
+        "status": {
+            "verified": "已验证",
+            "unverified": "未验证",
+            "suspended": "已停用"
+        },
+        "auth": {
+            "password": "密码",
+            "google": "Google"
+        },
+        "activity": {
+            "groups": "{n} 个词组",
+            "collections": "{n} 个合集",
+            "games": "{n} 场游戏",
+            "exclusions": "{n} 次踢出"
+        },
+        "detail": {
+            "backToList": "返回用户列表",
+            "publicProfile": "公开主页",
+            "loadFailed": "无法加载该用户。",
+            "roleLabel": "角色",
+            "roleSaved": "角色已更新。",
+            "roleFailed": "无法更新角色。",
+            "roleConfirmTitle": "更改 {name} 的角色？",
+            "roleConfirmMessage": "将该用户的角色从 {from} 更改为 {to}？",
+            "roleConfirmButton": "更改角色",
+            "nameLabel": "昵称",
+            "rename": "重命名",
+            "nameSaved": "昵称已更新。",
+            "nameFailed": "无法更新昵称。",
+            "suspend": "停用账号",
+            "unsuspend": "恢复账号",
+            "suspendedToast": "账号已停用。",
+            "unsuspendedToast": "账号已恢复。",
+            "suspendFailed": "无法更新停用状态。",
+            "suspendConfirmTitle": "停用 {name}？",
+            "suspendConfirmMessage": "该用户将被退出登录，在恢复前无法登录或重新使用其邮箱。",
+            "suspendReasonLabel": "原因（将向用户显示，可选）",
+            "suspendReasonPlaceholder": "例如：不当画作或昵称",
+            "suspendedReasonDisplay": "停用原因：{reason}",
+            "delete": "删除账号",
+            "deleteConfirmTitle": "删除 {name}？",
+            "deleteConfirmMessage": "此操作将永久删除该账号及其所有词组、合集和组织的游戏，且无法撤销。",
+            "deletedToast": "账号已删除。",
+            "deleteFailed": "无法删除该账号。",
+            "selfActionDisabled": "你不能在此停用、降级或删除自己的账号。",
+            "recentGroups": "最近的词组",
+            "recentCollections": "最近的合集",
+            "recentGames": "最近组织的游戏",
+            "recentReports": "最近的画作举报",
+            "recentExclusions": "最近的游戏踢出记录",
+            "exclusionsCount": "踢出次数",
+            "none": "暂无。",
+            "reportsCount": "{n} 条举报",
+            "dangerZone": "账号操作"
+        }
+    },
+    "exclusions": {
+        "title": "游戏踢出记录",
+        "totalCount": "{n} 条记录",
+        "loadFailed": "无法加载踢出记录。",
+        "empty": "没有符合筛选条件的踢出记录。",
+        "searchLabel": "搜索踢出记录",
+        "searchPlaceholder": "按用户或游戏搜索…",
+        "filters": {
+            "kindLegend": "按身份筛选",
+            "kindPrefix": "身份：",
+            "player": "玩家",
+            "spectator": "观众"
+        },
+        "columns": {
+            "user": "用户",
+            "game": "游戏",
+            "kind": "身份",
+            "reason": "票数",
+            "date": "踢出时间"
+        },
+        "kinds": {
+            "player": "玩家",
+            "spectator": "观众"
+        },
+        "votes": "{n} 票",
+        "organizer": "由组织者踢出"
+    },
+    "reports": {
+        "title": "被举报的画作",
+        "totalCount": "{n} 条举报",
+        "loadFailed": "无法加载举报列表。",
+        "empty": "没有符合筛选条件的举报。",
+        "searchLabel": "搜索举报",
+        "searchPlaceholder": "按词语或画手搜索…",
+        "filters": {
+            "statusLegend": "按审核状态筛选",
+            "statusPrefix": "状态：",
+            "pending": "待审核",
+            "reviewed": "已审核"
+        },
+        "status": {
+            "pending": "待审核",
+            "reviewed": "已审核",
+            "approved": "已批准",
+            "hidden": "保持隐藏"
+        },
+        "word": "词语：{word}",
+        "drawer": "画手：{name}",
+        "reporter": "举报人：{name}",
+        "reviewer": "审核人：{name}",
+        "unknownUser": "已注销账号",
+        "game": "游戏：{title}",
+        "unknownGame": "已删除游戏",
+        "approve": "批准并在游戏中显示",
+        "keepHidden": "保持隐藏",
+        "approvedToast": "画作已批准，现已在游戏结果中显示。",
+        "hiddenToast": "举报已处理（保持隐藏）。",
+        "reviewFailed": "无法更新该举报。",
+        "delete": "删除",
+        "deleteConfirmTitle": "删除该举报？",
+        "deleteConfirmMessage": "此操作将永久删除该举报及其保存的画作。",
+        "deletedToast": "举报已删除。",
+        "deleteFailed": "无法删除该举报。"
+    }
+}

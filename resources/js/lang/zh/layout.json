@@ -28,6 +28,7 @@
         "emails": "邮件通知",
         "alerts": "游戏提醒",
         "linkDevice": "登录设备",
+        "admin": "管理后台",
         "logout": "退出登录"
     },
     "toasts": {

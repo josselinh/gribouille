@@ -76,6 +76,10 @@ class GoogleAuthController extends Controller
         }
         $this->linkGoogleAccount($user, $googleUser);
 
+        if ($user->isSuspended()) {
+            return $this->fail($context, 'suspended');
+        }
+
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 

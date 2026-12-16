@@ -1,4 +1,5 @@
 import addToCollection from './addToCollection.json';
+import admin from './admin.json';
 import auth from './auth.json';
 import common from './common.json';
 import contributions from './contributions.json';
@@ -29,6 +30,7 @@ import words from './words.json';
 /** Chinese (simplified) messages of the SPA, one JSON file per domain, read with explicit keys (e.g. `words.add.submit`). */
 export default {
     addToCollection,
+    admin,
     auth,
     common,
     contributions,

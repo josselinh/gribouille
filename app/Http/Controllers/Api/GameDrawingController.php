@@ -28,7 +28,7 @@ class GameDrawingController extends Controller
     {
         Gate::authorize('viewPlay', $game);
         $this->ensureTurnOf($game, $turn);
-        abort_if($turn->drawing_path === null || $turn->isReported(), 404);
+        abort_if($turn->drawing_path === null, 404);
 
         return Storage::disk(self::DISK)->response($turn->drawing_path, null, [
             'Content-Type' => str_ends_with($turn->drawing_path, '.png') ? 'image/png' : 'image/webp',

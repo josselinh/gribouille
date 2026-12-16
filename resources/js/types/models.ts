@@ -35,12 +35,16 @@ export interface GameRegistration {
     reminder: GameReminderTime | null;
 }
 
+/** Role of a user on the site. */
+export type Role = 'user' | 'moderator' | 'admin';
+
 /** The current user (GET /api/user). Other users are only exposed as `Pick<User, 'id' | 'name'>`. */
 export interface User {
     id: string;
     /** Pseudo, shown to the other users. */
     name: string;
     email: string;
+    role: Role;
     email_verified_at: string | null;
     /** False for a user who signed up with Google and has not set a password. */
     has_password: boolean;
@@ -57,6 +61,149 @@ export interface User {
     /** Whether each kind of email is sent to the user. */
     email_notifications: Record<EmailNotification, boolean>;
     created_at: string | null;
+}
+
+/** A user as returned by the administration users list (`GET /api/admin/users`). */
+export interface AdminUser {
+    id: string;
+    name: string;
+    email: string;
+    role: Role;
+    suspended_at: string | null;
+    suspension_reason: string | null;
+    email_verified_at: string | null;
+    has_password: boolean;
+    has_google: boolean;
+    locale: InterfaceLocale;
+    word_groups_count?: number;
+    group_collections_count?: number;
+    organized_games_count?: number;
+    exclusions_count?: number;
+    created_at: string | null;
+}
+
+/** Full administration view of a user (`GET /api/admin/users/{id}`). */
+export interface AdminUserDetail {
+    id: string;
+    name: string;
+    email: string;
+    role: Role;
+    suspended_at: string | null;
+    suspension_reason: string | null;
+    email_verified_at: string | null;
+    has_password: boolean;
+    has_google: boolean;
+    locale: InterfaceLocale;
+    created_at: string | null;
+    counts: {
+        word_groups: number;
+        group_collections: number;
+        organized_games: number;
+        drawing_reports: number;
+        exclusions: number;
+    };
+    recent_word_groups: {
+        id: string;
+        name: string;
+        language: Locale;
+        visibility: Visibility;
+        created_at: string | null;
+    }[];
+    recent_group_collections: {
+        id: string;
+        name: string;
+        language: Locale;
+        visibility: Visibility;
+        created_at: string | null;
+    }[];
+    recent_games: {
+        id: string;
+        title: string;
+        visibility: Visibility;
+        scheduled_at: string;
+        status: string;
+    }[];
+    recent_reports: {
+        id: string;
+        word: string;
+        reviewed_at: string | null;
+        created_at: string | null;
+    }[];
+    recent_exclusions: {
+        game_id: string;
+        game_title: string;
+        kind: 'player' | 'spectator';
+        votes_count: number;
+        excluded_at: string;
+    }[];
+}
+
+/** A game room exclusion (`GET /api/admin/exclusions`). */
+export interface AdminExclusion {
+    user: {
+        id: string;
+        name: string;
+        email: string;
+        suspended_at: string | null;
+    };
+    game: {
+        id: string;
+        title: string;
+    };
+    kind: 'player' | 'spectator';
+    votes_count: number;
+    excluded_at: string;
+}
+
+/** A reported drawing (`GET /api/admin/reports`). */
+export interface AdminReport {
+    id: string;
+    word: string;
+    drawing_url: string;
+    is_approved: boolean;
+    has_turn: boolean;
+    reviewed_at: string | null;
+    created_at: string | null;
+    game: { id: string; title: string } | null;
+    drawer: { id: string; name: string; email: string; suspended_at: string | null } | null;
+    reporter: { id: string; name: string } | null;
+    reviewer: { id: string; name: string } | null;
+}
+
+/** Global statistics returned by `GET /api/admin/stats`. */
+export interface AdminStats {
+    users: {
+        total: number;
+        verified: number;
+        admins: number;
+        moderators: number;
+        last_30_days: number;
+    };
+    word_groups: {
+        total: number;
+        public: number;
+    };
+    group_collections: {
+        total: number;
+        public: number;
+    };
+    games: {
+        total: number;
+        upcoming: number;
+        ongoing: number;
+    };
+    reports: {
+        total: number;
+        pending: number;
+    };
+    by_language: Record<
+        Locale,
+        {
+            word_groups: number;
+            group_collections: number;
+            games: number;
+        }
+    >;
 }
 
 export type Visibility = 'public' | 'private';

@@ -26,6 +26,7 @@ class CurrentUserTest extends TestCase
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'role' => 'user',
                 'email_verified_at' => null,
                 'has_password' => true,
                 'has_google' => false,

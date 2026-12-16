@@ -51,9 +51,13 @@ export interface ResetPasswordPayload {
 export const useAuthStore = defineStore('auth', () => {
     const user = ref<User | null>(null);
     const hasLoaded = ref(false);
+    let lastFetchedAt = 0;
 
     const isAuthenticated = computed(() => user.value !== null);
     const isVerified = computed(() => user.value?.email_verified_at != null);
+    const isAdmin = computed(() => user.value?.role === 'admin');
+    const isModerator = computed(() => user.value?.role === 'moderator');
+    const isStaff = computed(() => isAdmin.value || isModerator.value);
 
     /**
      * Stores the user and applies their theme, style and language, whatever the version of the site (a visitor keeps the
@@ -72,12 +76,15 @@ export const useAuthStore = defineStore('auth', () => {
             const { data } = await http.get<ResourceResponse<User>>('/api/user');
             setUser(data.data);
         } catch (error) {
-            if (!isAxiosError(error) || error.response?.status !== 401) {
+            const status = isAxiosError(error) ? error.response?.status : undefined;
+            const isSuspended = isAxiosError(error) && error.response?.data?.suspended === true;
+            if (status !== 401 && !(status === 403 && isSuspended)) {
                 throw error;
             }
             user.value = null;
         } finally {
             hasLoaded.value = true;
+            lastFetchedAt = Date.now();
         }
 
         return user.value;
@@ -86,6 +93,13 @@ export const useAuthStore = defineStore('auth', () => {
     /** Loads the current user once per page load; later calls reuse the result. */
     async function ensureLoaded(): Promise<void> {
         if (!hasLoaded.value) {
+            await fetchUser();
+        }
+    }
+
+    /** Refreshes the user if it was fetched more than 5 seconds ago, so suspensions take effect quickly even without WebSockets. */
+    async function refreshIfStale(): Promise<void> {
+        if (user.value !== null && Date.now() - lastFetchedAt > 5000) {
             await fetchUser();
         }
     }
@@ -168,8 +182,12 @@ export const useAuthStore = defineStore('auth', () => {
         user,
         isAuthenticated,
         isVerified,
+        isAdmin,
+        isModerator,
+        isStaff,
         fetchUser,
         ensureLoaded,
+        refreshIfStale,
         login,
         register,
         logout,

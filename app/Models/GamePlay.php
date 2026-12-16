@@ -713,9 +713,10 @@ class GamePlay extends Model
 
     /**
      * A player reports the drawing of the turn being drawn, once, with the copy of it their device sent, kept apart for
-     * the moderation (`GameDrawingReport`); the turn is cancelled once half of the players who could guess (those
-     * connected but its drawer) reported it (see `cancelTurn()`). Returns false when they cannot: not the turn being
-     * drawn, its drawer, or already reported.
+     * the moderation (`GameDrawingReport`); when at least two players are guessing, the turn is cancelled once half of
+     * them reported it (see `cancelTurn()`). In a two-player game (one guesser), the report is still recorded for
+     * moderation without giving a single player a veto to cancel the turn. Returns false when they cannot: not the turn
+     * being drawn, its drawer, or already reported.
      */
     public function report(User $user, GameTurn $turn, UploadedFile $drawing): bool
     {
@@ -738,7 +739,7 @@ class GamePlay extends Model
             ])->save();
 
             $guessingCount = $this->connectedParticipants()->reject(fn (User $player): bool => $current->isDrawnBy($player))->count();
-            if ($current->reports()->count() * 2 >= max(1, $guessingCount)) {
+            if ($guessingCount >= 2 && $current->reports()->count() * 2 >= $guessingCount) {
                 $this->cancelTurn($current);
                 GamePlayUpdated::dispatch($this);
             }

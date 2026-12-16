@@ -17,6 +17,8 @@ declare module 'vue-router' {
         requiresAuth?: boolean;
         /** Requires a logged-in user with a verified email address. */
         requiresVerified?: boolean;
+        /** Requires an administrator or moderator (`role === 'admin' | 'moderator'`). */
+        requiresStaff?: boolean;
         /**
          * Open to visitors (public groups, collections and their games, Explorer): actions that need an account are hidden
          * or replaced by an invitation to log in. The other app pages require a verified user.
@@ -194,6 +196,36 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
+                    path: 'admin',
+                    name: 'admin.dashboard',
+                    component: () => import('@/pages/admin/AdminDashboardPage.vue'),
+                    meta: { requiresVerified: true, requiresStaff: true },
+                },
+                {
+                    path: 'admin/users',
+                    name: 'admin.users',
+                    component: () => import('@/pages/admin/AdminUsersPage.vue'),
+                    meta: { requiresVerified: true, requiresStaff: true },
+                },
+                {
+                    path: 'admin/users/:id',
+                    name: 'admin.users.show',
+                    component: () => import('@/pages/admin/AdminUserDetailPage.vue'),
+                    meta: { requiresVerified: true, requiresStaff: true },
+                },
+                {
+                    path: 'admin/reports',
+                    name: 'admin.reports',
+                    component: () => import('@/pages/admin/AdminReportsPage.vue'),
+                    meta: { requiresVerified: true, requiresStaff: true },
+                },
+                {
+                    path: 'admin/exclusions',
+                    name: 'admin.exclusions',
+                    component: () => import('@/pages/admin/AdminExclusionsPage.vue'),
+                    meta: { requiresVerified: true, requiresStaff: true },
+                },
+                {
                     path: 'login',
                     name: 'login',
                     component: () => import('@/pages/auth/LoginPage.vue'),
@@ -247,6 +279,9 @@ trackPageTransitions(router);
 router.beforeEach(async (to) => {
     const auth = useAuthStore();
     await auth.ensureLoaded();
+    if (to.meta.requiresAuth || to.meta.requiresVerified) {
+        await auth.refreshIfStale();
+    }
 
     const siteVersion = siteVersionOfPath(to.path);
 
@@ -270,6 +305,10 @@ router.beforeEach(async (to) => {
         }
 
         return inSiteVersion({ name: 'verify-email' });
+    }
+
+    if (to.meta.requiresStaff && !auth.isStaff) {
+        return inSiteVersion({ name: 'not-found' });
     }
 
     /*

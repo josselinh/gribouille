@@ -8,6 +8,7 @@ use App\Models\Game;
 use App\Models\GamePlay;
 use App\Models\GameTurn;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -128,7 +129,10 @@ class GameResource extends JsonResource
         $gallery = $play->turns()
             ->with('drawer')
             ->whereNotNull('word')
-            ->where('end_reason', '!=', GameTurnEndReason::Reported)
+            ->where(function (Builder $query): void {
+                $query->where('end_reason', '!=', GameTurnEndReason::Reported)
+                    ->orWhereNotNull('drawing_path');
+            })
             ->orderBy('number')
             ->get()
             ->map(fn (GameTurn $turn): array => [
