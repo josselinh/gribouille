@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AppIcon from '@/components/AppIcon.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
-import { primaryButtonClass } from '@/lib/buttons';
 import { itemKey } from '@/lib/i18n';
 import type { FavoriteKind, Visibility } from '@/types/models';
 
@@ -100,19 +100,20 @@ const choices = computed(() => [
         <p v-if="needsInvitation" class="mt-2 pl-6 text-sm text-zinc-500 dark:text-zinc-400">{{ inviteHint }}</p>
 
         <ModalDialog v-model:open="isHelpOpen" :title="$t('contributions.field.label')">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isHelpOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
             <ul class="list-disc space-y-2 pl-5">
                 <li v-for="point in helpPoints" :key="point">{{ point }}</li>
             </ul>
-            <template #actions>
-                <button
-                    type="button"
-                    autofocus
-                    :class="[primaryButtonClass, 'w-full sm:w-auto']"
-                    @click="isHelpOpen = false"
-                >
-                    {{ $t('common.close') }}
-                </button>
-            </template>
         </ModalDialog>
     </div>
 </template>

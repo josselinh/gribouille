@@ -1,22 +1,43 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router';
+import { nextTick, onMounted, useTemplateRef, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
 
-/** Tabs between the pages of the account (profile, security, emails), also reachable from `UserMenu`. */
+/** Tabs between the pages of the account (profile, security, alerts, emails), also reachable from `UserMenu`. */
 const tabs = [
     { name: 'profile', label: 'profile.nav.profile' },
     { name: 'security', label: 'profile.nav.security' },
     { name: 'alerts', label: 'profile.nav.alerts' },
     { name: 'emails', label: 'profile.nav.emails' },
 ] as const;
+
+const route = useRoute();
+const nav = useTemplateRef<HTMLElement>('nav');
+
+function showCurrent(): void {
+    const element = nav.value;
+    const current = element?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!element || !current) {
+        return;
+    }
+    const currentEnd = current.offsetLeft + current.offsetWidth;
+    if (currentEnd > element.scrollLeft + element.clientWidth) {
+        element.scrollLeft = currentEnd - element.clientWidth;
+    } else if (current.offsetLeft < element.scrollLeft) {
+        element.scrollLeft = current.offsetLeft;
+    }
+}
+
+onMounted(showCurrent);
+watch(() => route.fullPath, () => nextTick(showCurrent));
 </script>
 
 <template>
-    <nav :aria-label="$t('profile.nav.label')" class="relative overflow-x-auto">
-        <ul class="flex gap-1 border-b border-zinc-200 dark:border-zinc-800">
-            <li v-for="tab in tabs" :key="tab.name">
+    <nav ref="nav" :aria-label="$t('profile.nav.label')" class="relative overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul class="flex w-max min-w-full gap-1 border-b border-zinc-200 dark:border-zinc-800">
+            <li v-for="tab in tabs" :key="tab.name" class="shrink-0">
                 <RouterLink
                     :to="{ name: tab.name }"
-                    class="-mb-px block border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-zinc-600 dark:text-zinc-400 hover:text-brand-700 dark:hover:text-brand-300 aria-[current=page]:border-brand-600 dark:aria-[current=page]:border-brand-400 aria-[current=page]:font-medium aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-300"
+                    class="-mb-px block border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-zinc-600 dark:text-zinc-400 hover:text-brand-700 dark:hover:text-brand-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 aria-[current=page]:border-brand-600 dark:aria-[current=page]:border-brand-400 aria-[current=page]:font-medium aria-[current=page]:text-brand-700 dark:aria-[current=page]:text-brand-300"
                 >
                     {{ $t(tab.label) }}
                 </RouterLink>

@@ -112,6 +112,17 @@ async function regenerate(): Promise<void> {
     </button>
 
     <ModalDialog v-model:open="isOpen" :title="$t(texts.title)">
+        <template #title-end>
+            <button
+                type="button"
+                class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                :aria-label="$t('common.close')"
+                :title="$t('common.close')"
+                @click="isOpen = false"
+            >
+                <AppIcon name="close" />
+            </button>
+        </template>
         <p>{{ $t(texts.description) }}</p>
         <p v-if="hasFailed" role="alert" class="mt-3 text-red-600 dark:text-red-400">{{ $t('common.unexpectedError') }}</p>
 
@@ -161,15 +172,5 @@ async function regenerate(): Promise<void> {
             <AppIcon name="regenerate" />
             {{ $t('sharing.link.regenerate') }}
         </button>
-
-        <template #actions>
-            <button
-                type="button"
-                :class="[secondaryButtonClass, 'w-full sm:w-auto']"
-                @click="isOpen = false"
-            >
-                {{ $t('common.close') }}
-            </button>
-        </template>
     </ModalDialog>
 </template>
