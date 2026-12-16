@@ -51,6 +51,7 @@
         "allAdded": "其中的词组都已添加",
         "wordGroupsFound": "没有找到词组 | 1 个词组 | {n} 个词组",
         "groupCollectionsFound": "没有找到合集 | 1 个合集 | {n} 个合集",
+        "selected": "已选",
         "done": "完成"
     }
 }

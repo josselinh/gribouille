@@ -268,6 +268,7 @@
                 "legend": "Groups:",
                 "choose": "Choose groups",
                 "pickerTitle": "Games with these groups",
+                "apply": "Apply",
                 "chosen": "No group chosen | 1 group chosen | {n} groups chosen",
                 "remove": "Remove {name} from the filter",
                 "match": {

@@ -268,6 +268,7 @@
                 "legend": "词组：",
                 "choose": "选择词组",
                 "pickerTitle": "使用这些词组的游戏",
+                "apply": "应用",
                 "chosen": "未选择词组 | 已选择 1 个词组 | 已选择 {n} 个词组",
                 "remove": "从筛选中移除 {name}",
                 "match": {
