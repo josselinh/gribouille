@@ -157,6 +157,20 @@ export interface AdminExclusion {
     excluded_at: string;
 }
 
+/** An active session over the last 5 minutes (`GET /api/admin/online`). */
+export interface AdminOnlineSession {
+    id: string;
+    user: {
+        id: string;
+        name: string;
+        email: string;
+        role: Role;
+    } | null;
+    ip_address: string | null;
+    user_agent: string | null;
+    last_activity: string;
+}
+
 /** A reported drawing (`GET /api/admin/reports`). */
 export interface AdminReport {
     id: string;

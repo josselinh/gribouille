@@ -62,8 +62,11 @@ onMounted(loadStats);
 
                 <template v-else-if="stats">
                     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <div :class="[listPanelClass, 'mx-0! rounded-xl! border! p-5!']">
-                            <p class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                        <RouterLink
+                            :to="{ name: 'admin.online' }"
+                            class="group rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs transition hover:border-brand-300 dark:hover:border-brand-700"
+                        >
+                            <p class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400 group-hover:text-brand-700 dark:group-hover:text-brand-300">
                                 <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
                                 {{ $t('admin.dashboard.cards.online') }}
                             </p>
@@ -71,7 +74,7 @@ onMounted(loadStats);
                             <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
                                 {{ $t('admin.dashboard.cards.onlineBreakdown', { users: stats.online.users, guests: stats.online.guests }) }}
                             </p>
-                        </div>
+                        </RouterLink>
 
                         <RouterLink
                             :to="{ name: 'admin.users' }"

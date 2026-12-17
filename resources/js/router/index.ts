@@ -226,6 +226,12 @@ export const router = createRouter({
                     meta: { requiresVerified: true, requiresStaff: true },
                 },
                 {
+                    path: 'admin/online',
+                    name: 'admin.online',
+                    component: () => import('@/pages/admin/AdminOnlinePage.vue'),
+                    meta: { requiresVerified: true, requiresStaff: true },
+                },
+                {
                     path: 'login',
                     name: 'login',
                     component: () => import('@/pages/auth/LoginPage.vue'),

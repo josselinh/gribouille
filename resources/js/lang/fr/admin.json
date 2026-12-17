@@ -3,6 +3,7 @@
     "nav": {
         "label": "Sections d’administration",
         "dashboard": "Tableau de bord",
+        "online": "En ligne",
         "users": "Utilisateurs",
         "reports": "Signalements",
         "exclusions": "Exclusions"
@@ -195,5 +196,26 @@
         "deleteConfirmMessage": "Cela supprime définitivement le signalement et son image enregistrée.",
         "deletedToast": "Signalement supprimé.",
         "deleteFailed": "Impossible de supprimer ce signalement."
+    },
+    "online": {
+        "title": "En ligne (5 dernières minutes)",
+        "totalCount": "{n} session | {n} sessions",
+        "refresh": "Actualiser",
+        "loadFailed": "Impossible de charger les sessions actives.",
+        "empty": "Aucune session active ces 5 dernières minutes.",
+        "guest": "Visiteur",
+        "unknown": "—",
+        "filters": {
+            "typeLegend": "Filtrer par type de session",
+            "typePrefix": "Afficher :",
+            "users": "Connectés",
+            "guests": "Visiteurs"
+        },
+        "columns": {
+            "user": "Utilisateur",
+            "ip": "Adresse IP",
+            "device": "Navigateur / Appareil",
+            "lastActivity": "Dernière activité"
+        }
     }
 }
