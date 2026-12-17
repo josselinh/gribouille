@@ -10,6 +10,7 @@ use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
@@ -50,11 +51,22 @@ class AdminDashboardTest extends TestCase
         GameDrawingReport::factory()->create(['reviewed_at' => null]);
         GameDrawingReport::factory()->create(['reviewed_at' => now(), 'reviewed_by' => $admin->id]);
 
+        DB::table(config('session.table', 'sessions'))->insert([
+            ['id' => 'sess-user-1', 'user_id' => $admin->id, 'payload' => '', 'last_activity' => now()->subMinutes(1)->getTimestamp()],
+            ['id' => 'sess-user-2', 'user_id' => $admin->id, 'payload' => '', 'last_activity' => now()->subMinutes(2)->getTimestamp()],
+            ['id' => 'sess-guest-1', 'user_id' => null, 'payload' => '', 'last_activity' => now()->subMinutes(3)->getTimestamp()],
+            ['id' => 'sess-expired', 'user_id' => $regular->id, 'payload' => '', 'last_activity' => now()->subMinutes(10)->getTimestamp()],
+        ]);
+
         $this->actingAs($admin)
             ->getJson('/api/admin/stats')
             ->assertOk()
             ->assertExactJson([
                 'data' => [
+                    'online' => [
+                        'users' => 1,
+                        'guests' => 1,
+                    ],
                     'users' => [
                         'total' => 3,
                         'verified' => 2,
