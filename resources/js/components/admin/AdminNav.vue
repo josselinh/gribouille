@@ -5,6 +5,7 @@ import { RouterLink, useRoute } from 'vue-router';
 /** Tabs between administration sections, structured like `AccountNav` so new sections can be added easily. */
 const tabs = [
     { name: 'admin.dashboard', label: 'admin.nav.dashboard' },
+    { name: 'admin.online', label: 'admin.nav.online' },
     { name: 'admin.users', label: 'admin.nav.users' },
     { name: 'admin.reports', label: 'admin.nav.reports' },
     { name: 'admin.exclusions', label: 'admin.nav.exclusions' },

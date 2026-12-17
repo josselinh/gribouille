@@ -19,6 +19,7 @@ class SpaRoutingTest extends TestCase
     #[TestWith(['/admin/users/some-id'])]
     #[TestWith(['/admin/reports'])]
     #[TestWith(['/admin/exclusions'])]
+    #[TestWith(['/admin/online'])]
     public function test_renders_spa_shell_for_front_end_paths(string $path): void
     {
         $this->get($path)->assertOk()->assertViewIs('app');

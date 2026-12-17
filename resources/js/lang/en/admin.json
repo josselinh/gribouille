@@ -3,6 +3,7 @@
     "nav": {
         "label": "Administration sections",
         "dashboard": "Dashboard",
+        "online": "Online",
         "users": "Users",
         "reports": "Reports",
         "exclusions": "Exclusions"
@@ -195,5 +196,26 @@
         "deleteConfirmMessage": "This removes the report and its saved drawing permanently.",
         "deletedToast": "Report deleted.",
         "deleteFailed": "Could not delete this report."
+    },
+    "online": {
+        "title": "Online (last 5 minutes)",
+        "totalCount": "{n} session | {n} sessions",
+        "refresh": "Refresh",
+        "loadFailed": "Could not load active sessions.",
+        "empty": "No active sessions in the last 5 minutes.",
+        "guest": "Guest",
+        "unknown": "—",
+        "filters": {
+            "typeLegend": "Filter by session type",
+            "typePrefix": "Show:",
+            "users": "Logged in",
+            "guests": "Guests"
+        },
+        "columns": {
+            "user": "User",
+            "ip": "IP address",
+            "device": "Browser / Device",
+            "lastActivity": "Last activity"
+        }
     }
 }

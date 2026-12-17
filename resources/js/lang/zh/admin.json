@@ -3,6 +3,7 @@
     "nav": {
         "label": "管理版块",
         "dashboard": "概览",
+        "online": "在线",
         "users": "用户",
         "reports": "举报",
         "exclusions": "踢出记录"
@@ -195,5 +196,26 @@
         "deleteConfirmMessage": "此操作将永久删除该举报及其保存的画作。",
         "deletedToast": "举报已删除。",
         "deleteFailed": "无法删除该举报。"
+    },
+    "online": {
+        "title": "在线（近 5 分钟）",
+        "totalCount": "{n} 个会话",
+        "refresh": "刷新",
+        "loadFailed": "无法加载活跃会话。",
+        "empty": "近 5 分钟内没有活跃会话。",
+        "guest": "访客",
+        "unknown": "—",
+        "filters": {
+            "typeLegend": "按会话类型筛选",
+            "typePrefix": "显示：",
+            "users": "已登录",
+            "guests": "访客"
+        },
+        "columns": {
+            "user": "用户",
+            "ip": "IP 地址",
+            "device": "浏览器 / 设备",
+            "lastActivity": "最后活动"
+        }
     }
 }

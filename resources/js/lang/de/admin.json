@@ -3,6 +3,7 @@
     "nav": {
         "label": "Verwaltungsbereiche",
         "dashboard": "Übersicht",
+        "online": "Online",
         "users": "Nutzer",
         "reports": "Meldungen",
         "exclusions": "Ausschlüsse"
@@ -195,5 +196,26 @@
         "deleteConfirmMessage": "Dadurch werden die Meldung und die gespeicherte Zeichnung dauerhaft entfernt.",
         "deletedToast": "Meldung gelöscht.",
         "deleteFailed": "Diese Meldung konnte nicht gelöscht werden."
+    },
+    "online": {
+        "title": "Online (letzte 5 Minuten)",
+        "totalCount": "{n} Sitzung | {n} Sitzungen",
+        "refresh": "Aktualisieren",
+        "loadFailed": "Aktive Sitzungen konnten nicht geladen werden.",
+        "empty": "Keine aktiven Sitzungen in den letzten 5 Minuten.",
+        "guest": "Gast",
+        "unknown": "—",
+        "filters": {
+            "typeLegend": "Nach Sitzungstyp filtern",
+            "typePrefix": "Anzeigen:",
+            "users": "Angemeldet",
+            "guests": "Gäste"
+        },
+        "columns": {
+            "user": "Nutzer",
+            "ip": "IP-Adresse",
+            "device": "Browser / Gerät",
+            "lastActivity": "Letzte Aktivität"
+        }
     }
 }

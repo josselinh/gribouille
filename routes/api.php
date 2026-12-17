@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccessRequestController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Admin\ExclusionController as AdminExclusionController;
+use App\Http\Controllers\Api\Admin\OnlineController as AdminOnlineController;
 use App\Http\Controllers\Api\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\CurrentUserController;
@@ -197,6 +198,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::delete('reports/{report}', [AdminReportController::class, 'destroy'])->name('reports.destroy');
 
             Route::get('exclusions', [AdminExclusionController::class, 'index'])->name('exclusions.index');
+            Route::get('online', [AdminOnlineController::class, 'index'])->name('online.index');
         });
     });
 });
