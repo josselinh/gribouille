@@ -12,6 +12,7 @@ use App\Models\GroupCollection;
 use App\Models\User;
 use App\Models\WordGroup;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Global platform statistics shown on the administration dashboard.
@@ -21,9 +22,22 @@ class DashboardController extends Controller
     public function __invoke(): JsonResponse
     {
         $now = now();
+        $activeSince = $now->copy()->subMinutes(5)->getTimestamp();
+        $sessionTable = config('session.table', 'sessions');
 
         return response()->json([
             'data' => [
+                'online' => [
+                    'users' => DB::table($sessionTable)
+                        ->whereNotNull('user_id')
+                        ->where('last_activity', '>=', $activeSince)
+                        ->distinct('user_id')
+                        ->count('user_id'),
+                    'guests' => DB::table($sessionTable)
+                        ->whereNull('user_id')
+                        ->where('last_activity', '>=', $activeSince)
+                        ->count(),
+                ],
                 'users' => [
                     'total' => User::query()->count(),
                     'verified' => User::query()->whereNotNull('email_verified_at')->count(),

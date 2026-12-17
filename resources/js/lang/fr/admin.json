@@ -12,6 +12,8 @@
         "subtitle": "Aperçu de l’activité sur Gribouille.",
         "loadFailed": "Impossible de charger les statistiques de la plateforme.",
         "cards": {
+            "online": "En ligne (5 min)",
+            "onlineBreakdown": "{users} connectés · {guests} visiteurs",
             "users": "Utilisateurs",
             "usersVerified": "{verified} vérifiés · {recent} ces 30 derniers jours",
             "usersRoles": "{admins} admin · {moderators} modérateur | {admins} admins · {moderators} modérateurs",

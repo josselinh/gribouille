@@ -12,6 +12,8 @@
         "subtitle": "Überblick über die Aktivität auf Gribouille.",
         "loadFailed": "Plattformstatistiken konnten nicht geladen werden.",
         "cards": {
+            "online": "Online (5 Min.)",
+            "onlineBreakdown": "{users} angemeldet · {guests} Gäste",
             "users": "Nutzer",
             "usersVerified": "{verified} bestätigt · {recent} in den letzten 30 Tagen",
             "usersRoles": "{admins} Admin · {moderators} Moderator | {admins} Admins · {moderators} Moderatoren",

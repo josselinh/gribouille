@@ -12,6 +12,8 @@
         "subtitle": "Overview of Gribouille activity.",
         "loadFailed": "Could not load platform statistics.",
         "cards": {
+            "online": "Online (5 min)",
+            "onlineBreakdown": "{users} logged in · {guests} guests",
             "users": "Users",
             "usersVerified": "{verified} verified · {recent} in the last 30 days",
             "usersRoles": "{admins} admin · {moderators} moderator | {admins} admins · {moderators} moderators",

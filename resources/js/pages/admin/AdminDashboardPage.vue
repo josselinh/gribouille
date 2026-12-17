@@ -52,8 +52,8 @@ onMounted(loadStats);
 
                 <LoadError v-if="hasFailed" :message="$t('admin.dashboard.loadFailed')" class="mt-4" @retry="loadStats" />
 
-                <div v-else-if="isLoading" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                    <div v-for="i in 5" :key="i" class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
+                <div v-else-if="isLoading" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div v-for="i in 6" :key="i" class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
                         <SkeletonBlock class="h-4 w-24" />
                         <SkeletonBlock class="mt-3 h-8 w-16" />
                         <SkeletonBlock class="mt-3 h-3.5 w-36" />
@@ -61,7 +61,18 @@ onMounted(loadStats);
                 </div>
 
                 <template v-else-if="stats">
-                    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div :class="[listPanelClass, 'mx-0! rounded-xl! border! p-5!']">
+                            <p class="flex items-center gap-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                                <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                                {{ $t('admin.dashboard.cards.online') }}
+                            </p>
+                            <p class="mt-2 text-3xl font-semibold tracking-tight">{{ stats.online.users + stats.online.guests }}</p>
+                            <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ $t('admin.dashboard.cards.onlineBreakdown', { users: stats.online.users, guests: stats.online.guests }) }}
+                            </p>
+                        </div>
+
                         <RouterLink
                             :to="{ name: 'admin.users' }"
                             class="group rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs transition hover:border-brand-300 dark:hover:border-brand-700"

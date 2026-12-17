@@ -12,6 +12,8 @@
         "subtitle": "Gribouille 平台活动总览。",
         "loadFailed": "无法加载平台统计数据。",
         "cards": {
+            "online": "在线（5 分钟内）",
+            "onlineBreakdown": "{users} 已登录 · {guests} 访客",
             "users": "用户",
             "usersVerified": "{verified} 已验证 · 近 30 天新增 {recent}",
             "usersRoles": "{admins} 管理员 · {moderators} 版主",

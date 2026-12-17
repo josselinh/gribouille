@@ -174,6 +174,10 @@ export interface AdminReport {
 
 /** Global statistics returned by `GET /api/admin/stats`. */
 export interface AdminStats {
+    online: {
+        users: number;
+        guests: number;
+    };
     users: {
         total: number;
         verified: number;
