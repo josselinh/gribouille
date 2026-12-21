@@ -11,7 +11,7 @@ import { LOCALES } from '@/lib/i18n';
 import { styleLogoUrl } from '@/lib/theme';
 
 /**
- * Button of the header showing the logo of the style in use, opening the appearance (colour theme and style) and the
+ * Button of the header showing a gear icon, opening the appearance (colour theme and style) and the
  * interface's language (not the version of the site, the language of the content, chosen with the header's
  * `SiteVersionSwitcher`), offered to everyone. Each theme shows a small page in its colours (`ThemePreview`), each style
  * its own logo in colour and each language a word to draw with its code (`LocalePreview`), so that they can be seen
@@ -44,8 +44,7 @@ const groupTitleClass = 'flex items-center gap-1.5 px-1 pt-2 pb-1.5 text-xs font
             :title="$t('layout.appearanceMenu.label')"
             @click="toggle"
         >
-            <!-- The style's own logo; the sober style shares the default one, in grey. -->
-            <img :src="styleLogoUrl(style)" alt="" class="size-6 rounded-md" :class="{ grayscale: style === 'sober' }" />
+            <AppIcon name="settings" class="size-5!" />
         </button>
 
         <Transition

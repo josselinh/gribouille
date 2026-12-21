@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type SearchParams } from '@/api/search';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
+import GameModeIcon from '@/components/GameModeIcon.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -14,7 +15,6 @@ import { accentButtonClass, primaryButtonClass } from '@/lib/buttons';
 import { GAME_MAX_CAPACITY, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { currentSiteVersion } from '@/lib/siteVersion';
-import { currentStyle, styleLogoUrl } from '@/lib/theme';
 import { WORD_MAX_LENGTH } from '@/lib/words';
 import { useAuthStore } from '@/stores/auth';
 import type { PaginatedResponse } from '@/types/api';
@@ -38,6 +38,7 @@ const STEPS = [
     { key: 'prepare', icon: 'games', to: { name: 'games.create' } },
     { key: 'play', icon: 'brush', to: { name: 'games.find' } },
 ] as const satisfies readonly { key: string; icon: IconName; to: RouteLocationRaw }[];
+const MODES = ['guessing', 'telephone', 'impostor'] as const;
 const QUESTIONS = ['customWords', 'playing', 'games', 'alerts', 'spectators', 'account', 'together', 'limits', 'languages', 'free'] as const;
 
 const { t } = useI18n();
@@ -105,12 +106,56 @@ const limits = computed(() => {
         linkMinutes: format(ROOM_OPENS_MINUTES_BEFORE),
     };
 });
+
+/** Auto-advancing carousel for the "How it works" steps (5 s per slide, pauses on hover/focus). */
+const STEP_INTERVAL_MS = 5000;
+const activeStep = ref(0);
+const isStepPaused = ref(false);
+let stepTimer: ReturnType<typeof setInterval> | undefined;
+
+function startStepTimer(): void {
+    stopStepTimer();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+    stepTimer = setInterval(() => {
+        if (!isStepPaused.value) {
+            activeStep.value = (activeStep.value + 1) % STEPS.length;
+        }
+    }, STEP_INTERVAL_MS);
+}
+
+function stopStepTimer(): void {
+    if (stepTimer !== undefined) {
+        clearInterval(stepTimer);
+        stepTimer = undefined;
+    }
+}
+
+function selectStep(index: number): void {
+    activeStep.value = index;
+    startStepTimer();
+}
+
+onMounted(startStepTimer);
+onBeforeUnmount(stopStepTimer);
 </script>
 
 <template>
     <AppLayout>
         <section class="py-6 text-center sm:py-12">
-            <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-sm sm:size-32" />
+            <!-- Three game modes fanned out like playing cards in a player's hand. -->
+            <div class="mx-auto mb-8 flex items-end justify-center sm:mb-10" aria-hidden="true">
+                <div class="relative -mr-4 origin-bottom-right -rotate-12 rounded-[22%] p-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-md sm:-mr-5 sm:p-2">
+                    <GameModeIcon mode="telephone" class="size-16 sm:size-22" />
+                </div>
+                <div class="relative z-10 -translate-y-3 rounded-[22%] p-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-lg sm:-translate-y-4 sm:p-2">
+                    <GameModeIcon mode="guessing" class="size-20 sm:size-26" />
+                </div>
+                <div class="relative -ml-4 origin-bottom-left rotate-12 rounded-[22%] p-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-md sm:-ml-5 sm:p-2">
+                    <GameModeIcon mode="impostor" class="size-16 sm:size-22" />
+                </div>
+            </div>
             <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
             <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
             <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -127,28 +172,87 @@ const limits = computed(() => {
 
         <section aria-labelledby="how-it-works-title" class="mt-12">
             <h2 id="how-it-works-title" class="text-xl font-semibold">{{ $t('home.steps.title') }}</h2>
-            <ul class="mt-4 grid gap-4 sm:grid-cols-2">
-                <li
-                    v-for="step in STEPS"
-                    :key="step.key"
-                    class="relative flex gap-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs transition-[border-color,box-shadow] hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-600 dark:has-[a:focus-visible]:outline-brand-400"
-                >
-                    <!-- `card-strip`: tinted in turn by the styles (app.css), like the title strips of cards; the icon stays in the ink
-                         of the text, which goes with every tint. -->
-                    <span
-                        class="card-strip flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950 text-zinc-700 dark:text-zinc-200"
+            <div
+                class="mt-4"
+                @mouseenter="isStepPaused = true"
+                @mouseleave="isStepPaused = false"
+                @focusin="isStepPaused = true"
+                @focusout="isStepPaused = false"
+            >
+                <div class="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs transition-[border-color,box-shadow] hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-600 dark:has-[a:focus-visible]:outline-brand-400">
+                    <ul
+                        class="flex transition-transform duration-500 ease-out motion-reduce:transition-none"
+                        :style="{ transform: `translateX(-${activeStep * 100}%)` }"
                     >
-                        <AppIcon :name="step.icon" class="size-5!" />
-                    </span>
-                    <div>
-                        <!-- The title's link is stretched over the whole card, like the cards of groups. -->
+                        <li
+                            v-for="(step, index) in STEPS"
+                            :key="step.key"
+                            :aria-hidden="activeStep !== index ? 'true' : undefined"
+                            class="relative flex w-full shrink-0 items-center gap-4 p-5 sm:p-6"
+                        >
+                            <!-- `card-strip`: tinted in turn by the styles (app.css), like the title strips of cards; the icon stays in the ink
+                                 of the text, which goes with every tint. -->
+                            <span
+                                class="card-strip flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950 text-zinc-700 dark:text-zinc-200"
+                            >
+                                <AppIcon :name="step.icon" class="size-6!" />
+                            </span>
+                            <div class="min-w-0">
+                                <!-- The title's link is stretched over the whole card, like the cards of groups. -->
+                                <h3 class="text-base font-semibold">
+                                    <RouterLink
+                                        :to="step.to"
+                                        :tabindex="activeStep !== index ? -1 : undefined"
+                                        class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+                                    >
+                                        {{ $t(`home.steps.${step.key}.title`) }}
+                                    </RouterLink>
+                                </h3>
+                                <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`home.steps.${step.key}.description`) }}</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="mt-3 flex items-center justify-center gap-2" role="group" :aria-label="$t('home.steps.title')">
+                    <button
+                        v-for="(step, index) in STEPS"
+                        :key="step.key"
+                        type="button"
+                        class="h-2 rounded-full transition-[width,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 motion-reduce:transition-none"
+                        :class="
+                            activeStep === index
+                                ? 'w-6 bg-brand-600 dark:bg-brand-400'
+                                : 'w-2 bg-zinc-300 dark:bg-zinc-600 hover:bg-zinc-400 dark:hover:bg-zinc-500'
+                        "
+                        :aria-label="$t(`home.steps.${step.key}.title`)"
+                        :aria-current="activeStep === index ? 'true' : undefined"
+                        @click="selectStep(index)"
+                    />
+                </div>
+            </div>
+        </section>
+
+        <section aria-labelledby="game-modes-title" class="mt-12">
+            <h2 id="game-modes-title" class="text-xl font-semibold">{{ $t('home.modes.title') }}</h2>
+            <ul class="mt-4 grid gap-4 sm:grid-cols-3">
+                <li
+                    v-for="mode in MODES"
+                    :key="mode"
+                    class="relative flex flex-col gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs transition-[border-color,box-shadow] hover:border-brand-300 dark:hover:border-brand-700 hover:shadow-sm has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-600 dark:has-[a:focus-visible]:outline-brand-400"
+                >
+                    <div class="flex items-center gap-3">
+                        <GameModeIcon :mode="mode" class="size-10 shrink-0" />
                         <h3 class="font-semibold">
-                            <RouterLink :to="step.to" class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
-                                {{ $t(`home.steps.${step.key}.title`) }}
+                            <RouterLink
+                                :to="{ name: 'games.find', query: { modes: mode } }"
+                                class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+                            >
+                                {{ $t(`home.modes.${mode}.title`) }}
                             </RouterLink>
                         </h3>
-                        <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`home.steps.${step.key}.description`) }}</p>
                     </div>
+                    <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`home.modes.${mode}.description`) }}</p>
                 </li>
             </ul>
         </section>

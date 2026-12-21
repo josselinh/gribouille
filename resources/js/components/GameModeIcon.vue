@@ -1,0 +1,101 @@
+<script setup lang="ts">
+import { currentStyle, styleLogoUrl } from '@/lib/theme';
+import type { GameMode } from '@/types/models';
+
+/**
+ * Square rounded icon representing one of Gribouille's three game modes.
+ * `guessing` reuses the active style's easel logo (`styleLogoUrl`), while `telephone` and `impostor`
+ * draw inline SVGs that follow the active `brand-*` palette.
+ */
+defineProps<{
+    mode: GameMode;
+}>();
+</script>
+
+<template>
+    <span class="relative inline-flex shrink-0 aspect-square overflow-hidden rounded-[22%] select-none" aria-hidden="true">
+        <img
+            v-if="mode === 'guessing'"
+            :src="styleLogoUrl(currentStyle())"
+            alt=""
+            class="size-full object-cover"
+            :class="{ grayscale: currentStyle() === 'sober' }"
+        />
+        <span
+            v-else
+            class="flex size-full items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700"
+        >
+            <!-- Telephone: drawing bubble flowing into a description bubble. -->
+            <svg v-if="mode === 'telephone'" viewBox="0 0 512 512" class="size-full">
+                <!-- Drawing card (top-left) -->
+                <rect x="72" y="84" width="218" height="176" rx="30" fill="#ffffff" />
+                <circle cx="222" cy="140" r="22" fill="#facc15" />
+                <path
+                    d="M104 218c26-44 54-46 74-20s44 18 68-14"
+                    fill="none"
+                    stroke="var(--color-brand-600)"
+                    stroke-width="22"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+
+                <!-- Connecting curved arrow -->
+                <path
+                    d="M318 148c50 0 74 28 74 72v18"
+                    fill="none"
+                    stroke="#fde68a"
+                    stroke-width="24"
+                    stroke-linecap="round"
+                />
+                <path
+                    d="M358 214l34 38 34-38"
+                    fill="none"
+                    stroke="#fde68a"
+                    stroke-width="24"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+
+                <!-- Speech / description bubble (bottom-right) -->
+                <rect x="202" y="276" width="238" height="148" rx="30" fill="#ffffff" />
+                <path d="M250 416l-28 40 64-32Z" fill="#ffffff" />
+                <path
+                    d="M250 330h140M250 374h96"
+                    fill="none"
+                    stroke="var(--color-brand-600)"
+                    stroke-width="22"
+                    stroke-linecap="round"
+                />
+            </svg>
+
+            <!-- Impostor: shared canvas stroke with one suspicious color inspected by a magnifying glass. -->
+            <svg v-else viewBox="0 0 512 512" class="size-full">
+                <!-- Shared canvas -->
+                <rect x="76" y="102" width="330" height="270" rx="32" fill="#ffffff" />
+                <!-- Normal continuous stroke -->
+                <path
+                    d="M122 276c26-64 62-78 96-30"
+                    fill="none"
+                    stroke="var(--color-brand-600)"
+                    stroke-width="26"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+                <!-- Suspicious impostor segment -->
+                <path
+                    d="M218 246c28 38 56 36 86-18s34-46 56-22"
+                    fill="none"
+                    stroke="#ef4444"
+                    stroke-width="26"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+
+                <!-- Magnifying glass inspecting the suspicious segment -->
+                <circle cx="300" cy="252" r="76" fill="#fef3c7" fill-opacity="0.32" stroke="#fde68a" stroke-width="26" />
+                <circle cx="300" cy="252" r="56" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="8" />
+                <path d="M356 312l72 72" fill="none" stroke="#fde68a" stroke-width="32" stroke-linecap="round" />
+            </svg>
+        </span>
+    </span>
+</template>

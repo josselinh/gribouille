@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
+import GameModeIcon from '@/components/GameModeIcon.vue';
 import {
     IMPOSTOR_GUESSING_SECONDS,
     IMPOSTOR_LAPS,
@@ -20,16 +20,14 @@ import { intlLocale } from '@/lib/i18n';
 import { SCORE_THRESHOLD_MAX } from '@/lib/words';
 
 /**
- * The rules of a game, changed until it starts or its room opens: mode selector, mode settings (with a live preview
- * for Draw & guess), and words played (low-score cutoff and duplicate removal).
+ * The rules of a game, changed until it starts or its room opens: mode selector, mode settings,
+ * and words played (low-score cutoff and duplicate removal).
  */
 defineProps<{
     errors: Partial<Record<string, string>>;
 }>();
 
 const settings = defineModel<GamePlaceSettings>({ required: true });
-
-const { t } = useI18n();
 
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 /** The threshold with a true minus sign, as `Intl` writes a hyphen in some languages. */
@@ -57,35 +55,6 @@ const wordChoices = computed(() => {
 });
 const revealedLetters = Array.from({ length: ROOM_MAX_REVEALED_LETTERS + 1 }, (_, index) => index);
 
-/** Deterministic reveal order spread evenly across the sample clue word. */
-const PREFERRED_REVEAL_ORDER = [3, 7, 1, 5, 2, 6, 4, 8];
-
-/** Live simulation of the room's clue header reacting to the current Gribouille hint & pace options. */
-const previewHint = computed(() => {
-    const characters = Array.from(t('games.form.room.preview.word'));
-    const nonSpaceIndices = characters.map((character, index) => (/\S/.test(character) ? index : -1)).filter((index) => index !== -1);
-    const revealed = new Set<number>();
-
-    if (settings.value.shows_first_letter && nonSpaceIndices.length > 1) {
-        revealed.add(nonSpaceIndices[0]!);
-    }
-
-    const nonFirstIndices = nonSpaceIndices.filter((index) => index > 0);
-    const orderedNonFirst = [
-        ...PREFERRED_REVEAL_ORDER.filter((index) => nonFirstIndices.includes(index)),
-        ...nonFirstIndices.filter((index) => !PREFERRED_REVEAL_ORDER.includes(index)),
-    ];
-    const revealCount = Math.min(settings.value.revealed_letters, Math.max(0, nonFirstIndices.length - 1));
-    for (const index of orderedNonFirst.slice(0, revealCount)) {
-        revealed.add(index);
-    }
-
-    return {
-        lettersCount: nonSpaceIndices.length,
-        characters: characters.map((character, index) => (/\s/.test(character) || revealed.has(index) ? character : null)),
-    };
-});
-
 /** Quiet card surface without `shadow-xs` so `.style-colorful` does not add heavy nested sticker outlines. */
 const groupCardClass =
     'divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/60 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950/40';
@@ -111,14 +80,15 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                     <div :class="groupCardClass" class="p-4">
                         <fieldset>
                             <legend class="sr-only">{{ $t('games.form.room.groups.mode') }}</legend>
-                            <div class="grid gap-2 sm:grid-cols-2">
+                            <div class="grid gap-2 sm:grid-cols-3">
                                 <label
                                     v-for="modeOption in (['guessing', 'telephone', 'impostor'] as const)"
                                     :key="modeOption"
-                                    class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 has-checked:border-brand-600 has-checked:bg-brand-50 dark:has-checked:border-brand-400 dark:has-checked:bg-brand-950/50"
+                                    class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 has-checked:border-brand-600 has-checked:bg-brand-50 dark:has-checked:border-brand-400 dark:has-checked:bg-brand-950/50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 dark:has-focus-visible:outline-brand-400"
                                 >
-                                    <input v-model="settings.mode" type="radio" name="game-mode" :value="modeOption" class="mt-0.5" />
-                                    <span>
+                                    <input v-model="settings.mode" type="radio" name="game-mode" :value="modeOption" class="sr-only" />
+                                    <GameModeIcon :mode="modeOption" class="size-10 shrink-0" />
+                                    <span class="min-w-0">
                                         <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t(`games.form.room.modes.${modeOption}.label`) }}</span>
                                         <span class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">{{ $t(`games.form.room.modes.${modeOption}.description`) }}</span>
                                     </span>
@@ -254,38 +224,6 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                 </template>
 
                 <template v-else>
-                <!-- Signature live clue preview matching GameRoomPage's turn header. -->
-                <div aria-hidden="true" class="rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-950/50">
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.preview.label') }}</span>
-                        <span class="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium tabular-nums text-brand-700 dark:bg-brand-950 dark:text-brand-300">
-                            {{ $t('games.form.room.seconds', { n: settings.turn_seconds }) }}
-                        </span>
-                    </div>
-                    <div class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span class="font-mono text-lg font-semibold tracking-[0.25em]">
-                            <span
-                                v-for="(character, index) in previewHint.characters"
-                                :key="index"
-                                :class="character !== null ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500'"
-                            >{{ character ?? '_' }}</span>
-                        </span>
-                        <span class="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{{ $t('room.turn.letters', previewHint.lettersCount) }}</span>
-                        <span v-if="settings.shows_word_group" class="text-xs text-zinc-500 dark:text-zinc-400">
-                            {{ $t('room.turn.category', { name: $t('games.form.room.preview.group') }) }}
-                        </span>
-                    </div>
-                    <p class="mt-2 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-                        {{
-                            settings.random_word
-                                ? $t('games.form.room.preview.randomWord')
-                                : $t('games.form.room.preview.wordChoices', { n: settings.word_choices, seconds: settings.choosing_seconds }, settings.word_choices)
-                        }}
-                        ·
-                        {{ $t(settings.only_organizer_draws ? 'games.form.room.preview.onlyOrganizerDraws' : 'games.form.room.preview.everyoneDraws') }}
-                    </p>
-                </div>
-
                 <!-- Group 1: Turn and word choice. -->
                 <div class="space-y-2">
                     <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.turn') }}</h3>
