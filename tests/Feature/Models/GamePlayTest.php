@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Models;
 
+use App\Enums\GameGuessingTurnEndReason;
 use App\Enums\GamePlayEndReason;
 use App\Enums\GamePlayStatus;
 use App\Enums\GameStatus;
-use App\Enums\GameTurnEndReason;
 use App\Enums\GuessOutcome;
 use App\Models\Game;
+use App\Models\GameGuessingTurn;
 use App\Models\GamePlay;
-use App\Models\GameTurn;
 use App\Models\User;
 use App\Models\Word;
 use App\Models\WordGroup;
@@ -155,7 +155,7 @@ class GamePlayTest extends TestCase
         $this->assertSame(GuessOutcome::Correct, $play->say($slowGuesser, 'creme brulee')['outcome']);
 
         $turn = $play->currentTurn();
-        $this->assertSame(GameTurnEndReason::AllGuessed, $turn->end_reason);
+        $this->assertSame(GameGuessingTurnEndReason::AllGuessed, $turn->end_reason);
         $this->assertSame([500, 300], $turn->guessers->map(fn (User $user): int => $user->guess->points)->all());
         $this->assertSame(400, $turn->drawer_points);
         $this->assertSame(400, $play->participationOf($game->organizer)->score);
@@ -200,7 +200,7 @@ class GamePlayTest extends TestCase
 
         $this->travel($play->turn_seconds)->seconds();
         $this->keepConnected($play, $game->organizer, $player);
-        $this->assertSame(GameTurnEndReason::TimeUp, $play->currentTurn()->end_reason);
+        $this->assertSame(GameGuessingTurnEndReason::TimeUp, $play->currentTurn()->end_reason);
 
         $this->travel(GamePlay::PAUSE_SECONDS)->seconds();
         $this->keepConnected($play, $game->organizer, $player);
@@ -260,7 +260,7 @@ class GamePlayTest extends TestCase
         $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
         $play->markPresent($guesser);
 
-        $this->assertSame(GameTurnEndReason::DrawerLeft, $play->turns()->firstOrFail()->end_reason);
+        $this->assertSame(GameGuessingTurnEndReason::DrawerLeft, $play->turns()->firstOrFail()->end_reason);
     }
 
     public function test_a_drawer_reloading_the_page_keeps_their_turn(): void
@@ -285,7 +285,7 @@ class GamePlayTest extends TestCase
         $play->finish(GamePlayEndReason::Organizer);
 
         $this->assertSame(GamePlayStatus::Ended, $play->status);
-        $this->assertSame(GameTurnEndReason::PlayEnded, $play->currentTurn()->end_reason);
+        $this->assertSame(GameGuessingTurnEndReason::PlayEnded, $play->currentTurn()->end_reason);
         $this->assertSame(0, $play->words()->count());
         $this->assertSame([], $play->recentMessages());
         $this->assertSame(2, $play->participants()->count());
@@ -446,7 +446,7 @@ class GamePlayTest extends TestCase
      */
     private function endTurnAndWait(GamePlay $play, User ...$players): void
     {
-        /** @var GameTurn $turn */
+        /** @var GameGuessingTurn $turn */
         $turn = $play->currentTurn();
         foreach ([$play->choosing_seconds, $play->turn_seconds] as $seconds) {
             $this->travel($seconds)->seconds();

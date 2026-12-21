@@ -382,7 +382,7 @@ class GamePlayControllerTest extends TestCase
             ->assertJsonPath('data.turn.drawer_points', 0);
 
         $this->assertSame(0, $play->participationOf($finder)->score);
-        $reports = GameDrawingReport::query()->where('game_turn_id', $turn->id)->get();
+        $reports = GameDrawingReport::query()->where('game_guessing_turn_id', $turn->id)->get();
         $this->assertCount(2, $reports);
         $this->assertSame('apple', $reports->first()->word);
         Storage::disk('local')->assertExists($reports->pluck('drawing_path')->all());

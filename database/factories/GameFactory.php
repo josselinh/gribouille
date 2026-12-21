@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\Locale;
 use App\Enums\Visibility;
 use App\Enums\WordSeparator;
@@ -70,6 +71,16 @@ class GameFactory extends Factory
             'location' => GameLocation::Gribouille,
             'word_separator' => WordSeparator::Comma,
             'max_characters' => null,
+        ]);
+    }
+
+    /**
+     * Played on Gribouille in Telephone mode.
+     */
+    public function telephone(): static
+    {
+        return $this->onGribouille()->state(fn (): array => [
+            'mode' => GameMode::Telephone,
         ]);
     }
 

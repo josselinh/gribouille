@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\GameLocation;
 use App\Enums\Visibility;
 use App\Http\Requests\Concerns\ValidatesGamePlace;
 use App\Models\Game;
@@ -42,12 +43,14 @@ class ScheduleGameRequest extends FormRequest
      */
     public function rules(): array
     {
+        $minCapacity = $this->location() === GameLocation::Gribouille ? $this->gameMode()->minPlayers() : Game::MIN_CAPACITY;
+
         return [
             'title' => ['nullable', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
             'visibility' => ['required', Rule::enum(Visibility::class)],
             'scheduled_at' => ['required', 'date', 'after:'.now()->subMinutes(Game::START_GRACE_MINUTES)->toIso8601String(), 'before_or_equal:'.now()->addMonths(Game::MAX_MONTHS_AHEAD)->toIso8601String()],
             'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
-            'capacity' => ['required', 'integer', 'min:'.Game::MIN_CAPACITY, 'max:'.Game::MAX_CAPACITY],
+            'capacity' => ['required', 'integer', 'min:'.$minCapacity, 'max:'.Game::MAX_CAPACITY],
             'timezone' => ['required', 'string', 'timezone:all'],
             'description' => ['nullable', 'string', 'max:'.Game::DESCRIPTION_MAX_LENGTH],
             ...$this->placeRules(),

@@ -10,8 +10,8 @@ use App\Http\Requests\SendGameCommentRequest;
 use App\Http\Requests\SendGameMessageRequest;
 use App\Http\Resources\GamePlayResource;
 use App\Models\Game;
+use App\Models\GameGuessingTurn;
 use App\Models\GamePlay;
-use App\Models\GameTurn;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -252,7 +252,7 @@ class GamePlayController extends Controller
     /**
      * A player reports the drawing of the turn being drawn, with a copy of it (see `GamePlay::report()`).
      */
-    public function report(ReportGameDrawingRequest $request, Game $game, GameTurn $turn): GamePlayResource
+    public function report(ReportGameDrawingRequest $request, Game $game, GameGuessingTurn $turn): GamePlayResource
     {
         $play = $this->openPlayOf($game);
         if (! $play->report($request->user(), $turn, $request->file('drawing'))) {

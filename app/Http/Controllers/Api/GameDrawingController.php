@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UploadGameDrawingRequest;
 use App\Models\Game;
-use App\Models\GameTurn;
+use App\Models\GameGuessingTurn;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +24,7 @@ class GameDrawingController extends Controller
 
     public const string FOLDER = 'game-drawings';
 
-    public function show(Game $game, GameTurn $turn): StreamedResponse
+    public function show(Game $game, GameGuessingTurn $turn): StreamedResponse
     {
         Gate::authorize('viewPlay', $game);
         $this->ensureTurnOf($game, $turn);
@@ -39,7 +39,7 @@ class GameDrawingController extends Controller
     /**
      * Keeps the drawing of the drawer's ended turn, once.
      */
-    public function store(UploadGameDrawingRequest $request, Game $game, GameTurn $turn): Response
+    public function store(UploadGameDrawingRequest $request, Game $game, GameGuessingTurn $turn): Response
     {
         $this->ensureTurnOf($game, $turn);
         if (! $turn->isEnded() || $turn->isReported() || $turn->word === null || ! $turn->isDrawnBy($request->user()) || $turn->drawing_path !== null) {
@@ -53,7 +53,7 @@ class GameDrawingController extends Controller
         return response()->noContent();
     }
 
-    private function ensureTurnOf(Game $game, GameTurn $turn): void
+    private function ensureTurnOf(Game $game, GameGuessingTurn $turn): void
     {
         abort_unless($turn->play()->where('game_id', $game->getKey())->exists(), 404);
     }

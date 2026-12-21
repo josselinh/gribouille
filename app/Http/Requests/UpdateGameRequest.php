@@ -40,10 +40,12 @@ class UpdateGameRequest extends FormRequest
      */
     public function rules(): array
     {
+        $minCapacity = $this->minCapacity();
+
         return [
             'title' => ['nullable', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
             'visibility' => ['required', Rule::enum(Visibility::class)],
-            'capacity' => ['required', 'integer', 'min:'.max(Game::MIN_CAPACITY, $this->playersCount()), 'max:'.Game::MAX_CAPACITY],
+            'capacity' => ['required', 'integer', 'min:'.max($minCapacity, $this->playersCount()), 'max:'.Game::MAX_CAPACITY],
             'description' => ['nullable', 'string', 'max:'.Game::DESCRIPTION_MAX_LENGTH],
             ...match (true) {
                 $this->game()->hasStarted() => [
@@ -85,7 +87,7 @@ class UpdateGameRequest extends FormRequest
 
         return [
             ...($this->game()->hasLockedRules() ? ['room_url.regex' => $roomUrlMessage, 'room_url.url' => $roomUrlMessage] : $this->placeMessages()),
-            ...($this->playersCount() > Game::MIN_CAPACITY ? ['capacity.min' => __('games.validation.fewer_seats_than_players')] : []),
+            ...($this->playersCount() > $this->minCapacity() ? ['capacity.min' => __('games.validation.fewer_seats_than_players')] : []),
         ];
     }
 
@@ -138,6 +140,18 @@ class UpdateGameRequest extends FormRequest
     private function endsAt(): Carbon
     {
         return $this->game()->scheduled_at->copy()->addMinutes((int) $this->input('duration_minutes'));
+    }
+
+    /**
+     * Minimum players allowed for this game (takes into account its mode when on Gribouille).
+     */
+    private function minCapacity(): int
+    {
+        if ($this->game()->hasLockedRules()) {
+            return $this->game()->location === GameLocation::Gribouille ? $this->game()->mode->minPlayers() : Game::MIN_CAPACITY;
+        }
+
+        return $this->location() === GameLocation::Gribouille ? $this->gameMode()->minPlayers() : Game::MIN_CAPACITY;
     }
 
     /**

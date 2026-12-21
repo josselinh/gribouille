@@ -27,6 +27,7 @@ return [
     'description' => 'description',
     'skribbl_url' => 'link of the room',
     'location' => 'place of the game',
+    'mode' => 'game mode',
     'word_separator' => 'separator',
     'max_characters' => 'limit of characters',
     'score_threshold' => 'exclusion threshold',

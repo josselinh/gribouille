@@ -2,11 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\GameGuessingTurnEndReason;
 use App\Enums\GameLocation;
-use App\Enums\GameTurnEndReason;
 use App\Models\Game;
+use App\Models\GameGuessingTurn;
 use App\Models\GamePlay;
-use App\Models\GameTurn;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -56,7 +56,10 @@ class GameResource extends JsonResource
                 'removes_duplicates' => $this->removes_duplicates,
                 'shuffles_words' => $this->shuffles_words,
             ],
-            'room' => $this->when($this->location === GameLocation::Gribouille, fn (): array => $this->only(Game::ROOM_SETTINGS)),
+            'room' => $this->when($this->location === GameLocation::Gribouille, fn (): array => [
+                ...$this->only(Game::ROOM_SETTINGS),
+                'mode' => $this->mode->value,
+            ]),
             'scheduled_at' => $this->scheduled_at->toIso8601String(),
             'ends_at' => $this->ends_at->toIso8601String(),
             'ended_at' => $this->ended_at?->toIso8601String(),
@@ -130,12 +133,12 @@ class GameResource extends JsonResource
             ->with('drawer')
             ->whereNotNull('word')
             ->where(function (Builder $query): void {
-                $query->where('end_reason', '!=', GameTurnEndReason::Reported)
+                $query->where('end_reason', '!=', GameGuessingTurnEndReason::Reported)
                     ->orWhereNotNull('drawing_path');
             })
             ->orderBy('number')
             ->get()
-            ->map(fn (GameTurn $turn): array => [
+            ->map(fn (GameGuessingTurn $turn): array => [
                 'id' => $turn->id,
                 'number' => $turn->number,
                 'word' => $turn->word,

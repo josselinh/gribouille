@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\GamePlayEndReason;
 use App\Enums\GameReminderTime;
 use App\Enums\GameStatus;
@@ -69,6 +70,7 @@ use Illuminate\Support\Str;
  * @property int $capacity
  * @property ?string $description
  * @property GameLocation $location
+ * @property GameMode $mode
  * @property ?string $room_url
  * @property WordSeparator $word_separator
  * @property ?int $max_characters
@@ -87,7 +89,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'mode', 'room_url', 'word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -115,7 +117,7 @@ class Game extends Model
     public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'];
+    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -163,6 +165,7 @@ class Game extends Model
      */
     protected $attributes = [
         'location' => 'skribbl',
+        'mode' => 'guessing',
         'word_separator' => 'comma',
         'removes_duplicates' => true,
         'shuffles_words' => true,
@@ -192,6 +195,7 @@ class Game extends Model
             'capacity' => 'integer',
             'visibility' => Visibility::class,
             'location' => GameLocation::class,
+            'mode' => GameMode::class,
             'word_separator' => WordSeparator::class,
             'max_characters' => 'integer',
             'score_threshold' => 'integer',

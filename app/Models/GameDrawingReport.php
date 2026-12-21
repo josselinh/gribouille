@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * game, turn or account leaves the report without it.
  *
  * @property ?string $game_id
- * @property ?string $game_turn_id
+ * @property ?string $game_guessing_turn_id
  * @property ?string $drawer_id
  * @property ?string $reporter_id
  * @property string $word
@@ -41,11 +41,11 @@ class GameDrawingReport extends Model
     }
 
     /**
-     * @return BelongsTo<GameTurn, $this>
+     * @return BelongsTo<GameGuessingTurn, $this>
      */
     public function turn(): BelongsTo
     {
-        return $this->belongsTo(GameTurn::class, 'game_turn_id');
+        return $this->belongsTo(GameGuessingTurn::class, 'game_guessing_turn_id');
     }
 
     /**

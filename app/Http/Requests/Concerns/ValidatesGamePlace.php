@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Concerns;
 
 use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\WordSeparator;
 use App\Models\Game;
 use App\Models\GamePlay;
@@ -44,14 +45,17 @@ trait ValidatesGamePlace
      */
     private function roomRules(): array
     {
+        $isTelephone = $this->gameMode() === GameMode::Telephone;
+
         return [
+            'mode' => ['required', Rule::enum(GameMode::class)],
             'turn_seconds' => ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
-            'choosing_seconds' => ['required', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)],
-            'word_choices' => ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES],
-            'revealed_letters' => ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
-            'shows_first_letter' => ['required', 'boolean'],
+            'choosing_seconds' => $isTelephone ? ['nullable', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)] : ['required', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)],
+            'word_choices' => $isTelephone ? ['nullable', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES] : ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES],
+            'revealed_letters' => $isTelephone ? ['nullable', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS] : ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
+            'shows_first_letter' => $isTelephone ? ['nullable', 'boolean'] : ['required', 'boolean'],
             'shows_word_group' => ['required', 'boolean'],
-            'only_organizer_draws' => ['required', 'boolean'],
+            'only_organizer_draws' => $isTelephone ? ['nullable', 'boolean'] : ['required', 'boolean'],
         ];
     }
 
@@ -75,6 +79,7 @@ trait ValidatesGamePlace
     {
         return [
             'location' => __('fields.location'),
+            'mode' => __('fields.mode'),
             'room_url' => __('fields.skribbl_url'),
             'word_separator' => __('fields.word_separator'),
             'max_characters' => __('fields.max_characters'),
@@ -98,6 +103,9 @@ trait ValidatesGamePlace
             $url = trim($this->input('room_url'));
             $this->merge(['room_url' => $url === '' ? null : $url]);
         }
+        if ($this->input('location') === GameLocation::Gribouille->value && $this->input('mode') === null) {
+            $this->merge(['mode' => GameMode::Guessing->value]);
+        }
     }
 
     /**
@@ -110,23 +118,26 @@ trait ValidatesGamePlace
     {
         $location = $this->location();
         $isOnGribouille = $location === GameLocation::Gribouille;
+        $mode = $isOnGribouille ? $this->gameMode() : GameMode::Guessing;
+        $isTelephone = $isOnGribouille && $mode === GameMode::Telephone;
         $optionalNumber = fn (string $key): ?int => $this->validated($key) === null ? null : (int) $this->validated($key);
 
         return [
             'location' => $location,
+            'mode' => $mode,
             'room_url' => $isOnGribouille ? null : $this->validated('room_url'),
             'word_separator' => $location === GameLocation::Other ? WordSeparator::from($this->validated('word_separator')) : WordSeparator::Comma,
             'max_characters' => $isOnGribouille ? null : $optionalNumber('max_characters'),
             'score_threshold' => $optionalNumber('score_threshold'),
             'removes_duplicates' => $this->boolean('removes_duplicates'),
             'shuffles_words' => $isOnGribouille || $this->boolean('shuffles_words'),
-            'only_organizer_draws' => $isOnGribouille && $this->boolean('only_organizer_draws'),
+            'only_organizer_draws' => $isOnGribouille && ! $isTelephone && $this->boolean('only_organizer_draws'),
             ...($isOnGribouille ? [
                 'turn_seconds' => (int) $this->validated('turn_seconds'),
-                'choosing_seconds' => (int) $this->validated('choosing_seconds'),
-                'word_choices' => (int) $this->validated('word_choices'),
-                'revealed_letters' => (int) $this->validated('revealed_letters'),
-                'shows_first_letter' => $this->boolean('shows_first_letter'),
+                'choosing_seconds' => (int) ($this->validated('choosing_seconds') ?? 15),
+                'word_choices' => (int) ($this->validated('word_choices') ?? 3),
+                'revealed_letters' => (int) ($this->validated('revealed_letters') ?? 2),
+                'shows_first_letter' => $isTelephone ? false : $this->boolean('shows_first_letter'),
                 'shows_word_group' => $this->boolean('shows_word_group'),
             ] : []),
         ];
@@ -138,5 +149,13 @@ trait ValidatesGamePlace
     public function location(): ?GameLocation
     {
         return is_string($this->input('location')) ? GameLocation::tryFrom($this->input('location')) : null;
+    }
+
+    /**
+     * The game mode asked for on Gribouille, defaulting to guessing.
+     */
+    public function gameMode(): GameMode
+    {
+        return (is_string($this->input('mode')) ? GameMode::tryFrom($this->input('mode')) : null) ?? GameMode::Guessing;
     }
 }

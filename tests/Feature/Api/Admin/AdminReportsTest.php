@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Api\Admin;
 
+use App\Enums\GameGuessingTurnEndReason;
+use App\Enums\GameGuessingTurnStatus;
 use App\Enums\GameLocation;
 use App\Enums\GamePlayStatus;
-use App\Enums\GameTurnEndReason;
-use App\Enums\GameTurnStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Api\GameDrawingController;
 use App\Models\Game;
@@ -105,8 +105,8 @@ class AdminReportsTest extends TestCase
             'number' => 1,
             'drawer_id' => $organizer->id,
             'word' => 'castle',
-            'status' => GameTurnStatus::Ended,
-            'end_reason' => GameTurnEndReason::Reported,
+            'status' => GameGuessingTurnStatus::Ended,
+            'end_reason' => GameGuessingTurnEndReason::Reported,
             'drawing_path' => null,
         ]);
 
@@ -115,7 +115,7 @@ class AdminReportsTest extends TestCase
 
         $report = GameDrawingReport::factory()->create([
             'game_id' => $game->id,
-            'game_turn_id' => $turn->id,
+            'game_guessing_turn_id' => $turn->id,
             'drawer_id' => $organizer->id,
             'word' => 'castle',
             'drawing_path' => $reportPath,

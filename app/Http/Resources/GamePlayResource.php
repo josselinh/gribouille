@@ -2,8 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Models\GameGuessingTurn;
 use App\Models\GamePlay;
-use App\Models\GameTurn;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -75,7 +75,9 @@ class GamePlayResource extends JsonResource
             'id' => $this->id,
             'game_id' => $this->game_id,
             'status' => $this->status->value,
+            'mode' => $this->mode->value,
             'settings' => [
+                'mode' => $this->mode->value,
                 'turn_seconds' => $this->turn_seconds,
                 'choosing_seconds' => $this->choosing_seconds,
                 'word_choices' => $this->word_choices,
@@ -116,7 +118,7 @@ class GamePlayResource extends JsonResource
     /**
      * @return array<string, mixed>
      */
-    private function turnState(GameTurn $turn, ?User $viewer): array
+    private function turnState(GameGuessingTurn $turn, ?User $viewer): array
     {
         $knowsWord = $turn->isEnded() || ($viewer !== null && ($turn->isDrawnBy($viewer) || $turn->wasGuessedBy($viewer)));
 
@@ -146,7 +148,7 @@ class GamePlayResource extends JsonResource
      *
      * @return list<array{id: string, name: string, word_group_name: ?string}>
      */
-    private function choicesFor(?GameTurn $turn, ?User $viewer): array
+    private function choicesFor(?GameGuessingTurn $turn, ?User $viewer): array
     {
         if ($turn === null || $viewer === null || ! $turn->isChoosing() || ! $turn->isDrawnBy($viewer)) {
             return [];

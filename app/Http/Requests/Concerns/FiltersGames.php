@@ -6,6 +6,7 @@ use App\Enums\GameDrawers;
 use App\Enums\GameInvolvement;
 use App\Enums\GameLength;
 use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\GameSize;
 use App\Enums\GameTimeSlot;
 use App\Enums\WordGroupsMatch;
@@ -61,6 +62,8 @@ trait FiltersGames
             'lengths.*' => [Rule::enum(GameLength::class)],
             'locations' => ['nullable', 'array'],
             'locations.*' => [Rule::enum(GameLocation::class)],
+            'modes' => ['nullable', 'array'],
+            'modes.*' => [Rule::enum(GameMode::class)],
             'drawers' => ['nullable', Rule::enum(GameDrawers::class)],
             'organizer' => $this->user()
                 ? ['nullable', 'string', 'max:'.self::FILTER_TEXT_MAX_LENGTH]
@@ -100,6 +103,7 @@ trait FiltersGames
             ->ofSizes($this->enumFilter('sizes', GameSize::class))
             ->ofLengths($this->enumFilter('lengths', GameLength::class))
             ->atLocations($this->enumFilter('locations', GameLocation::class))
+            ->withModes($this->enumFilter('modes', GameMode::class))
             ->withDrawers(GameDrawers::tryFrom((string) $this->validated('drawers')))
             ->organizerNameContains($this->validated('organizer'));
     }

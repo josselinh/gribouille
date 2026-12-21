@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\GameDrawers;
 use App\Enums\GameLength;
 use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\GameSize;
 use App\Enums\GameTimeSlot;
 use App\Enums\Locale;
@@ -34,6 +35,7 @@ use Illuminate\Support\Carbon;
  *     sizes?: list<string>,
  *     lengths?: list<string>,
  *     locations?: list<string>,
+ *     modes?: list<string>,
  *     drawers?: string,
  *     organizer?: string,
  * } $filters
@@ -107,6 +109,7 @@ class GameAlert extends Model
             ->ofSizes($this->enumFilter($filters['sizes'] ?? [], GameSize::class))
             ->ofLengths($this->enumFilter($filters['lengths'] ?? [], GameLength::class))
             ->atLocations($this->enumFilter($filters['locations'] ?? [], GameLocation::class))
+            ->withModes($this->enumFilter($filters['modes'] ?? [], GameMode::class))
             ->withDrawers(GameDrawers::tryFrom((string) ($filters['drawers'] ?? '')))
             ->organizerNameContains($filters['organizer'] ?? null)
             ->tap(static fn (GameBuilder $builder): bool => true)

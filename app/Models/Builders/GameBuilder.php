@@ -6,6 +6,7 @@ use App\Enums\GameDrawers;
 use App\Enums\GameInvolvement;
 use App\Enums\GameLength;
 use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\GamePeriod;
 use App\Enums\GameSize;
 use App\Enums\GameSort;
@@ -60,6 +61,18 @@ class GameBuilder extends Builder
     }
 
     /**
+     * Keeps the games played on Gribouille in one of these modes; every game without modes.
+     *
+     * @param  list<GameMode>  $modes
+     */
+    public function withModes(array $modes): static
+    {
+        return $this->when($modes !== [], fn (self $query) => $query
+            ->where($this->qualifyColumn('location'), GameLocation::Gribouille->value)
+            ->whereIn($this->qualifyColumn('mode'), array_column($modes, 'value')));
+    }
+
+    /**
      * Keeps the games where everyone draws or where only the organizer draws (on Gribouille); every game when null.
      */
     public function withDrawers(?GameDrawers $drawers): static
@@ -68,9 +81,11 @@ class GameBuilder extends Builder
             null => $this,
             GameDrawers::Organizer => $this
                 ->where($this->qualifyColumn('location'), GameLocation::Gribouille->value)
+                ->where($this->qualifyColumn('mode'), GameMode::Guessing->value)
                 ->where($this->qualifyColumn('only_organizer_draws'), true),
             GameDrawers::Everyone => $this->where(fn (self $query) => $query
                 ->where($this->qualifyColumn('location'), '!=', GameLocation::Gribouille->value)
+                ->orWhere($this->qualifyColumn('mode'), '!=', GameMode::Guessing->value)
                 ->orWhere($this->qualifyColumn('only_organizer_draws'), false)),
         };
     }
