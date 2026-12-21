@@ -171,8 +171,14 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('telephone/reveal', 'jumpTelephoneReveal')->name('telephone.reveal.jump');
             Route::post('telephone/next-round', 'startNextTelephoneRound')->name('telephone.next-round');
             Route::post('telephone/steps/{step}/report', 'reportTelephoneStep')->middleware('throttle:10,1')->name('telephone.steps.report');
+            Route::post('impostor/stroke', 'submitImpostorStroke')->name('impostor.stroke');
+            Route::post('impostor/vote', 'voteImpostor')->name('impostor.vote');
+            Route::post('impostor/guess', 'submitImpostorGuess')->name('impostor.guess');
+            Route::post('impostor/next-round', 'startNextImpostorRound')->name('impostor.next-round');
+            Route::post('impostor/rounds/{round}/report', 'reportImpostorRound')->middleware('throttle:10,1')->name('impostor.rounds.report');
         });
         Route::put('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'store'])->name('games.play.drawing.store');
+        Route::put('games/{game}/play/impostor/rounds/{round}/drawing', [GameDrawingController::class, 'storeImpostorRound'])->name('games.play.impostor.drawing.store');
         Route::controller(GameRegistrationController::class)->prefix('games/{game}/registration')->name('games.registration.')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::patch('/', 'update')->name('update');
@@ -241,4 +247,5 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
 Route::middleware([AuthenticateIfVerified::class, 'throttle:game-results'])->group(function () {
     Route::get('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'show'])->name('games.play.drawing.show');
     Route::get('games/{game}/play/telephone/steps/{step}/drawing', [GameDrawingController::class, 'showTelephoneStep'])->name('games.play.telephone.drawing.show');
+    Route::get('games/{game}/play/impostor/rounds/{round}/drawing', [GameDrawingController::class, 'showImpostorRound'])->name('games.play.impostor.drawing.show');
 });

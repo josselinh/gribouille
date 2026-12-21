@@ -16,6 +16,7 @@ import {
     GAME_DEFAULT_DURATION_MINUTES,
     GAME_DESCRIPTION_MAX_LENGTH,
     GAME_DURATIONS_MINUTES,
+    GAME_IMPOSTOR_MIN_CAPACITY,
     GAME_MAX_CAPACITY,
     GAME_MAX_MONTHS_AHEAD,
     GAME_MIN_CAPACITY,
@@ -160,10 +161,20 @@ const changesDates = computed(
 );
 watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: true });
 
-/** A game edited keeps a seat for each player registered; Telephone mode requires at least 3 players. */
-const modeMinCapacity = computed(() =>
-    place.location === 'gribouille' && place.mode === 'telephone' ? GAME_TELEPHONE_MIN_CAPACITY : GAME_MIN_CAPACITY,
-);
+/** A game edited keeps a seat for each player registered; Telephone requires 3+, Impostor requires 4+. */
+const modeMinCapacity = computed(() => {
+    if (place.location !== 'gribouille') {
+        return GAME_MIN_CAPACITY;
+    }
+    if (place.mode === 'impostor') {
+        return GAME_IMPOSTOR_MIN_CAPACITY;
+    }
+    if (place.mode === 'telephone') {
+        return GAME_TELEPHONE_MIN_CAPACITY;
+    }
+
+    return GAME_MIN_CAPACITY;
+});
 const minCapacity = computed(() =>
     props.game && !changesDates.value ? Math.max(modeMinCapacity.value, props.game.players_count) : modeMinCapacity.value,
 );

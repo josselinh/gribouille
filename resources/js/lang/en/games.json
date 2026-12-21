@@ -19,7 +19,8 @@
     "onlyOrganizerDraws": "Organizer draws",
     "modes": {
         "guessing": "Draw & guess",
-        "telephone": "Telephone"
+        "telephone": "Telephone",
+        "impostor": "Impostor"
     },
     "moved": "Moved",
     "organizedBy": "Organized by {user}",
@@ -91,6 +92,7 @@
             "groups": {
                 "mode": "Game mode",
                 "telephone": "Telephone settings",
+                "impostor": "Impostor settings",
                 "turn": "Turn and word choice",
                 "hints": "Hints for guessers",
                 "drawers": "Who draws",
@@ -104,6 +106,10 @@
                 "telephone": {
                     "label": "Telephone",
                     "description": "Everyone draws and describes in parallel, then the chains are revealed together."
+                },
+                "impostor": {
+                    "label": "Impostor",
+                    "description": "Everyone draws one stroke per turn on a shared canvas while one impostor bluffs."
                 }
             },
             "drawSeconds": "Drawing time",
@@ -113,6 +119,13 @@
             "maxChainStepsAll": "One per player",
             "steps": "{n} steps",
             "showsWordGroupTelephoneHint": "Shown on the starting word of each chain, even to players who cannot see the group.",
+            "impostorTurnSeconds": "Time per stroke",
+            "impostorLaps": "Drawing laps per round",
+            "laps": "{n} lap | {n} laps",
+            "votingSeconds": "Voting time",
+            "guessingSeconds": "Last-chance guess time",
+            "showsWordGroupImpostor": "Give the category hint to the impostor",
+            "showsWordGroupImpostorHint": "The impostor sees the name of the word's group while bluffing.",
             "preview": {
                 "label": "What guessers see",
                 "word": "butterfly",
@@ -335,7 +348,8 @@
             "modes": {
                 "legend": "Mode:",
                 "guessing": "Draw & guess",
-                "telephone": "Telephone"
+                "telephone": "Telephone",
+                "impostor": "Impostor"
             },
             "drawers": {
                 "legend": "Who draws:",
@@ -421,7 +435,13 @@
         "drawSeconds": "{n} seconds to draw",
         "descriptionSeconds": "{n} seconds to describe",
         "maxChainSteps": "Up to {n} steps per round",
-        "unlimitedChainSteps": "One step per player per round"
+        "unlimitedChainSteps": "One step per player per round",
+        "modeImpostor": "Mode: Impostor (shared canvas)",
+        "impostorTurnSeconds": "{n} seconds per stroke",
+        "impostorLaps": "{n} drawing lap per round | {n} drawing laps per round",
+        "votingSeconds": "{n} seconds to vote",
+        "guessingSeconds": "{n} seconds for the impostor's last-chance guess",
+        "showsWordGroupImpostor": "The impostor sees the category name as a hint"
     },
     "alerts": {
         "createButton": "Create alert",

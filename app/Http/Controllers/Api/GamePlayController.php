@@ -9,10 +9,14 @@ use App\Http\Requests\JumpTelephoneRevealRequest;
 use App\Http\Requests\ReportGameDrawingRequest;
 use App\Http\Requests\SendGameCommentRequest;
 use App\Http\Requests\SendGameMessageRequest;
+use App\Http\Requests\SubmitImpostorGuessRequest;
+use App\Http\Requests\SubmitImpostorStrokeRequest;
+use App\Http\Requests\SubmitImpostorVoteRequest;
 use App\Http\Requests\SubmitTelephoneStepRequest;
 use App\Http\Resources\GamePlayResource;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
+use App\Models\GameImpostorRound;
 use App\Models\GamePlay;
 use App\Models\GameTelephoneStep;
 use App\Models\User;
@@ -350,6 +354,80 @@ class GamePlayController extends Controller
 
         $play = $this->openPlayOf($game);
         if (! $play->reportTelephoneStep($request->user(), $step)) {
+            throw ValidationException::withMessages(['drawing' => __('games.play.cannot_report')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Records the current drawer's single continuous stroke in an Impostor round.
+     */
+    public function submitImpostorStroke(SubmitImpostorStrokeRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        $points = array_map('intval', $request->validated('points'));
+        if (! $play->submitImpostorStroke($request->user(), $points, (int) $request->validated('size'))) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_submit_stroke')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Casts or updates the current player's secret vote in an Impostor round.
+     */
+    public function voteImpostor(SubmitImpostorVoteRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        $accused = User::query()->find($request->validated('accused_id'));
+        if ($accused === null || ! $play->voteImpostor($request->user(), $accused)) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_vote')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Submits the caught impostor's last-chance word guess.
+     */
+    public function submitImpostorGuess(SubmitImpostorGuessRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->submitImpostorGuess($request->user(), $request->validated('guess'))) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_guess')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Organizer starts the next Impostor round after revealing.
+     */
+    public function startNextImpostorRound(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->startNextImpostorRound()) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_start_impostor_round')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Reports the collective drawing of an Impostor round.
+     */
+    public function reportImpostorRound(Request $request, Game $game, GameImpostorRound $round): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+        $request->validate([
+            'drawing' => ['nullable', 'file', 'mimes:webp,png', 'max:2048'],
+        ]);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->reportImpostorRound($request->user(), $round, $request->file('drawing'))) {
             throw ValidationException::withMessages(['drawing' => __('games.play.cannot_report')]);
         }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
-import { gameDrawingUrl, telephoneStepDrawingUrl } from '@/api/gamePlays';
+import { gameDrawingUrl, impostorRoundDrawingUrl, telephoneStepDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
@@ -24,34 +24,52 @@ const props = defineProps<{
 const auth = useAuthStore();
 
 const isTelephone = computed(() => props.results.mode === 'telephone' || (props.results.telephone_rounds?.length ?? 0) > 0);
+const isImpostor = computed(() => props.results.mode === 'impostor' || (props.results.impostor_rounds?.length ?? 0) > 0);
 const telephoneRounds = computed(() => props.results.telephone_rounds ?? []);
+const impostorRounds = computed(() => props.results.impostor_rounds ?? []);
 const hasRankedParticipants = computed(
     () => !isTelephone.value && props.results.participants.some((participant) => !props.onlyOrganizerDraws || !participant.is_organizer),
 );
 
 const gallery = computed<GameGalleryItem[]>(() => {
-    if (!isTelephone.value) {
-        return props.results.gallery;
+    if (isTelephone.value) {
+        return telephoneRounds.value.flatMap((round) =>
+            round.chains.flatMap((chain) =>
+                chain.steps
+                    .filter((step) => step.kind === 'draw')
+                    .map((step) => ({
+                        id: step.id,
+                        number: step.step_number,
+                        word: chain.word,
+                        drawer: step.author,
+                        has_drawing: step.has_drawing,
+                    })),
+            ),
+        );
+    }
+    if (isImpostor.value) {
+        return impostorRounds.value.map((round) => ({
+            id: round.id,
+            number: round.number,
+            word: round.word,
+            drawer: round.impostor,
+            has_drawing: round.has_drawing,
+        }));
     }
 
-    return telephoneRounds.value.flatMap((round) =>
-        round.chains.flatMap((chain) =>
-            chain.steps
-                .filter((step) => step.kind === 'draw')
-                .map((step) => ({
-                    id: step.id,
-                    number: step.step_number,
-                    word: chain.word,
-                    drawer: step.author,
-                    has_drawing: step.has_drawing,
-                })),
-        ),
-    );
+    return props.results.gallery;
 });
 
-/** Resolves the image URL for either a Guessing turn drawing or a Telephone step drawing. */
+/** Resolves the image URL for Guessing turns, Telephone steps, or Impostor rounds. */
 function drawingUrl(itemId: string): string {
-    return isTelephone.value ? telephoneStepDrawingUrl(props.gameId, itemId) : gameDrawingUrl(props.gameId, itemId);
+    if (isTelephone.value) {
+        return telephoneStepDrawingUrl(props.gameId, itemId);
+    }
+    if (isImpostor.value) {
+        return impostorRoundDrawingUrl(props.gameId, itemId);
+    }
+
+    return gameDrawingUrl(props.gameId, itemId);
 }
 
 /** The drawings that can be browsed in the dialog: those that were sent. */
@@ -197,6 +215,36 @@ const isEnlarged = computed({
                     </ol>
                 </div>
             </div>
+        </template>
+
+        <template v-else-if="isImpostor && impostorRounds.length > 0">
+            <h3 :class="[hasRankedParticipants ? 'mt-6' : 'mt-4', 'font-semibold']">{{ $t('room.results.gallery') }}</h3>
+            <ul class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <li v-for="round in impostorRounds" :key="round.id" class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
+                    <button
+                        v-if="round.has_drawing"
+                        type="button"
+                        :class="['block w-full cursor-zoom-in', focusRingClass]"
+                        :aria-label="$t('room.results.enlarge', { word: round.word })"
+                        @click="enlarged = { id: round.id, number: round.number, word: round.word, drawer: round.impostor, has_drawing: true }"
+                    >
+                        <img :src="impostorRoundDrawingUrl(gameId, round.id)" :alt="round.word" loading="lazy" class="aspect-[4/3] w-full bg-white object-contain" />
+                    </button>
+                    <div v-else class="flex aspect-[4/3] items-center justify-center bg-zinc-50 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+                        {{ $t('room.results.noDrawing') }}
+                    </div>
+                    <div class="space-y-0.5 px-2.5 py-2 text-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="truncate font-medium">{{ round.word }}</span>
+                            <span class="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.telephone.round', { n: round.number }) }}</span>
+                        </div>
+                        <p v-if="round.outcome" class="text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ $t(`room.impostor.outcomes.${round.outcome}`) }}
+                            <template v-if="round.impostor"> · {{ round.impostor.name }}</template>
+                        </p>
+                    </div>
+                </li>
+            </ul>
         </template>
 
         <template v-else-if="gallery.length > 0">

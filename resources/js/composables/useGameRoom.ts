@@ -14,21 +14,26 @@ import {
     pauseGamePlay,
     progressGamePlay,
     reportGameDrawing,
+    reportImpostorRound,
     reportTelephoneStep,
     resumeGamePlay,
     sendGameComment,
     sendGameMessage,
     startGamePlay,
+    startNextImpostorRound,
     startNextTelephoneRound,
     stopWatchingGamePlay,
+    submitImpostorGuess,
+    submitImpostorStroke,
     submitTelephoneStep,
     unreadyTelephoneStep,
+    voteImpostor,
     watchGamePlay,
     withdrawGameExclusionVote,
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
-import type { GameChatMessage, GameMode, GamePlay, GamePlayParticipant, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
+import type { GameChatMessage, GameImpostorRound, GameImpostorState, GameMode, GamePlay, GamePlayParticipant, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
 
 /** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
 export const ROOM_PRESENCE_INTERVAL_MS = 15000;
@@ -137,10 +142,14 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
     }
 
     const mode = computed<GameMode>(() => play.value?.mode ?? 'guessing');
-    const minPlayers = computed(() => (mode.value === 'telephone' ? 3 : 2));
+    const minPlayers = computed(() => (mode.value === 'impostor' ? 4 : mode.value === 'telephone' ? 3 : 2));
     const telephone = computed<GameTelephoneState | null>(() => play.value?.telephone ?? null);
     const telephoneRound = computed<GameTelephoneRound | null>(() => telephone.value?.round ?? null);
     const telephoneMyStep = computed<GameTelephoneMyStep | null>(() => telephone.value?.my_step ?? null);
+    const impostor = computed<GameImpostorState | null>(() => play.value?.impostor ?? null);
+    const impostorRound = computed<GameImpostorRound | null>(() => impostor.value?.round ?? null);
+    const impostorMyRole = computed<'impostor' | 'artist' | null>(() => impostor.value?.my_role ?? null);
+    const impostorMyVote = computed<string | null>(() => impostor.value?.my_vote ?? null);
     const turn = computed<GameTurn | null>(() => play.value?.turn ?? null);
     const isDrawer = computed(() => turn.value !== null && turn.value.drawer_id === myId.value && turn.value.status !== 'ended');
     const hasGuessed = computed(() => turn.value?.guesses.some((guess) => guess.user_id === myId.value) ?? false);
@@ -172,6 +181,17 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
             }
             if (round.status === 'revealing' && round.reveal_advances_at) {
                 return Date.parse(round.reveal_advances_at);
+            }
+
+            return null;
+        }
+        if (mode.value === 'impostor') {
+            const round = impostorRound.value;
+            if (round === null || !round.phase_ends_at) {
+                return null;
+            }
+            if (round.status === 'drawing' || round.status === 'voting' || round.status === 'guessing') {
+                return Date.parse(round.phase_ends_at);
             }
 
             return null;
@@ -275,6 +295,26 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
                     }
                 }
             }
+            if (state.mode === 'impostor' && state.impostor) {
+                const prevRound = previous?.impostor?.round ?? null;
+                const nextRound = state.impostor.round;
+                if (prevRound !== null && nextRound !== null && prevRound.id === nextRound.id) {
+                    if (nextRound.word === null && prevRound.word !== null) {
+                        nextRound.word = prevRound.word;
+                    }
+                    if (nextRound.word_group_name === null && prevRound.word_group_name !== null) {
+                        nextRound.word_group_name = prevRound.word_group_name;
+                    }
+                    if (nextRound.impostor_id === null && prevRound.impostor_id !== null) {
+                        nextRound.impostor_id = prevRound.impostor_id;
+                    }
+                    if (nextRound.reported_by_me === undefined) {
+                        nextRound.reported_by_me = prevRound.reported_by_me;
+                    }
+                    state.impostor.my_role = previous?.impostor?.my_role ?? null;
+                    state.impostor.my_vote = previous?.impostor?.my_vote ?? null;
+                }
+            }
         }
         clockOffset.value = Date.parse(state.server_time) - Date.now();
         // The messages come first: on entering the room, they were written before the turn being announced.
@@ -352,17 +392,23 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
     function onBroadcast(state: GamePlay): void {
         const previousTurn = play.value?.turn ?? null;
         const previousRound = play.value?.telephone?.round ?? null;
+        const previousImpostorRound = play.value?.impostor?.round ?? null;
         apply(state, false);
         const next = state.turn;
         const nextRound = state.telephone?.round ?? null;
+        const nextImpostorRound = state.impostor?.round ?? null;
         const needsTelephoneState =
             state.mode === 'telephone' &&
             (nextRound?.id !== previousRound?.id ||
                 nextRound?.current_step !== previousRound?.current_step ||
                 nextRound?.status !== previousRound?.status);
+        const needsImpostorState =
+            state.mode === 'impostor' &&
+            (nextImpostorRound?.id !== previousImpostorRound?.id || nextImpostorRound?.status !== previousImpostorRound?.status);
         const needsOwnState =
             state.status === 'ended' ||
             needsTelephoneState ||
+            needsImpostorState ||
             (next !== null && (next.id !== previousTurn?.id || next.status !== previousTurn.status) && (next.drawer_id === myId.value || hasGuessed.value));
         if (needsOwnState && !watching) {
             refreshSoon();
@@ -510,6 +556,26 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         apply(await reportTelephoneStep(gameId, stepId), true);
     }
 
+    async function drawImpostorStroke(points: number[], size: number): Promise<void> {
+        apply(await submitImpostorStroke(gameId, points, size), true);
+    }
+
+    async function castImpostorVote(accusedId: string): Promise<void> {
+        apply(await voteImpostor(gameId, accusedId), true);
+    }
+
+    async function guessImpostorWord(guess: string): Promise<void> {
+        apply(await submitImpostorGuess(gameId, guess), true);
+    }
+
+    async function nextImpostorRound(): Promise<void> {
+        apply(await startNextImpostorRound(gameId), true);
+    }
+
+    async function reportImpostor(roundId: string, drawing?: Blob | null): Promise<void> {
+        apply(await reportImpostorRound(gameId, roundId, drawing), true);
+    }
+
     function leave(): void {
         if (watching) {
             stopWatchingGamePlay(gameId);
@@ -616,6 +682,10 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         telephone,
         telephoneRound,
         telephoneMyStep,
+        impostor,
+        impostorRound,
+        impostorMyRole,
+        impostorMyVote,
         turn,
         isDrawer,
         hasGuessed,
@@ -643,5 +713,10 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         jumpReveal,
         nextRound,
         reportStep,
+        drawImpostorStroke,
+        castImpostorVote,
+        guessImpostorWord,
+        nextImpostorRound,
+        reportImpostor,
     };
 }

@@ -106,6 +106,16 @@ const roomRules = computed(() => {
             room.shows_word_group ? t('games.rules.showsWordGroup') : null,
         ].filter((rule): rule is string => rule !== null);
     }
+    if (room.mode === 'impostor') {
+        return [
+            t('games.rules.modeImpostor'),
+            t('games.rules.impostorTurnSeconds', { n: room.turn_seconds }),
+            t('games.rules.impostorLaps', { n: room.impostor_laps }, room.impostor_laps),
+            t('games.rules.votingSeconds', { n: room.voting_seconds }),
+            t('games.rules.guessingSeconds', { n: room.guessing_seconds }),
+            room.shows_word_group ? t('games.rules.showsWordGroupImpostor') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
 
     return [
         t('games.rules.turnSeconds', { n: room.turn_seconds }),

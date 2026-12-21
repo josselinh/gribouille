@@ -98,6 +98,25 @@ class ReportController extends Controller
             }
         }
 
+        if (($round = $report->impostorRound) !== null) {
+            $drawingDisk = Storage::disk(GameDrawingController::DISK);
+            if ($isApproved) {
+                $updates = ['is_hidden' => false];
+                if ($round->drawing_path === null && $report->game_id !== null) {
+                    $reportDisk = Storage::disk(GameDrawingReport::DISK);
+                    if ($reportDisk->exists($report->drawing_path)) {
+                        $extension = str_ends_with($report->drawing_path, '.png') ? 'png' : 'webp';
+                        $targetPath = GameDrawingController::FOLDER."/{$report->game_id}/impostor-{$round->id}.{$extension}";
+                        $drawingDisk->put($targetPath, $reportDisk->get($report->drawing_path));
+                        $updates['drawing_path'] = $targetPath;
+                    }
+                }
+                $round->update($updates);
+            } elseif (! $round->reports()->where('is_approved', true)->exists()) {
+                $round->update(['is_hidden' => true]);
+            }
+        }
+
         $report->load([
             'game:id,title',
             'drawer:id,name,email,suspended_at',

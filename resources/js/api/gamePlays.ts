@@ -220,3 +220,55 @@ export async function reportTelephoneStep(gameId: string, stepId: string): Promi
 export function telephoneStepDrawingUrl(gameId: string, stepId: string): string {
     return `/api/games/${gameId}/play/telephone/steps/${stepId}/drawing`;
 }
+
+/** Submits the current drawer's single continuous stroke in an Impostor round. */
+export async function submitImpostorStroke(gameId: string, points: number[], size: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/impostor/stroke`, { points, size });
+
+    return data.data;
+}
+
+/** Casts or updates the current player's secret vote in an Impostor round. */
+export async function voteImpostor(gameId: string, accusedId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/impostor/vote`, { accused_id: accusedId });
+
+    return data.data;
+}
+
+/** Submits the caught impostor's last-chance guess. */
+export async function submitImpostorGuess(gameId: string, guess: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/impostor/guess`, { guess });
+
+    return data.data;
+}
+
+/** Organizer starts the next Impostor round after revealing. */
+export async function startNextImpostorRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/impostor/next-round`);
+
+    return data.data;
+}
+
+/** Uploads the collective canvas snapshot of an Impostor round once drawing finishes. */
+export async function uploadImpostorDrawing(gameId: string, roundId: string, drawing: Blob): Promise<void> {
+    const form = new FormData();
+    form.append('drawing', drawing, drawing.type === 'image/png' ? 'drawing.png' : 'drawing.webp');
+    form.append('_method', 'PUT');
+    await http.post(`/api/games/${gameId}/play/impostor/rounds/${roundId}/drawing`, form);
+}
+
+/** Reports the collective drawing of an Impostor round. */
+export async function reportImpostorRound(gameId: string, roundId: string, drawing?: Blob | null): Promise<GamePlay> {
+    const form = new FormData();
+    if (drawing) {
+        form.append('drawing', drawing, drawing.type === 'image/png' ? 'drawing.png' : 'drawing.webp');
+    }
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/impostor/rounds/${roundId}/report`, form);
+
+    return data.data;
+}
+
+/** Address of an Impostor round's collective drawing image. */
+export function impostorRoundDrawingUrl(gameId: string, roundId: string): string {
+    return `/api/games/${gameId}/play/impostor/rounds/${roundId}/drawing`;
+}

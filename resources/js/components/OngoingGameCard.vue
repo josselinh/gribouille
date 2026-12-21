@@ -42,6 +42,7 @@ const seatsLeft = computed(() => Math.max(0, props.game.capacity - props.game.pl
             <span class="tabular-nums">{{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}</span>
             <span>{{ formatDuration(game.duration_minutes) }}</span>
             <span v-if="game.room?.mode === 'telephone'" class="font-medium text-violet-700 dark:text-violet-300">{{ $t('games.modes.telephone') }}</span>
+            <span v-else-if="game.room?.mode === 'impostor'" class="font-medium text-rose-700 dark:text-rose-300">{{ $t('games.modes.impostor') }}</span>
             <span v-else-if="game.room?.only_organizer_draws">{{ $t('games.onlyOrganizerDraws') }}</span>
             <span v-if="game.is_organizer" class="font-medium text-brand-700 dark:text-brand-300">{{ $t('games.organizer') }}</span>
             <span v-else-if="game.is_registered" class="font-medium text-brand-700 dark:text-brand-300">{{ $t('games.registered') }}</span>

@@ -588,7 +588,7 @@ class GameControllerTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.location', 'gribouille')
             ->assertJsonPath('data.room_url', null)
-            ->assertJsonPath('data.room', ['mode' => 'guessing', 'turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true, 'shows_word_group' => true, 'only_organizer_draws' => true, 'description_seconds' => 30, 'max_chain_steps' => 6])
+            ->assertJsonPath('data.room', ['mode' => 'guessing', 'turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true, 'shows_word_group' => true, 'only_organizer_draws' => true, 'description_seconds' => 30, 'max_chain_steps' => 6, 'impostor_laps' => 2, 'voting_seconds' => 60, 'guessing_seconds' => 20])
             ->assertJsonPath('data.export.max_characters', null)
             ->assertJsonPath('data.export.shuffles_words', true);
     }

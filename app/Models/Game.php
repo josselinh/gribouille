@@ -86,12 +86,15 @@ use Illuminate\Support\Str;
  * @property bool $only_organizer_draws
  * @property int $description_seconds
  * @property ?int $max_chain_steps
+ * @property int $impostor_laps
+ * @property int $voting_seconds
+ * @property int $guessing_seconds
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'mode', 'room_url', 'word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'mode', 'room_url', 'word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -119,7 +122,7 @@ class Game extends Model
     public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps'];
+    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -180,6 +183,9 @@ class Game extends Model
         'only_organizer_draws' => false,
         'description_seconds' => 30,
         'max_chain_steps' => 6,
+        'impostor_laps' => 2,
+        'voting_seconds' => 60,
+        'guessing_seconds' => 20,
     ];
 
     /**
@@ -214,6 +220,9 @@ class Game extends Model
             'only_organizer_draws' => 'boolean',
             'description_seconds' => 'integer',
             'max_chain_steps' => 'integer',
+            'impostor_laps' => 'integer',
+            'voting_seconds' => 'integer',
+            'guessing_seconds' => 'integer',
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',
         ];

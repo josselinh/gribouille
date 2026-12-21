@@ -85,6 +85,18 @@ class GameFactory extends Factory
     }
 
     /**
+     * Played on Gribouille in Impostor mode.
+     */
+    public function impostor(): static
+    {
+        return $this->onGribouille()->state(fn (): array => [
+            'mode' => GameMode::Impostor,
+            'turn_seconds' => 20,
+            'shows_word_group' => true,
+        ]);
+    }
+
+    /**
      * Registers the organizer, as planning a game does, and gives the game a public group of the organizer in its
      * language unless `on()` gave it groups.
      */

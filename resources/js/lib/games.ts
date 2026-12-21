@@ -7,6 +7,8 @@ import type { Game, GameLocation, GameRoomSettings, WordSeparator } from '@/type
 export const GAME_MIN_CAPACITY = 2;
 /** Minimum players required for Telephone mode. */
 export const GAME_TELEPHONE_MIN_CAPACITY = 3;
+/** Minimum players required for Impostor mode. */
+export const GAME_IMPOSTOR_MIN_CAPACITY = 4;
 /** Skribbl.io's limit of players in a private room. */
 export const GAME_MAX_CAPACITY = 20;
 export const GAME_DEFAULT_CAPACITY = 8;
@@ -37,6 +39,11 @@ export const ROOM_MAX_REVEALED_LETTERS = 5;
 export const ROOM_DESCRIPTION_SECONDS = [15, 20, 30, 45, 60, 90, 120] as const;
 export const ROOM_CHAIN_STEPS_OPTIONS = [4, 6, 8, 10, null] as const;
 export const TELEPHONE_DESCRIPTION_MAX_LENGTH = 120;
+export const IMPOSTOR_TURN_SECONDS = [10, 15, 20, 30, 45] as const;
+export const IMPOSTOR_LAPS = [1, 2, 3] as const;
+export const IMPOSTOR_VOTING_SECONDS = [30, 45, 60, 90, 120] as const;
+export const IMPOSTOR_GUESSING_SECONDS = [15, 20, 30, 45] as const;
+export const IMPOSTOR_GUESS_MAX_LENGTH = 100;
 export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = {
     mode: 'guessing',
     turn_seconds: 80,
@@ -48,6 +55,9 @@ export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = {
     only_organizer_draws: false,
     description_seconds: 30,
     max_chain_steps: 6,
+    impostor_laps: 2,
+    voting_seconds: 60,
+    guessing_seconds: 20,
 };
 /** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
 export const GAME_MAX_WORD_GROUPS = 50;
@@ -211,9 +221,12 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
                   revealed_letters: settings.revealed_letters,
                   shows_first_letter: settings.shows_first_letter,
                   shows_word_group: settings.shows_word_group,
-                  only_organizer_draws: settings.mode === 'telephone' ? false : settings.only_organizer_draws,
+                  only_organizer_draws: settings.mode === 'guessing' ? settings.only_organizer_draws : false,
                   description_seconds: settings.description_seconds,
                   max_chain_steps: settings.max_chain_steps,
+                  impostor_laps: settings.impostor_laps,
+                  voting_seconds: settings.voting_seconds,
+                  guessing_seconds: settings.guessing_seconds,
               }
             : {}),
     };

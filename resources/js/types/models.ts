@@ -505,7 +505,7 @@ export interface GameExportSettings {
 }
 
 /** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
-export type GameMode = 'guessing' | 'telephone';
+export type GameMode = 'guessing' | 'telephone' | 'impostor';
 
 /** The settings of the room of a game played on Gribouille, chosen with its rules. */
 export interface GameRoomSettings {
@@ -525,6 +525,12 @@ export interface GameRoomSettings {
     description_seconds: number;
     /** Maximum steps per round in Telephone mode (null = one per player). */
     max_chain_steps: number | null;
+    /** Drawing laps per round in Impostor mode. */
+    impostor_laps: number;
+    /** Voting duration in Impostor mode. */
+    voting_seconds: number;
+    /** Last-chance guess duration in Impostor mode. */
+    guessing_seconds: number;
 }
 
 export interface Game {
@@ -691,6 +697,73 @@ export interface GameResults {
     participants: GameResultParticipant[];
     gallery: GameGalleryItem[];
     telephone_rounds?: GameTelephoneResultRound[];
+    impostor_rounds?: GameImpostorResultRound[];
+}
+
+export type GameImpostorRoundStatus = 'drawing' | 'voting' | 'guessing' | 'revealing' | 'ended';
+
+export type GameImpostorOutcome = 'artists_won' | 'impostor_escaped' | 'impostor_guessed' | 'impostor_left';
+
+export interface GameImpostorPlayer {
+    user_id: string;
+    color: string;
+}
+
+export interface GameImpostorStroke {
+    id: string;
+    lap: number;
+    turn_index: number;
+    author_id: string | null;
+    color: string;
+    size: number;
+    points: number[];
+}
+
+export interface GameImpostorVote {
+    voter_id: string;
+    accused_id: string;
+}
+
+export interface GameImpostorRound {
+    id: string;
+    number: number;
+    status: GameImpostorRoundStatus;
+    total_laps: number;
+    current_lap: number;
+    players: GameImpostorPlayer[];
+    current_turn_index: number;
+    current_drawer_id: string | null;
+    phase_started_at: string | null;
+    phase_ends_at: string | null;
+    word: string | null;
+    word_group_name: string | null;
+    impostor_id: string | null;
+    impostor_guess: string | null;
+    outcome: GameImpostorOutcome | null;
+    has_drawing: boolean;
+    is_hidden: boolean;
+    votes_count: number;
+    voted_user_ids: string[];
+    votes: GameImpostorVote[];
+    strokes: GameImpostorStroke[];
+    reported_by_me?: boolean;
+}
+
+export interface GameImpostorState {
+    round: GameImpostorRound | null;
+    my_role?: 'impostor' | 'artist' | null;
+    my_vote?: string | null;
+}
+
+export interface GameImpostorResultRound {
+    id: string;
+    number: number;
+    word: string;
+    word_group_name: string | null;
+    impostor: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    impostor_guess: string | null;
+    outcome: GameImpostorOutcome | null;
+    has_drawing: boolean;
 }
 
 export type GameTelephoneRoundStatus = 'playing' | 'revealing' | 'ended';
@@ -807,6 +880,8 @@ export interface GamePlay {
     choices?: { id: string; name: string; word_group_name: string | null }[];
     /** Present in Telephone mode. */
     telephone?: GameTelephoneState;
+    /** Present in Impostor mode. */
+    impostor?: GameImpostorState;
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
     server_time: string;

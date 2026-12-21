@@ -45,21 +45,35 @@ trait ValidatesGamePlace
      */
     private function roomRules(): array
     {
-        $isTelephone = $this->gameMode() === GameMode::Telephone;
+        $mode = $this->gameMode();
+        $isTelephone = $mode === GameMode::Telephone;
+        $isImpostor = $mode === GameMode::Impostor;
+        $isGuessing = $mode === GameMode::Guessing;
 
         return [
             'mode' => ['required', Rule::enum(GameMode::class)],
-            'turn_seconds' => ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
-            'choosing_seconds' => $isTelephone ? ['nullable', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)] : ['required', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)],
-            'word_choices' => $isTelephone ? ['nullable', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES] : ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES],
-            'revealed_letters' => $isTelephone ? ['nullable', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS] : ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
-            'shows_first_letter' => $isTelephone ? ['nullable', 'boolean'] : ['required', 'boolean'],
+            'turn_seconds' => $isImpostor
+                ? ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_TURN_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_TURN_SECONDS]
+                : ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
+            'choosing_seconds' => $isGuessing ? ['required', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)] : ['nullable', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)],
+            'word_choices' => $isGuessing ? ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES] : ['nullable', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES],
+            'revealed_letters' => $isGuessing ? ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS] : ['nullable', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
+            'shows_first_letter' => $isGuessing ? ['required', 'boolean'] : ['nullable', 'boolean'],
             'shows_word_group' => ['required', 'boolean'],
-            'only_organizer_draws' => $isTelephone ? ['nullable', 'boolean'] : ['required', 'boolean'],
+            'only_organizer_draws' => $isGuessing ? ['required', 'boolean'] : ['nullable', 'boolean'],
             'description_seconds' => $isTelephone
                 ? ['required', 'integer', 'min:'.GamePlay::MIN_DESCRIPTION_SECONDS, 'max:'.GamePlay::MAX_DESCRIPTION_SECONDS]
                 : ['nullable', 'integer', 'min:'.GamePlay::MIN_DESCRIPTION_SECONDS, 'max:'.GamePlay::MAX_DESCRIPTION_SECONDS],
             'max_chain_steps' => ['nullable', 'integer', 'min:'.GamePlay::MIN_CHAIN_STEPS, 'max:'.GamePlay::MAX_CHAIN_STEPS],
+            'impostor_laps' => $isImpostor
+                ? ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_LAPS, 'max:'.GamePlay::IMPOSTOR_MAX_LAPS]
+                : ['nullable', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_LAPS, 'max:'.GamePlay::IMPOSTOR_MAX_LAPS],
+            'voting_seconds' => $isImpostor
+                ? ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_VOTING_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_VOTING_SECONDS]
+                : ['nullable', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_VOTING_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_VOTING_SECONDS],
+            'guessing_seconds' => $isImpostor
+                ? ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_GUESSING_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_GUESSING_SECONDS]
+                : ['nullable', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_GUESSING_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_GUESSING_SECONDS],
         ];
     }
 
@@ -97,6 +111,9 @@ trait ValidatesGamePlace
             'only_organizer_draws' => __('fields.only_organizer_draws'),
             'description_seconds' => __('fields.description_seconds'),
             'max_chain_steps' => __('fields.max_chain_steps'),
+            'impostor_laps' => __('fields.impostor_laps'),
+            'voting_seconds' => __('fields.voting_seconds'),
+            'guessing_seconds' => __('fields.guessing_seconds'),
         ];
     }
 
@@ -126,6 +143,8 @@ trait ValidatesGamePlace
         $isOnGribouille = $location === GameLocation::Gribouille;
         $mode = $isOnGribouille ? $this->gameMode() : GameMode::Guessing;
         $isTelephone = $isOnGribouille && $mode === GameMode::Telephone;
+        $isImpostor = $isOnGribouille && $mode === GameMode::Impostor;
+        $isGuessing = $isOnGribouille && $mode === GameMode::Guessing;
         $optionalNumber = fn (string $key): ?int => $this->validated($key) === null ? null : (int) $this->validated($key);
 
         return [
@@ -137,16 +156,19 @@ trait ValidatesGamePlace
             'score_threshold' => $optionalNumber('score_threshold'),
             'removes_duplicates' => $this->boolean('removes_duplicates'),
             'shuffles_words' => $isOnGribouille || $this->boolean('shuffles_words'),
-            'only_organizer_draws' => $isOnGribouille && ! $isTelephone && $this->boolean('only_organizer_draws'),
+            'only_organizer_draws' => $isGuessing && $this->boolean('only_organizer_draws'),
             ...($isOnGribouille ? [
                 'turn_seconds' => (int) $this->validated('turn_seconds'),
                 'choosing_seconds' => (int) ($this->validated('choosing_seconds') ?? 15),
                 'word_choices' => (int) ($this->validated('word_choices') ?? 3),
                 'revealed_letters' => (int) ($this->validated('revealed_letters') ?? 2),
-                'shows_first_letter' => $isTelephone ? false : $this->boolean('shows_first_letter'),
+                'shows_first_letter' => $isGuessing && $this->boolean('shows_first_letter'),
                 'shows_word_group' => $this->boolean('shows_word_group'),
                 'description_seconds' => $isTelephone ? (int) $this->validated('description_seconds') : 30,
                 'max_chain_steps' => $isTelephone ? $optionalNumber('max_chain_steps') : 6,
+                'impostor_laps' => $isImpostor ? (int) $this->validated('impostor_laps') : 2,
+                'voting_seconds' => $isImpostor ? (int) $this->validated('voting_seconds') : 60,
+                'guessing_seconds' => $isImpostor ? (int) $this->validated('guessing_seconds') : 20,
             ] : []),
         ];
     }

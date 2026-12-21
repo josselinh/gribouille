@@ -9,6 +9,7 @@ import GameRoomBubbles from '@/components/GameRoomBubbles.vue';
 import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
+import GameRoomImpostorPlay from '@/components/GameRoomImpostorPlay.vue';
 import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import GameRoomReactionsBar from '@/components/GameRoomReactionsBar.vue';
@@ -53,8 +54,9 @@ const auth = useAuthStore();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true, readOnly: props.readOnly });
-const { play, mode, minPlayers, telephone, telephoneRound, turn, lines, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus, reactions, sendReaction } = room;
+const { play, mode, minPlayers, telephone, telephoneRound, impostorRound, turn, lines, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus, reactions, sendReaction } = room;
 const isTelephone = computed(() => mode.value === 'telephone');
+const isImpostor = computed(() => mode.value === 'impostor');
 const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
 const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
@@ -101,21 +103,24 @@ const lobbyWait = computed(() => {
         case 'countdown':
             return t('room.lobby.countdown', { time: timer.value ?? '0:00' });
         default:
-            return minPlayers.value === 3 ? t('room.lobby.waitingForPlayers', { min: 3 }) : t('room.lobby.waitingForPlayer');
+            return minPlayers.value > 2 ? t('room.lobby.waitingForPlayers', { min: minPlayers.value }) : t('room.lobby.waitingForPlayer');
     }
 });
 const isLastSeconds = computed(() => {
     if (isTelephone.value) {
         return telephoneRound.value?.status === 'playing' && (secondsLeft.value ?? 99) <= 10;
     }
+    if (isImpostor.value) {
+        return (impostorRound.value?.status === 'drawing' || impostorRound.value?.status === 'voting' || impostorRound.value?.status === 'guessing') && (secondsLeft.value ?? 99) <= 10;
+    }
 
     return turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10;
 });
-const canReact = computed(() => !props.readOnly && !isPaused.value && (isTelephone.value ? telephoneRound.value?.status === 'revealing' : turn.value?.status === 'drawing' || turn.value?.status === 'ended'));
+const canReact = computed(() => !props.readOnly && !isPaused.value && (isTelephone.value ? telephoneRound.value?.status === 'revealing' : isImpostor.value ? impostorRound.value?.status === 'revealing' : turn.value?.status === 'drawing' || turn.value?.status === 'ended'));
 const lettersCount = computed(() => turn.value?.hint?.filter((character) => character === null || /[\p{L}\p{N}]/u.test(character)).length ?? 0);
 
-/** The comments of the spectators reach everyone while the room waits, the play is paused, or Telephone reveals. */
-const isTalkingToEveryone = computed(() => play.value?.status === 'lobby' || isPaused.value || (isTelephone.value && telephoneRound.value?.status === 'revealing'));
+/** The comments of the spectators reach everyone while the room waits, the play is paused, or Telephone/Impostor reveals. */
+const isTalkingToEveryone = computed(() => play.value?.status === 'lobby' || isPaused.value || (isTelephone.value && telephoneRound.value?.status === 'revealing') || (isImpostor.value && impostorRound.value?.status === 'revealing'));
 const chatFieldLabel = computed(() => (isTalkingToEveryone.value ? t('room.chat.toEveryone') : t('room.chat.toSpectators')));
 
 /* The waiting room: the registered players, those connected first. */
@@ -236,6 +241,9 @@ watch(
                         <template v-if="isTelephone">
                             {{ $t('room.lobby.settingsTelephone', { draw: play.settings.turn_seconds, describe: play.settings.description_seconds }) }}
                         </template>
+                        <template v-else-if="isImpostor">
+                            {{ $t('room.lobby.settingsImpostor', { seconds: play.settings.turn_seconds, laps: play.settings.impostor_laps }) }}
+                        </template>
                         <template v-else>
                             {{ $t(play.settings.word_choices === 0 ? 'room.lobby.settingsRandomWord' : 'room.lobby.settings', { seconds: play.settings.turn_seconds, choices: play.settings.word_choices, letters: play.settings.revealed_letters }) }}
                             <template v-if="onlyOrganizerDraws"> · {{ $t('room.lobby.settingsOnlyOrganizerDraws') }}</template>
@@ -252,6 +260,65 @@ watch(
             <section class="flex min-h-64 flex-1 flex-col landscape:w-1/2">
                 <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" :read-only="readOnly" />
             </section>
+        </main>
+
+        <!-- Impostor play, watched as a spectator. -->
+        <main v-else-if="isImpostor" class="relative mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-2 sm:px-4 sm:pb-3">
+            <div class="flex min-h-9 shrink-0 items-center gap-2">
+                <span class="inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300">
+                    <AppIcon name="eye" />
+                    <span class="sr-only sm:not-sr-only">{{ $t('room.watch.badge') }}</span>
+                </span>
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3" aria-live="polite">
+                    <span v-if="isPaused" class="font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
+                    <template v-else-if="impostorRound">
+                        <span class="font-medium">{{ $t('room.telephone.round', { n: impostorRound.number }) }}</span>
+                        <span class="text-sm text-zinc-600 dark:text-zinc-400">
+                            {{ $t(`room.impostor.phases.${impostorRound.status}`) }}
+                        </span>
+                    </template>
+                </div>
+                <GameRoomControls
+                    :timer="impostorRound && impostorRound.status !== 'revealing' ? timer : null"
+                    :is-last-seconds="isLastSeconds"
+                    :is-paused="isPaused"
+                    shows-ranking
+                    :shows-fullscreen="isFullscreenSupported"
+                    :is-fullscreen="isFullscreen"
+                    @open-ranking="isRankingOpen = true"
+                    @toggle-fullscreen="toggleFullscreen"
+                />
+            </div>
+
+            <div class="flex min-h-0 flex-1 flex-col gap-2 landscape:flex-row">
+                <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <GameRoomImpostorPlay
+                        v-if="impostorRound"
+                        :game-id="gameId"
+                        :round="impostorRound"
+                        :my-role="null"
+                        :my-vote="null"
+                        my-id=""
+                        :participants="participants"
+                        :channel="channel"
+                        :is-organizer="false"
+                        :connected-count="connectedCount"
+                        :is-paused="isPaused"
+                        :read-only="readOnly"
+                        :reactions="reactions"
+                        :send-reaction="sendReaction"
+                        :submit-stroke="room.drawImpostorStroke"
+                        :vote="room.castImpostorVote"
+                        :submit-guess="room.guessImpostorWord"
+                        :next-round="room.nextImpostorRound"
+                        :report-round="room.reportImpostor"
+                        :request-end="() => undefined"
+                    />
+                </div>
+                <section class="flex min-h-44 shrink-0 flex-col landscape:w-72 sm:landscape:w-80">
+                    <GameRoomChat :lines="lines" :participants="participants" my-id="" :field-label="chatFieldLabel" :send="room.say" :read-only="readOnly" />
+                </section>
+            </div>
         </main>
 
         <!-- Telephone play, watched as a spectator. -->

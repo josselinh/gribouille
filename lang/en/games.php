@@ -31,6 +31,10 @@ return [
         'cannot_report' => 'This drawing can no longer be reported.',
         'cannot_submit_step' => 'This step can no longer be updated.',
         'cannot_start_round' => 'A new round requires at least three connected players and words in the game.',
+        'cannot_submit_stroke' => 'This stroke can no longer be submitted.',
+        'cannot_vote' => 'You cannot vote for this player right now.',
+        'cannot_guess' => 'You cannot submit a guess right now.',
+        'cannot_start_impostor_round' => 'A new round requires at least four connected players and words in the game.',
     ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',

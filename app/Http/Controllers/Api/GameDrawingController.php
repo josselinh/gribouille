@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UploadGameDrawingRequest;
+use App\Http\Requests\UploadImpostorDrawingRequest;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
+use App\Models\GameImpostorRound;
 use App\Models\GameTelephoneStep;
 use App\Services\GamePlays\TelephoneEngine;
 use Illuminate\Http\Request;
@@ -76,6 +78,43 @@ class GameDrawingController extends Controller
 
         return Storage::disk(self::DISK)->response($step->drawing_path, null, [
             'Content-Type' => str_ends_with($step->drawing_path, '.png') ? 'image/png' : 'image/webp',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
+    /**
+     * Stores the collective drawing snapshot of an Impostor round once drawing finishes (idempotent if already stored).
+     */
+    public function storeImpostorRound(UploadImpostorDrawingRequest $request, Game $game, GameImpostorRound $round): Response
+    {
+        $round->loadMissing('play');
+        abort_unless($round->play->game_id === $game->getKey(), 404);
+        if ($round->isDrawing() || $round->is_hidden) {
+            throw ValidationException::withMessages(['drawing' => __('games.play.drawing_refused')]);
+        }
+        if ($round->drawing_path !== null) {
+            return response()->noContent();
+        }
+
+        $extension = $request->file('drawing')->guessExtension() === 'png' ? 'png' : 'webp';
+        $path = $request->file('drawing')->storeAs(self::FOLDER."/{$game->id}", "impostor-{$round->id}.{$extension}", self::DISK);
+        $round->update(['drawing_path' => $path]);
+
+        return response()->noContent();
+    }
+
+    /**
+     * Streams the collective drawing of an Impostor round to anyone allowed to view the room.
+     */
+    public function showImpostorRound(Game $game, GameImpostorRound $round): StreamedResponse
+    {
+        Gate::authorize('viewPlay', $game);
+        $round->loadMissing('play');
+        abort_unless($round->play->game_id === $game->getKey(), 404);
+        abort_if($round->drawing_path === null || $round->is_hidden, 404);
+
+        return Storage::disk(self::DISK)->response($round->drawing_path, null, [
+            'Content-Type' => str_ends_with($round->drawing_path, '.png') ? 'image/png' : 'image/webp',
             'Cache-Control' => 'private, max-age=86400',
         ]);
     }

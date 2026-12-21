@@ -4,6 +4,8 @@ namespace App\Http\Resources;
 
 use App\Enums\GameMode;
 use App\Models\GameGuessingTurn;
+use App\Models\GameImpostorStroke;
+use App\Models\GameImpostorVote;
 use App\Models\GamePlay;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneStep;
@@ -91,6 +93,9 @@ class GamePlayResource extends JsonResource
                 'only_organizer_draws' => $this->only_organizer_draws,
                 'description_seconds' => $this->description_seconds,
                 'max_chain_steps' => $this->max_chain_steps,
+                'impostor_laps' => $this->impostor_laps,
+                'voting_seconds' => $this->voting_seconds,
+                'guessing_seconds' => $this->guessing_seconds,
             ],
             'launches_at' => $this->launches_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
@@ -117,6 +122,7 @@ class GamePlayResource extends JsonResource
             'turn' => $this->mode === GameMode::Guessing && $turn !== null ? $this->turnState($turn, $viewer) : null,
             'choices' => $this->when(! $this->isForRoom, fn (): array => $this->mode === GameMode::Guessing ? $this->choicesFor($turn, $viewer) : []),
             'telephone' => $this->when($this->mode === GameMode::Telephone, fn (): array => $this->telephoneState($viewer)),
+            'impostor' => $this->when($this->mode === GameMode::Impostor, fn (): array => $this->impostorState($viewer)),
             'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages(withSpectatorComments: $this->isForSpectator)),
             'server_time' => now()->toIso8601String(),
         ];
@@ -280,6 +286,88 @@ class GamePlayResource extends JsonResource
             ],
             'my_step' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?array => $myStep),
             'chains' => $chains,
+        ];
+    }
+
+    /**
+     * Impostor mode state: hides secret word from impostor/spectators/broadcasts, hides impostor identity until
+     * guessing/reveal, and keeps votes secret until voting ends.
+     *
+     * @return array<string, mixed>
+     */
+    private function impostorState(?User $viewer): array
+    {
+        $round = $this->currentImpostorRound();
+        if ($round === null) {
+            return [
+                'round' => null,
+                'my_role' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?string => null),
+                'my_vote' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?string => null),
+            ];
+        }
+
+        $isPrivateViewer = $viewer !== null && ! $this->isForRoom && ! $this->isForSpectator;
+        $isParticipantInRound = $isPrivateViewer && $round->hasPlayer($viewer->getKey());
+        $isImpostor = $isParticipantInRound && $round->impostor_id === $viewer->getKey();
+        $isArtist = $isParticipantInRound && ! $isImpostor;
+        $isWordPublic = $round->isRevealing() || $round->isEnded();
+        $isImpostorPublic = $isWordPublic || $round->isGuessing();
+
+        $votes = $round->votes()->get();
+        $myVote = $isPrivateViewer
+            ? $votes->firstWhere('voter_id', $viewer->getKey())?->accused_id
+            : null;
+        $strokes = $round->strokes()->get();
+
+        return [
+            'round' => [
+                'id' => $round->id,
+                'number' => $round->number,
+                'status' => $round->status->value,
+                'total_laps' => $round->total_laps,
+                'current_lap' => $round->current_lap,
+                'players' => $round->players ?? [],
+                'current_turn_index' => $round->current_turn_index,
+                'current_drawer_id' => $round->currentDrawerId(),
+                'phase_started_at' => $round->phase_started_at?->toIso8601String(),
+                'phase_ends_at' => $round->phase_ends_at?->toIso8601String(),
+                'word' => $isWordPublic || $isArtist ? $round->word : null,
+                'word_group_name' => $this->shows_word_group && ($isWordPublic || $isArtist || $isImpostor) ? $round->word_group_name : null,
+                'impostor_id' => $isImpostorPublic || $isImpostor ? $round->impostor_id : null,
+                'impostor_guess' => $isWordPublic ? $round->impostor_guess : null,
+                'outcome' => $round->outcome?->value,
+                'has_drawing' => $round->drawing_path !== null && ! $round->is_hidden,
+                'is_hidden' => $round->is_hidden,
+                'votes_count' => $votes->count(),
+                'voted_user_ids' => $votes->pluck('voter_id')->values()->all(),
+                'votes' => $round->isVoting() ? [] : $votes
+                    ->map(fn (GameImpostorVote $vote): array => [
+                        'voter_id' => $vote->voter_id,
+                        'accused_id' => $vote->accused_id,
+                    ])
+                    ->all(),
+                'strokes' => $strokes
+                    ->map(fn (GameImpostorStroke $stroke): array => [
+                        'id' => $stroke->id,
+                        'lap' => $stroke->lap,
+                        'turn_index' => $stroke->turn_index,
+                        'author_id' => $stroke->author_id,
+                        'color' => $stroke->color,
+                        'size' => $stroke->size,
+                        'points' => $stroke->points,
+                    ])
+                    ->all(),
+                'reported_by_me' => $this->when(
+                    $isPrivateViewer,
+                    fn (): bool => $round->reports()->where('reporter_id', $viewer->getKey())->exists(),
+                ),
+            ],
+            'my_role' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?string => match (true) {
+                $isImpostor => 'impostor',
+                $isArtist => 'artist',
+                default => null,
+            }),
+            'my_vote' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?string => $myVote),
         ];
     }
 }

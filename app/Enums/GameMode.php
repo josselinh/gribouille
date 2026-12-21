@@ -13,16 +13,20 @@ enum GameMode: string
     /** Draw-and-describe telephone chains played in parallel, then revealed together. */
     case Telephone = 'telephone';
 
+    /** Everyone draws one stroke per turn on a shared canvas while one impostor bluffs. */
+    case Impostor = 'impostor';
+
     public function minPlayers(): int
     {
         return match ($this) {
             self::Guessing => 2,
             self::Telephone => 3,
+            self::Impostor => 4,
         };
     }
 
     public function hasScores(): bool
     {
-        return $this === self::Guessing;
+        return $this !== self::Telephone;
     }
 }

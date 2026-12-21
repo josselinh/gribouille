@@ -15,6 +15,7 @@ use App\Jobs\AdvanceGamePlay;
 use App\Models\Builders\GamePlayBuilder;
 use App\Notifications\Games\GameResults;
 use App\Notifications\Games\GameRoomOpened;
+use App\Services\GamePlays\ImpostorEngine;
 use App\Services\GamePlays\TelephoneEngine;
 use Closure;
 use Database\Factories\GamePlayFactory;
@@ -72,6 +73,9 @@ use Illuminate\Support\Str;
  * @property bool $only_organizer_draws
  * @property int $description_seconds
  * @property ?int $max_chain_steps
+ * @property int $impostor_laps
+ * @property int $voting_seconds
+ * @property int $guessing_seconds
  * @property ?Carbon $launches_at
  * @property ?Carbon $started_at
  * @property ?Carbon $ended_at
@@ -79,7 +83,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $deserted_since
  * @property ?Carbon $paused_at
  */
-#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps'])]
+#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'])]
 #[UseEloquentBuilder(GamePlayBuilder::class)]
 class GamePlay extends Model
 {
@@ -145,6 +149,30 @@ class GamePlay extends Model
     /** Seconds between automatic reveal steps when the organizer is absent in Telephone mode. */
     public const int TELEPHONE_AUTO_REVEAL_SECONDS = 6;
 
+    public const int IMPOSTOR_MIN_TURN_SECONDS = 10;
+
+    public const int IMPOSTOR_MAX_TURN_SECONDS = 45;
+
+    public const int IMPOSTOR_MIN_LAPS = 1;
+
+    public const int IMPOSTOR_MAX_LAPS = 3;
+
+    public const int IMPOSTOR_MIN_VOTING_SECONDS = 30;
+
+    public const int IMPOSTOR_MAX_VOTING_SECONDS = 120;
+
+    public const int IMPOSTOR_MIN_GUESSING_SECONDS = 15;
+
+    public const int IMPOSTOR_MAX_GUESSING_SECONDS = 45;
+
+    public const int IMPOSTOR_GUESS_MAX_LENGTH = 100;
+
+    public const int IMPOSTOR_WIN_POINTS = 200;
+
+    public const int IMPOSTOR_ARTIST_WIN_POINTS = 100;
+
+    public const int IMPOSTOR_ARTIST_VOTE_BONUS = 50;
+
     public const int MAX_WORD_CHOICES = 5;
 
     public const int MAX_REVEALED_LETTERS = 5;
@@ -176,6 +204,9 @@ class GamePlay extends Model
         'only_organizer_draws' => false,
         'description_seconds' => 30,
         'max_chain_steps' => 6,
+        'impostor_laps' => 2,
+        'voting_seconds' => 60,
+        'guessing_seconds' => 20,
     ];
 
     /**
@@ -197,6 +228,9 @@ class GamePlay extends Model
             'only_organizer_draws' => 'boolean',
             'description_seconds' => 'integer',
             'max_chain_steps' => 'integer',
+            'impostor_laps' => 'integer',
+            'voting_seconds' => 'integer',
+            'guessing_seconds' => 'integer',
             'launches_at' => 'datetime',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
@@ -269,6 +303,19 @@ class GamePlay extends Model
     public function currentTelephoneRound(): ?GameTelephoneRound
     {
         return $this->telephoneRounds()->orderByDesc('number')->first();
+    }
+
+    /**
+     * @return HasMany<GameImpostorRound, $this>
+     */
+    public function impostorRounds(): HasMany
+    {
+        return $this->hasMany(GameImpostorRound::class);
+    }
+
+    public function currentImpostorRound(): ?GameImpostorRound
+    {
+        return $this->impostorRounds()->orderByDesc('number')->first();
     }
 
     /**
@@ -458,7 +505,18 @@ class GamePlay extends Model
 
                 return ['outcome' => GuessOutcome::Sent];
             }
+            if ($this->mode === GameMode::Impostor && $this->currentImpostorRound()?->isRevealing() === true) {
+                $this->postMessage($user, $text, isSpectator: true);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
             if ($this->isPaused()) {
+                if ($this->mode === GameMode::Impostor) {
+                    $round = $this->currentImpostorRound();
+                    if ($round !== null && ! $round->isRevealing() && ! $round->isEnded() && str_contains(self::normalize($text), self::normalize($round->word))) {
+                        return ['outcome' => GuessOutcome::Hidden];
+                    }
+                }
                 $turn = $this->currentTurn();
                 if ($turn !== null && $turn->isDrawing()) {
                     $guess = self::normalize($text);
@@ -511,7 +569,7 @@ class GamePlay extends Model
         }
         $connected = $this->connectedParticipants();
 
-        if ($this->mode === GameMode::Telephone) {
+        if ($this->mode === GameMode::Telephone || $this->mode === GameMode::Impostor) {
             return $connected->count() >= $this->minPlayers();
         }
 
@@ -617,6 +675,15 @@ class GamePlay extends Model
     {
         return $this->withLock(function () use ($user, $text): array {
             if ($this->mode === GameMode::Telephone) {
+                $this->postMessage($user, $text);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
+            if ($this->mode === GameMode::Impostor) {
+                $round = $this->status === GamePlayStatus::Playing ? $this->currentImpostorRound() : null;
+                if ($round !== null && ! $round->isRevealing() && ! $round->isEnded() && str_contains(self::normalize($text), self::normalize($round->word))) {
+                    return ['outcome' => GuessOutcome::Withheld];
+                }
                 $this->postMessage($user, $text);
 
                 return ['outcome' => GuessOutcome::Sent];
@@ -857,6 +924,34 @@ class GamePlay extends Model
     }
 
     /**
+     * @param  list<int>  $points
+     */
+    public function submitImpostorStroke(User $user, array $points, int $size): bool
+    {
+        return $this->withLock(fn (): bool => app(ImpostorEngine::class)->submitStroke($this, $user, $points, $size));
+    }
+
+    public function voteImpostor(User $voter, User $accused): bool
+    {
+        return $this->withLock(fn (): bool => app(ImpostorEngine::class)->vote($this, $voter, $accused));
+    }
+
+    public function submitImpostorGuess(User $user, string $guess): bool
+    {
+        return $this->withLock(fn (): bool => app(ImpostorEngine::class)->submitGuess($this, $user, $guess));
+    }
+
+    public function startNextImpostorRound(): bool
+    {
+        return $this->withLock(fn (): bool => app(ImpostorEngine::class)->startNextRound($this));
+    }
+
+    public function reportImpostorRound(User $user, GameImpostorRound $round, ?UploadedFile $drawing): bool
+    {
+        return $this->withLock(fn (): bool => app(ImpostorEngine::class)->reportRound($this, $user, $round, $drawing));
+    }
+
+    /**
      * The turn being played, or the last one.
      */
     public function currentTurn(): ?GameGuessingTurn
@@ -955,6 +1050,9 @@ class GamePlay extends Model
 
         if ($this->mode === GameMode::Telephone) {
             return app(TelephoneEngine::class)->advance($this) || $hasChanged;
+        }
+        if ($this->mode === GameMode::Impostor) {
+            return app(ImpostorEngine::class)->advance($this) || $hasChanged;
         }
 
         return $this->advanceTurns() || $hasChanged;
@@ -1064,6 +1162,11 @@ class GamePlay extends Model
 
             return;
         }
+        if ($this->mode === GameMode::Impostor) {
+            app(ImpostorEngine::class)->unpause($this, $pausedFor);
+
+            return;
+        }
         $turn = $this->currentTurn();
         if ($turn === null) {
             return;
@@ -1123,6 +1226,11 @@ class GamePlay extends Model
         $this->forceFill(['status' => GamePlayStatus::Playing, 'launches_at' => null, 'started_at' => now()])->save();
         if ($this->mode === GameMode::Telephone) {
             app(TelephoneEngine::class)->startRound($this);
+
+            return;
+        }
+        if ($this->mode === GameMode::Impostor) {
+            app(ImpostorEngine::class)->startRound($this);
 
             return;
         }
@@ -1348,6 +1456,8 @@ class GamePlay extends Model
     {
         if ($this->mode === GameMode::Telephone) {
             app(TelephoneEngine::class)->endActiveRound($this);
+        } elseif ($this->mode === GameMode::Impostor) {
+            app(ImpostorEngine::class)->endActiveRound($this);
         } else {
             $turn = $this->currentTurn();
             if ($turn !== null && ! $turn->isEnded()) {

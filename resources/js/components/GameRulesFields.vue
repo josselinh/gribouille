@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import {
+    IMPOSTOR_GUESSING_SECONDS,
+    IMPOSTOR_LAPS,
+    IMPOSTOR_TURN_SECONDS,
+    IMPOSTOR_VOTING_SECONDS,
     ROOM_CHAIN_STEPS_OPTIONS,
     ROOM_CHOOSING_SECONDS,
     ROOM_DESCRIPTION_SECONDS,
@@ -36,6 +40,18 @@ const threshold = computed(() => numberFormat.value.format(settings.value.score_
 const isSkribbl = computed(() => settings.value.location === 'skribbl');
 const isOnGribouille = computed(() => settings.value.location === 'gribouille');
 const isTelephone = computed(() => isOnGribouille.value && settings.value.mode === 'telephone');
+const isImpostor = computed(() => isOnGribouille.value && settings.value.mode === 'impostor');
+
+watch(
+    () => settings.value.mode,
+    (mode) => {
+        if (mode === 'impostor' && (settings.value.turn_seconds < 10 || settings.value.turn_seconds > 45)) {
+            settings.value.turn_seconds = 20;
+        } else if (mode !== 'impostor' && settings.value.turn_seconds < 30) {
+            settings.value.turn_seconds = 80;
+        }
+    },
+);
 /** Preserves a legacy 1-word setting on existing games while defaulting new or updated rooms to 2–5 words. */
 const hadSingleWordChoice = settings.value.word_choices === 1;
 const wordChoices = computed(() => {
@@ -103,7 +119,7 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                             <legend class="sr-only">{{ $t('games.form.room.groups.mode') }}</legend>
                             <div class="grid gap-2 sm:grid-cols-2">
                                 <label
-                                    v-for="modeOption in (['guessing', 'telephone'] as const)"
+                                    v-for="modeOption in (['guessing', 'telephone', 'impostor'] as const)"
                                     :key="modeOption"
                                     class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 has-checked:border-brand-600 has-checked:bg-brand-50 dark:has-checked:border-brand-400 dark:has-checked:bg-brand-950/50"
                                 >
@@ -169,6 +185,74 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                                 <span>
                                     <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.showsWordGroup') }}</span>
                                     <span class="mt-1 block text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.showsWordGroupTelephoneHint') }}</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </template>
+
+                <template v-else-if="isImpostor">
+                    <!-- Impostor mode settings. -->
+                    <div class="space-y-2">
+                        <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.impostor') }}</h3>
+                        <div :class="groupCardClass">
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.impostorTurnSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.turn_seconds ? true : undefined">
+                                        <label v-for="seconds in IMPOSTOR_TURN_SECONDS" :key="seconds" :class="chipClass">
+                                            <input v-model.number="settings.turn_seconds" type="radio" name="game-impostor-turn-seconds" :value="seconds" class="sr-only" />
+                                            {{ $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <p v-if="errors.turn_seconds" :class="errorClass">{{ errors.turn_seconds }}</p>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.impostorLaps') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.impostor_laps ? true : undefined">
+                                        <label v-for="laps in IMPOSTOR_LAPS" :key="laps" :class="chipClass">
+                                            <input v-model.number="settings.impostor_laps" type="radio" name="game-impostor-laps" :value="laps" class="sr-only" />
+                                            {{ $t('games.form.room.laps', laps) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <p v-if="errors.impostor_laps" :class="errorClass">{{ errors.impostor_laps }}</p>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.votingSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.voting_seconds ? true : undefined">
+                                        <label v-for="seconds in IMPOSTOR_VOTING_SECONDS" :key="seconds" :class="chipClass">
+                                            <input v-model.number="settings.voting_seconds" type="radio" name="game-voting-seconds" :value="seconds" class="sr-only" />
+                                            {{ $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <p v-if="errors.voting_seconds" :class="errorClass">{{ errors.voting_seconds }}</p>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.guessingSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.guessing_seconds ? true : undefined">
+                                        <label v-for="seconds in IMPOSTOR_GUESSING_SECONDS" :key="seconds" :class="chipClass">
+                                            <input v-model.number="settings.guessing_seconds" type="radio" name="game-guessing-seconds" :value="seconds" class="sr-only" />
+                                            {{ $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <p v-if="errors.guessing_seconds" :class="errorClass">{{ errors.guessing_seconds }}</p>
+                            </div>
+
+                            <label :class="checkboxRowClass">
+                                <input v-model="settings.shows_word_group" type="checkbox" :class="[checkboxClass, 'mt-0.5']" />
+                                <span>
+                                    <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.showsWordGroupImpostor') }}</span>
+                                    <span class="mt-1 block text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.showsWordGroupImpostorHint') }}</span>
                                 </span>
                             </label>
                         </div>

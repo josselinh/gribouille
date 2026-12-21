@@ -7,6 +7,7 @@ use App\Enums\GameLocation;
 use App\Enums\GameMode;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
+use App\Models\GameImpostorRound;
 use App\Models\GamePlay;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneRound;
@@ -118,7 +119,7 @@ class GameResource extends JsonResource
      * The ranking and gallery of an ended play that was launched, or null when there are no results to show.
      * Guests never receive user ids or names: each player is named after their place in the order of the turns.
      *
-     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>}
+     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>}
      */
     private function playResults(?User $user): ?array
     {
@@ -184,6 +185,37 @@ class GameResource extends JsonResource
                 'participants' => $serializedParticipants,
                 'gallery' => [],
                 'telephone_rounds' => $telephoneRounds,
+                'impostor_rounds' => [],
+            ];
+        }
+
+        if ($play->mode === GameMode::Impostor) {
+            $impostorRounds = $play->impostorRounds()
+                ->with('impostor')
+                ->orderBy('number')
+                ->get()
+                ->map(fn (GameImpostorRound $round): array => [
+                    'id' => $round->id,
+                    'number' => $round->number,
+                    'word' => $round->word,
+                    'word_group_name' => $play->shows_word_group ? $round->word_group_name : null,
+                    'impostor' => $serializeUser($round->impostor),
+                    'impostor_guess' => $round->impostor_guess,
+                    'outcome' => $round->outcome?->value,
+                    'has_drawing' => $round->drawing_path !== null && ! $round->is_hidden,
+                ])
+                ->all();
+
+            if ($participants->isEmpty() && $impostorRounds === []) {
+                return null;
+            }
+
+            return [
+                'mode' => $play->mode->value,
+                'participants' => $serializedParticipants,
+                'gallery' => [],
+                'telephone_rounds' => [],
+                'impostor_rounds' => $impostorRounds,
             ];
         }
 
@@ -214,6 +246,7 @@ class GameResource extends JsonResource
             'participants' => $serializedParticipants,
             'gallery' => $gallery,
             'telephone_rounds' => [],
+            'impostor_rounds' => [],
         ];
     }
 

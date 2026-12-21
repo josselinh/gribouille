@@ -64,6 +64,12 @@ const isFaded = computed(() => props.game.status === 'past' || props.game.status
                     {{ $t('games.modes.telephone') }}
                 </span>
                 <span
+                    v-else-if="game.room?.mode === 'impostor'"
+                    class="inline-flex shrink-0 items-center rounded-md bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-300"
+                >
+                    {{ $t('games.modes.impostor') }}
+                </span>
+                <span
                     v-else-if="game.room?.only_organizer_draws"
                     class="inline-flex shrink-0 items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
                 >
