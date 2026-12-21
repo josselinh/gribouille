@@ -28,7 +28,7 @@ class PageControllerTest extends TestCase
 
         $response->assertOk()
             ->assertSee('<title>Farm animals · Gribouille</title>', false)
-            ->assertSee('<meta name="description" content="A list of 9 words to export for your games: zebu, cow, duck, goat, hen, horse, lamb, pig…">', false)
+            ->assertSee('<meta name="description" content="A list of 9 words for drawing games on Gribouille: zebu, cow, duck, goat, hen, horse, lamb, pig…">', false)
             ->assertSee('<link rel="canonical" href="'.url("/groups/{$wordGroup->id}").'">', false)
             ->assertDontSee('noindex');
     }
@@ -239,10 +239,8 @@ class PageControllerTest extends TestCase
 
         $this->get("/games/{$game->id}")
             ->assertOk()
-            ->assertSee('<title>Skribbl.io game: Animal night · Gribouille</title>', false)
+            ->assertSee('<title>Gribouille game: Animal night · Gribouille</title>', false)
             ->assertSee('<meta name="robots" content="noindex">', false);
-        $game->update(['location' => 'gribouille']);
-        $this->get("/games/{$game->id}")->assertSee('<title>Gribouille game: Animal night · Gribouille</title>', false);
     }
 
     public function test_a_private_game_is_not_found_by_whoever_cannot_see_it(): void

@@ -6,14 +6,38 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreWordGroupRequest;
 use App\Http\Requests\UpdateWordGroupRequest;
 use App\Http\Resources\WordGroupResource;
+use App\Models\Game;
 use App\Models\WordGroup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class WordGroupController extends Controller
 {
+    /**
+     * Loads the requested word groups the current user can see, with their word counts.
+     */
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:'.Game::MAX_WORD_GROUPS],
+            'ids.*' => ['uuid'],
+        ]);
+
+        $wordGroups = WordGroup::query()
+            ->whereKey(array_values(array_unique($validated['ids'])))
+            ->visibleTo($request->user())
+            ->with('creator')
+            ->withCount('words')
+            ->withIsFavorite($request->user())
+            ->orderBy('name')
+            ->get();
+
+        return WordGroupResource::collection($wordGroups);
+    }
+
     /**
      * Create a group owned by the current user, in the language given (that of the version of the site).
      */

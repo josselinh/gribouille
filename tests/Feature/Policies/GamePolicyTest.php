@@ -71,13 +71,11 @@ class GamePolicyTest extends TestCase
         $game = Game::factory()->onGribouille()->create();
         $game->players()->attach($player = User::factory()->create());
         $cancelled = Game::factory()->onGribouille()->cancelled()->create();
-        $skribbl = Game::factory()->create();
 
         $this->assertTrue($player->can('play', $game));
         $this->assertTrue($game->organizer->can('play', $game));
         $this->assertFalse(User::factory()->create()->can('play', $game));
         $this->assertFalse($cancelled->organizer->can('play', $cancelled));
-        $this->assertFalse($skribbl->organizer->can('play', $skribbl));
     }
 
     public function test_whoever_sees_a_game_played_on_gribouille_watches_its_room_unless_excluded_from_it(): void
@@ -92,7 +90,6 @@ class GamePolicyTest extends TestCase
         $game->players()->attach($excludedSpectator);
         $hidden = Game::factory()->onGribouille()->private()->create();
         $cancelled = Game::factory()->onGribouille()->cancelled()->create();
-        $skribbl = Game::factory()->create();
 
         $this->assertTrue(User::factory()->create()->can('watch', $game));
         $this->assertTrue($player->can('watch', $game));
@@ -101,7 +98,6 @@ class GamePolicyTest extends TestCase
         $this->assertTrue($excludedSpectator->can('play', $game));
         $this->assertFalse(User::factory()->create()->can('watch', $hidden));
         $this->assertFalse($cancelled->organizer->can('watch', $cancelled));
-        $this->assertFalse($skribbl->organizer->can('watch', $skribbl));
     }
 
     public function test_guests_see_the_play_of_a_public_game_only_once_it_is_over(): void
@@ -113,21 +109,6 @@ class GamePolicyTest extends TestCase
         $this->assertTrue(Gate::forUser(null)->allows('viewPlay', $over));
         $this->assertFalse(Gate::forUser(null)->allows('viewPlay', $open));
         $this->assertFalse(Gate::forUser(null)->allows('viewPlay', $private));
-    }
-
-    public function test_the_organizer_publishes_the_link_from_the_planning_until_the_end(): void
-    {
-        $later = Game::factory()->startingAt(now()->addWeek())->create();
-        $ongoing = Game::factory()->ongoing()->create();
-        $ongoing->players()->attach($player = User::factory()->create());
-        $past = Game::factory()->past()->create();
-        $cancelled = Game::factory()->cancelled()->create();
-
-        $this->assertTrue($later->organizer->can('publishLink', $later));
-        $this->assertTrue($ongoing->organizer->can('publishLink', $ongoing));
-        $this->assertFalse($player->can('publishLink', $ongoing));
-        $this->assertFalse($past->organizer->can('publishLink', $past));
-        $this->assertFalse($cancelled->organizer->can('publishLink', $cancelled));
     }
 
     #[TestWith(['cancel'])]

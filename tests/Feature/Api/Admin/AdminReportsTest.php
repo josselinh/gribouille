@@ -4,7 +4,6 @@ namespace Tests\Feature\Api\Admin;
 
 use App\Enums\GameGuessingTurnEndReason;
 use App\Enums\GameGuessingTurnStatus;
-use App\Enums\GameLocation;
 use App\Enums\GamePlayStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Api\GameDrawingController;
@@ -93,9 +92,7 @@ class AdminReportsTest extends TestCase
 
         $admin = User::factory()->create(['role' => Role::Admin]);
         $organizer = User::factory()->create();
-        $game = Game::factory()->for($organizer, 'organizer')->past()->create([
-            'location' => GameLocation::Gribouille,
-        ]);
+        $game = Game::factory()->for($organizer, 'organizer')->past()->create();
         $play = GamePlay::factory()->for($game)->create([
             'status' => GamePlayStatus::Ended,
             'started_at' => now()->subHours(2),

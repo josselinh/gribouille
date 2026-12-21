@@ -32,7 +32,6 @@ const route = useRoute();
                 {{ $t('layout.footer.privacy') }}
             </RouterLink>
         </p>
-        <p class="mt-1">{{ $t('layout.footer.notAffiliated') }}</p>
         <nav class="mt-3 flex items-center justify-center gap-1" :aria-label="$t('layout.footer.siteVersions')">
             <RouterLink
                 v-for="version in SITE_VERSIONS"

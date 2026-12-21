@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\GameLocation;
 use App\Enums\Visibility;
 use App\Http\Requests\Concerns\ValidatesGamePlace;
 use App\Models\Game;
@@ -49,12 +48,9 @@ class UpdateGameRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:'.Game::DESCRIPTION_MAX_LENGTH],
             ...match (true) {
                 $this->game()->hasStarted() => [
-                    'room_url' => ['nullable', ...$this->game()->location->roomUrlRules()],
                     'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
                 ],
-                $this->game()->hasLockedRules() => $this->game()->location === GameLocation::Gribouille ? [] : [
-                    'room_url' => ['nullable', ...$this->game()->location->roomUrlRules()],
-                ],
+                $this->game()->hasLockedRules() => [],
                 default => $this->placeRules(),
             },
         ];
@@ -83,10 +79,8 @@ class UpdateGameRequest extends FormRequest
      */
     public function messages(): array
     {
-        $roomUrlMessage = $this->game()->location->invalidRoomUrlMessage();
-
         return [
-            ...($this->game()->hasLockedRules() ? ['room_url.regex' => $roomUrlMessage, 'room_url.url' => $roomUrlMessage] : $this->placeMessages()),
+            ...($this->game()->hasLockedRules() ? [] : $this->placeMessages()),
             ...($this->playersCount() > $this->minCapacity() ? ['capacity.min' => __('games.validation.fewer_seats_than_players')] : []),
         ];
     }
@@ -122,8 +116,8 @@ class UpdateGameRequest extends FormRequest
             'capacity' => (int) $this->validated('capacity'),
             'description' => $description === '' ? null : $description,
             ...match (true) {
-                $this->game()->hasStarted() => ['room_url' => $this->validated('room_url'), 'ends_at' => $this->endsAt()],
-                $this->game()->hasLockedRules() => $this->game()->location === GameLocation::Gribouille ? [] : ['room_url' => $this->validated('room_url')],
+                $this->game()->hasStarted() => ['ends_at' => $this->endsAt()],
+                $this->game()->hasLockedRules() => [],
                 default => $this->placeAttributes(),
             },
         ];
@@ -148,10 +142,10 @@ class UpdateGameRequest extends FormRequest
     private function minCapacity(): int
     {
         if ($this->game()->hasLockedRules()) {
-            return $this->game()->location === GameLocation::Gribouille ? $this->game()->mode->minPlayers() : Game::MIN_CAPACITY;
+            return $this->game()->mode->minPlayers();
         }
 
-        return $this->location() === GameLocation::Gribouille ? $this->gameMode()->minPlayers() : Game::MIN_CAPACITY;
+        return $this->gameMode()->minPlayers();
     }
 
     /**

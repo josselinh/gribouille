@@ -3,12 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Enums\GameGuessingTurnEndReason;
-use App\Enums\GameLocation;
 use App\Enums\GameMode;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorRound;
-use App\Models\GamePlay;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneRound;
 use App\Models\GameTelephoneStep;
@@ -24,12 +22,10 @@ use Illuminate\Support\Facades\Gate;
  * `WordGroupResource`: the others are not named to them) and the seats taken (`players_count`). `can` tells the SPA which
  * actions the current user may perform. The names of the users (`organizer`, `players`, only on the detail endpoint)
  * are never given to guests, who are not told either whether they organize the game (`is_organizer`). On the detail endpoint, `registration` holds the current user's reminder (null when they
- * are not registered) and `room_url` the link of the room, given to the organizer as soon as it is published and to the
- * players while the game is on. `location` tells where it is played and `export` how its words are exported; a game played
- * on Gribouille also gives the settings of its room (`room`) and, on the detail endpoint, where its room stands (`play`,
- * null until it opens), with its results (`results`, ranking and gallery anonymized for guests) once over and played.
- * `can.edit_rules` tells whether its place and rules still change. `ends_at` is its estimated end,
- * `ended_at` when its organizer (or its room) ended it.
+ * are not registered) and `play` holds where its room stands (null until it opens), with its results (`results`,
+ * ranking and gallery anonymized for guests) once over and played. `room` gives the settings of its room and
+ * `word_settings` how its words are filtered. `can.edit_rules` tells whether its rules still change. `ends_at` is its
+ * estimated end, `ended_at` when its organizer (or its room) ended it.
  *
  * @mixin Game
  */
@@ -53,18 +49,14 @@ class GameResource extends JsonResource
             'visibility' => $this->visibility->value,
             'status' => $this->status()->value,
             'language' => $this->language->value,
-            'location' => $this->location->value,
-            'export' => [
-                'word_separator' => $this->word_separator->value,
-                'max_characters' => $this->max_characters,
+            'word_settings' => [
                 'score_threshold' => $this->score_threshold,
                 'removes_duplicates' => $this->removes_duplicates,
-                'shuffles_words' => $this->shuffles_words,
             ],
-            'room' => $this->when($this->location === GameLocation::Gribouille, fn (): array => [
+            'room' => [
                 ...$this->only(Game::ROOM_SETTINGS),
                 'mode' => $this->mode->value,
-            ]),
+            ],
             'scheduled_at' => $this->scheduled_at->toIso8601String(),
             'ends_at' => $this->ends_at->toIso8601String(),
             'ended_at' => $this->ended_at?->toIso8601String(),
@@ -84,10 +76,8 @@ class GameResource extends JsonResource
             'is_organizer' => $this->when($user !== null, fn (): bool => $this->isOrganizedBy($user)),
             'is_registered' => $this->whenHas('is_registered', fn (mixed $isRegistered): bool => (bool) $isRegistered),
             'registration' => $this->when($user !== null && $isDetail, fn (): ?array => $registration === null ? null : ['reminder' => $registration->reminder?->value]),
-            'room_url' => $this->when($isDetail, fn (): ?string => $this->showsLinkTo($user, $registration !== null) ? $this->room_url : null),
-            'link_opens_at' => $this->linkOpensAt()->toIso8601String(),
-            'room_opens_at' => $this->when($this->location === GameLocation::Gribouille, fn (): string => $this->scheduled_at->copy()->subMinutes(GamePlay::OPENS_MINUTES_BEFORE)->toIso8601String()),
-            'play' => $this->when($isDetail && $this->location === GameLocation::Gribouille, fn (): ?array => $this->play === null ? null : [
+            'room_opens_at' => $this->roomOpensAt()->toIso8601String(),
+            'play' => $this->when($isDetail, fn (): ?array => $this->play === null ? null : [
                 'status' => $this->play->status->value,
                 'results' => $this->playResults($user),
             ]),
@@ -98,7 +88,6 @@ class GameResource extends JsonResource
                 'register' => Gate::allows('register', $this->resource),
                 'update_registration' => Gate::allows('updateRegistration', $this->resource),
                 'unregister' => Gate::allows('unregister', $this->resource),
-                'publish_link' => Gate::allows('publishLink', $this->resource),
                 'cancel' => Gate::allows('cancel', $this->resource),
                 'end' => Gate::allows('end', $this->resource),
                 'update' => Gate::allows('update', $this->resource),
@@ -258,17 +247,5 @@ class GameResource extends JsonResource
     private function anonymousPlayer(int $turnOrder): array
     {
         return ['id' => (string) $turnOrder, 'name' => __('games.play.anonymous_player', ['number' => $turnOrder])];
-    }
-
-    /**
-     * The organizer sees the link once published; the players while the game is on, unless it is cancelled.
-     */
-    private function showsLinkTo(?User $user, bool $isRegistered): bool
-    {
-        if ($user !== null && $this->isOrganizedBy($user)) {
-            return true;
-        }
-
-        return $isRegistered && $this->isLinkTime() && ! $this->isCancelled();
     }
 }

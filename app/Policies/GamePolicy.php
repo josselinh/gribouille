@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\GameLocation;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -107,7 +106,7 @@ class GamePolicy
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isPlayedBy($user) => Response::deny(__('games.not_registered')),
-            $game->location !== GameLocation::Gribouille, $game->isCancelled() => Response::deny(__('games.not_active')),
+            $game->isCancelled() => Response::deny(__('games.not_active')),
             $game->play?->hasExcluded($user) === true => Response::denyWithStatus(410, __('games.play.excluded')),
             default => Response::allow(),
         };
@@ -122,7 +121,7 @@ class GamePolicy
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
-            $game->location !== GameLocation::Gribouille, $game->isCancelled() => Response::deny(__('games.not_active')),
+            $game->isCancelled() => Response::deny(__('games.not_active')),
             $game->play?->hasExcluded($user) === true => Response::denyWithStatus(410, __('games.play.excluded')),
             $game->play?->hasExcludedSpectator($user) === true => Response::denyWithStatus(410, __('games.play.excluded_spectator')),
             default => Response::allow(),
@@ -160,20 +159,6 @@ class GamePolicy
         }
 
         return $this->play($user, $game);
-    }
-
-    /**
-     * The organizer publishes the link of the room of a game played elsewhere, from its planning until its end, unless
-     * it is cancelled; the players only see it from shortly before the start.
-     */
-    public function publishLink(User $user, Game $game): Response
-    {
-        return match (true) {
-            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
-            ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
-            $game->location === GameLocation::Gribouille, $game->isCancelled(), $game->isOver() => Response::deny(__('games.not_active')),
-            default => Response::allow(),
-        };
     }
 
     /**

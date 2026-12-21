@@ -4,10 +4,8 @@ import type { PaginatedResponse, ResourceResponse } from '@/types/api';
 import type {
     Game,
     GameDrawers,
-    GameExportSettings,
     GameInvolvement,
     GameLength,
-    GameLocation,
     GameMode,
     GameRegistration,
     GameReminderTime,
@@ -17,6 +15,7 @@ import type {
     GameStatus,
     GameTimeSlot,
     GameViewer,
+    GameWordSettings,
     Locale,
     SortDirection,
     Visibility,
@@ -45,8 +44,6 @@ export interface GameFilters {
     weekdays?: number[];
     sizes?: GameSize[];
     lengths?: GameLength[];
-    /** Where the games are played. */
-    locations?: GameLocation[];
     /** Modes played on Gribouille. */
     modes?: GameMode[];
     /** Who draws in the game's turns. */
@@ -78,7 +75,6 @@ function gameFilterParams(filters: GameFilters | undefined): Record<string, unkn
         utc_offset: readsClock ? -new Date().getTimezoneOffset() : undefined,
         sizes: filters.sizes?.length ? filters.sizes : undefined,
         lengths: filters.lengths?.length ? filters.lengths : undefined,
-        locations: filters.locations?.length ? filters.locations : undefined,
         modes: filters.modes?.length ? filters.modes : undefined,
         drawers: filters.drawers,
         organizer: filters.organizer || undefined,
@@ -128,15 +124,10 @@ export async function fetchGame(id: string): Promise<Game> {
     return data.data;
 }
 
-/** What the organizer edits on a game still to be played, without changing its dates. */
-/** Where a game is played, the link of its room and how its words are exported. */
-export interface GamePlacePayload extends GameExportSettings, Partial<GameRoomSettings> {
-    location: GameLocation;
-    /** The link of its room, when known (left out by a rescheduled game). */
-    room_url: string | null;
-}
+/** The room and word filtering settings of a game. */
+export type GamePlacePayload = GameRoomSettings & GameWordSettings;
 
-/** What editing a game before it starts changes: its details, place, link and export settings. */
+/** What editing a game before it starts changes: its details and rules. */
 export interface GameDetailsPayload extends GamePlacePayload {
     title: string;
     visibility: Visibility;
@@ -234,12 +225,6 @@ export async function cancelGame(id: string): Promise<Game> {
 
 export async function deleteGame(id: string): Promise<void> {
     await http.delete(`/api/games/${id}`);
-}
-
-export async function publishGameLink(id: string, url: string): Promise<Game> {
-    const { data } = await http.put<ResourceResponse<Game>>(`/api/games/${id}/link`, { url });
-
-    return data.data;
 }
 
 /** Registers for the game with the default reminder (`Game::DEFAULT_REMINDER`). */

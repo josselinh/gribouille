@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\GameLocation;
 use App\Enums\Visibility;
 use App\Http\Requests\Concerns\ValidatesGamePlace;
 use App\Models\Game;
@@ -43,7 +42,7 @@ class ScheduleGameRequest extends FormRequest
      */
     public function rules(): array
     {
-        $minCapacity = $this->location() === GameLocation::Gribouille ? $this->gameMode()->minPlayers() : Game::MIN_CAPACITY;
+        $minCapacity = $this->gameMode()->minPlayers();
 
         return [
             'title' => ['nullable', 'string', 'max:'.Game::TITLE_MAX_LENGTH],

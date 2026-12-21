@@ -4,7 +4,6 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { planGame, rescheduleGame, updateGame, type GameDetailsPayload } from '@/api/games';
 import GameFormSection from '@/components/GameFormSection.vue';
-import GameLocationFields from '@/components/GameLocationFields.vue';
 import GameRulesFields from '@/components/GameRulesFields.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
 import { useForm } from '@/composables/useForm';
@@ -31,16 +30,15 @@ import type { Game, Locale, Visibility } from '@/types/models';
 /**
  * Form planning a prepared game (`preparation`: its language and groups; `template`: a former game planned again, whose
  * title, visibility and text fill the form, the rest starting from the defaults; `day`: the day it is planned on by default,
- * `YYYY-MM-DD`), with where it is played and how its words are exported (`GameLocationFields`, `GameRulesFields`), or
- * editing a game (`game`) on its management page: its details, place, link and rules are saved on it, unless its start
- * or duration changes, which reschedules it (the new game replaces it with the same groups, without the link, its
- * players being told; `rescheduling` tells the parent meanwhile). Once the game has started, its start, place and
- * rules are disabled: its details, seats, link and duration still change (a longer or shorter game, never
- * rescheduled). The date and time are those of the device, whose time zone the game keeps. Emits the game saved, and
- * whether it was rescheduled. It goes inside the parent's white panel, its sections set apart by thin lines
- * (`GameFormSection`); its buttons belong to the parent, which places them at the bottom of that panel and ties them to
- * the form with `formId`; `processing` tells it while the game is saved. The fields start from their values when the
- * form is mounted.
+ * `YYYY-MM-DD`), with its rules (`GameRulesFields`), or editing a game (`game`) on its management page:
+ * its details and rules are saved on it, unless its start or duration changes, which reschedules it (the new game
+ * replaces it with the same groups, its players being told; `rescheduling` tells the parent meanwhile). Once the
+ * game has started, its start and rules are disabled: its details, seats and duration still change (a longer or
+ * shorter game, never rescheduled). The date and time are those of the device, whose time zone the game keeps. Emits
+ * the game saved, and whether it was rescheduled. It goes inside the parent's white panel, its sections set apart by
+ * thin lines (`GameFormSection`); its buttons belong to the parent, which places them at the bottom of that panel and
+ * ties them to the form with `formId`; `processing` tells it while the game is saved. The fields start from their
+ * values when the form is mounted.
  */
 const isProcessing = defineModel<boolean>('processing', { default: false });
 const isRescheduling = defineModel<boolean>('rescheduling', { default: false });
@@ -120,9 +118,9 @@ const form = useForm(initialData());
 const failure = ref<string | null>(null);
 /** A game started keeps its start, place and rules. */
 const isLocked = computed(() => props.game !== undefined && !props.game.can.reschedule);
-/** Its place and rules also stay once its room on Gribouille opened, which took them. */
+/** Its rules also stay once its room opened, which took them. */
 const isRulesLocked = computed(() => props.game !== undefined && !props.game.can.edit_rules);
-const place = reactive(props.game ? placeSettingsOf(props.game, true) : placeSettingsOf());
+const place = reactive(props.game ? placeSettingsOf(props.game) : placeSettingsOf());
 
 /** Minutes from now offered as quick starts. */
 const SOON_MINUTES = 10;
@@ -163,9 +161,6 @@ watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: 
 
 /** A game edited keeps a seat for each player registered; Telephone requires 3+, Impostor requires 4+. */
 const modeMinCapacity = computed(() => {
-    if (place.location !== 'gribouille') {
-        return GAME_MIN_CAPACITY;
-    }
     if (place.mode === 'impostor') {
         return GAME_IMPOSTOR_MIN_CAPACITY;
     }
@@ -179,7 +174,7 @@ const minCapacity = computed(() =>
     props.game && !changesDates.value ? Math.max(modeMinCapacity.value, props.game.players_count) : modeMinCapacity.value,
 );
 watch(
-    () => [place.location, place.mode] as const,
+    () => place.mode,
     () => {
         if (Number(form.data.capacity) < modeMinCapacity.value) {
             form.data.capacity = modeMinCapacity.value;
@@ -367,10 +362,6 @@ const inputClass =
             <p v-if="form.errors.value.capacity || form.errors.value.duration_minutes" id="game-capacity-error" class="-mt-2 text-sm text-red-600 dark:text-red-400">
                 {{ form.errors.value.capacity ?? form.errors.value.duration_minutes }}
             </p>
-        </GameFormSection>
-
-        <GameFormSection id="game-form-location" :title="$t('games.form.sections.location')">
-            <GameLocationFields v-model="place" :errors="form.errors.value" :is-location-locked="isRulesLocked" :is-editing="game !== undefined" />
         </GameFormSection>
 
         <GameFormSection id="game-form-rules" :title="$t('games.form.sections.rules')" :is-locked="isRulesLocked">

@@ -381,13 +381,11 @@ export type AppNotificationType =
     | 'share_type_changed'
     | 'item_favorited'
     | 'game_registered'
-    | 'game_link_published'
     | 'game_room_opened'
     | 'game_cancelled'
     | 'game_deleted'
     | 'game_reminder'
     | 'game_overtime'
-    | 'game_link_missing'
     | 'game_full'
     | 'game_results'
     | 'game_alert_matched';
@@ -483,25 +481,14 @@ export type GameSort = 'date' | 'seats_left' | 'players';
 /** Whether filtered games take each of the groups or one of them (`App\Enums\WordGroupsMatch`). */
 export type WordGroupsMatch = 'all' | 'any';
 
-/** A game of Skribbl.io prepared on groups. */
-/** Where a game is played: here (not available yet), in a Skribbl.io room, or on another site. */
-export type GameLocation = 'gribouille' | 'skribbl' | 'other';
-
 /** Who draws in a game, used to filter games in "Find a game". */
 export type GameDrawers = 'everyone' | 'organizer';
 
-/** How exported words are separated: by commas, or one per line. */
-export type WordSeparator = 'comma' | 'line';
-
-/** How the words of a game are exported, chosen when it is planned. */
-export interface GameExportSettings {
-    word_separator: WordSeparator;
-    /** The list keeps a random selection of words within it, when set (always on Skribbl.io). */
-    max_characters: number | null;
+/** Word filtering settings of a game, chosen when it is planned. */
+export interface GameWordSettings {
     /** Words scored at or below it are left out, when set. */
     score_threshold: number | null;
     removes_duplicates: boolean;
-    shuffles_words: boolean;
 }
 
 /** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
@@ -541,10 +528,8 @@ export interface Game {
     status: GameStatus;
     /** Its groups'. */
     language: Locale;
-    location: GameLocation;
-    export: GameExportSettings;
-    /** Only for a game played on Gribouille. */
-    room?: GameRoomSettings;
+    word_settings: GameWordSettings;
+    room: GameRoomSettings;
     scheduled_at: string;
     /** Its estimated end: the game is over once its organizer ends it, or some hours after it. */
     ends_at: string;
@@ -569,23 +554,18 @@ export interface Game {
     is_registered?: boolean;
     /** Detail only, for logged-in users: the user's reminders, null when they are not registered. */
     registration?: GameRegistration | null;
-    /** Detail only: the link of the room once published, given to the organizer, and to the players while the game is on. */
-    room_url?: string | null;
-    /** When the players start seeing the link. */
-    link_opens_at: string;
-    /** On Gribouille: when its room opens by itself. */
-    room_opens_at?: string;
+    /** When the room opens by itself. */
+    room_opens_at: string;
     /** The game replacing this one, when rescheduled. */
     rescheduled_to_id: string | null;
     cancelled_at: string | null;
     created_at: string | null;
-    /** Detail only, for a game played on Gribouille: where its room stands, null until it opens, with its results once over and played. */
+    /** Detail only: where its room stands, null until it opens, with its results once over and played. */
     play?: { status: GamePlayStatus; results: GameResults | null } | null;
     can: {
         register: boolean;
         update_registration: boolean;
         unregister: boolean;
-        publish_link: boolean;
         cancel: boolean;
         /** Its organizer ends it, once started. */
         end: boolean;
@@ -594,17 +574,16 @@ export interface Game {
         reschedule: boolean;
         /** The organizer changes its visibility, once over too, unless it is cancelled. */
         change_visibility: boolean;
-        /** Its place and rules still change: until it starts or its room opens. */
+        /** Its rules still change: until it starts or its room opens. */
         edit_rules: boolean;
         delete: boolean;
         /** The organizer of a private game gets its share link: not cancelled, nor full while to be played. */
         share: boolean;
         /** The organizer of a private game not cancelled manages its share list, the users who see it. */
         manage_viewers: boolean;
-        /** The organizer opens the room of a game played on Gribouille, from shortly before its start. */
-        /** A player enters the room of a game played on Gribouille. */
+        /** A player enters the room of the game. */
         play: boolean;
-        /** Whoever sees a game played on Gribouille watches its room, a player too (on another screen). */
+        /** Whoever sees the game watches its room, a player too (on another screen). */
         watch: boolean;
         /** The organizer launches or ends the play of the open room. */
         manage_play: boolean;

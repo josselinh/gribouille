@@ -11,11 +11,11 @@ import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { accentButtonClass, primaryButtonClass } from '@/lib/buttons';
-import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
+import { GAME_MAX_CAPACITY, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import { currentStyle, styleLogoUrl } from '@/lib/theme';
-import { WORD_MAX_LENGTH } from '@/lib/wordExport';
+import { WORD_MAX_LENGTH } from '@/lib/words';
 import { useAuthStore } from '@/stores/auth';
 import type { PaginatedResponse } from '@/types/api';
 import type { GroupCollection, WordGroup } from '@/types/models';
@@ -102,7 +102,7 @@ const limits = computed(() => {
     return {
         length: format(WORD_MAX_LENGTH),
         players: format(GAME_MAX_CAPACITY),
-        linkMinutes: format(GAME_LINK_OPENS_MINUTES_BEFORE),
+        linkMinutes: format(ROOM_OPENS_MINUTES_BEFORE),
     };
 });
 </script>

@@ -1,7 +1,7 @@
 import type { GamePlacePayload } from '@/api/games';
 import { i18n, intlLocale } from '@/lib/i18n';
-import { SCORE_THRESHOLD_MAX, SKRIBBL_MAX_CHARACTERS } from '@/lib/wordExport';
-import type { Game, GameLocation, GameRoomSettings, WordSeparator } from '@/types/models';
+import { SCORE_THRESHOLD_MAX } from '@/lib/words';
+import type { Game, GameRoomSettings } from '@/types/models';
 
 /** Limits of a game, matching `App\Models\Game`. */
 export const GAME_MIN_CAPACITY = 2;
@@ -9,7 +9,7 @@ export const GAME_MIN_CAPACITY = 2;
 export const GAME_TELEPHONE_MIN_CAPACITY = 3;
 /** Minimum players required for Impostor mode. */
 export const GAME_IMPOSTOR_MIN_CAPACITY = 4;
-/** Skribbl.io's limit of players in a private room. */
+/** Maximum players in a room. */
 export const GAME_MAX_CAPACITY = 20;
 export const GAME_DEFAULT_CAPACITY = 8;
 export const GAME_DURATIONS_MINUTES = [15, 30, 45, 60, 90, 120, 180, 240] as const;
@@ -17,13 +17,9 @@ export const GAME_DEFAULT_DURATION_MINUTES = 60;
 export const GAME_MAX_MONTHS_AHEAD = 3;
 export const GAME_DESCRIPTION_MAX_LENGTH = 500;
 /**
- * How long before the start the players see the link of the game, the room on Gribouille opens by itself, and its
- * place and rules no longer change (`Game::LINK_OPENS_MINUTES_BEFORE`).
+ * How long before the start the room opens by itself and the game's rules no longer change (`GamePlay::OPENS_MINUTES_BEFORE`).
  */
-export const GAME_LINK_OPENS_MINUTES_BEFORE = 10;
-
-/** How long before the start the room of a game played on Gribouille opens by itself (`GamePlay::OPENS_MINUTES_BEFORE`). */
-export const ROOM_OPENS_MINUTES_BEFORE = GAME_LINK_OPENS_MINUTES_BEFORE;
+export const ROOM_OPENS_MINUTES_BEFORE = 10;
 
 /** How long after the start the play launches by itself while its organizer is away (`GamePlay::AUTOMATIC_START_MINUTES_AFTER`). */
 export const ROOM_LAUNCHES_MINUTES_AFTER = 5;
@@ -145,7 +141,7 @@ function googleDates(game: Pick<Game, 'scheduled_at' | 'ends_at'>): string {
 export function googleCalendarUrl(game: Game, pageUrl: string): string {
     const params = new URLSearchParams({
         action: 'TEMPLATE',
-        text: i18n.global.t(`games.calendar.eventTitle.${game.location}`, { name: game.title }),
+        text: i18n.global.t('games.calendar.eventTitle', { name: game.title }),
         dates: googleDates(game),
         details: [game.description, i18n.global.t('games.calendar.eventDetails', { url: pageUrl })].filter(Boolean).join('\n\n'),
         ctz: game.timezone,
@@ -154,80 +150,49 @@ export function googleCalendarUrl(game: Game, pageUrl: string): string {
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-/** The place of a game and its export settings as the planning form edits them. */
+/** The rules of a game as the planning form edits them. */
 export interface GamePlaceSettings extends GameRoomSettings {
-    location: GameLocation;
-    room_url: string;
-    word_separator: WordSeparator;
-    limits_characters: boolean;
-    max_characters: number;
     excludes_low_scored: boolean;
     score_threshold: number;
     removes_duplicates: boolean;
-    shuffles_words: boolean;
     random_word: boolean;
 }
 
-/** Limit of characters (elsewhere) offered when the organizer turns it on. */
-export const DEFAULT_MAX_CHARACTERS = 5000;
-
 /**
- * The settings of a new game (played on Gribouille, the options on, no drawing), a former game planned
- * again included, or those of a game edited, with its link (`withLink`).
+ * The settings of a new game (options on, no drawing), a former game planned again included,
+ * or those of a game being edited.
  */
-export function placeSettingsOf(game?: Game, withLink = false): GamePlaceSettings {
-    const settings = game?.export;
-    const location: GameLocation = game?.location ?? 'gribouille';
+export function placeSettingsOf(game?: Game): GamePlaceSettings {
+    const wordSettings = game?.word_settings;
     const room = game?.room ?? DEFAULT_ROOM_SETTINGS;
 
     return {
-        location,
-        room_url: withLink ? (game?.room_url ?? '') : '',
-        word_separator: location === 'other' ? (settings?.word_separator ?? 'comma') : 'comma',
-        limits_characters: location === 'skribbl' || settings?.max_characters != null,
-        max_characters: settings?.max_characters ?? (location === 'skribbl' ? SKRIBBL_MAX_CHARACTERS : DEFAULT_MAX_CHARACTERS),
-        excludes_low_scored: settings ? settings.score_threshold !== null : true,
-        score_threshold: settings?.score_threshold ?? SCORE_THRESHOLD_MAX,
-        removes_duplicates: settings?.removes_duplicates ?? true,
-        shuffles_words: settings?.shuffles_words ?? true,
+        excludes_low_scored: wordSettings ? wordSettings.score_threshold !== null : true,
+        score_threshold: wordSettings?.score_threshold ?? SCORE_THRESHOLD_MAX,
+        removes_duplicates: wordSettings?.removes_duplicates ?? true,
         ...room,
         random_word: room.word_choices === 0,
         word_choices: room.word_choices === 0 ? DEFAULT_ROOM_SETTINGS.word_choices : room.word_choices,
     };
 }
 
-/**
- * What planning sends of the place and export settings: Skribbl.io always takes commas and a limit of characters;
- * Gribouille, no link nor list to export, but the settings of its room.
- */
+/** What planning or editing sends of the room and word filtering settings. */
 export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
-    const isSkribbl = settings.location === 'skribbl';
-    const isOnGribouille = settings.location === 'gribouille';
-
     return {
-        location: settings.location,
-        room_url: isOnGribouille ? null : settings.room_url.trim() || null,
-        word_separator: settings.location === 'other' ? settings.word_separator : 'comma',
-        max_characters: !isOnGribouille && (isSkribbl || settings.limits_characters) ? Number(settings.max_characters) : null,
         score_threshold: settings.excludes_low_scored ? settings.score_threshold : null,
         removes_duplicates: settings.removes_duplicates,
-        shuffles_words: isOnGribouille || settings.shuffles_words,
-        ...(isOnGribouille
-            ? {
-                  mode: settings.mode,
-                  turn_seconds: settings.turn_seconds,
-                  choosing_seconds: settings.choosing_seconds,
-                  word_choices: settings.random_word ? 0 : settings.word_choices,
-                  revealed_letters: settings.revealed_letters,
-                  shows_first_letter: settings.shows_first_letter,
-                  shows_word_group: settings.shows_word_group,
-                  only_organizer_draws: settings.mode === 'guessing' ? settings.only_organizer_draws : false,
-                  description_seconds: settings.description_seconds,
-                  max_chain_steps: settings.max_chain_steps,
-                  impostor_laps: settings.impostor_laps,
-                  voting_seconds: settings.voting_seconds,
-                  guessing_seconds: settings.guessing_seconds,
-              }
-            : {}),
+        mode: settings.mode,
+        turn_seconds: settings.turn_seconds,
+        choosing_seconds: settings.choosing_seconds,
+        word_choices: settings.random_word ? 0 : settings.word_choices,
+        revealed_letters: settings.revealed_letters,
+        shows_first_letter: settings.shows_first_letter,
+        shows_word_group: settings.shows_word_group,
+        only_organizer_draws: settings.mode === 'guessing' ? settings.only_organizer_draws : false,
+        description_seconds: settings.description_seconds,
+        max_chain_steps: settings.max_chain_steps,
+        impostor_laps: settings.impostor_laps,
+        voting_seconds: settings.voting_seconds,
+        guessing_seconds: settings.guessing_seconds,
     };
 }

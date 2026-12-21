@@ -125,12 +125,6 @@ function filterGroups(alert: GameAlert): FilterDetailGroup[] {
             values: f.lengths.map((length) => t(`games.find.filters.lengths.${length}`)),
         });
     }
-    if (f.locations?.length) {
-        groups.push({
-            label: t('games.find.filters.location.legend'),
-            values: f.locations.map((location) => t(`games.find.filters.location.${location}`)),
-        });
-    }
     if (f.modes?.length) {
         groups.push({
             label: t('games.find.filters.modes.legend'),
@@ -187,9 +181,6 @@ function matchingGamesRoute(alert: GameAlert): RouteLocationNamedRaw {
     }
     if (f.lengths?.length) {
         query.lengths = f.lengths.join(',');
-    }
-    if (f.locations?.length) {
-        query.locations = f.locations.join(',');
     }
     if (f.modes?.length) {
         query.modes = f.modes.join(',');

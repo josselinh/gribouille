@@ -8,12 +8,11 @@ return [
     'registrations_closed' => 'Registrations for this game are closed.',
     'full' => 'This game is full.',
     'not_active' => 'This game is over or cancelled.',
-    'started' => 'The game has started: its date, place and rules no longer change.',
+    'started' => 'The game has started: its date and rules no longer change.',
     'not_started' => 'The game has not started yet: cancel it instead.',
     'organizer_stays' => 'The organizer of a game cannot leave it. Cancel it instead.',
     'organizer_only' => 'Only the organizer of the game can do this.',
     'share_public' => 'A public game needs no share link: everyone can see it.',
-    'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
     'play' => [
         'not_open' => 'The room of this game is not open.',
         'anonymous_player' => 'Player :number',
@@ -43,8 +42,6 @@ return [
         'too_far' => 'A game can be planned at most :months months ahead.',
         'too_many' => 'You already organize :max games to come. Wait for one of them to end, or cancel one.',
         'fewer_seats_than_players' => ':min players are already registered: the game needs at least as many seats.',
-        'skribbl_url' => 'Paste the link of your Skribbl.io room, such as https://skribbl.io/?AbCd1234.',
-        'room_url' => 'Paste the full address of the room, starting with https://.',
         'word_group_not_found' => 'One of the groups does not exist or you cannot see it.',
         'word_group_wrong_language' => 'The group “:name” is in :group_language, whereas the game is in :language.',
     ],
@@ -62,31 +59,13 @@ return [
         'one_and_others' => '{1} :first and :n other|[2,*] :first and :n others',
     ],
     'calendar' => [
-        'title' => [
-            'gribouille' => 'Gribouille game: :name',
-            'skribbl' => 'Skribbl.io game: :name',
-            'other' => 'Drawing game: :name',
-        ],
-        'description' => [
-            'gribouille' => 'The room of the game opens on its page shortly before it starts: :url',
-            'skribbl' => 'The link to the game will be available on its page shortly before it starts: :url',
-            'other' => 'The link to the game will be available on its page shortly before it starts: :url',
-        ],
+        'title' => 'Gribouille game: :name',
+        'description' => 'The room of the game opens on its page shortly before it starts: :url',
     ],
     'mail' => [
         'greeting' => 'Hello :name,',
         'open' => 'See the game',
         'outro' => 'You can choose which emails you receive in your email settings.',
-        'link_published' => [
-            'subject' => 'The game “:name” is opening',
-            'line' => 'The organizer of the game “:name” of :date published the link to join it.',
-            'action' => 'Join the game',
-        ],
-        'link_missing' => [
-            'subject' => 'Publish the link of your game “:name”',
-            'line' => 'Your game “:name” of :date starts in an hour and its link is not published yet: publish it on the page managing the game, so that its players can join it.',
-            'action' => 'Publish the link',
-        ],
         'room_opened' => [
             'subject' => 'The room of the game “:name” is open',
             'line' => 'The room of the game “:name” of :date is open: enter it to play.',
@@ -122,7 +101,6 @@ return [
                 'subject' => 'Within the hour: game “:name”',
                 'line' => 'Reminder: the game “:name” starts on :date, within the hour.',
             ],
-            'link' => 'The link to join it will appear on its page shortly before it starts.',
         ],
         'digest' => [
             'subject' => 'A new player for your game “:name”|:count new players for your game “:name”',

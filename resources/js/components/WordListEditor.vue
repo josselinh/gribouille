@@ -10,7 +10,7 @@ import WordInfoButton from '@/components/WordInfoButton.vue';
 import WordVoteButtons from '@/components/WordVoteButtons.vue';
 import { useSavedFeedback } from '@/composables/useSavedFeedback';
 import { focusRingClass } from '@/lib/buttons';
-import { WORD_MAX_LENGTH } from '@/lib/wordExport';
+import { WORD_MAX_LENGTH } from '@/lib/words';
 import type { ValidationErrorResponse } from '@/types/api';
 import type { Word } from '@/types/models';
 

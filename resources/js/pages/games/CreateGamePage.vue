@@ -2,8 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { fetchWordGroupsExport, type PreparedWordGroup } from '@/api/exports';
 import { fetchGame } from '@/api/games';
+import { fetchWordGroupsByIds } from '@/api/wordGroups';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GameForm from '@/components/GameForm.vue';
@@ -25,8 +25,7 @@ import type { Game, WordGroup } from '@/types/models';
  * Page creating a game in the language of the version of the site: the groups its words come from, chosen in a
  * dialog like the Explorer (`WordGroupPickerDialog`), one by one or from a collection, and taken out there too. The selection lives in the
  * address (`?groups=id,id`), so that it survives a reload and can be shared; nothing is saved. Members plan the game
- * in the form under the groups, which can still change meanwhile: its date, details, place and export settings (the
- * words are exported on the page of the game once planned). A former game planned again (`?from=id`, with its groups)
+ * in the form under the groups, which can still change meanwhile: its date, details and rules. A former game planned again (`?from=id`, with its groups)
  * fills its title, visibility and text; a day chosen in the calendar of the games (`?date=YYYY-MM-DD`) is the date offered.
  */
 const route = useRoute();
@@ -38,8 +37,8 @@ usePageTitle(() => t('games.prepare.title'));
 
 /** The language of the game: that of the version of the site. */
 const language = computed(() => currentSiteVersion());
-/** The groups added, in the order they were added, with their words. */
-const wordGroups = ref<PreparedWordGroup[]>([]);
+/** The groups added, in the order they were added. */
+const wordGroups = ref<WordGroup[]>([]);
 const status = ref<'loading' | 'loaded' | 'failed'>('loading');
 const isPickerOpen = ref(false);
 const isSavingGroups = ref(false);
@@ -55,18 +54,16 @@ watch(isPickerOpen, (open) => {
 const wordGroupIds = computed(() => wordGroups.value.map((wordGroup) => wordGroup.id));
 /** The groups of the game planned, whose names make its title. */
 const plannedWordGroups = computed(() =>
-    wordGroups.value.map((wordGroup) => ({ id: wordGroup.id, name: wordGroup.name, wordsCount: wordGroup.words.length })),
+    wordGroups.value.map((wordGroup) => ({ id: wordGroup.id, name: wordGroup.name, wordsCount: wordGroup.words_count ?? 0 })),
 );
-/** Words of every group, sorted by name, duplicates kept (the export options deal with them). */
-const words = computed(() =>
-    wordGroups.value.flatMap((wordGroup) => wordGroup.words).sort((a, b) => a.name.localeCompare(b.name, intlLocale())),
+/** Total words across the selected groups, duplicates kept. */
+const totalWordsCount = computed(() =>
+    wordGroups.value.reduce((total, wordGroup) => total + (wordGroup.words_count ?? 0), 0),
 );
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
-const pickerWordsCount = computed(() => {
-    const byId = new Map(wordGroups.value.map((wordGroup) => [wordGroup.id, wordGroup.words.length]));
-
-    return draftWordGroups.value.reduce((total, wordGroup) => total + (byId.get(wordGroup.id) ?? wordGroup.words_count ?? 0), 0);
-});
+const pickerWordsCount = computed(() =>
+    draftWordGroups.value.reduce((total, wordGroup) => total + (wordGroup.words_count ?? 0), 0),
+);
 const pickerSummary = computed(
     () =>
         `${t('games.prepare.selected', { n: draftWordGroups.value.length }, draftWordGroups.value.length)} · ${t(
@@ -98,8 +95,8 @@ const summary = computed(
     () =>
         `${t('games.prepare.selected', { n: wordGroups.value.length }, wordGroups.value.length)} · ${t(
             'games.prepare.wordsCount',
-            { n: numberFormat.value.format(words.value.length) },
-            words.value.length,
+            { n: numberFormat.value.format(totalWordsCount.value) },
+            totalWordsCount.value,
         )}`,
 );
 
@@ -110,7 +107,7 @@ async function restore(): Promise<void> {
     const ids = preparedWordGroupIds(route.query.groups);
     status.value = 'loading';
     try {
-        const [loaded] = await Promise.all([ids.length > 0 ? fetchWordGroupsExport(ids) : Promise.resolve([]), loadTemplateGame()]);
+        const [loaded] = await Promise.all([ids.length > 0 ? fetchWordGroupsByIds(ids) : Promise.resolve([]), loadTemplateGame()]);
         const byId = new Map(loaded.filter((wordGroup) => wordGroup.language === language.value).map((wordGroup) => [wordGroup.id, wordGroup]));
         wordGroups.value = ids.flatMap((id) => byId.get(id) ?? []);
         status.value = 'loaded';
@@ -163,7 +160,7 @@ function addDraftWordGroups(added: WordGroup[]): void {
     }
 }
 
-/** Applies the draft selection to the game, loading the words of newly added groups before closing the dialog. */
+/** Applies the draft selection to the game, fetching any newly added groups before closing the dialog. */
 async function applyWordGroups(): Promise<void> {
     if (isSavingGroups.value) {
         return;
@@ -180,7 +177,7 @@ async function applyWordGroups(): Promise<void> {
 
     isSavingGroups.value = true;
     try {
-        const loaded = await fetchWordGroupsExport(toAddIds);
+        const loaded = await fetchWordGroupsByIds(toAddIds);
         const loadedById = new Map(loaded.map((wordGroup) => [wordGroup.id, wordGroup]));
         wordGroups.value = draftWordGroupIds.value.flatMap((id) => existingById.get(id) ?? loadedById.get(id) ?? []);
         isPickerOpen.value = false;

@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * The game mode played in a Gribouille room (`GameLocation::Gribouille`).
+ * The game mode played in a Gribouille room.
  */
 enum GameMode: string
 {

@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Pages\IndexedLocales;
 use App\Http\Requests\ListGamesRequest;
 use App\Http\Requests\PlanGameRequest;
-use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
 use App\Http\Requests\UpdateGameRequest;
 use App\Http\Requests\UpdateGameVisibilityRequest;
@@ -91,17 +90,6 @@ class GameController extends Controller
         if ($wasPrivate && $newVisibility === Visibility::Public && $game->cancelled_at === null && $game->scheduled_at->isFuture()) {
             NotifyGameAlerts::dispatch($game)->afterCommit();
         }
-
-        return new GameResource($this->loadDetail($game, $request->user()));
-    }
-
-    /**
-     * Publishes (or replaces) the link of the Skribbl.io room, shown to the players while the game is on; they are told
-     * when it changes.
-     */
-    public function publishLink(PublishGameLinkRequest $request, Game $game): GameResource
-    {
-        $game->publishLink($request->validated('url'));
 
         return new GameResource($this->loadDetail($game, $request->user()));
     }

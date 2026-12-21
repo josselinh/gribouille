@@ -69,8 +69,6 @@ function keypath(notification: AppNotification): string {
             return `notifications.itemFavorited.${item}`;
         case 'game_registered':
             return 'notifications.games.registered';
-        case 'game_link_published':
-            return 'notifications.games.linkPublished';
         case 'game_room_opened':
             return 'notifications.games.roomOpened';
         case 'game_cancelled':
@@ -81,8 +79,6 @@ function keypath(notification: AppNotification): string {
             return `notifications.games.reminder.${notification.game?.reminder ?? 'day'}`;
         case 'game_overtime':
             return 'notifications.games.overtime';
-        case 'game_link_missing':
-            return 'notifications.games.linkMissing';
         case 'game_full':
             return 'notifications.games.full';
         case 'game_results':
@@ -105,8 +101,6 @@ function icon(notification: AppNotification): IconName {
             return 'favorites';
         case 'game_registered':
             return 'invite';
-        case 'game_link_published':
-            return 'link';
         case 'game_room_opened':
             return 'play';
         case 'game_cancelled':
@@ -117,8 +111,6 @@ function icon(notification: AppNotification): IconName {
             return 'clock';
         case 'game_overtime':
             return 'stop';
-        case 'game_link_missing':
-            return 'link';
         case 'game_full':
             return 'check';
         case 'game_results':
@@ -138,7 +130,7 @@ function destination(notification: AppNotification): RouteLocationRaw | null {
         return null;
     }
     if (item.kind === 'games') {
-        const name = notification.type === 'game_room_opened' ? 'games.play' : notification.type === 'game_link_missing' ? 'games.edit' : 'games.show';
+        const name = notification.type === 'game_room_opened' ? 'games.play' : 'games.show';
 
         return inSiteVersion({ name, params: { id: notification.game?.rescheduled_to_id ?? item.id } }, item.language);
     }

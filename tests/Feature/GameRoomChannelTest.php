@@ -50,12 +50,10 @@ class GameRoomChannelTest extends TestCase
     {
         $game = Game::factory()->onGribouille()->create();
         $privateGame = Game::factory()->onGribouille()->private()->create();
-        $skribblGame = Game::factory()->create();
         $cancelledGame = Game::factory()->onGribouille()->cancelled()->create();
 
         $this->actingAs(User::factory()->create())->postJson('/api/broadcasting/auth', $this->subscription($game))->assertOk();
         $this->actingAs(User::factory()->create())->postJson('/api/broadcasting/auth', $this->subscription($privateGame))->assertForbidden();
-        $this->actingAs($skribblGame->organizer)->postJson('/api/broadcasting/auth', $this->subscription($skribblGame))->assertForbidden();
         $this->actingAs($cancelledGame->organizer)->postJson('/api/broadcasting/auth', $this->subscription($cancelledGame))->assertForbidden();
     }
 

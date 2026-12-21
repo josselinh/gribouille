@@ -29,7 +29,6 @@ use App\Http\Controllers\Api\ShareInvitationController;
 use App\Http\Controllers\Api\SiteVersionController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WordController;
-use App\Http\Controllers\Api\WordExportController;
 use App\Http\Controllers\Api\WordGroupCollectionTargetController;
 use App\Http\Controllers\Api\WordGroupController;
 use App\Http\Controllers\Api\WordGroupSharingController;
@@ -136,7 +135,6 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
         Route::controller(GameController::class)->prefix('games/{game}')->name('games.')->group(function () {
             Route::put('/', 'update')->name('update');
             Route::put('visibility', 'updateVisibility')->name('visibility.update');
-            Route::put('link', 'publishLink')->name('link.update');
             Route::get('share-link', 'shareLink')->name('share-link');
             Route::post('share-link/regenerate', 'regenerateShareLink')->name('share-link.regenerate');
             Route::get('viewers', 'viewers')->name('viewers.index');
@@ -225,7 +223,7 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     Route::get('site-versions', SiteVersionController::class)->name('site-versions.index');
     Route::get('search/word-groups', [SearchController::class, 'wordGroups'])->name('search.word-groups');
     Route::get('search/group-collections', [SearchController::class, 'groupCollections'])->name('search.group-collections');
-    Route::get('export/word-groups', [WordExportController::class, 'wordGroups'])->name('export.word-groups');
+    Route::get('word-groups', [WordGroupController::class, 'index'])->name('word-groups.index');
     Route::get('word-groups/{word_group}', [WordGroupController::class, 'show'])->name('word-groups.show');
     Route::get('word-groups/{word_group}/words', [WordController::class, 'index'])->name('word-groups.words.index');
     Route::get('group-collections/{group_collection}', [GroupCollectionController::class, 'show'])->name('group-collections.show');
@@ -234,10 +232,6 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     Route::get('games', [GameController::class, 'index'])->name('games.index');
     Route::get('games/{game}', [GameController::class, 'show'])->name('games.show');
     Route::get('games/{game}/calendar.ics', GameCalendarController::class)->name('games.calendar');
-
-    // Skribbl.io export: every word of a group, unpaginated, or of each group of a collection.
-    Route::get('word-groups/{word_group}/export', [WordExportController::class, 'wordGroup'])->name('word-groups.export');
-    Route::get('group-collections/{group_collection}/export', [WordExportController::class, 'groupCollection'])->name('group-collections.export');
 });
 
 /*

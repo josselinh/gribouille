@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\GameLocation;
 use App\Enums\GameReminderTime;
 use App\Enums\InterfaceLocale;
 use App\Enums\Locale;
@@ -246,10 +245,9 @@ class CommunityActivitySeeder extends Seeder
 
         $movies = $this->plan('Movie night', [$this->wordGroup('Movies', Locale::En)], 'jack', now()->addMinutes(10), 'America/New_York');
         $movies->register($test);
-        $movies->publishLink('https://skribbl.io/?MoViEs42');
 
         $space = $this->plan('Space doodles', [$this->wordGroup('Space', Locale::En)], 'oliver', now()->addMinutes(15), 'Europe/London');
-        $space->update(['location' => GameLocation::Gribouille, 'shows_word_group' => true]);
+        $space->update(['shows_word_group' => true]);
         $space->register($test);
         // Opened without telling a WebSocket server, which may not run while seeding.
         Event::fakeFor(fn (): GamePlay => GamePlay::open($space), [GamePlayUpdated::class]);
@@ -295,7 +293,6 @@ class CommunityActivitySeeder extends Seeder
         $duo->register($this->user('jack'));
 
         $quiz = $this->plan('Lunch quiz', [$this->wordGroup('Movies', Locale::En)], 'emma', now()->subHour(), 'Europe/London');
-        $quiz->update(['location' => GameLocation::Gribouille]);
         $quiz->register($test);
         $quiz->end();
         $test->notify(new GameResults($quiz));

@@ -253,4 +253,25 @@ class WordGroupControllerTest extends TestCase
 
         $this->assertModelExists($wordGroup);
     }
+
+    public function test_index_returns_visible_word_groups_for_given_ids_with_word_counts(): void
+    {
+        $user = User::factory()->create();
+        $publicGroup = WordGroup::factory()->public()->has(Word::factory()->count(2))->create(['name' => 'Animals']);
+        $ownPrivateGroup = WordGroup::factory()->private()->createdBy($user)->has(Word::factory()->count(1))->create(['name' => 'Mine']);
+        $hiddenPrivateGroup = WordGroup::factory()->private()->create(['name' => 'Secret']);
+
+        $query = http_build_query(['ids' => [$publicGroup->id, $ownPrivateGroup->id, $hiddenPrivateGroup->id]]);
+
+        $this->actingAs($user)
+            ->getJson("/api/word-groups?{$query}")
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $publicGroup->id)
+            ->assertJsonPath('data.0.words_count', 2)
+            ->assertJsonPath('data.1.id', $ownPrivateGroup->id)
+            ->assertJsonPath('data.1.words_count', 1);
+
+        $this->getJson('/api/word-groups')->assertUnprocessable()->assertJsonValidationErrors(['ids']);
+    }
 }

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { createWords } from '@/api/words';
 import { useForm } from '@/composables/useForm';
 import { primaryButtonClass } from '@/lib/buttons';
-import { formatWordList, parseWordList } from '@/lib/wordExport';
+import { parseWordList } from '@/lib/words';
 import type { CreateWordsResponse } from '@/types/api';
 import type { Word } from '@/types/models';
 
@@ -45,7 +45,7 @@ async function submit(): Promise<void> {
     await form.submit(async () => {
         const response = await createWords(props.wordGroupId, names);
         result.value = response;
-        form.data.names = formatWordList(response.invalid.map((invalidName) => invalidName.name), 'comma');
+        form.data.names = response.invalid.map((invalidName) => invalidName.name).join(', ');
         if (response.data.length > 0) {
             emit('added', response.data);
         }

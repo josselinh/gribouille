@@ -17,13 +17,11 @@ import {
     type GamePlaceSettings,
 } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
-import { EXPORT_MAX_CHARACTERS, SCORE_THRESHOLD_MAX, SKRIBBL_MAX_CHARACTERS, WORD_SEPARATORS } from '@/lib/wordExport';
+import { SCORE_THRESHOLD_MAX } from '@/lib/words';
 
 /**
- * The rules of a game, changed until it starts or its room opens. On Gribouille, a live preview of what guessers see
- * followed by the room's settings in clear groups (turn pacing & word choice, hints, who draws, and words played).
- * Elsewhere (Skribbl.io or another site), only the word export settings: separator, character limit, low-score cutoff,
- * duplicate removal, and shuffle order.
+ * The rules of a game, changed until it starts or its room opens: mode selector, mode settings (with a live preview
+ * for Draw & guess), and words played (low-score cutoff and duplicate removal).
  */
 defineProps<{
     errors: Partial<Record<string, string>>;
@@ -37,10 +35,8 @@ const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 /** The threshold with a true minus sign, as `Intl` writes a hyphen in some languages. */
 const threshold = computed(() => numberFormat.value.format(settings.value.score_threshold).replace('-', '\u2212'));
 
-const isSkribbl = computed(() => settings.value.location === 'skribbl');
-const isOnGribouille = computed(() => settings.value.location === 'gribouille');
-const isTelephone = computed(() => isOnGribouille.value && settings.value.mode === 'telephone');
-const isImpostor = computed(() => isOnGribouille.value && settings.value.mode === 'impostor');
+const isTelephone = computed(() => settings.value.mode === 'telephone');
+const isImpostor = computed(() => settings.value.mode === 'impostor');
 
 watch(
     () => settings.value.mode,
@@ -60,7 +56,6 @@ const wordChoices = computed(() => {
     return Array.from({ length: ROOM_MAX_WORD_CHOICES - min + 1 }, (_, index) => min + index);
 });
 const revealedLetters = Array.from({ length: ROOM_MAX_REVEALED_LETTERS + 1 }, (_, index) => index);
-const maxCharacters = computed(() => (isSkribbl.value ? SKRIBBL_MAX_CHARACTERS : EXPORT_MAX_CHARACTERS));
 
 /** Deterministic reveal order spread evenly across the sample clue word. */
 const PREFERRED_REVEAL_ORDER = [3, 7, 1, 5, 2, 6, 4, 8];
@@ -106,11 +101,10 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
 
 <template>
     <fieldset>
-        <legend class="sr-only">{{ $t('games.form.export.legend') }}</legend>
-        <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t(isOnGribouille ? 'games.form.room.help' : 'games.form.export.help') }}</p>
+        <legend class="sr-only">{{ $t('games.form.sections.rules') }}</legend>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.help') }}</p>
 
         <div class="mt-4 space-y-5 text-sm">
-            <template v-if="isOnGribouille">
                 <!-- Game mode selector. -->
                 <div class="space-y-2">
                     <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.mode') }}</h3>
@@ -399,73 +393,27 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                     </div>
                 </div>
                 </template>
-            </template>
 
-            <!-- Group 4: Words played (and sole group for Skribbl / other sites). -->
+            <!-- Words played. -->
             <div class="space-y-2">
-                <h3 v-if="isOnGribouille" class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.words') }}</h3>
+                <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.words') }}</h3>
                 <div :class="groupCardClass">
-                    <div v-if="settings.location === 'other'" class="p-4">
-                        <fieldset>
-                            <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('exports.list.separator.label') }}</legend>
-                            <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.word_separator ? true : undefined">
-                                <label v-for="option in WORD_SEPARATORS" :key="option" :class="chipClass">
-                                    <input v-model="settings.word_separator" type="radio" name="game-word-separator" :value="option" class="sr-only" />
-                                    {{ $t(`exports.list.separator.${option}`) }}
-                                </label>
-                            </div>
-                        </fieldset>
-                        <p v-if="errors.word_separator" :class="errorClass">{{ errors.word_separator }}</p>
-                    </div>
-
-                    <div v-if="!isOnGribouille" class="p-4">
-                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                            <label class="inline-flex cursor-pointer items-center gap-3 has-disabled:cursor-default has-disabled:opacity-60">
-                                <input v-model="settings.limits_characters" type="checkbox" :class="checkboxClass" :disabled="isSkribbl" />
-                                <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.export.limitCharacters') }}</span>
-                            </label>
-                            <div
-                                class="ml-7 inline-flex h-9 shrink-0 self-start overflow-hidden rounded-lg border border-zinc-300 bg-white focus-within:border-brand-500 focus-within:ring-1 focus-within:ring-brand-500 dark:border-zinc-700 dark:bg-zinc-900 dark:focus-within:border-brand-400 dark:focus-within:ring-brand-400 sm:ml-0 sm:self-auto"
-                                :class="{
-                                    'border-red-500 focus-within:border-red-500 focus-within:ring-red-500': errors.max_characters,
-                                    'opacity-50': !settings.limits_characters,
-                                }"
-                            >
-                                <input
-                                    v-model.number="settings.max_characters"
-                                    type="number"
-                                    inputmode="numeric"
-                                    min="1"
-                                    :max="maxCharacters"
-                                    :disabled="!settings.limits_characters"
-                                    :aria-label="$t('games.form.export.maxCharacters')"
-                                    :aria-invalid="errors.max_characters ? true : undefined"
-                                    class="h-full w-24 bg-transparent px-3 text-right text-sm text-zinc-900 tabular-nums focus:outline-none disabled:cursor-default dark:text-zinc-100"
-                                />
-                                <span class="flex items-center border-l border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-400">
-                                    {{ $t('games.form.export.charactersUnit') }}
-                                </span>
-                            </div>
-                        </div>
-                        <p v-if="errors.max_characters" :class="errorClass">{{ errors.max_characters }}</p>
-                    </div>
-
                     <div class="p-4">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                             <label class="inline-flex cursor-pointer items-center gap-3">
                                 <input v-model="settings.excludes_low_scored" type="checkbox" :class="checkboxClass" />
-                                <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('exports.list.excludeLowScored') }}</span>
+                                <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.words.excludeLowScored') }}</span>
                             </label>
                             <div
                                 role="group"
-                                :aria-label="$t('exports.list.thresholdLabel')"
+                                :aria-label="$t('games.form.words.thresholdLabel')"
                                 class="ml-7 inline-flex shrink-0 self-start overflow-hidden rounded-lg border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900 sm:ml-0 sm:self-auto"
                                 :class="{ 'opacity-50': !settings.excludes_low_scored }"
                             >
                                 <button
                                     type="button"
                                     :class="stepButtonClass"
-                                    :aria-label="$t('exports.list.lowerThreshold')"
+                                    :aria-label="$t('games.form.words.lowerThreshold')"
                                     :disabled="!settings.excludes_low_scored"
                                     @click="settings.score_threshold--"
                                 >
@@ -475,12 +423,12 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                                     class="flex min-w-36 items-center justify-center border-x border-zinc-200 px-3 py-1 text-center text-sm text-zinc-700 tabular-nums dark:border-zinc-800 dark:text-zinc-200"
                                     aria-live="polite"
                                 >
-                                    {{ $t('exports.list.threshold', { threshold }) }}
+                                    {{ $t('games.form.words.threshold', { threshold }) }}
                                 </span>
                                 <button
                                     type="button"
                                     :class="stepButtonClass"
-                                    :aria-label="$t('exports.list.raiseThreshold')"
+                                    :aria-label="$t('games.form.words.raiseThreshold')"
                                     :disabled="!settings.excludes_low_scored || settings.score_threshold >= SCORE_THRESHOLD_MAX"
                                     @click="settings.score_threshold++"
                                 >
@@ -493,12 +441,7 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
 
                     <label :class="checkboxRowClass">
                         <input v-model="settings.removes_duplicates" type="checkbox" :class="[checkboxClass, 'mt-0.5']" />
-                        <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('exports.list.deduplicate') }}</span>
-                    </label>
-
-                    <label v-if="!isOnGribouille" :class="checkboxRowClass">
-                        <input v-model="settings.shuffles_words" type="checkbox" :class="[checkboxClass, 'mt-0.5']" />
-                        <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('exports.list.shuffle') }}</span>
+                        <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.words.deduplicate') }}</span>
                     </label>
                 </div>
             </div>

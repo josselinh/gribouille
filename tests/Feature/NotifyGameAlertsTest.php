@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\GameDrawers;
-use App\Enums\GameLocation;
 use App\Enums\Locale;
 use App\Enums\Visibility;
 use App\Enums\WordGroupsMatch;
@@ -36,7 +35,6 @@ class NotifyGameAlertsTest extends TestCase
             'scheduled_at' => now()->addDays(2),
             'ends_at' => now()->addDays(2)->addHour(),
             'timezone' => 'Europe/Paris',
-            'location' => GameLocation::Gribouille,
             'capacity' => 8,
             'turn_seconds' => 60,
             'choosing_seconds' => 15,
@@ -58,7 +56,6 @@ class NotifyGameAlertsTest extends TestCase
             'scheduled_at' => now()->addDays(3),
             'ends_at' => now()->addDays(3)->addHour(),
             'timezone' => 'Europe/Paris',
-            'location' => GameLocation::Gribouille,
             'capacity' => 8,
             'turn_seconds' => 60,
             'choosing_seconds' => 15,
@@ -89,7 +86,6 @@ class NotifyGameAlertsTest extends TestCase
             'scheduled_at' => $scheduledAt,
             'ends_at' => $scheduledAt->copy()->addMinutes(45),
             'timezone' => 'Europe/Paris',
-            'location' => GameLocation::Gribouille,
             'capacity' => 8,
             'turn_seconds' => 60,
             'choosing_seconds' => 15,
@@ -117,7 +113,6 @@ class NotifyGameAlertsTest extends TestCase
                 'time_slots' => ['evening'],
                 'weekdays' => [5],
                 'sizes' => ['medium'],
-                'locations' => ['gribouille'],
                 'drawers' => GameDrawers::Organizer->value,
                 'organizer' => 'Alice',
             ],

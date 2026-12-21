@@ -50,37 +50,17 @@
             "private": "Seen only by you, its players and those you send its link to."
         },
         "edited": "The game was updated.",
-        "location": {
-            "legend": "Where is the game played?",
-            "help": "They can change until {minutes} minutes before the start.",
-            "gribouille": {
-                "label": "Here, on Gribouille",
-                "description": "Draw and guess right on the site."
-            },
-            "skribbl": {
-                "label": "Skribbl.io",
-                "description": "In a private Skribbl.io room: the words separated by commas, {max} characters at most."
-            },
-            "other": {
-                "label": "Elsewhere",
-                "description": "On another site or app: you choose how its words are separated."
-            }
-        },
-        "roomUrl": {
-            "label": "Link of the room (optional)",
-            "hint": "Paste it now or later on the page of the game. The players see it {minutes} minutes before the start."
-        },
-        "export": {
-            "legend": "Words of the game",
-            "help": "On the page of the game, you will copy its words with these settings.",
-            "limitCharacters": "Limit the number of characters",
-            "maxCharacters": "Limit of characters",
-            "charactersUnit": "characters"
+        "words": {
+            "excludeLowScored": "Leave out low-scored words",
+            "thresholdLabel": "Score threshold",
+            "lowerThreshold": "Lower the threshold",
+            "raiseThreshold": "Raise the threshold",
+            "threshold": "{threshold} or less",
+            "deduplicate": "Remove duplicates"
         },
         "sections": {
             "details": "Presentation",
             "schedule": "Date and players",
-            "location": "Place of the game",
             "rules": "Rules of the game"
         },
         "rightNow": "Right now",
@@ -152,11 +132,7 @@
         }
     },
     "show": {
-        "pageTitle": {
-            "gribouille": "Gribouille game: {name}",
-            "skribbl": "Skribbl.io game: {name}",
-            "other": "Drawing game: {name}"
-        },
+        "pageTitle": "Gribouille game: {name}",
         "notFound": {
             "title": "Game not found",
             "description": "This game does not exist, or it is private and you did not open its link."
@@ -164,25 +140,11 @@
         "loadFailed": "The game could not be loaded.",
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
-        "seeNewGame": "See the new game",
-        "location": {
-            "gribouille": "Played here, on Gribouille",
-            "skribbl": "Played on Skribbl.io",
-            "other": "Played on another site"
-        }
+        "seeNewGame": "See the new game"
     },
     "join": {
         "title": "Join the game",
-        "howLink": "The link to the game will be available here {minutes} minutes before it starts, for the registered players only.",
-        "howWords": "The words of the groups may change until the game starts.",
-        "open": {
-            "gribouille": "Open the game",
-            "skribbl": "Open the game on Skribbl.io",
-            "other": "Open the game"
-        },
-        "notYet": "Link not available yet",
         "opensAt": "expected from {time}",
-        "howNotified": "Registered players are told when the link is available, besides the reminder they choose.",
         "howEnd": "The end time is an estimate: the organizer ends the game whenever they like."
     },
     "registration": {
@@ -210,20 +172,15 @@
         "prefix": "Remind me:",
         "none": "No",
         "tooLate": {
-            "room": "Too late for a reminder: you will be told when the room opens.",
-            "link": "Too late for a reminder: you will be told when the link is available."
+            "room": "Too late for a reminder: you will be told when the room opens."
         }
     },
     "calendar": {
         "title": "Add to my calendar",
         "google": "Google Calendar",
         "ics": "Other calendar (.ics)",
-        "eventTitle": {
-            "gribouille": "Gribouille game: {name}",
-            "skribbl": "Skribbl.io game: {name}",
-            "other": "Drawing game: {name}"
-        },
-        "eventDetails": "The link to the game will be available on its page shortly before it starts: {url}",
+        "eventTitle": "Gribouille game: {name}",
+        "eventDetails": "The room of the game opens on its page shortly before it starts: {url}",
         "button": "Calendar"
     },
     "cancel": {
@@ -278,8 +235,7 @@
         "restoreFailed": "The groups could not be loaded.",
         "empty": "No group yet. Find groups to play with, alone or within collections.",
         "selected": "No group | 1 group | {n} groups",
-        "wordsCount": "no word | 1 word | {n} words",
-        "export": "Export the words"
+        "wordsCount": "no word | 1 word | {n} words"
     },
     "find": {
         "title": "Find a game",
@@ -339,12 +295,6 @@
                 "medium": "1 to 1.5 hours",
                 "long": "2 hours and more"
             },
-            "location": {
-                "legend": "Location:",
-                "gribouille": "Gribouille",
-                "skribbl": "Skribbl.io",
-                "other": "External"
-            },
             "modes": {
                 "legend": "Mode:",
                 "guessing": "Draw & guess",
@@ -395,7 +345,7 @@
         "title": "Manage the game",
         "pageTitle": "{title} · {name}",
         "forbidden": "Only the organizer can manage this game.",
-        "started": "The game has started: its date, place and rules no longer change. Its duration can still be adjusted.",
+        "started": "The game has started: its date and rules no longer change. Its duration can still be adjusted.",
         "closed": "This game is over or cancelled: it can no longer be changed.",
         "over": "This game is over: only its visibility can still change.",
         "sections": {
@@ -405,7 +355,7 @@
         "cancelHelp": "Cancelling the game tells its players. It stays listed as cancelled.",
         "deleteHelp": "Deleting the game removes it for good.",
         "deleteHelpActive": "Deleting the game removes it for good. Its players are told.",
-        "rulesLocked": "The game starts soon: its place and rules no longer change. Its link can still be published."
+        "rulesLocked": "The game starts soon: its rules no longer change."
     },
     "end": {
         "button": "End the game",
@@ -419,7 +369,6 @@
     },
     "rules": {
         "title": "Rules of the game",
-        "maxCharacters": "{n} characters at most in all",
         "lowScored": "Words scored {threshold} or less left out",
         "deduplicated": "Duplicates removed",
         "none": "Every word of the groups is played.",

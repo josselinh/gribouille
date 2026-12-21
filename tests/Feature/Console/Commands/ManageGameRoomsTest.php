@@ -12,18 +12,16 @@ class ManageGameRoomsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_opens_the_rooms_of_the_games_played_on_gribouille_shortly_before_their_start(): void
+    public function test_opens_the_rooms_of_the_games_shortly_before_their_start(): void
     {
-        $due = Game::factory()->onGribouille()->startingAt(now()->addMinutes(GamePlay::OPENS_MINUTES_BEFORE))->create();
-        $notYet = Game::factory()->onGribouille()->startingAt(now()->addMinutes(GamePlay::OPENS_MINUTES_BEFORE + 1))->create();
-        $onSkribbl = Game::factory()->ongoing()->create();
-        $cancelled = Game::factory()->onGribouille()->ongoing()->cancelled()->create();
+        $due = Game::factory()->startingAt(now()->addMinutes(GamePlay::OPENS_MINUTES_BEFORE))->create();
+        $notYet = Game::factory()->startingAt(now()->addMinutes(GamePlay::OPENS_MINUTES_BEFORE + 1))->create();
+        $cancelled = Game::factory()->ongoing()->cancelled()->create();
 
         $this->artisan('games:manage-rooms')->assertSuccessful();
 
         $this->assertTrue($due->play()->exists());
         $this->assertFalse($notYet->play()->exists());
-        $this->assertFalse($onSkribbl->play()->exists());
         $this->assertFalse($cancelled->play()->exists());
     }
 

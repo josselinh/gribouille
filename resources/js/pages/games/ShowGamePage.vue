@@ -3,7 +3,6 @@ import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { fetchWordGroupsExport, type ExportedWord } from '@/api/exports';
 import {
     endGame,
     fetchGame,
@@ -28,14 +27,13 @@ import UserAvatar from '@/components/UserAvatar.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
-import WordsExportButton from '@/components/WordsExportButton.vue';
 import { useNow } from '@/composables/useNow';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { listPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
-import { canStillRemind, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
+import { canStillRemind, formatGameStart, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass, listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
@@ -44,11 +42,10 @@ import type { Game, GameReminderTime } from '@/types/models';
 
 /**
  * Page of a game: its title, when it takes place (in its organizer's time zone, and for the device), the groups its words
- * come from (those the user can see), its visibility, seats and text; how it works (the link of the room comes shortly
- * before the start, the words may change until then); registering, the reminder chosen on the page, and the link once
- * published, for its players; the link as published and "Manage" (the page managing the game: its details, place,
- * link and rules, sharing a private game, cancelling and deleting it), for its organizer; adding it to a calendar; and
- * its players.
+ * come from (those the user can see), its visibility, seats and text; how it works (the room opens shortly before the
+ * start, the words may change until then); registering, the reminder chosen on the page, and entering or watching the
+ * room once open; "Manage" (the page managing the game: its details, rules, sharing a private game, cancelling and
+ * deleting it), for its organizer; adding it to a calendar; its results once played; and its players.
  */
 const route = useRoute();
 const router = useRouter();
@@ -72,18 +69,17 @@ const wordsCount = computed(() => game.value?.word_groups?.reduce((count, wordGr
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 
 /**
- * What the export settings change for the players, set when the game was planned: the limit of characters, the words
- * drawn, those scored too low left out, duplicates removed (the order and separator only matter to the organizer).
+ * What the word settings change for the players, set when the game was planned: low-scored words left out, duplicates
+ * removed.
  */
 const wordRules = computed(() => {
-    const settings = game.value?.export;
+    const settings = game.value?.word_settings;
     if (!settings) {
         return [];
     }
     const format = numberFormat.value;
 
     return [
-        settings.max_characters !== null ? t('games.rules.maxCharacters', { n: format.format(settings.max_characters) }) : null,
         /* A true minus sign, as `Intl` writes a hyphen in some languages. */
         settings.score_threshold !== null ? t('games.rules.lowScored', { threshold: format.format(settings.score_threshold).replace('-', '\u2212') }) : null,
         settings.removes_duplicates ? t('games.rules.deduplicated') : null,
@@ -129,11 +125,10 @@ const roomRules = computed(() => {
 });
 const rules = computed(() => [...roomRules.value, ...(wordRules.value.length > 0 || roomRules.value.length === 0 ? wordRules.value : [t('games.rules.none')])]);
 /** Like the title the server gives the page (`seo.game.title`), for the previews of a shared link. */
-usePageTitle(() => (game.value ? t(`games.show.pageTitle.${game.value.location}`, { name: game.value.title }) : null));
+usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.title }) : null));
 useBreadcrumb(() => game.value?.title ?? null);
 
 const isStillToBePlayed = computed(() => game.value !== null && ['upcoming', 'ongoing'].includes(game.value.status));
-const isLinkTime = computed(() => game.value !== null && new Date(game.value.link_opens_at) <= now.value && game.value.status !== 'past');
 
 async function load(): Promise<void> {
     status.value = 'loading';
@@ -254,27 +249,6 @@ async function end(): Promise<void> {
     }
 }
 
-/* The words of the groups the user can see, reloaded on each opening of the export so that it has the latest ones. */
-const exportedWords = ref<ExportedWord[]>([]);
-const isLoadingWords = ref(false);
-const hasWordsFailed = ref(false);
-
-async function loadWords(): Promise<void> {
-    if (!game.value?.word_groups?.length) {
-        return;
-    }
-    isLoadingWords.value = true;
-    hasWordsFailed.value = false;
-    try {
-        const wordGroups = await fetchWordGroupsExport(game.value.word_groups.map((wordGroup) => wordGroup.id));
-        exportedWords.value = wordGroups.flatMap((wordGroup) => wordGroup.words).sort((a, b) => a.name.localeCompare(b.name, intlLocale()));
-    } catch {
-        hasWordsFailed.value = true;
-    } finally {
-        isLoadingWords.value = false;
-    }
-}
-
 /* Calendars. */
 const pageUrl = computed(() => (game.value ? new URL(router.resolve({ name: 'games.show', params: { id: game.value.id } }).href, window.location.origin).href : ''));
 
@@ -293,44 +267,38 @@ const replanLink = computed(() => {
 });
 
 /*
- * What a player does first, at the start of the title card's actions: registering, unregistering, opening the room once
- * registered. The organizer, told so next to the badges and managing the link on the page managing the game, does none
- * of them.
+ * What a player does first: registering, unregistering, entering or watching the room. The organizer manages the game
+ * from its management page and never unregisters.
  */
-/** The room opens from 30 minutes before the start, for the players and the organizer alike (who has its link at once). */
-const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && isLinkTime.value && Boolean(game.value?.room_url));
 const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unregister ?? false));
-
-/* A game played on Gribouille has a room of its own, which opens by itself shortly before the start and its players enter. */
-const isOnGribouille = computed(() => game.value?.location === 'gribouille');
-const canEnterRoom = computed(() => isOnGribouille.value && game.value?.can.play === true && game.value.play != null && game.value.play.status !== 'ended');
+const canEnterRoom = computed(() => game.value?.can.play === true && game.value.play != null && game.value.play.status !== 'ended');
 /** Whoever sees the game watches its open room, a player too (on a TV, for example). */
-const canWatchRoom = computed(() => isOnGribouille.value && game.value?.can.watch === true && game.value.play != null && game.value.play.status !== 'ended');
+const canWatchRoom = computed(() => game.value?.can.watch === true && game.value.play != null && game.value.play.status !== 'ended');
 
 /**
  * Message of the title card about joining the game while it is still to be played: how visitors register, when the
- * link or the room comes for a registered player (and the room for the organizer), or why one can no longer register.
+ * room opens for a registered player (and the organizer), or why one can no longer register.
  */
 const playerNotice = computed<'sign-in' | 'link-not-yet' | 'closed' | null>(() => {
     if (game.value === null || !isStillToBePlayed.value) {
         return null;
     }
     if (isOrganizer.value) {
-        return isOnGribouille.value && game.value.play == null ? 'link-not-yet' : null;
+        return game.value.play == null ? 'link-not-yet' : null;
     }
     if (!isMember.value) {
         return 'sign-in';
     }
     if (isRegistered.value) {
-        return (isOnGribouille.value ? game.value.play != null : Boolean(game.value.room_url)) ? null : 'link-not-yet';
+        return game.value.play != null ? null : 'link-not-yet';
     }
 
     return game.value.can.register ? null : 'closed';
 });
 
-/** When the room on Gribouille, or the link elsewhere, comes for the players, while it is still to come. */
+/** When the room opens, while it is still to come. */
 const opensAt = computed(() => {
-    const opening = isOnGribouille.value ? game.value?.room_opens_at : game.value?.link_opens_at;
+    const opening = game.value?.room_opens_at;
 
     return opening && new Date(opening) > now.value ? opening : null;
 });
@@ -370,7 +338,6 @@ const hasActions = computed(
                             :duration-minutes="game.duration_minutes"
                         />
                     </p>
-                    <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`games.show.location.${game.location}`) }}</p>
                     <div class="flex flex-wrap items-center gap-1.5">
                         <VisibilityBadge :visibility="game.visibility" />
                         <!-- Members open the list of the players; visitors, never given their names, only see the count. -->
@@ -403,7 +370,7 @@ const hasActions = computed(
                 <!-- When the link comes, or why registering is closed; visitors are told how to register under "Join the game". -->
                 <div v-if="playerNotice && playerNotice !== 'sign-in'" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <p v-if="playerNotice === 'link-not-yet'" class="text-sm">
-                        <span class="font-medium">{{ isOnGribouille ? $t('room.join.notYet') : $t('games.join.notYet') }}</span>
+                        <span class="font-medium">{{ $t('room.join.notYet') }}</span>
                         <span v-if="opensAt" class="text-zinc-500 dark:text-zinc-400">
                             · {{ $t('games.join.opensAt', { time: formatGameStart(opensAt) }) }}
                         </span>
@@ -443,7 +410,7 @@ const hasActions = computed(
                     </p>
                 </div>
                 <p v-else-if="isTooLateToRemind" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
-                    {{ isOnGribouille ? $t('games.reminders.tooLate.room') : $t('games.reminders.tooLate.link') }}
+                    {{ $t('games.reminders.tooLate.room') }}
                 </p>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
@@ -482,11 +449,10 @@ const hasActions = computed(
                 </div>
 
                 <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
-                    <li v-if="isOnGribouille">{{ $t('room.join.how', { minutes: ROOM_OPENS_MINUTES_BEFORE }) }}</li>
-                    <li v-else>{{ $t('games.join.howLink', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
-                    <li v-if="isOnGribouille">{{ $t('room.join.howLaunch', { minutes: ROOM_LAUNCHES_MINUTES_AFTER }) }}</li>
-                    <li>{{ isOnGribouille ? $t('room.join.howNotified') : $t('games.join.howNotified') }}</li>
-                    <li>{{ isOnGribouille ? $t('room.join.howWords') : $t('games.join.howWords') }}</li>
+                    <li>{{ $t('room.join.how', { minutes: ROOM_OPENS_MINUTES_BEFORE }) }}</li>
+                    <li>{{ $t('room.join.howLaunch', { minutes: ROOM_LAUNCHES_MINUTES_AFTER }) }}</li>
+                    <li>{{ $t('room.join.howNotified') }}</li>
+                    <li>{{ $t('room.join.howWords') }}</li>
                     <li>{{ $t('games.join.howEnd') }}</li>
                 </ul>
 
@@ -496,7 +462,7 @@ const hasActions = computed(
                     :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
                 />
 
-                <div v-if="game.can.register || canUnregister || canOpenRoom || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
+                <div v-if="game.can.register || canUnregister || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
                     <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
                         <AppIcon name="leave" />
                         {{ $t('games.registration.unregister') }}
@@ -511,10 +477,6 @@ const hasActions = computed(
                         <AppIcon name="check" />
                         {{ $t('games.registration.register') }}
                     </button>
-                    <a v-if="canOpenRoom" :href="game.room_url!" target="_blank" rel="noopener noreferrer" :class="primaryButtonClass">
-                        <AppIcon name="link" />
-                        {{ $t(`games.join.open.${game.location}`) }}
-                    </a>
                     <RouterLink v-if="canWatchRoom" :to="{ name: 'games.watch', params: { id: game.id } }" :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass">
                         <AppIcon name="eye" />
                         {{ $t('room.join.watch') }}
@@ -531,9 +493,9 @@ const hasActions = computed(
             </section>
 
             <!-- Once the play of its room is over and played: its ranking and its drawings. -->
-            <GamePlayResults v-if="isOnGribouille && game.play?.results" class="mt-4" :game-id="game.id" :results="game.play.results" :only-organizer-draws="game.room?.only_organizer_draws" />
+            <GamePlayResults v-if="game.play?.results" class="mt-4" :game-id="game.id" :results="game.play.results" :only-organizer-draws="game.room?.only_organizer_draws" />
 
-            <!-- The rules of the game: how its room plays on Gribouille, and what its export settings change for the players. -->
+            <!-- The rules of the game: how its room plays and which words are played. -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-rules-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="game-rules-title" class="text-lg font-semibold">{{ $t('games.rules.title') }}</h2>
@@ -544,7 +506,7 @@ const hasActions = computed(
                 <p v-else class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.rules.none') }}</p>
             </section>
 
-            <!-- The groups the words come from; the organizer also gets the words to paste into the room, as the game exports them. Hidden when there is no group to show. -->
+            <!-- The groups the words come from. Hidden when there is no group to show. -->
             <section v-if="game.word_groups?.length" class="mt-12" aria-labelledby="game-words-title">
                 <div :class="cardSectionHeaderClass">
                     <h2 id="game-words-title" :class="cardSectionTitleClass">
@@ -560,17 +522,6 @@ const hasActions = computed(
                         <WordGroupCard :word-group="wordGroup" />
                     </li>
                 </ul>
-                <div v-if="isOrganizer && !isOnGribouille" class="mt-4 flex justify-end">
-                    <WordsExportButton
-                        :words="exportedWords"
-                        :settings="game.export"
-                        :location="game.location"
-                        :is-loading="isLoadingWords"
-                        :has-failed="hasWordsFailed"
-                        @open="loadWords"
-                        @retry="loadWords"
-                    />
-                </div>
             </section>
 
             <ModalDialog v-if="game.players" v-model:open="isShowingPlayers" :title="`${$t('games.players.title')} (${game.players_count} / ${game.capacity})`">
@@ -613,7 +564,7 @@ const hasActions = computed(
             <ConfirmDialog
                 v-model:open="isConfirmingEnd"
                 :title="$t('games.end.title')"
-                :message="isOnGribouille && game.play != null && game.play.status !== 'ended' ? $t('games.end.messageRoom') : $t('games.end.message')"
+                :message="game.play != null && game.play.status !== 'ended' ? $t('games.end.messageRoom') : $t('games.end.message')"
                 :confirm-label="$t('games.end.button')"
                 :is-processing="isEnding"
                 :error="endError"
