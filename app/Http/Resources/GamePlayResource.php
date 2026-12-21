@@ -2,9 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\GameMode;
 use App\Models\GameGuessingTurn;
 use App\Models\GamePlay;
+use App\Models\GameTelephoneChain;
+use App\Models\GameTelephoneStep;
 use App\Models\User;
+use App\Services\GamePlays\TelephoneEngine;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -85,6 +89,8 @@ class GamePlayResource extends JsonResource
                 'shows_first_letter' => $this->shows_first_letter,
                 'shows_word_group' => $this->shows_word_group,
                 'only_organizer_draws' => $this->only_organizer_draws,
+                'description_seconds' => $this->description_seconds,
+                'max_chain_steps' => $this->max_chain_steps,
             ],
             'launches_at' => $this->launches_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
@@ -108,8 +114,9 @@ class GamePlayResource extends JsonResource
                 ->map(fn (User $spectator): array => ['id' => $spectator->id, 'name' => $spectator->name, 'is_read_only' => $spectator->spectating->is_read_only])
                 ->all(),
             'my_exclusion_votes' => $this->when(! $this->isForRoom && $viewer !== null && ! $this->isEnded(), fn (): array => $this->exclusionVotesOf($viewer)),
-            'turn' => $turn === null ? null : $this->turnState($turn, $viewer),
-            'choices' => $this->when(! $this->isForRoom, fn (): array => $this->choicesFor($turn, $viewer)),
+            'turn' => $this->mode === GameMode::Guessing && $turn !== null ? $this->turnState($turn, $viewer) : null,
+            'choices' => $this->when(! $this->isForRoom, fn (): array => $this->mode === GameMode::Guessing ? $this->choicesFor($turn, $viewer) : []),
+            'telephone' => $this->when($this->mode === GameMode::Telephone, fn (): array => $this->telephoneState($viewer)),
             'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages(withSpectatorComments: $this->isForSpectator)),
             'server_time' => now()->toIso8601String(),
         ];
@@ -161,5 +168,118 @@ class GamePlayResource extends JsonResource
                 'word_group_name' => $this->shows_word_group ? $word->word_group_name : null,
             ])
             ->all();
+    }
+
+    /**
+     * Telephone mode state: public round summary, viewer's private current step, and revealed chains.
+     *
+     * @return array<string, mixed>
+     */
+    private function telephoneState(?User $viewer): array
+    {
+        $round = $this->currentTelephoneRound();
+        if ($round === null) {
+            return [
+                'round' => null,
+                'my_step' => null,
+                'chains' => [],
+            ];
+        }
+
+        $engine = app(TelephoneEngine::class);
+        $activeIds = $engine->activePlayerIds($this->resource, $round);
+        $chainsCount = $round->chains()->count();
+
+        $readyUserIds = GameTelephoneStep::query()
+            ->whereHas('chain', fn ($query) => $query->where('game_telephone_round_id', $round->getKey()))
+            ->where('step_number', $round->current_step)
+            ->whereIn('author_id', $activeIds)
+            ->whereNotNull('ready_at')
+            ->pluck('author_id')
+            ->values()
+            ->all();
+
+        $myStep = null;
+        if (! $this->isForRoom && ! $this->isForSpectator && $viewer !== null && $round->isPlaying()) {
+            $step = $engine->stepOfUser($round, $viewer, $round->current_step);
+            if ($step !== null) {
+                $myStep = [
+                    'id' => $step->id,
+                    'step_number' => $step->step_number,
+                    'kind' => $step->kind->value,
+                    'description' => $step->description,
+                    'has_drawing' => $step->drawing_path !== null,
+                    'is_ready' => $step->isReady(),
+                    'prompt' => $engine->promptFor($this->resource, $step, $viewer),
+                ];
+            }
+        }
+
+        $chains = [];
+        if ($round->isRevealing() || $round->isEnded()) {
+            $reportedIds = $viewer !== null && ! $this->isForRoom && ! $this->isForSpectator
+                ? GameTelephoneStep::query()
+                    ->whereHas('chain', fn ($query) => $query->where('game_telephone_round_id', $round->getKey()))
+                    ->whereHas('reports', fn ($query) => $query->where('reporter_id', $viewer->getKey()))
+                    ->pluck('id')
+                    ->all()
+                : [];
+
+            $chainsQuery = $round->chains()->with('steps');
+            if ($round->isRevealing()) {
+                $chainsQuery->where('position', '<=', $round->reveal_chain_index);
+            }
+
+            $chains = $chainsQuery->get()
+                ->map(fn (GameTelephoneChain $chain): array => [
+                    'id' => $chain->id,
+                    'position' => $chain->position,
+                    'owner_id' => $chain->owner_id,
+                    'word' => $chain->word,
+                    'word_group_name' => $this->shows_word_group ? $chain->word_group_name : null,
+                    'steps' => $chain->steps
+                        ->filter(fn (GameTelephoneStep $step): bool => $round->hasRevealed($chain->position, $step->step_number))
+                        ->values()
+                        ->map(fn (GameTelephoneStep $step): array => [
+                            'id' => $step->id,
+                            'step_number' => $step->step_number,
+                            'kind' => $step->kind->value,
+                            'author_id' => $step->author_id,
+                            'description' => $step->description,
+                            'has_drawing' => $step->drawing_path !== null && ! $step->is_hidden,
+                            'is_hidden' => $step->is_hidden,
+                            'reported_by_me' => $this->when(
+                                ! $this->isForRoom && ! $this->isForSpectator && $viewer !== null,
+                                fn (): bool => in_array($step->id, $reportedIds, true),
+                            ),
+                        ])
+                        ->all(),
+                ])
+                ->all();
+        }
+
+        return [
+            'round' => [
+                'id' => $round->id,
+                'number' => $round->number,
+                'status' => $round->status->value,
+                'total_steps' => $round->total_steps,
+                'current_step' => $round->current_step,
+                'step_kind' => $round->currentStepKind()->value,
+                'step_started_at' => $round->step_started_at?->toIso8601String(),
+                'step_ends_at' => $round->step_ends_at?->toIso8601String(),
+                'ready_count' => count($readyUserIds),
+                'active_count' => count($activeIds),
+                'ready_user_ids' => $readyUserIds,
+                'player_order' => $round->player_order ?? [],
+                'chains_count' => $chainsCount,
+                'reveal_chain_index' => $round->reveal_chain_index,
+                'reveal_step_number' => $round->reveal_step_number,
+                'reveal_advances_at' => $round->reveal_advances_at?->toIso8601String(),
+                'is_reveal_complete' => $round->isRevealComplete($chainsCount),
+            ],
+            'my_step' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?array => $myStep),
+            'chains' => $chains,
+        ];
     }
 }

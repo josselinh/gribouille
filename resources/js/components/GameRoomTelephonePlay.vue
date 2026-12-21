@@ -1,0 +1,312 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { telephoneStepDrawingUrl } from '@/api/gamePlays';
+import AppIcon from '@/components/AppIcon.vue';
+import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
+import { useDrawingToolsPosition } from '@/composables/useDrawingToolsPosition';
+import { useFittedCanvasLayout } from '@/composables/useFittedCanvasLayout';
+import { useToasts } from '@/composables/useToasts';
+import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { TELEPHONE_DESCRIPTION_MAX_LENGTH } from '@/lib/games';
+import type { GameTelephoneMyStep, GameTelephoneRound } from '@/types/models';
+
+/**
+ * Active step of a Telephone round: drawing from a word/description prompt (with the room's canvas), describing the
+ * previous drawing, or waiting (for spectators and latecomers). Editing after clicking Ready immediately clears Ready.
+ * Automatically captures and submits the current work when the timer hits 0.
+ */
+const props = defineProps<{
+    gameId: string;
+    round: GameTelephoneRound;
+    myStep: GameTelephoneMyStep | null;
+    secondsLeft: number | null;
+    isPaused: boolean;
+    submitStep: (payload: { description?: string; drawing?: Blob | null; ready?: boolean }) => Promise<void>;
+    unreadyStep: () => Promise<void>;
+    reportStep: (stepId: string) => Promise<void>;
+}>();
+
+const { t } = useI18n();
+const { showToast } = useToasts();
+const { toolsPosition } = useDrawingToolsPosition();
+const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout({
+    isSplit: () => toolsPosition.value === 'split',
+});
+
+const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
+const description = ref('');
+const isBusy = ref(false);
+const error = ref<string | null>(null);
+const autoSubmittedStepId = ref<string | null>(null);
+const isReporting = ref(false);
+
+const prompt = computed(() => props.myStep?.prompt ?? null);
+const isReady = computed(() => props.myStep?.is_ready ?? false);
+const readyProgress = computed(() => {
+    if (props.round.active_count === 0) {
+        return 0;
+    }
+
+    return Math.min(100, Math.round((props.round.ready_count / props.round.active_count) * 100));
+});
+
+watch(
+    () => props.myStep?.id,
+    (nextId, previousId) => {
+        if (nextId !== previousId) {
+            description.value = props.myStep?.description ?? '';
+            error.value = null;
+            autoSubmittedStepId.value = null;
+            canvasRef.value?.reset();
+        }
+    },
+    { immediate: true, flush: 'post' },
+);
+
+async function handleCanvasModified(): Promise<void> {
+    if (!props.myStep || !props.myStep.is_ready || props.isPaused) {
+        return;
+    }
+    try {
+        await props.unreadyStep();
+    } catch {
+        // Ignore race condition if step already moved on.
+    }
+}
+
+async function handleDescriptionInput(): Promise<void> {
+    if (!props.myStep || !props.myStep.is_ready || props.isPaused) {
+        return;
+    }
+    try {
+        await props.unreadyStep();
+    } catch {
+        // Ignore race condition if step already moved on.
+    }
+}
+
+async function submitCurrent(ready: boolean): Promise<void> {
+    const step = props.myStep;
+    if (!step || props.isPaused) {
+        return;
+    }
+    if (step.kind === 'describe' && ready && description.value.trim() === '') {
+        return;
+    }
+    isBusy.value = true;
+    error.value = null;
+    try {
+        if (step.kind === 'draw') {
+            const blob = await canvasRef.value?.snapshot();
+            await props.submitStep({ drawing: blob ?? null, ready });
+        } else {
+            await props.submitStep({ description: description.value.trim(), ready });
+        }
+    } catch {
+        error.value = t('room.telephone.submitFailed');
+    } finally {
+        isBusy.value = false;
+    }
+}
+
+async function toggleReady(): Promise<void> {
+    if (!props.myStep || isBusy.value || props.isPaused) {
+        return;
+    }
+    if (props.myStep.is_ready) {
+        isBusy.value = true;
+        try {
+            await props.unreadyStep();
+        } finally {
+            isBusy.value = false;
+        }
+
+        return;
+    }
+    await submitCurrent(true);
+}
+
+async function reportPromptDrawing(): Promise<void> {
+    if (prompt.value?.kind !== 'drawing' || isReporting.value) {
+        return;
+    }
+    isReporting.value = true;
+    try {
+        await props.reportStep(prompt.value.drawing_step_id);
+        showToast(t('room.telephone.reported'), 'info');
+    } catch {
+        showToast(t('common.unexpectedError'), 'error');
+    } finally {
+        isReporting.value = false;
+    }
+}
+
+watch(
+    () => props.secondsLeft,
+    async (seconds) => {
+        const step = props.myStep;
+        if (!step || props.isPaused || seconds !== 0 || autoSubmittedStepId.value === step.id) {
+            return;
+        }
+        autoSubmittedStepId.value = step.id;
+        if (step.is_ready) {
+            return;
+        }
+        try {
+            if (step.kind === 'draw') {
+                const blob = await canvasRef.value?.snapshot();
+                if (blob) {
+                    await props.submitStep({ drawing: blob, ready: true });
+                }
+            } else if (description.value.trim() !== '') {
+                await props.submitStep({ description: description.value.trim(), ready: true });
+            }
+        } catch {
+            // The server grace window / timer advances even if this upload fails.
+        }
+    },
+);
+</script>
+
+<template>
+    <div class="flex min-h-0 flex-1 flex-col gap-2">
+        <!-- Waiting screen for spectators and latecomers joining mid-round. -->
+        <div
+            v-if="myStep === null"
+            class="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-zinc-200 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900"
+        >
+            <div class="space-y-1">
+                <p class="text-sm font-medium text-brand-700 dark:text-brand-300">
+                    {{ $t('room.telephone.round', { n: round.number }) }} · {{ $t('room.telephone.step', { current: round.current_step, total: round.total_steps }) }}
+                </p>
+                <h2 class="text-xl font-semibold">
+                    {{ $t(round.step_kind === 'draw' ? 'room.telephone.waitingDraw' : 'room.telephone.waitingDescribe') }}
+                </h2>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                    {{ $t('room.telephone.joinNextRound') }}
+                </p>
+            </div>
+            <div class="w-full max-w-xs space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-medium text-zinc-600 tabular-nums dark:text-zinc-400">
+                    <span>{{ $t('room.telephone.readyCount', { ready: round.ready_count, total: round.active_count }) }}</span>
+                    <span>{{ readyProgress }}%</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                    <div class="h-full rounded-full bg-brand-600 transition-all duration-300 dark:bg-brand-500" :style="{ width: `${readyProgress}%` }" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Active drawing step. -->
+        <template v-else-if="myStep.kind === 'draw'">
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="min-w-0 flex-1">
+                    <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        {{ prompt?.kind === 'word' ? $t('room.telephone.drawWord') : $t('room.telephone.drawDescription') }}
+                    </span>
+                    <p class="truncate text-base font-semibold sm:text-lg">
+                        <template v-if="prompt?.kind === 'word' || prompt?.kind === 'description'">{{ prompt.text }}</template>
+                    </p>
+                    <p v-if="prompt?.kind === 'word' && prompt.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">
+                        {{ $t('room.turn.category', { name: prompt.word_group_name }) }}
+                    </p>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                    <span class="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                        {{ $t('room.telephone.readyCount', { ready: round.ready_count, total: round.active_count }) }}
+                    </span>
+                    <button
+                        type="button"
+                        :class="isReady ? secondaryButtonClass : primaryButtonClass"
+                        :disabled="isBusy || isPaused"
+                        @click="toggleReady"
+                    >
+                        <AppIcon v-if="isReady" name="check" />
+                        {{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}
+                    </button>
+                </div>
+            </div>
+            <p v-if="error" class="shrink-0 text-sm text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
+
+            <div
+                ref="canvasArea"
+                class="relative min-h-0 flex-1 [container-type:size]"
+                :class="
+                    leavesMoreRoomBelow
+                        ? '[--canvas-width:min(100cqw,calc((100cqh-var(--tools-row))*4/3))]'
+                        : '[--canvas-width:min(calc(100cqw-var(--tools-column)),calc(100cqh*4/3))]'
+                "
+                :style="{ '--tools-row': `${toolsRowHeight}px`, '--tools-column': `${columnReservedWidth(toolsLayout)}px` }"
+            >
+                <GameRoomCanvas
+                    ref="canvasRef"
+                    sandbox
+                    fitted
+                    :is-paused="isPaused"
+                    :tools-below="leavesMoreRoomBelow"
+                    :tools-position="toolsPosition"
+                    :tools-layout="toolsLayout"
+                    @modified="handleCanvasModified"
+                />
+            </div>
+        </template>
+
+        <!-- Active describing step. -->
+        <template v-else>
+            <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-3 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="relative w-full max-w-xl overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700">
+                    <img
+                        v-if="prompt?.kind === 'drawing'"
+                        :src="telephoneStepDrawingUrl(gameId, prompt.drawing_step_id)"
+                        :alt="$t('room.telephone.describePromptAlt')"
+                        class="aspect-[4/3] w-full bg-white object-contain"
+                    />
+                    <div v-else class="flex aspect-[4/3] items-center justify-center bg-zinc-50 p-6 text-center text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+                        {{ $t('room.telephone.missingDrawing') }}
+                    </div>
+                    <button
+                        v-if="prompt?.kind === 'drawing'"
+                        type="button"
+                        class="absolute top-2 right-2 flex size-8 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/85 text-zinc-500 backdrop-blur-xs transition-colors hover:text-red-700 disabled:opacity-60 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-400 dark:hover:text-red-400"
+                        :class="[focusRingClass, { 'text-red-700 dark:text-red-400': prompt.reported_by_me }]"
+                        :disabled="prompt.reported_by_me || isReporting"
+                        @click="reportPromptDrawing"
+                    >
+                        <AppIcon name="flag" />
+                        <span class="sr-only">{{ prompt.reported_by_me ? $t('room.report.done') : $t('room.report.button') }}</span>
+                    </button>
+                </div>
+
+                <form class="flex w-full max-w-xl flex-col gap-2" @submit.prevent="toggleReady">
+                    <label for="telephone-description" class="text-sm font-medium">{{ $t('room.telephone.describeLabel') }}</label>
+                    <div class="flex gap-2">
+                        <input
+                            id="telephone-description"
+                            v-model="description"
+                            type="text"
+                            :maxlength="TELEPHONE_DESCRIPTION_MAX_LENGTH"
+                            :placeholder="$t('room.telephone.describePlaceholder')"
+                            :disabled="isPaused"
+                            class="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                            @input="handleDescriptionInput"
+                        />
+                        <button
+                            type="submit"
+                            :class="isReady ? secondaryButtonClass : primaryButtonClass"
+                            :disabled="isBusy || isPaused || (!isReady && description.trim() === '')"
+                        >
+                            <AppIcon v-if="isReady" name="check" />
+                            {{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                        <span v-if="error" class="text-red-600 dark:text-red-400" role="alert">{{ error }}</span>
+                        <span v-else class="tabular-nums">{{ $t('room.telephone.readyCount', { ready: round.ready_count, total: round.active_count }) }}</span>
+                        <span class="tabular-nums">{{ description.length }} / {{ TELEPHONE_DESCRIPTION_MAX_LENGTH }}</span>
+                    </div>
+                </form>
+            </div>
+        </template>
+    </div>
+</template>

@@ -25,7 +25,7 @@ class AdminReportResource extends JsonResource
             'word' => $this->word,
             'drawing_url' => route('admin.reports.drawing', ['report' => $this->id]),
             'is_approved' => (bool) $this->is_approved,
-            'has_turn' => $this->game_guessing_turn_id !== null,
+            'has_turn' => $this->game_guessing_turn_id !== null || $this->game_telephone_step_id !== null,
             'reviewed_at' => $this->reviewed_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'game' => $this->game ? [

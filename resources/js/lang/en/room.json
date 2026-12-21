@@ -24,12 +24,14 @@
         "settings": "{seconds} s per turn · {choices} words offered · {letters} letters revealed",
         "settingsRandomWord": "{seconds} s per turn · random word · {letters} letters revealed",
         "settingsOnlyOrganizerDraws": "Only the organizer draws",
+        "settingsTelephone": "{draw} s to draw · {describe} s to describe",
         "players": "Players: {connected}/{registered} connected",
         "notThere": "not there yet",
         "start": "Start the game",
         "countdown": "The game starts in {time}",
         "waitingForOrganizer": "Waiting for the organizer to start the game",
-        "waitingForPlayer": "Waiting for a second player"
+        "waitingForPlayer": "Waiting for a second player",
+        "waitingForPlayers": "Waiting for at least {min} players"
     },
     "turn": {
         "yourChoice": "Your turn to draw",
@@ -205,5 +207,36 @@
     "fullscreen": {
         "enter": "Enter fullscreen",
         "exit": "Exit fullscreen"
+    },
+    "telephone": {
+        "round": "Round {n}",
+        "step": "Step {current} / {total}",
+        "kindDraw": "Draw",
+        "kindDescribe": "Describe",
+        "drawWord": "Draw this word",
+        "drawDescription": "Draw this description",
+        "describeLabel": "Describe this drawing",
+        "describePlaceholder": "What do you see?",
+        "describePromptAlt": "Previous drawing to describe",
+        "missingDrawing": "No drawing was submitted for the previous step.",
+        "ready": "Ready",
+        "readyDone": "Ready",
+        "readyCount": "{ready} / {total} ready",
+        "waitingDraw": "Players are drawing…",
+        "waitingDescribe": "Players are describing…",
+        "joinNextRound": "Wait for the next round to join in.",
+        "submitFailed": "Could not save your step. Try again.",
+        "reported": "Drawing reported.",
+        "revealTitle": "Reveal",
+        "albumProgress": "Album {current} / {total}",
+        "albumOf": "{name}'s album",
+        "startingWord": "Starting word",
+        "drawingHidden": "This drawing was hidden after being reported.",
+        "downloadDrawing": "Download drawing",
+        "noDescription": "No description submitted.",
+        "previous": "Previous",
+        "next": "Next",
+        "nextAlbum": "Next album",
+        "newRound": "New round"
     }
 }

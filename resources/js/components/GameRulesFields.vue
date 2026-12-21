@@ -3,7 +3,9 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import {
+    ROOM_CHAIN_STEPS_OPTIONS,
     ROOM_CHOOSING_SECONDS,
+    ROOM_DESCRIPTION_SECONDS,
     ROOM_MAX_REVEALED_LETTERS,
     ROOM_MAX_WORD_CHOICES,
     ROOM_MIN_WORD_CHOICES,
@@ -33,6 +35,7 @@ const threshold = computed(() => numberFormat.value.format(settings.value.score_
 
 const isSkribbl = computed(() => settings.value.location === 'skribbl');
 const isOnGribouille = computed(() => settings.value.location === 'gribouille');
+const isTelephone = computed(() => isOnGribouille.value && settings.value.mode === 'telephone');
 /** Preserves a legacy 1-word setting on existing games while defaulting new or updated rooms to 2–5 words. */
 const hadSingleWordChoice = settings.value.word_choices === 1;
 const wordChoices = computed(() => {
@@ -92,6 +95,87 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
 
         <div class="mt-4 space-y-5 text-sm">
             <template v-if="isOnGribouille">
+                <!-- Game mode selector. -->
+                <div class="space-y-2">
+                    <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.mode') }}</h3>
+                    <div :class="groupCardClass" class="p-4">
+                        <fieldset>
+                            <legend class="sr-only">{{ $t('games.form.room.groups.mode') }}</legend>
+                            <div class="grid gap-2 sm:grid-cols-2">
+                                <label
+                                    v-for="modeOption in (['guessing', 'telephone'] as const)"
+                                    :key="modeOption"
+                                    class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 has-checked:border-brand-600 has-checked:bg-brand-50 dark:has-checked:border-brand-400 dark:has-checked:bg-brand-950/50"
+                                >
+                                    <input v-model="settings.mode" type="radio" name="game-mode" :value="modeOption" class="mt-0.5" />
+                                    <span>
+                                        <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t(`games.form.room.modes.${modeOption}.label`) }}</span>
+                                        <span class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">{{ $t(`games.form.room.modes.${modeOption}.description`) }}</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </fieldset>
+                        <p v-if="errors.mode" :class="errorClass">{{ errors.mode }}</p>
+                    </div>
+                </div>
+
+                <template v-if="isTelephone">
+                    <!-- Telephone mode settings. -->
+                    <div class="space-y-2">
+                        <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.telephone') }}</h3>
+                        <div :class="groupCardClass">
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.drawSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.turn_seconds ? true : undefined">
+                                        <label v-for="seconds in ROOM_TURN_SECONDS" :key="seconds" :class="chipClass">
+                                            <input v-model.number="settings.turn_seconds" type="radio" name="game-draw-seconds" :value="seconds" class="sr-only" />
+                                            {{ $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <p v-if="errors.turn_seconds" :class="errorClass">{{ errors.turn_seconds }}</p>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.descriptionSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.description_seconds ? true : undefined">
+                                        <label v-for="seconds in ROOM_DESCRIPTION_SECONDS" :key="seconds" :class="chipClass">
+                                            <input v-model.number="settings.description_seconds" type="radio" name="game-description-seconds" :value="seconds" class="sr-only" />
+                                            {{ $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <p v-if="errors.description_seconds" :class="errorClass">{{ errors.description_seconds }}</p>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.maxChainSteps') }}</legend>
+                                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.maxChainStepsHint') }}</p>
+                                    <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.max_chain_steps ? true : undefined">
+                                        <label v-for="option in ROOM_CHAIN_STEPS_OPTIONS" :key="option ?? 'all'" :class="chipClass">
+                                            <input v-model="settings.max_chain_steps" type="radio" name="game-max-chain-steps" :value="option" class="sr-only" />
+                                            {{ option === null ? $t('games.form.room.maxChainStepsAll') : $t('games.form.room.steps', { n: option }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <p v-if="errors.max_chain_steps" :class="errorClass">{{ errors.max_chain_steps }}</p>
+                            </div>
+
+                            <label :class="checkboxRowClass">
+                                <input v-model="settings.shows_word_group" type="checkbox" :class="[checkboxClass, 'mt-0.5']" />
+                                <span>
+                                    <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.showsWordGroup') }}</span>
+                                    <span class="mt-1 block text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.showsWordGroupTelephoneHint') }}</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </template>
+
+                <template v-else>
                 <!-- Signature live clue preview matching GameRoomPage's turn header. -->
                 <div aria-hidden="true" class="rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-950/50">
                     <div class="flex items-center justify-between gap-3">
@@ -230,6 +314,7 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                         </label>
                     </div>
                 </div>
+                </template>
             </template>
 
             <!-- Group 4: Words played (and sole group for Skribbl / other sites). -->

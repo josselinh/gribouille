@@ -16,6 +16,8 @@ import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import GameRoomReactionsBar from '@/components/GameRoomReactionsBar.vue';
 import GameRoomReactionsOverlay from '@/components/GameRoomReactionsOverlay.vue';
 import GameRoomSpectators from '@/components/GameRoomSpectators.vue';
+import GameRoomTelephonePlay from '@/components/GameRoomTelephonePlay.vue';
+import GameRoomTelephoneReveal from '@/components/GameRoomTelephoneReveal.vue';
 import GameRoomWordChoice from '@/components/GameRoomWordChoice.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import { useCanvasDownload } from '@/composables/useCanvasDownload';
@@ -48,7 +50,7 @@ const { showToast } = useToasts();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId);
-const { play, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus, reactions, sendReaction } = room;
+const { play, mode, minPlayers, telephone, telephoneRound, telephoneMyStep, turn, myId, lines, isDrawer, hasGuessed, isOrganizer, onlyOrganizerDraws, isOrganizerConnected, hasConnectedDrawer, connectedCount, isPaused, secondsLeft, channel, connectionStatus, reactions, sendReaction } = room;
 const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
 const { toolsPosition, toggleToolsPosition } = useDrawingToolsPosition();
 useRoomDevice();
@@ -68,7 +70,14 @@ const timer = computed(() => {
 
     return `${Math.floor(secondsLeft.value / 60)}:${String(secondsLeft.value % 60).padStart(2, '0')}`;
 });
-const isLastSeconds = computed(() => turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10);
+const isLastSeconds = computed(() => {
+    if (mode.value === 'telephone') {
+        return telephoneRound.value?.status === 'playing' && (secondsLeft.value ?? 99) <= 10;
+    }
+
+    return turn.value?.status === 'drawing' && (secondsLeft.value ?? 99) <= 10;
+});
+const isTelephone = computed(() => mode.value === 'telephone');
 const canReact = computed(() => !isPaused.value && ((turn.value?.status === 'drawing' && !isDrawer.value && hasGuessed.value) || turn.value?.status === 'ended'));
 
 const foundCelebration = ref<{ word: string; points: number | null } | null>(null);
@@ -139,7 +148,7 @@ const lobbyWait = computed(() => {
         case 'countdown':
             return t('room.lobby.countdown', { time: timer.value ?? '0:00' });
         default:
-            return t('room.lobby.waitingForPlayer');
+            return minPlayers.value === 3 ? t('room.lobby.waitingForPlayers', { min: 3 }) : t('room.lobby.waitingForPlayer');
     }
 });
 
@@ -395,8 +404,13 @@ watch(
                         {{ $t('room.lobby.scheduled', { date: formatGameStart(game.scheduled_at) }) }}
                     </p>
                     <p class="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                        {{ $t(play.settings.word_choices === 0 ? 'room.lobby.settingsRandomWord' : 'room.lobby.settings', { seconds: play.settings.turn_seconds, choices: play.settings.word_choices, letters: play.settings.revealed_letters }) }}
-                        <template v-if="onlyOrganizerDraws"> · {{ $t('room.lobby.settingsOnlyOrganizerDraws') }}</template>
+                        <template v-if="isTelephone">
+                            {{ $t('room.lobby.settingsTelephone', { draw: play.settings.turn_seconds, describe: play.settings.description_seconds }) }}
+                        </template>
+                        <template v-else>
+                            {{ $t(play.settings.word_choices === 0 ? 'room.lobby.settingsRandomWord' : 'room.lobby.settings', { seconds: play.settings.turn_seconds, choices: play.settings.word_choices, letters: play.settings.revealed_letters }) }}
+                            <template v-if="onlyOrganizerDraws"> · {{ $t('room.lobby.settingsOnlyOrganizerDraws') }}</template>
+                        </template>
                     </p>
                 </div>
                 <div class="hidden rounded-lg border border-zinc-200 bg-white p-4 sm:block dark:border-zinc-800 dark:bg-zinc-900">
@@ -405,7 +419,7 @@ watch(
                     <GameRoomSpectators class="mt-3" :spectators="spectators" :can-exclude="isOrganizer" @exclude="askSpectatorExclusion" />
                 </div>
                 <div v-if="isOrganizer" class="flex flex-col gap-2">
-                    <button type="button" :class="primaryButtonClass" :disabled="isActing || connectedCount < 2 || !hasConnectedDrawer" @click="act(room.start)">
+                    <button type="button" :class="primaryButtonClass" :disabled="isActing || connectedCount < minPlayers || !hasConnectedDrawer" @click="act(room.start)">
                         <AppIcon name="play" />
                         {{ $t('room.lobby.start') }}
                     </button>
@@ -416,6 +430,81 @@ watch(
             <section class="flex min-h-64 flex-1 flex-col landscape:w-1/2">
                 <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="$t('room.chat.message')" :send="room.say" />
             </section>
+        </main>
+
+        <!-- Telephone play. -->
+        <main v-else-if="isTelephone" class="relative mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-2 overflow-y-auto px-2 pt-1 pb-2 sm:px-4 sm:pb-3">
+            <div class="flex min-h-9 shrink-0 items-center gap-2">
+                <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3" aria-live="polite">
+                    <span v-if="isPaused" class="font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
+                    <template v-else-if="telephoneRound?.status === 'playing'">
+                        <span class="font-medium">{{ $t('room.telephone.round', { n: telephoneRound.number }) }}</span>
+                        <span class="text-sm text-zinc-600 dark:text-zinc-400">
+                            {{ $t('room.telephone.step', { current: telephoneRound.current_step, total: telephoneRound.total_steps }) }}
+                            · {{ $t(telephoneRound.step_kind === 'draw' ? 'room.telephone.kindDraw' : 'room.telephone.kindDescribe') }}
+                        </span>
+                    </template>
+                    <span v-else-if="telephoneRound?.status === 'revealing'" class="font-medium text-brand-700 dark:text-brand-300">
+                        {{ $t('room.telephone.revealTitle') }}
+                    </span>
+                </div>
+                <GameRoomControls
+                    :timer="telephoneRound?.status === 'playing' ? timer : null"
+                    :is-last-seconds="isLastSeconds"
+                    shows-ranking
+                    :can-pause="isOrganizer"
+                    :is-paused="isPaused"
+                    :can-end="isOrganizer"
+                    :shows-tools-position="telephoneRound?.status === 'playing' && telephoneMyStep?.kind === 'draw' && !leavesMoreRoomBelow"
+                    :tools-position="toolsPosition"
+                    :shows-fullscreen="isFullscreenSupported"
+                    :is-fullscreen="isFullscreen"
+                    @open-ranking="isRankingOpen = true"
+                    @toggle-pause="togglePause"
+                    @end="isConfirmingEnd = true"
+                    @toggle-tools-position="toggleToolsPosition"
+                    @toggle-fullscreen="toggleFullscreen"
+                />
+            </div>
+
+            <div class="flex min-h-0 flex-1 flex-col gap-2 landscape:flex-row">
+                <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <GameRoomTelephonePlay
+                        v-if="telephoneRound?.status === 'playing'"
+                        :game-id="gameId"
+                        :round="telephoneRound"
+                        :my-step="telephoneMyStep"
+                        :seconds-left="secondsLeft"
+                        :is-paused="isPaused"
+                        :submit-step="room.submitStep"
+                        :unready-step="room.unreadyStep"
+                        :report-step="room.reportStep"
+                    />
+                    <GameRoomTelephoneReveal
+                        v-else-if="telephoneRound?.status === 'revealing'"
+                        :game-id="gameId"
+                        :round="telephoneRound"
+                        :chains="telephone?.chains ?? []"
+                        :participants="participants"
+                        :my-id="myId"
+                        :is-organizer="isOrganizer"
+                        :connected-count="connectedCount"
+                        :reactions="reactions"
+                        :send-reaction="sendReaction"
+                        :advance-reveal="room.advanceReveal"
+                        :jump-reveal="room.jumpReveal"
+                        :next-round="room.nextRound"
+                        :report-step="room.reportStep"
+                        :request-end="() => (isConfirmingEnd = true)"
+                    />
+                </div>
+                <section
+                    v-if="telephoneRound?.status === 'revealing' || isPaused"
+                    class="flex min-h-48 shrink-0 flex-col landscape:w-72 sm:landscape:w-80"
+                >
+                    <GameRoomChat :lines="lines" :participants="participants" :my-id="myId" :field-label="$t('room.chat.message')" :send="room.say" />
+                </section>
+            </div>
         </main>
 
         <!-- The play. -->

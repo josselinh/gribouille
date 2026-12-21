@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property ?string $game_id
  * @property ?string $game_guessing_turn_id
+ * @property ?string $game_telephone_step_id
  * @property ?string $drawer_id
  * @property ?string $reporter_id
  * @property string $word
@@ -46,6 +47,14 @@ class GameDrawingReport extends Model
     public function turn(): BelongsTo
     {
         return $this->belongsTo(GameGuessingTurn::class, 'game_guessing_turn_id');
+    }
+
+    /**
+     * @return BelongsTo<GameTelephoneStep, $this>
+     */
+    public function telephoneStep(): BelongsTo
+    {
+        return $this->belongsTo(GameTelephoneStep::class, 'game_telephone_step_id');
     }
 
     /**

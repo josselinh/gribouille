@@ -29,6 +29,8 @@ return [
         'read_only_spectator' => 'You watch this room read-only: you cannot comment.',
         'cannot_exclude_spectator' => 'This spectator can no longer be excluded.',
         'cannot_report' => 'This drawing can no longer be reported.',
+        'cannot_submit_step' => 'This step can no longer be updated.',
+        'cannot_start_round' => 'A new round requires at least three connected players and words in the game.',
     ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',

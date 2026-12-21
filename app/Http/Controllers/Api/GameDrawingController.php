@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UploadGameDrawingRequest;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
+use App\Models\GameTelephoneStep;
+use App\Services\GamePlays\TelephoneEngine;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -51,6 +54,30 @@ class GameDrawingController extends Controller
         $turn->update(['drawing_path' => $path]);
 
         return response()->noContent();
+    }
+
+    /**
+     * Streams a Telephone step drawing to authorized viewers: anyone who can see the room once the play ends, or
+     * during play only its author, the describer currently prompted with it, or after it has been revealed.
+     */
+    public function showTelephoneStep(Request $request, Game $game, GameTelephoneStep $step): StreamedResponse
+    {
+        Gate::authorize('viewPlay', $game);
+        $step->loadMissing('chain.round.play');
+        $play = $step->chain->round->play;
+        abort_unless($play->game_id === $game->getKey(), 404);
+        abort_if($step->drawing_path === null || $step->is_hidden, 404);
+
+        if (! $play->isEnded()) {
+            $user = $request->user();
+            abort_if($user === null, 403);
+            abort_unless(app(TelephoneEngine::class)->canUserViewStep($play, $step, $user), 403);
+        }
+
+        return Storage::disk(self::DISK)->response($step->drawing_path, null, [
+            'Content-Type' => str_ends_with($step->drawing_path, '.png') ? 'image/png' : 'image/webp',
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
     }
 
     private function ensureTurnOf(Game $game, GameGuessingTurn $turn): void

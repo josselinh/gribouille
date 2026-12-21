@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
-import { gameDrawingUrl } from '@/api/gamePlays';
+import { gameDrawingUrl, telephoneStepDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
@@ -23,9 +23,36 @@ const props = defineProps<{
 
 const auth = useAuthStore();
 
-const hasRankedParticipants = computed(() => props.results.participants.some((participant) => !props.onlyOrganizerDraws || !participant.is_organizer));
+const isTelephone = computed(() => props.results.mode === 'telephone' || (props.results.telephone_rounds?.length ?? 0) > 0);
+const telephoneRounds = computed(() => props.results.telephone_rounds ?? []);
+const hasRankedParticipants = computed(
+    () => !isTelephone.value && props.results.participants.some((participant) => !props.onlyOrganizerDraws || !participant.is_organizer),
+);
 
-const gallery = computed(() => props.results.gallery);
+const gallery = computed<GameGalleryItem[]>(() => {
+    if (!isTelephone.value) {
+        return props.results.gallery;
+    }
+
+    return telephoneRounds.value.flatMap((round) =>
+        round.chains.flatMap((chain) =>
+            chain.steps
+                .filter((step) => step.kind === 'draw')
+                .map((step) => ({
+                    id: step.id,
+                    number: step.step_number,
+                    word: chain.word,
+                    drawer: step.author,
+                    has_drawing: step.has_drawing,
+                })),
+        ),
+    );
+});
+
+/** Resolves the image URL for either a Guessing turn drawing or a Telephone step drawing. */
+function drawingUrl(itemId: string): string {
+    return isTelephone.value ? telephoneStepDrawingUrl(props.gameId, itemId) : gameDrawingUrl(props.gameId, itemId);
+}
 
 /** The drawings that can be browsed in the dialog: those that were sent. */
 const drawings = computed(() => gallery.value.filter((item) => item.has_drawing));
@@ -115,7 +142,64 @@ const isEnlarged = computed({
             <GameRoomRanking class="mt-2" :participants="results.participants" :turn="null" :my-id="auth.user?.id ?? ''" :shows-presence="false" :links-users="auth.isVerified" :only-organizer-draws="onlyOrganizerDraws" />
         </template>
 
-        <template v-if="gallery.length > 0">
+        <template v-if="isTelephone && telephoneRounds.length > 0">
+            <div v-for="round in telephoneRounds" :key="round.id" class="mt-4 space-y-4">
+                <h3 class="font-semibold">{{ $t('room.telephone.round', { n: round.number }) }}</h3>
+                <div
+                    v-for="chain in round.chains"
+                    :key="chain.id"
+                    class="rounded-xl border border-zinc-200 bg-zinc-50/50 p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-950/40"
+                >
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <p class="font-semibold text-zinc-900 dark:text-zinc-100">
+                            {{ chain.word }}
+                            <span v-if="chain.word_group_name" class="ml-1 text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                ({{ chain.word_group_name }})
+                            </span>
+                        </p>
+                        <span v-if="chain.owner" class="text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ $t('room.telephone.albumOf', { name: chain.owner.name }) }}
+                        </span>
+                    </div>
+
+                    <ol class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <li
+                            v-for="step in chain.steps"
+                            :key="step.id"
+                            class="overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+                        >
+                            <template v-if="step.kind === 'draw'">
+                                <button
+                                    v-if="step.has_drawing"
+                                    type="button"
+                                    :class="['block w-full cursor-zoom-in', focusRingClass]"
+                                    :aria-label="$t('room.results.enlarge', { word: chain.word })"
+                                    @click="enlarged = { id: step.id, number: step.step_number, word: chain.word, drawer: step.author, has_drawing: true }"
+                                >
+                                    <img :src="telephoneStepDrawingUrl(gameId, step.id)" :alt="chain.word" loading="lazy" class="aspect-[4/3] w-full bg-white object-contain" />
+                                </button>
+                                <div v-else class="flex aspect-[4/3] items-center justify-center bg-zinc-50 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+                                    {{ $t('room.results.noDrawing') }}
+                                </div>
+                            </template>
+                            <div v-else class="flex aspect-[4/3] items-center justify-center p-4 text-center">
+                                <p v-if="step.description" class="font-medium text-zinc-900 dark:text-zinc-100">“{{ step.description }}”</p>
+                                <p v-else class="text-sm text-zinc-500 italic dark:text-zinc-400">{{ $t('room.telephone.noDescription') }}</p>
+                            </div>
+                            <div class="flex items-center gap-2 border-t border-zinc-100 px-2.5 py-2 text-xs dark:border-zinc-800">
+                                <UserAvatar v-if="step.author" :user="step.author" size="xs" />
+                                <span v-if="step.author" class="min-w-0 truncate font-medium">{{ step.author.name }}</span>
+                                <span class="ml-auto shrink-0 text-zinc-500 dark:text-zinc-400">
+                                    {{ $t(step.kind === 'draw' ? 'room.telephone.kindDraw' : 'room.telephone.kindDescribe') }}
+                                </span>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </template>
+
+        <template v-else-if="gallery.length > 0">
             <h3 :class="[hasRankedParticipants ? 'mt-6' : 'mt-4', 'font-semibold']">{{ $t('room.results.gallery') }}</h3>
             <ul class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <li v-for="item in gallery" :key="item.id" class="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
@@ -126,7 +210,7 @@ const isEnlarged = computed({
                         :aria-label="$t('room.results.enlarge', { word: item.word })"
                         @click="enlarged = item"
                     >
-                        <img :src="gameDrawingUrl(gameId, item.id)" :alt="item.word" loading="lazy" class="aspect-[4/3] w-full bg-white object-contain" />
+                        <img :src="drawingUrl(item.id)" :alt="item.word" loading="lazy" class="aspect-[4/3] w-full bg-white object-contain" />
                     </button>
                     <div v-else class="flex aspect-[4/3] items-center justify-center bg-zinc-50 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
                         {{ $t('room.results.noDrawing') }}
@@ -151,7 +235,7 @@ const isEnlarged = computed({
                         @scroll.passive="onRowScroll"
                     >
                         <div v-for="item in drawings" :key="item.id" class="aspect-[4/3] w-full shrink-0 snap-center snap-always" :aria-hidden="item.id !== enlarged.id">
-                            <img :src="gameDrawingUrl(gameId, item.id)" :alt="item.word" loading="lazy" class="size-full rounded-lg bg-white object-contain" />
+                            <img :src="drawingUrl(item.id)" :alt="item.word" loading="lazy" class="size-full rounded-lg bg-white object-contain" />
                         </div>
                     </div>
                 </div>

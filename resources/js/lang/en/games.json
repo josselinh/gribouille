@@ -17,6 +17,10 @@
     "registered": "Registered",
     "organizer": "Organizer",
     "onlyOrganizerDraws": "Organizer draws",
+    "modes": {
+        "guessing": "Draw & guess",
+        "telephone": "Telephone"
+    },
     "moved": "Moved",
     "organizedBy": "Organized by {user}",
     "form": {
@@ -85,11 +89,30 @@
         "room": {
             "help": "How the room of the game plays, then which words it plays.",
             "groups": {
+                "mode": "Game mode",
+                "telephone": "Telephone settings",
                 "turn": "Turn and word choice",
                 "hints": "Hints for guessers",
                 "drawers": "Who draws",
                 "words": "Words played"
             },
+            "modes": {
+                "guessing": {
+                    "label": "Draw & guess",
+                    "description": "Players take turns drawing while the others guess in the chat."
+                },
+                "telephone": {
+                    "label": "Telephone",
+                    "description": "Everyone draws and describes in parallel, then the chains are revealed together."
+                }
+            },
+            "drawSeconds": "Drawing time",
+            "descriptionSeconds": "Description time",
+            "maxChainSteps": "Max steps per round",
+            "maxChainStepsHint": "Up to one step per player. Capping at an even number ends chains with a description.",
+            "maxChainStepsAll": "One per player",
+            "steps": "{n} steps",
+            "showsWordGroupTelephoneHint": "Shown on the starting word of each chain, even to players who cannot see the group.",
             "preview": {
                 "label": "What guessers see",
                 "word": "butterfly",
@@ -309,6 +332,11 @@
                 "skribbl": "Skribbl.io",
                 "other": "External"
             },
+            "modes": {
+                "legend": "Mode:",
+                "guessing": "Draw & guess",
+                "telephone": "Telephone"
+            },
             "drawers": {
                 "legend": "Who draws:",
                 "everyone": "Everyone draws",
@@ -388,7 +416,12 @@
         "revealedLetters": "No letter revealed during a turn | {n} letter revealed during a turn | {n} letters revealed during a turn",
         "showsFirstLetter": "The first letter of the word is always shown",
         "showsWordGroup": "The name of the word's group is shown as a hint",
-        "onlyOrganizerDraws": "Only the organizer draws (and scores no points)"
+        "onlyOrganizerDraws": "Only the organizer draws (and scores no points)",
+        "modeTelephone": "Mode: Telephone (draw and describe)",
+        "drawSeconds": "{n} seconds to draw",
+        "descriptionSeconds": "{n} seconds to describe",
+        "maxChainSteps": "Up to {n} steps per round",
+        "unlimitedChainSteps": "One step per player per round"
     },
     "alerts": {
         "createButton": "Create alert",

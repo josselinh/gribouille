@@ -8,6 +8,7 @@ import type {
     GameInvolvement,
     GameLength,
     GameLocation,
+    GameMode,
     GameRegistration,
     GameReminderTime,
     GameRoomSettings,
@@ -46,6 +47,8 @@ export interface GameFilters {
     lengths?: GameLength[];
     /** Where the games are played. */
     locations?: GameLocation[];
+    /** Modes played on Gribouille. */
+    modes?: GameMode[];
     /** Who draws in the game's turns. */
     drawers?: GameDrawers;
     /** In the organizer's name (members). */
@@ -76,6 +79,7 @@ function gameFilterParams(filters: GameFilters | undefined): Record<string, unkn
         sizes: filters.sizes?.length ? filters.sizes : undefined,
         lengths: filters.lengths?.length ? filters.lengths : undefined,
         locations: filters.locations?.length ? filters.locations : undefined,
+        modes: filters.modes?.length ? filters.modes : undefined,
         drawers: filters.drawers,
         organizer: filters.organizer || undefined,
     };

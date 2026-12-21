@@ -95,6 +95,17 @@ const roomRules = computed(() => {
     if (!room) {
         return [];
     }
+    if (room.mode === 'telephone') {
+        return [
+            t('games.rules.modeTelephone'),
+            t('games.rules.drawSeconds', { n: room.turn_seconds }),
+            t('games.rules.descriptionSeconds', { n: room.description_seconds }),
+            room.max_chain_steps !== null
+                ? t('games.rules.maxChainSteps', { n: room.max_chain_steps })
+                : t('games.rules.unlimitedChainSteps'),
+            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
 
     return [
         t('games.rules.turnSeconds', { n: room.turn_seconds }),

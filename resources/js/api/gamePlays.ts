@@ -159,3 +159,64 @@ export async function excludeGameSpectator(gameId: string, userId: string): Prom
 
     return data.data;
 }
+
+/** Submits a player's current Telephone step (drawing Blob and/or description text), optionally marking it ready. */
+export async function submitTelephoneStep(
+    gameId: string,
+    payload: { description?: string; drawing?: Blob | null; ready?: boolean },
+): Promise<GamePlay> {
+    const form = new FormData();
+    if (payload.description !== undefined) {
+        form.append('description', payload.description);
+    }
+    if (payload.drawing) {
+        form.append('drawing', payload.drawing, payload.drawing.type === 'image/png' ? 'drawing.png' : 'drawing.webp');
+    }
+    form.append('ready', payload.ready === false ? '0' : '1');
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/telephone/step`, form);
+
+    return data.data;
+}
+
+/** Clears the player's ready state on the current Telephone step so they can keep editing. */
+export async function unreadyTelephoneStep(gameId: string): Promise<GamePlay> {
+    const { data } = await http.delete<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/telephone/step/ready`);
+
+    return data.data;
+}
+
+/** Organizer advances the Telephone reveal by one step. */
+export async function advanceTelephoneReveal(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/telephone/reveal/next`);
+
+    return data.data;
+}
+
+/** Organizer jumps to a specific chain and step during Telephone reveal. */
+export async function jumpTelephoneReveal(gameId: string, chainIndex: number, stepNumber: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/telephone/reveal`, {
+        chain_index: chainIndex,
+        step_number: stepNumber,
+    });
+
+    return data.data;
+}
+
+/** Organizer starts the next Telephone round after revealing. */
+export async function startNextTelephoneRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/telephone/next-round`);
+
+    return data.data;
+}
+
+/** Reports a visible Telephone drawing step. */
+export async function reportTelephoneStep(gameId: string, stepId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/telephone/steps/${stepId}/report`);
+
+    return data.data;
+}
+
+/** Address of a Telephone step's drawing image. */
+export function telephoneStepDrawingUrl(gameId: string, stepId: string): string {
+    return `/api/games/${gameId}/play/telephone/steps/${stepId}/drawing`;
+}

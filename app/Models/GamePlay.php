@@ -15,6 +15,7 @@ use App\Jobs\AdvanceGamePlay;
 use App\Models\Builders\GamePlayBuilder;
 use App\Notifications\Games\GameResults;
 use App\Notifications\Games\GameRoomOpened;
+use App\Services\GamePlays\TelephoneEngine;
 use Closure;
 use Database\Factories\GamePlayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -69,6 +70,8 @@ use Illuminate\Support\Str;
  * @property bool $shows_first_letter
  * @property bool $shows_word_group
  * @property bool $only_organizer_draws
+ * @property int $description_seconds
+ * @property ?int $max_chain_steps
  * @property ?Carbon $launches_at
  * @property ?Carbon $started_at
  * @property ?Carbon $ended_at
@@ -76,7 +79,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $deserted_since
  * @property ?Carbon $paused_at
  */
-#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'])]
+#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps'])]
 #[UseEloquentBuilder(GamePlayBuilder::class)]
 class GamePlay extends Model
 {
@@ -126,6 +129,22 @@ class GamePlay extends Model
 
     public const int MAX_TURN_SECONDS = 240;
 
+    public const int MIN_DESCRIPTION_SECONDS = 15;
+
+    public const int MAX_DESCRIPTION_SECONDS = 120;
+
+    public const int MIN_CHAIN_STEPS = 3;
+
+    public const int MAX_CHAIN_STEPS = 20;
+
+    public const int TELEPHONE_DESCRIPTION_MAX_LENGTH = 120;
+
+    /** Extra seconds after a Telephone drawing deadline for clients to finish uploading their canvas snapshot. */
+    public const int TELEPHONE_STEP_GRACE_SECONDS = 3;
+
+    /** Seconds between automatic reveal steps when the organizer is absent in Telephone mode. */
+    public const int TELEPHONE_AUTO_REVEAL_SECONDS = 6;
+
     public const int MAX_WORD_CHOICES = 5;
 
     public const int MAX_REVEALED_LETTERS = 5;
@@ -155,6 +174,8 @@ class GamePlay extends Model
         'shows_first_letter' => false,
         'shows_word_group' => false,
         'only_organizer_draws' => false,
+        'description_seconds' => 30,
+        'max_chain_steps' => 6,
     ];
 
     /**
@@ -174,6 +195,8 @@ class GamePlay extends Model
             'shows_first_letter' => 'boolean',
             'shows_word_group' => 'boolean',
             'only_organizer_draws' => 'boolean',
+            'description_seconds' => 'integer',
+            'max_chain_steps' => 'integer',
             'launches_at' => 'datetime',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
@@ -233,6 +256,19 @@ class GamePlay extends Model
     public function turns(): HasMany
     {
         return $this->hasMany(GameGuessingTurn::class);
+    }
+
+    /**
+     * @return HasMany<GameTelephoneRound, $this>
+     */
+    public function telephoneRounds(): HasMany
+    {
+        return $this->hasMany(GameTelephoneRound::class);
+    }
+
+    public function currentTelephoneRound(): ?GameTelephoneRound
+    {
+        return $this->telephoneRounds()->orderByDesc('number')->first();
     }
 
     /**
@@ -417,6 +453,11 @@ class GamePlay extends Model
 
                 return ['outcome' => GuessOutcome::Sent];
             }
+            if ($this->mode === GameMode::Telephone && $this->currentTelephoneRound()?->isRevealing() === true) {
+                $this->postMessage($user, $text, isSpectator: true);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
             if ($this->isPaused()) {
                 $turn = $this->currentTurn();
                 if ($turn !== null && $turn->isDrawing()) {
@@ -469,6 +510,10 @@ class GamePlay extends Model
             return false;
         }
         $connected = $this->connectedParticipants();
+
+        if ($this->mode === GameMode::Telephone) {
+            return $connected->count() >= $this->minPlayers();
+        }
 
         return $connected->count() >= $this->minPlayers() && $this->eligibleDrawers($connected)->isNotEmpty();
     }
@@ -571,6 +616,11 @@ class GamePlay extends Model
     public function say(User $user, string $text): array
     {
         return $this->withLock(function () use ($user, $text): array {
+            if ($this->mode === GameMode::Telephone) {
+                $this->postMessage($user, $text);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
             $turn = $this->status === GamePlayStatus::Playing ? $this->currentTurn() : null;
             $guess = self::normalize($text);
             if ($this->isPaused()) {
@@ -776,6 +826,36 @@ class GamePlay extends Model
             ->all();
     }
 
+    public function submitTelephoneStep(User $user, ?string $description, ?UploadedFile $drawing, bool $isReady): bool
+    {
+        return $this->withLock(fn (): bool => app(TelephoneEngine::class)->submitStep($this, $user, $description, $drawing, $isReady));
+    }
+
+    public function unreadyTelephoneStep(User $user): bool
+    {
+        return $this->withLock(fn (): bool => app(TelephoneEngine::class)->unreadyStep($this, $user));
+    }
+
+    public function advanceTelephoneReveal(): bool
+    {
+        return $this->withLock(fn (): bool => app(TelephoneEngine::class)->advanceReveal($this));
+    }
+
+    public function jumpTelephoneReveal(int $chainIndex, int $stepNumber): bool
+    {
+        return $this->withLock(fn (): bool => app(TelephoneEngine::class)->jumpReveal($this, $chainIndex, $stepNumber));
+    }
+
+    public function startNextTelephoneRound(): bool
+    {
+        return $this->withLock(fn (): bool => app(TelephoneEngine::class)->startNextRound($this));
+    }
+
+    public function reportTelephoneStep(User $user, GameTelephoneStep $step): bool
+    {
+        return $this->withLock(fn (): bool => app(TelephoneEngine::class)->reportStep($this, $user, $step));
+    }
+
     /**
      * The turn being played, or the last one.
      */
@@ -871,6 +951,10 @@ class GamePlay extends Model
             }
             $this->unpause();
             $hasChanged = true;
+        }
+
+        if ($this->mode === GameMode::Telephone) {
+            return app(TelephoneEngine::class)->advance($this) || $hasChanged;
         }
 
         return $this->advanceTurns() || $hasChanged;
@@ -975,6 +1059,11 @@ class GamePlay extends Model
         $pausedFor = (int) $since->diffInMilliseconds(now(), absolute: true);
         $this->refreshPausedParticipants($since);
         $this->forceFill(['paused_at' => null])->save();
+        if ($this->mode === GameMode::Telephone) {
+            app(TelephoneEngine::class)->unpause($this, $pausedFor);
+
+            return;
+        }
         $turn = $this->currentTurn();
         if ($turn === null) {
             return;
@@ -1022,7 +1111,7 @@ class GamePlay extends Model
         $this->forceFill(['paused_at' => now()])->save();
     }
 
-    private function isOrganizerAbsent(): bool
+    public function isOrganizerAbsent(): bool
     {
         $participation = $this->participants()->whereKey($this->game->organizer_id)->first()?->participation;
 
@@ -1032,6 +1121,11 @@ class GamePlay extends Model
     private function launch(): void
     {
         $this->forceFill(['status' => GamePlayStatus::Playing, 'launches_at' => null, 'started_at' => now()])->save();
+        if ($this->mode === GameMode::Telephone) {
+            app(TelephoneEngine::class)->startRound($this);
+
+            return;
+        }
         $this->startTurn();
     }
 
@@ -1252,9 +1346,13 @@ class GamePlay extends Model
      */
     private function end(GamePlayEndReason $reason): void
     {
-        $turn = $this->currentTurn();
-        if ($turn !== null && ! $turn->isEnded()) {
-            $this->endTurn($turn, GameGuessingTurnEndReason::PlayEnded);
+        if ($this->mode === GameMode::Telephone) {
+            app(TelephoneEngine::class)->endActiveRound($this);
+        } else {
+            $turn = $this->currentTurn();
+            if ($turn !== null && ! $turn->isEnded()) {
+                $this->endTurn($turn, GameGuessingTurnEndReason::PlayEnded);
+            }
         }
         $this->forceFill([
             'status' => GamePlayStatus::Ended,

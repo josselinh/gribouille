@@ -19,6 +19,7 @@ import {
     GAME_MAX_CAPACITY,
     GAME_MAX_MONTHS_AHEAD,
     GAME_MIN_CAPACITY,
+    GAME_TELEPHONE_MIN_CAPACITY,
     GAME_TITLE_MAX_LENGTH,
     placePayload,
     placeSettingsOf,
@@ -159,8 +160,21 @@ const changesDates = computed(
 );
 watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: true });
 
-/** A game edited keeps a seat for each player registered; a rescheduled one starts without them. */
-const minCapacity = computed(() => (props.game && !changesDates.value ? Math.max(GAME_MIN_CAPACITY, props.game.players_count) : GAME_MIN_CAPACITY));
+/** A game edited keeps a seat for each player registered; Telephone mode requires at least 3 players. */
+const modeMinCapacity = computed(() =>
+    place.location === 'gribouille' && place.mode === 'telephone' ? GAME_TELEPHONE_MIN_CAPACITY : GAME_MIN_CAPACITY,
+);
+const minCapacity = computed(() =>
+    props.game && !changesDates.value ? Math.max(modeMinCapacity.value, props.game.players_count) : modeMinCapacity.value,
+);
+watch(
+    () => [place.location, place.mode] as const,
+    () => {
+        if (Number(form.data.capacity) < modeMinCapacity.value) {
+            form.data.capacity = modeMinCapacity.value;
+        }
+    },
+);
 
 watch(form.isProcessing, (processing) => {
     isProcessing.value = processing;

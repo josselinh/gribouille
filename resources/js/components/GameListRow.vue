@@ -58,7 +58,13 @@ const isFaded = computed(() => props.game.status === 'past' || props.game.status
                 </span>
                 <GameStatusBadge v-else :status="game.status" />
                 <span
-                    v-if="game.room?.only_organizer_draws"
+                    v-if="game.room?.mode === 'telephone'"
+                    class="inline-flex shrink-0 items-center rounded-md bg-violet-50 dark:bg-violet-950/60 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-300"
+                >
+                    {{ $t('games.modes.telephone') }}
+                </span>
+                <span
+                    v-else-if="game.room?.only_organizer_draws"
                     class="inline-flex shrink-0 items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
                 >
                     {{ $t('games.onlyOrganizerDraws') }}

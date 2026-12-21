@@ -56,6 +56,10 @@ trait ValidatesGamePlace
             'shows_first_letter' => $isTelephone ? ['nullable', 'boolean'] : ['required', 'boolean'],
             'shows_word_group' => ['required', 'boolean'],
             'only_organizer_draws' => $isTelephone ? ['nullable', 'boolean'] : ['required', 'boolean'],
+            'description_seconds' => $isTelephone
+                ? ['required', 'integer', 'min:'.GamePlay::MIN_DESCRIPTION_SECONDS, 'max:'.GamePlay::MAX_DESCRIPTION_SECONDS]
+                : ['nullable', 'integer', 'min:'.GamePlay::MIN_DESCRIPTION_SECONDS, 'max:'.GamePlay::MAX_DESCRIPTION_SECONDS],
+            'max_chain_steps' => ['nullable', 'integer', 'min:'.GamePlay::MIN_CHAIN_STEPS, 'max:'.GamePlay::MAX_CHAIN_STEPS],
         ];
     }
 
@@ -91,6 +95,8 @@ trait ValidatesGamePlace
             'shows_first_letter' => __('fields.shows_first_letter'),
             'shows_word_group' => __('fields.shows_word_group'),
             'only_organizer_draws' => __('fields.only_organizer_draws'),
+            'description_seconds' => __('fields.description_seconds'),
+            'max_chain_steps' => __('fields.max_chain_steps'),
         ];
     }
 
@@ -139,6 +145,8 @@ trait ValidatesGamePlace
                 'revealed_letters' => (int) ($this->validated('revealed_letters') ?? 2),
                 'shows_first_letter' => $isTelephone ? false : $this->boolean('shows_first_letter'),
                 'shows_word_group' => $this->boolean('shows_word_group'),
+                'description_seconds' => $isTelephone ? (int) $this->validated('description_seconds') : 30,
+                'max_chain_steps' => $isTelephone ? $optionalNumber('max_chain_steps') : 6,
             ] : []),
         ];
     }

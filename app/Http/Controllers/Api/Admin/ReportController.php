@@ -90,6 +90,14 @@ class ReportController extends Controller
             }
         }
 
+        if (($step = $report->telephoneStep) !== null) {
+            if ($isApproved) {
+                $step->update(['is_hidden' => false]);
+            } elseif (! $step->reports()->where('is_approved', true)->exists()) {
+                $step->update(['is_hidden' => true]);
+            }
+        }
+
         $report->load([
             'game:id,title',
             'drawer:id,name,email,suspended_at',

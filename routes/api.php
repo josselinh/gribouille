@@ -165,6 +165,12 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('participants/{user}/exclusion', 'exclude')->name('exclusion');
             Route::delete('participants/{user}/exclusion', 'withdrawExclusionVote')->name('exclusion.withdraw');
             Route::post('turns/{turn}/report', 'report')->middleware('throttle:10,1')->name('report');
+            Route::post('telephone/step', 'submitTelephoneStep')->name('telephone.step');
+            Route::delete('telephone/step/ready', 'unreadyTelephoneStep')->name('telephone.step.unready');
+            Route::post('telephone/reveal/next', 'advanceTelephoneReveal')->name('telephone.reveal.next');
+            Route::post('telephone/reveal', 'jumpTelephoneReveal')->name('telephone.reveal.jump');
+            Route::post('telephone/next-round', 'startNextTelephoneRound')->name('telephone.next-round');
+            Route::post('telephone/steps/{step}/report', 'reportTelephoneStep')->middleware('throttle:10,1')->name('telephone.steps.report');
         });
         Route::put('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'store'])->name('games.play.drawing.store');
         Route::controller(GameRegistrationController::class)->prefix('games/{game}/registration')->name('games.registration.')->group(function () {
@@ -234,4 +240,5 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
  */
 Route::middleware([AuthenticateIfVerified::class, 'throttle:game-results'])->group(function () {
     Route::get('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'show'])->name('games.play.drawing.show');
+    Route::get('games/{game}/play/telephone/steps/{step}/drawing', [GameDrawingController::class, 'showTelephoneStep'])->name('games.play.telephone.drawing.show');
 });

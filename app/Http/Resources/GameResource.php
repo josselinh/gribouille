@@ -4,9 +4,13 @@ namespace App\Http\Resources;
 
 use App\Enums\GameGuessingTurnEndReason;
 use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
 use App\Models\GamePlay;
+use App\Models\GameTelephoneChain;
+use App\Models\GameTelephoneRound;
+use App\Models\GameTelephoneStep;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -114,7 +118,7 @@ class GameResource extends JsonResource
      * The ranking and gallery of an ended play that was launched, or null when there are no results to show.
      * Guests never receive user ids or names: each player is named after their place in the order of the turns.
      *
-     * @return ?array{participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>}
+     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>}
      */
     private function playResults(?User $user): ?array
     {
@@ -129,6 +133,60 @@ class GameResource extends JsonResource
             ? $participants->mapWithKeys(fn (User $participant): array => [$participant->id => $participant->participation->turn_order])
             : null;
 
+        $serializeUser = fn (?User $person): ?array => match (true) {
+            $person === null => null,
+            $isForGuest => isset($turnOrders[$person->id]) ? $this->anonymousPlayer($turnOrders[$person->id]) : null,
+            default => ['id' => $person->id, 'name' => $person->name, 'avatar_url' => $person->avatar_url],
+        };
+
+        $serializedParticipants = $participants
+            ->map(fn (User $participant): array => [
+                ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name, 'avatar_url' => $participant->avatar_url]),
+                'score' => $participant->participation->score,
+                'turn_order' => $participant->participation->turn_order,
+                'is_organizer' => $this->isOrganizedBy($participant),
+                'is_excluded' => $participant->participation->excluded_at !== null,
+            ])
+            ->all();
+
+        if ($play->mode === GameMode::Telephone) {
+            $telephoneRounds = $play->telephoneRounds()
+                ->with(['chains.owner', 'chains.steps.author'])
+                ->orderBy('number')
+                ->get()
+                ->map(fn (GameTelephoneRound $round): array => [
+                    'id' => $round->id,
+                    'number' => $round->number,
+                    'chains' => $round->chains->map(fn (GameTelephoneChain $chain): array => [
+                        'id' => $chain->id,
+                        'position' => $chain->position,
+                        'owner' => $serializeUser($chain->owner),
+                        'word' => $chain->word,
+                        'word_group_name' => $play->shows_word_group ? $chain->word_group_name : null,
+                        'steps' => $chain->steps->map(fn (GameTelephoneStep $step): array => [
+                            'id' => $step->id,
+                            'step_number' => $step->step_number,
+                            'kind' => $step->kind->value,
+                            'author' => $serializeUser($step->author),
+                            'description' => $step->description,
+                            'has_drawing' => $step->drawing_path !== null && ! $step->is_hidden,
+                        ])->all(),
+                    ])->all(),
+                ])
+                ->all();
+
+            if ($participants->isEmpty() && $telephoneRounds === []) {
+                return null;
+            }
+
+            return [
+                'mode' => $play->mode->value,
+                'participants' => $serializedParticipants,
+                'gallery' => [],
+                'telephone_rounds' => $telephoneRounds,
+            ];
+        }
+
         $gallery = $play->turns()
             ->with('drawer')
             ->whereNotNull('word')
@@ -142,11 +200,7 @@ class GameResource extends JsonResource
                 'id' => $turn->id,
                 'number' => $turn->number,
                 'word' => $turn->word,
-                'drawer' => match (true) {
-                    $turn->drawer === null => null,
-                    $isForGuest => isset($turnOrders[$turn->drawer->id]) ? $this->anonymousPlayer($turnOrders[$turn->drawer->id]) : null,
-                    default => ['id' => $turn->drawer->id, 'name' => $turn->drawer->name, 'avatar_url' => $turn->drawer->avatar_url],
-                },
+                'drawer' => $serializeUser($turn->drawer),
                 'has_drawing' => $turn->drawing_path !== null,
             ])
             ->all();
@@ -156,16 +210,10 @@ class GameResource extends JsonResource
         }
 
         return [
-            'participants' => $participants
-                ->map(fn (User $participant): array => [
-                    ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name, 'avatar_url' => $participant->avatar_url]),
-                    'score' => $participant->participation->score,
-                    'turn_order' => $participant->participation->turn_order,
-                    'is_organizer' => $this->isOrganizedBy($participant),
-                    'is_excluded' => $participant->participation->excluded_at !== null,
-                ])
-                ->all(),
+            'mode' => $play->mode->value,
+            'participants' => $serializedParticipants,
             'gallery' => $gallery,
+            'telephone_rounds' => [],
         ];
     }
 

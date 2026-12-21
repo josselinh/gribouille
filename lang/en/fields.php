@@ -38,6 +38,8 @@ return [
     'shows_first_letter' => 'first letter always shown',
     'shows_word_group' => 'name of the group as a hint',
     'only_organizer_draws' => 'only the organizer draws',
+    'description_seconds' => 'duration of a description',
+    'max_chain_steps' => 'maximum steps per round',
     'reminder' => 'reminder',
     'message' => 'message',
     'drawing' => 'drawing',

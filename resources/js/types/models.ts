@@ -504,8 +504,12 @@ export interface GameExportSettings {
     shuffles_words: boolean;
 }
 
+/** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
+export type GameMode = 'guessing' | 'telephone';
+
 /** The settings of the room of a game played on Gribouille, chosen with its rules. */
 export interface GameRoomSettings {
+    mode: GameMode;
     turn_seconds: number;
     /** How long the drawer has to pick their word. */
     choosing_seconds: number;
@@ -517,6 +521,10 @@ export interface GameRoomSettings {
     shows_word_group: boolean;
     /** Only the organizer draws (and scores no points); everyone else always guesses. */
     only_organizer_draws: boolean;
+    /** Duration of a description step in Telephone mode. */
+    description_seconds: number;
+    /** Maximum steps per round in Telephone mode (null = one per player). */
+    max_chain_steps: number | null;
 }
 
 export interface Game {
@@ -679,8 +687,100 @@ export interface GameGalleryItem {
 }
 
 export interface GameResults {
+    mode?: GameMode;
     participants: GameResultParticipant[];
     gallery: GameGalleryItem[];
+    telephone_rounds?: GameTelephoneResultRound[];
+}
+
+export type GameTelephoneRoundStatus = 'playing' | 'revealing' | 'ended';
+
+export type GameTelephoneStepKind = 'draw' | 'describe';
+
+export type GameTelephonePrompt =
+    | { kind: 'word'; text: string; word_group_name: string | null }
+    | { kind: 'description'; text: string }
+    | { kind: 'drawing'; drawing_step_id: string; reported_by_me?: boolean }
+    | { kind: 'missing_drawing' };
+
+export interface GameTelephoneMyStep {
+    id: string;
+    step_number: number;
+    kind: GameTelephoneStepKind;
+    description: string | null;
+    has_drawing: boolean;
+    is_ready: boolean;
+    prompt: GameTelephonePrompt;
+}
+
+export interface GameTelephoneRevealedStep {
+    id: string;
+    step_number: number;
+    kind: GameTelephoneStepKind;
+    author_id: string | null;
+    description: string | null;
+    has_drawing: boolean;
+    is_hidden: boolean;
+    reported_by_me?: boolean;
+}
+
+export interface GameTelephoneRevealedChain {
+    id: string;
+    position: number;
+    owner_id: string | null;
+    word: string;
+    word_group_name: string | null;
+    steps: GameTelephoneRevealedStep[];
+}
+
+export interface GameTelephoneRound {
+    id: string;
+    number: number;
+    status: GameTelephoneRoundStatus;
+    total_steps: number;
+    current_step: number;
+    step_kind: GameTelephoneStepKind;
+    step_started_at: string | null;
+    step_ends_at: string | null;
+    ready_count: number;
+    active_count: number;
+    ready_user_ids: string[];
+    player_order: string[];
+    chains_count: number;
+    reveal_chain_index: number;
+    reveal_step_number: number;
+    reveal_advances_at: string | null;
+    is_reveal_complete: boolean;
+}
+
+export interface GameTelephoneState {
+    round: GameTelephoneRound | null;
+    my_step?: GameTelephoneMyStep | null;
+    chains: GameTelephoneRevealedChain[];
+}
+
+export interface GameTelephoneResultStep {
+    id: string;
+    step_number: number;
+    kind: GameTelephoneStepKind;
+    author: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    description: string | null;
+    has_drawing: boolean;
+}
+
+export interface GameTelephoneResultChain {
+    id: string;
+    position: number;
+    owner: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    word: string;
+    word_group_name: string | null;
+    steps: GameTelephoneResultStep[];
+}
+
+export interface GameTelephoneResultRound {
+    id: string;
+    number: number;
+    chains: GameTelephoneResultChain[];
 }
 
 /** The state of a room (`GamePlayResource`): as broadcast to everyone, or as the current user sees it (with the optional fields). */
@@ -688,7 +788,8 @@ export interface GamePlay {
     id: string;
     game_id: string;
     status: GamePlayStatus;
-    settings: { turn_seconds: number; choosing_seconds: number; word_choices: number; revealed_letters: number; shows_first_letter: boolean; shows_word_group: boolean; only_organizer_draws: boolean };
+    mode: GameMode;
+    settings: GameRoomSettings;
     started_at: string | null;
     ended_at: string | null;
     end_reason: GamePlayEndReason | null;
@@ -704,6 +805,8 @@ export interface GamePlay {
     turn: GameTurn | null;
     /** Only to the drawer while they choose. */
     choices?: { id: string; name: string; word_group_name: string | null }[];
+    /** Present in Telephone mode. */
+    telephone?: GameTelephoneState;
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
     server_time: string;

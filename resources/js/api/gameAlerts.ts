@@ -1,7 +1,7 @@
 import { deviceTimeZone } from '@/lib/games';
 import { http } from '@/lib/http';
 import type { ResourceResponse } from '@/types/api';
-import type { GameDrawers, GameLength, GameLocation, GameSize, GameTimeSlot, Locale, WordGroupsMatch } from '@/types/models';
+import type { GameDrawers, GameLength, GameLocation, GameMode, GameSize, GameTimeSlot, Locale, WordGroupsMatch } from '@/types/models';
 
 export interface GameAlertFilters {
     q?: string;
@@ -14,6 +14,7 @@ export interface GameAlertFilters {
     sizes?: GameSize[];
     lengths?: GameLength[];
     locations?: GameLocation[];
+    modes?: GameMode[];
     drawers?: GameDrawers;
     organizer?: string;
 }
@@ -46,6 +47,7 @@ export interface CreateGameAlertPayload {
     sizes?: GameSize[];
     lengths?: GameLength[];
     locations?: GameLocation[];
+    modes?: GameMode[];
     drawers?: GameDrawers;
     organizer?: string;
 }
