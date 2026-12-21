@@ -24,12 +24,15 @@
         "settings": "{seconds} s pro Runde · {choices} Wörter zur Wahl · {letters} Buchstaben aufgedeckt",
         "settingsRandomWord": "{seconds} s pro Runde · zufälliges Wort · {letters} Buchstaben aufgedeckt",
         "settingsOnlyOrganizerDraws": "Nur der Organisator zeichnet",
+        "settingsTelephone": "{draw} s zum Zeichnen · {describe} s zum Beschreiben",
+        "settingsImpostor": "{seconds} s pro Strich · {laps} Runden",
         "players": "Spieler: {connected} verbunden von {registered} angemeldeten",
         "notThere": "noch nicht da",
         "start": "Spiel starten",
         "countdown": "Das Spiel beginnt in {time}",
         "waitingForOrganizer": "Warten, bis der Organisator das Spiel startet",
-        "waitingForPlayer": "Warten auf einen zweiten Spieler"
+        "waitingForPlayer": "Warten auf einen zweiten Spieler",
+        "waitingForPlayers": "Warten auf mindestens {min} Spieler"
     },
     "turn": {
         "yourChoice": "Du bist mit Zeichnen dran",
@@ -205,5 +208,66 @@
     "fullscreen": {
         "enter": "Vollbildmodus aktivieren",
         "exit": "Vollbildmodus beenden"
+    },
+    "telephone": {
+        "round": "Runde {n}",
+        "step": "Schritt {current} / {total}",
+        "kindDraw": "Zeichnen",
+        "kindDescribe": "Beschreiben",
+        "drawWord": "Zeichne dieses Wort",
+        "drawDescription": "Zeichne diese Beschreibung",
+        "describeLabel": "Beschreibe diese Zeichnung",
+        "describePlaceholder": "Was siehst du?",
+        "describePromptAlt": "Vorherige Zeichnung zum Beschreiben",
+        "missingDrawing": "Für den vorherigen Schritt wurde keine Zeichnung eingereicht.",
+        "ready": "Bereit",
+        "readyDone": "Bereit",
+        "readyCount": "{ready} / {total} bereit",
+        "waitingDraw": "Die Spieler zeichnen…",
+        "waitingDescribe": "Die Spieler beschreiben…",
+        "joinNextRound": "Warte auf die nächste Runde, um mitzuspielen.",
+        "submitFailed": "Dein Schritt konnte nicht gespeichert werden. Versuche es erneut.",
+        "reported": "Zeichnung gemeldet.",
+        "revealTitle": "Auflösung",
+        "albumProgress": "Album {current} / {total}",
+        "albumOf": "Album von {name}",
+        "startingWord": "Startwort",
+        "drawingHidden": "Diese Zeichnung wurde nach einer Meldung ausgeblendet.",
+        "downloadDrawing": "Zeichnung herunterladen",
+        "noDescription": "Keine Beschreibung eingereicht.",
+        "previous": "Zurück",
+        "next": "Weiter",
+        "nextAlbum": "Nächstes Album",
+        "newRound": "Neue Runde"
+    },
+    "impostor": {
+        "phases": {
+            "drawing": "Zeichnen",
+            "voting": "Diskussion & Abstimmung",
+            "guessing": "Letzter Rateversuch",
+            "revealing": "Auflösung",
+            "ended": "Beendet"
+        },
+        "outcomes": {
+            "artists_won": "Die Künstler gewinnen!",
+            "impostor_escaped": "Der Hochstapler ist entkommen!",
+            "impostor_guessed": "Der Hochstapler hat das Wort erraten!",
+            "impostor_left": "Der Hochstapler hat den Raum verlassen."
+        },
+        "youAreImpostor": "Du bist der Hochstapler — falle nicht auf!",
+        "secretWord": "Geheimwort: {word}",
+        "watchingRound": "Runde {n} läuft",
+        "lap": "Durchgang {current} / {total}",
+        "votesProgress": "{voted} / {total} abgestimmt",
+        "oneStrokeHint": "Ein durchgehender Strich",
+        "votePrompt": "Wer ist der Hochstapler?",
+        "impostorBadge": "Hochstapler",
+        "lastChancePrompt": "Erwischt! Rate das Wort, um den Sieg zu stehlen:",
+        "guessPlaceholder": "Geheimwort eingeben…",
+        "guessSubmit": "Raten",
+        "waitingForGuess": "{name} ist der Hochstapler und hat eine letzte Chance, das Wort zu erraten…",
+        "revealTitle": "Auflösung",
+        "revealDetails": "Das Wort war „{word}“ · Hochstapler: {name}",
+        "guessedWord": "Geraten: „{guess}“"
     }
 }

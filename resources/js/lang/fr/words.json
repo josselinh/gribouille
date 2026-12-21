@@ -3,6 +3,7 @@
         "label": "Informations sur « {name} »"
     },
     "count": "{n} mot | {n} mots",
+    "loadFailed": "Les mots n’ont pas pu être chargés.",
     "search": {
         "label": "Rechercher un mot",
         "placeholder": "Rechercher un mot…",

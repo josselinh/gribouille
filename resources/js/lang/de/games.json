@@ -17,6 +17,11 @@
     "registered": "Angemeldet",
     "organizer": "Organisator",
     "onlyOrganizerDraws": "Organisator zeichnet",
+    "modes": {
+        "guessing": "Zeichnen & Raten",
+        "telephone": "Stille Post",
+        "impostor": "Hochstapler"
+    },
     "moved": "Verschoben",
     "organizedBy": "Organisiert von {user}",
     "form": {
@@ -45,37 +50,17 @@
             "private": "Nur für dich, seine Spieler und alle sichtbar, denen du den Link schickst."
         },
         "edited": "Das Spiel wurde aktualisiert.",
-        "location": {
-            "legend": "Wo wird gespielt?",
-            "help": "Sie können sich bis {minutes} Minuten vor dem Beginn ändern.",
-            "gribouille": {
-                "label": "Hier, auf Gribouille",
-                "description": "Zeichnet und ratet direkt auf der Website."
-            },
-            "skribbl": {
-                "label": "Skribbl.io",
-                "description": "In einem privaten Skribbl.io-Raum: die Wörter durch Kommas getrennt, höchstens {max} Zeichen."
-            },
-            "other": {
-                "label": "Woanders",
-                "description": "Auf einer anderen Website oder App: Du wählst, wie seine Wörter getrennt werden."
-            }
-        },
-        "roomUrl": {
-            "label": "Link zum Raum (optional)",
-            "hint": "Füge ihn jetzt oder später auf der Seite des Spiels ein. Die Spieler sehen ihn {minutes} Minuten vor Beginn."
-        },
-        "export": {
-            "legend": "Wörter des Spiels",
-            "help": "Auf der Seite des Spiels kopierst du seine Wörter mit diesen Einstellungen.",
-            "limitCharacters": "Anzahl der Zeichen begrenzen",
-            "maxCharacters": "Zeichengrenze",
-            "charactersUnit": "Zeichen"
+        "words": {
+            "excludeLowScored": "Schlecht bewertete Wörter ausschließen",
+            "thresholdLabel": "Bewertungsgrenze",
+            "lowerThreshold": "Grenze senken",
+            "raiseThreshold": "Grenze erhöhen",
+            "threshold": "{threshold} oder weniger",
+            "deduplicate": "Doppelte entfernen"
         },
         "sections": {
             "details": "Vorstellung",
             "schedule": "Datum und Spieler",
-            "location": "Ort des Spiels",
             "rules": "Regeln des Spiels"
         },
         "rightNow": "Sofort",
@@ -85,11 +70,42 @@
         "room": {
             "help": "Wie der Raum des Spiels abläuft, dann welche Wörter er spielt.",
             "groups": {
-                "turn": "Runde und Wortwahl",
+                "mode": "Spielmodus",
+                "telephone": "Einstellungen Stille Post",
+                "impostor": "Einstellungen Hochstapler",
+                "turn": "Einstellungen Zeichnen & Raten",
                 "hints": "Hinweise für Ratende",
                 "drawers": "Wer zeichnet",
                 "words": "Gespielte Wörter"
             },
+            "modes": {
+                "guessing": {
+                    "label": "Zeichnen & Raten",
+                    "description": "Alle zeichnen abwechselnd, während die anderen im Chat raten."
+                },
+                "telephone": {
+                    "label": "Stille Post",
+                    "description": "Alle zeichnen und beschreiben gleichzeitig, dann werden die Ketten gemeinsam aufgedeckt."
+                },
+                "impostor": {
+                    "label": "Hochstapler",
+                    "description": "Alle zeichnen pro Zug einen Strich auf eine gemeinsame Leinwand, während ein Hochstapler blufft."
+                }
+            },
+            "drawSeconds": "Zeichenzeit",
+            "descriptionSeconds": "Beschreibungszeit",
+            "maxChainSteps": "Max. Schritte pro Runde",
+            "maxChainStepsHint": "Bis zu ein Schritt pro Spieler. Eine gerade Zahl beendet die Ketten mit einer Beschreibung.",
+            "maxChainStepsAll": "Einer pro Spieler",
+            "steps": "{n} Schritte",
+            "showsWordGroupTelephoneHint": "Wird beim Startwort jeder Kette angezeigt, auch für Spieler, die die Gruppe nicht sehen.",
+            "impostorTurnSeconds": "Zeit pro Strich",
+            "impostorLaps": "Zeichenrunden pro Spielrunde",
+            "laps": "{n} Runde | {n} Runden",
+            "votingSeconds": "Abstimmungszeit",
+            "guessingSeconds": "Zeit für den letzten Rateversuch",
+            "showsWordGroupImpostor": "Dem Hochstapler die Kategorie als Hinweis zeigen",
+            "showsWordGroupImpostorHint": "Der Hochstapler sieht den Namen der Wortgruppe, während er blufft.",
             "preview": {
                 "label": "Was die Ratenden sehen",
                 "word": "Schmetterling",
@@ -116,11 +132,7 @@
         }
     },
     "show": {
-        "pageTitle": {
-            "gribouille": "Gribouille-Spiel: {name}",
-            "skribbl": "Skribbl.io-Spiel: {name}",
-            "other": "Zeichenspiel: {name}"
-        },
+        "pageTitle": "Gribouille-Spiel: {name}",
         "notFound": {
             "title": "Spiel nicht gefunden",
             "description": "Dieses Spiel existiert nicht, oder es ist privat und du hast seinen Link nicht geöffnet."
@@ -128,25 +140,11 @@
         "loadFailed": "Das Spiel konnte nicht geladen werden.",
         "cancelled": "Dieses Spiel wurde von seinem Organisator abgesagt.",
         "rescheduled": "Dieses Spiel wurde auf ein anderes Datum verschoben.",
-        "seeNewGame": "Neues Spiel ansehen",
-        "location": {
-            "gribouille": "Wird hier auf Gribouille gespielt",
-            "skribbl": "Wird auf Skribbl.io gespielt",
-            "other": "Wird auf einer anderen Website gespielt"
-        }
+        "seeNewGame": "Neues Spiel ansehen"
     },
     "join": {
         "title": "Am Spiel teilnehmen",
-        "howLink": "Der Link zum Spiel ist hier {minutes} Minuten vor Beginn verfügbar, nur für die angemeldeten Spieler.",
-        "howWords": "Die Wörter der Gruppen können sich bis zum Spielbeginn ändern.",
-        "open": {
-            "gribouille": "Spiel öffnen",
-            "skribbl": "Spiel auf Skribbl.io öffnen",
-            "other": "Spiel öffnen"
-        },
-        "notYet": "Link noch nicht verfügbar",
         "opensAt": "erwartet ab {time}",
-        "howNotified": "Angemeldete Spieler werden benachrichtigt, wenn der Link verfügbar ist, zusätzlich zu der Erinnerung, die sie wählen.",
         "howEnd": "Die Endzeit ist eine Schätzung: Der Organisator beendet das Spiel, wann er möchte."
     },
     "registration": {
@@ -174,20 +172,15 @@
         "prefix": "Erinnere mich:",
         "none": "Nein",
         "tooLate": {
-            "room": "Zu spät für eine Erinnerung: Du wirst benachrichtigt, wenn der Raum öffnet.",
-            "link": "Zu spät für eine Erinnerung: Du wirst benachrichtigt, wenn der Link verfügbar ist."
+            "room": "Zu spät für eine Erinnerung: Du wirst benachrichtigt, wenn der Raum öffnet."
         }
     },
     "calendar": {
         "title": "Zu meinem Kalender hinzufügen",
         "google": "Google Kalender",
         "ics": "Anderer Kalender (.ics)",
-        "eventTitle": {
-            "gribouille": "Gribouille-Spiel: {name}",
-            "skribbl": "Skribbl.io-Spiel: {name}",
-            "other": "Zeichenspiel: {name}"
-        },
-        "eventDetails": "Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: {url}",
+        "eventTitle": "Gribouille-Spiel: {name}",
+        "eventDetails": "Der Raum des Spiels öffnet sich kurz vor Beginn auf seiner Seite: {url}",
         "button": "Kalender"
     },
     "cancel": {
@@ -242,8 +235,7 @@
         "restoreFailed": "Die Gruppen konnten nicht geladen werden.",
         "empty": "Noch keine Gruppe. Finde Gruppen zum Spielen, einzeln oder in Sammlungen.",
         "selected": "Keine Gruppe | 1 Gruppe | {n} Gruppen",
-        "wordsCount": "kein Wort | 1 Wort | {n} Wörter",
-        "export": "Wörter exportieren"
+        "wordsCount": "kein Wort | 1 Wort | {n} Wörter"
     },
     "find": {
         "title": "Ein Spiel finden",
@@ -303,11 +295,11 @@
                 "medium": "1 bis 1,5 Stunden",
                 "long": "2 Stunden und mehr"
             },
-            "location": {
-                "legend": "Ort:",
-                "gribouille": "Gribouille",
-                "skribbl": "Skribbl.io",
-                "other": "Extern"
+            "modes": {
+                "legend": "Modus:",
+                "guessing": "Zeichnen & Raten",
+                "telephone": "Stille Post",
+                "impostor": "Hochstapler"
             },
             "drawers": {
                 "legend": "Wer zeichnet:",
@@ -353,7 +345,7 @@
         "title": "Spiel verwalten",
         "pageTitle": "{title} · {name}",
         "forbidden": "Nur der Organisator kann dieses Spiel verwalten.",
-        "started": "Das Spiel hat begonnen: Datum, Ort und Regeln ändern sich nicht mehr. Seine Dauer kann noch angepasst werden.",
+        "started": "Das Spiel hat begonnen: Datum und Regeln ändern sich nicht mehr. Seine Dauer kann noch angepasst werden.",
         "closed": "Dieses Spiel ist vorbei oder abgesagt: Es kann nicht mehr geändert werden.",
         "over": "Dieses Spiel ist vorbei: Nur seine Sichtbarkeit kann noch geändert werden.",
         "sections": {
@@ -363,7 +355,7 @@
         "cancelHelp": "Wenn du das Spiel absagst, werden seine Spieler benachrichtigt. Es bleibt als abgesagt sichtbar.",
         "deleteHelp": "Wenn du das Spiel löschst, ist es endgültig weg.",
         "deleteHelpActive": "Wenn du das Spiel löschst, ist es endgültig weg. Seine Spieler werden benachrichtigt.",
-        "rulesLocked": "Das Spiel beginnt bald: Ort und Regeln ändern sich nicht mehr. Der Link kann noch veröffentlicht werden."
+        "rulesLocked": "Das Spiel beginnt bald: Die Regeln ändern sich nicht mehr."
     },
     "end": {
         "button": "Spiel beenden",
@@ -377,7 +369,6 @@
     },
     "rules": {
         "title": "Regeln des Spiels",
-        "maxCharacters": "Höchstens {n} Zeichen insgesamt",
         "lowScored": "Wörter mit {threshold} oder weniger ausgeschlossen",
         "deduplicated": "Doppelte Wörter entfernt",
         "none": "Alle Wörter der Gruppen werden gespielt.",
@@ -388,7 +379,18 @@
         "revealedLetters": "Kein Buchstabe wird pro Runde aufgedeckt | {n} Buchstabe wird pro Runde aufgedeckt | {n} Buchstaben werden pro Runde aufgedeckt",
         "showsFirstLetter": "Der erste Buchstabe des Wortes wird immer angezeigt",
         "showsWordGroup": "Der Name der Gruppe des Worts wird als Hinweis angezeigt",
-        "onlyOrganizerDraws": "Nur der Organisator zeichnet (und erhält keine Punkte)"
+        "onlyOrganizerDraws": "Nur der Organisator zeichnet (und erhält keine Punkte)",
+        "modeTelephone": "Modus: Stille Post (zeichnen und beschreiben)",
+        "drawSeconds": "{n} Sekunden zum Zeichnen",
+        "descriptionSeconds": "{n} Sekunden zum Beschreiben",
+        "maxChainSteps": "Bis zu {n} Schritte pro Runde",
+        "unlimitedChainSteps": "Ein Schritt pro Spieler und Runde",
+        "modeImpostor": "Modus: Hochstapler (gemeinsame Leinwand)",
+        "impostorTurnSeconds": "{n} Sekunden pro Strich",
+        "impostorLaps": "{n} Zeichenrunde pro Runde | {n} Zeichenrunden pro Runde",
+        "votingSeconds": "{n} Sekunden zum Abstimmen",
+        "guessingSeconds": "{n} Sekunden für den letzten Rateversuch",
+        "showsWordGroupImpostor": "Der Hochstapler sieht die Kategorie als Hinweis"
     },
     "alerts": {
         "createButton": "Alarm erstellen",

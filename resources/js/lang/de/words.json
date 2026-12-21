@@ -3,6 +3,7 @@
         "label": "Über „{name}“"
     },
     "count": "{n} Wort | {n} Wörter",
+    "loadFailed": "Die Wörter konnten nicht geladen werden.",
     "search": {
         "label": "Nach einem Wort suchen",
         "placeholder": "Nach einem Wort suchen…",

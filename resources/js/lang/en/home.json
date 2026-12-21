@@ -1,7 +1,7 @@
 {
     "hero": {
-        "title": "Play drawing and guessing games with your own words, right on Gribouille",
-        "subtitle": "Pick community word groups or build your own with friends, then play live in a Gribouille room.",
+        "title": "Play drawing games with your own words, right on Gribouille",
+        "subtitle": "Pick community word groups or build your own with friends, then play Draw & guess, Telephone or Impostor live in a Gribouille room.",
         "explore": "Browse the word lists",
         "findGame": "Find a game"
     },
@@ -17,11 +17,26 @@
         },
         "prepare": {
             "title": "Find or create a game",
-            "description": "Browse upcoming games and save alerts for your criteria, or create your own game with one or more groups and your turn rules."
+            "description": "Browse upcoming games and save alerts for your criteria, or create your own game with your word groups, game mode and rules."
         },
         "play": {
-            "title": "Draw and guess live",
-            "description": "Start right away or schedule for later: players register and join the Gribouille room to draw, describe and guess together."
+            "title": "Play live together",
+            "description": "Start right away or schedule for later: players register and join the Gribouille room to draw, describe, bluff and guess together."
+        }
+    },
+    "modes": {
+        "title": "Three ways to play",
+        "guessing": {
+            "title": "Draw & guess",
+            "description": "Players take turns drawing a word while the others guess it in the chat. Choose the turn length, word choices and hints shown."
+        },
+        "telephone": {
+            "title": "Telephone",
+            "description": "Everyone draws and describes in parallel to build hilarious chains, then reveal every album together step by step."
+        },
+        "impostor": {
+            "title": "Impostor",
+            "description": "Draw one stroke per turn on a shared canvas while one impostor bluffs. Vote them out — and watch out for their last-chance guess!"
         }
     },
     "latest": {
@@ -35,7 +50,7 @@
         },
         "playing": {
             "question": "How does a game on Gribouille work?",
-            "answer": "Players take turns drawing (or only the organizer draws if that option is enabled) while everyone else guesses in the chat. You choose the turn length, word choices or random words, and the hints shown. The organizer can pause the game at any time, and the ranking and drawings gallery stay available once it ends."
+            "answer": "Pick one of three modes: in Draw & guess, players take turns drawing while others guess in the chat (or only the organizer draws). In Telephone, everyone alternates drawing and describing in parallel before revealing the chains together. In Impostor, everyone draws one stroke per turn on a shared canvas to unmask the bluffer. The organizer can pause at any time, and the ranking or gallery stays available once it ends."
         },
         "games": {
             "question": "Can I organize a game with other players?",

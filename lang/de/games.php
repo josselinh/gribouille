@@ -8,12 +8,11 @@ return [
     'registrations_closed' => 'Die Anmeldungen für dieses Spiel sind geschlossen.',
     'full' => 'Dieses Spiel ist voll.',
     'not_active' => 'Dieses Spiel ist vorbei oder abgesagt.',
-    'started' => 'Das Spiel hat begonnen: Datum, Ort und Regeln ändern sich nicht mehr.',
+    'started' => 'Das Spiel hat begonnen: Datum und Regeln ändern sich nicht mehr.',
     'not_started' => 'Das Spiel hat noch nicht begonnen: Sag es stattdessen ab.',
     'organizer_stays' => 'Der Organisator eines Spiels kann es nicht verlassen. Sage es stattdessen ab.',
     'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
-    'link_not_yet' => 'Der Link kann ab :minutes Minuten vor Beginn des Spiels bis zu seinem Ende veröffentlicht werden.',
     'play' => [
         'not_open' => 'Der Raum dieses Spiels ist nicht geöffnet.',
         'anonymous_player' => 'Spieler :number',
@@ -29,6 +28,12 @@ return [
         'read_only_spectator' => 'Du schaust diesen Raum nur lesend zu: Du kannst nicht kommentieren.',
         'cannot_exclude_spectator' => 'Dieser Zuschauer kann nicht mehr ausgeschlossen werden.',
         'cannot_report' => 'Diese Zeichnung kann nicht mehr gemeldet werden.',
+        'cannot_submit_step' => 'Dieser Schritt kann nicht mehr geändert werden.',
+        'cannot_start_round' => 'Eine neue Runde erfordert mindestens drei verbundene Spieler und Wörter im Spiel.',
+        'cannot_submit_stroke' => 'Dieser Strich kann nicht mehr gesendet werden.',
+        'cannot_vote' => 'Du kannst gerade nicht für diesen Spieler abstimmen.',
+        'cannot_guess' => 'Du kannst gerade keinen Tipp abgeben.',
+        'cannot_start_impostor_round' => 'Eine neue Runde erfordert mindestens vier verbundene Spieler und Wörter im Spiel.',
     ],
     'validation' => [
         'period_too_long' => 'Der Zeitraum darf nicht länger als :days Tage sein.',
@@ -37,8 +42,6 @@ return [
         'too_far' => 'Ein Spiel kann höchstens :months Monate im Voraus geplant werden.',
         'too_many' => 'Du organisierst bereits :max bevorstehende Spiele. Warte, bis eines endet, oder sage eines ab.',
         'fewer_seats_than_players' => 'Es sind bereits :min Spieler angemeldet: Das Spiel braucht mindestens so viele Plätze.',
-        'skribbl_url' => 'Füge den Link deines Skribbl.io-Raums ein, z. B. https://skribbl.io/?AbCd1234.',
-        'room_url' => 'Füge die vollständige Adresse des Raums ein, die mit https:// beginnt.',
         'word_group_not_found' => 'Eine der Gruppen existiert nicht oder du kannst sie nicht sehen.',
         'word_group_wrong_language' => 'Die Gruppe „:name“ ist auf :group_language, das Spiel aber auf :language.',
     ],
@@ -56,31 +59,13 @@ return [
         'one_and_others' => '{1} :first und :n weiteres|[2,*] :first und :n weitere',
     ],
     'calendar' => [
-        'title' => [
-            'gribouille' => 'Gribouille-Spiel: :name',
-            'skribbl' => 'Skribbl.io-Spiel: :name',
-            'other' => 'Zeichenspiel: :name',
-        ],
-        'description' => [
-            'gribouille' => 'Der Raum des Spiels öffnet sich kurz vor Beginn auf seiner Seite: :url',
-            'skribbl' => 'Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: :url',
-            'other' => 'Der Link zum Spiel ist kurz vor Beginn auf seiner Seite verfügbar: :url',
-        ],
+        'title' => 'Gribouille-Spiel: :name',
+        'description' => 'Der Raum des Spiels öffnet sich kurz vor Beginn auf seiner Seite: :url',
     ],
     'mail' => [
         'greeting' => 'Hallo :name,',
         'open' => 'Spiel ansehen',
         'outro' => 'In deinen E-Mail-Einstellungen kannst du wählen, welche E-Mails du erhältst.',
-        'link_published' => [
-            'subject' => 'Das Spiel „:name“ öffnet',
-            'line' => 'Der Organisator des Spiels „:name“ am :date hat den Link zur Teilnahme veröffentlicht.',
-            'action' => 'Am Spiel teilnehmen',
-        ],
-        'link_missing' => [
-            'subject' => 'Veröffentliche den Link deines Spiels „:name“',
-            'line' => 'Dein Spiel „:name“ am :date beginnt in einer Stunde und sein Link ist noch nicht veröffentlicht: Veröffentliche ihn auf der Seite zur Verwaltung des Spiels, damit die Spieler beitreten können.',
-            'action' => 'Link veröffentlichen',
-        ],
         'room_opened' => [
             'subject' => 'Der Raum des Spiels „:name“ ist geöffnet',
             'line' => 'Der Raum des Spiels „:name“ am :date ist geöffnet: Betritt ihn, um zu spielen.',
@@ -116,7 +101,6 @@ return [
                 'subject' => 'Innerhalb der nächsten Stunde: Spiel „:name“',
                 'line' => 'Erinnerung: Das Spiel „:name“ beginnt am :date, innerhalb der nächsten Stunde.',
             ],
-            'link' => 'Der Link zur Teilnahme erscheint kurz vor Beginn auf seiner Seite.',
         ],
         'digest' => [
             'subject' => 'Ein neuer Spieler für dein Spiel „:name“|:count neue Spieler für dein Spiel „:name“',

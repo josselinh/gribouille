@@ -3,6 +3,7 @@
         "label": "关于“{name}”"
     },
     "count": "{n} 个词语",
+    "loadFailed": "无法加载词语。",
     "search": {
         "label": "搜索词语",
         "placeholder": "搜索词语…",
