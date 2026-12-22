@@ -37,8 +37,10 @@ withDefaults(
         loadMore?: { hasMore: boolean; isLoading: boolean; hasFailed: boolean };
         /** Without the panel, among the other sections of a page. */
         plain?: boolean;
+        /** Number of skeleton cards shown during the initial load. */
+        skeletonCount?: number;
     }>(),
-    { emptyMessage: '', seeAll: undefined, pageParam: 'page', loadMore: undefined, plain: false },
+    { emptyMessage: '', seeAll: undefined, pageParam: 'page', loadMore: undefined, plain: false, skeletonCount: 6 },
 );
 
 defineEmits<{
@@ -69,7 +71,7 @@ defineSlots<{
             <slot name="filters" />
         </div>
 
-        <CardGridSkeleton v-if="isLoading && !result" class="mt-4" :count="6" />
+        <CardGridSkeleton v-if="isLoading && !result" class="mt-4" :count="skeletonCount" />
         <LoadError v-else-if="hasFailed" class="mt-4" :message="$t('common.listLoadFailed')" @retry="$emit('retry')" />
         <div v-else-if="result?.data.length === 0" class="mt-4">
             <slot name="empty">
