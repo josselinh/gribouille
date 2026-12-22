@@ -150,6 +150,8 @@ const lobbyWait = computed(() => {
     switch (room.lobbyWaitsFor.value) {
         case 'organizer':
             return t('room.lobby.waitingForOrganizer');
+        case 'start':
+            return t('room.lobby.waitingToStart');
         case 'countdown':
             return t('room.lobby.countdown', { time: timer.value ?? '0:00' });
         default:

@@ -43,7 +43,7 @@ class ImpostorGamePlayTest extends TestCase
         foreach ($words as $word) {
             Word::factory()->for($group)->create(['name' => $word]);
         }
-        $game = Game::factory()->impostor()->organizedBy($organizer)->on($group)->ongoing()->create([
+        $game = Game::factory()->impostor()->organizedBy($organizer)->on($group)->startingAt(now()->addMinutes(5))->create([
             'impostor_laps' => $laps,
             'turn_seconds' => 20,
             'voting_seconds' => 60,
@@ -63,17 +63,17 @@ class ImpostorGamePlayTest extends TestCase
         return [$game, $play->fresh(), $players];
     }
 
-    public function test_requires_at_least_four_players_to_launch(): void
+    public function test_requires_at_least_three_players_to_launch(): void
     {
-        [, $play] = $this->openImpostorRoom(playerCount: 3);
+        [, $play] = $this->openImpostorRoom(playerCount: 2);
 
         $this->assertFalse($play->canLaunch());
         $this->assertFalse($play->launchByOrganizer());
         $this->assertSame(GamePlayStatus::Lobby, $play->fresh()->status);
 
-        $fourth = User::factory()->create();
-        $play->game->players()->attach($fourth->id, ['reminder' => Game::DEFAULT_REMINDER]);
-        $play->markPresent($fourth);
+        $third = User::factory()->create();
+        $play->game->players()->attach($third->id, ['reminder' => Game::DEFAULT_REMINDER]);
+        $play->markPresent($third);
 
         $this->assertTrue($play->fresh()->canLaunch());
         $this->assertTrue($play->launchByOrganizer());

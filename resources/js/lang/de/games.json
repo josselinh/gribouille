@@ -31,7 +31,10 @@
         "timezone": "In deiner Zeitzone ({zone}). Alle sehen die Uhrzeit in ihrer eigenen.",
         "duration": "Geschätzte Dauer",
         "capacity": "Spieler",
-        "capacityHint": "Dich eingeschlossen, höchstens {max}.",
+        "maxPlayers": "Maximale Spielerzahl",
+        "lowerCapacity": "Weniger Spieler",
+        "raiseCapacity": "Mehr Spieler",
+        "capacityHint": "Zwischen {min} und {max} Spielern, einschließlich dir.",
         "description": "Ein paar Worte (optional)",
         "descriptionPlaceholder": "Thema, Regeln, wer willkommen ist…",
         "processing": "Wird gespeichert…",
@@ -44,7 +47,7 @@
         "scheduled": "Dein Spiel ist erstellt.",
         "rescheduled": "Das Spiel wurde verschoben. Seine Spieler wurden benachrichtigt.",
         "gameTitle": "Titel (optional)",
-        "gameTitleHint": "Wird allen angezeigt, die das Spiel sehen. Bleibt er leer, wird er beim Speichern aus der Tageszeit und den Gruppen gebildet, z. B. „🌆 Abend: Tiere und Berufe“.",
+        "gameTitleHint": "Wird allen angezeigt, die das Spiel sehen. Wenn leer, wird der obige vorgeschlagene Titel verwendet.",
         "visibility": {
             "public": "Für alle Nutzer aufgelistet, die sich anmelden können.",
             "private": "Nur für dich, seine Spieler und alle sichtbar, denen du den Link schickst."
@@ -60,7 +63,7 @@
         },
         "sections": {
             "details": "Vorstellung",
-            "schedule": "Datum und Spieler",
+            "schedule": "Datum und Dauer",
             "rules": "Regeln des Spiels"
         },
         "rightNow": "Sofort",
@@ -93,6 +96,7 @@
                 }
             },
             "drawSeconds": "Zeichenzeit",
+            "minPlayers": "{n}+ Spieler",
             "descriptionSeconds": "Beschreibungszeit",
             "maxChainSteps": "Max. Schritte pro Runde",
             "maxChainStepsHint": "Bis zu ein Schritt pro Spieler. Eine gerade Zahl beendet die Ketten mit einer Beschreibung.",
@@ -235,7 +239,16 @@
         "restoreFailed": "Die Gruppen konnten nicht geladen werden.",
         "empty": "Noch keine Gruppe. Finde Gruppen zum Spielen, einzeln oder in Sammlungen.",
         "selected": "Keine Gruppe | 1 Gruppe | {n} Gruppen",
-        "wordsCount": "kein Wort | 1 Wort | {n} Wörter"
+        "wordsCount": "kein Wort | 1 Wort | {n} Wörter",
+        "previous": "Zurück",
+        "next": "Weiter",
+        "steps": {
+            "mode": "Spielmodus",
+            "settings": "Einstellungen",
+            "groups": "Wortgruppen",
+            "schedule": "Datum & Dauer",
+            "details": "Darstellung"
+        }
     },
     "find": {
         "title": "Ein Spiel finden",
@@ -250,6 +263,8 @@
             "status": "Status:",
             "activeStatus": "Laufend & bevorstehend",
             "seatsLeft": "Freie Plätze",
+            "seatsLegend": "Plätze:",
+            "moreLegend": "Mehr:",
             "mine": {
                 "legend": "Meine:",
                 "registered": "Spiele, für die ich angemeldet bin",
@@ -349,10 +364,12 @@
         "closed": "Dieses Spiel ist vorbei oder abgesagt: Es kann nicht mehr geändert werden.",
         "over": "Dieses Spiel ist vorbei: Nur seine Sichtbarkeit kann noch geändert werden.",
         "sections": {
-            "ending": "Spiel absagen oder löschen",
+            "ending": "Spiel beenden, verlassen oder löschen",
             "sharing": "Teilen"
         },
-        "cancelHelp": "Wenn du das Spiel absagst, werden seine Spieler benachrichtigt. Es bleibt als abgesagt sichtbar.",
+        "cancelHelp": "Beim Absagen bleibt das Spiel als abgesagt aufgelistet.",
+        "transferHelp": "Beim Verlassen wird die Organisation an den zuerst angemeldeten Spieler übergeben, damit das Spiel stattfinden kann.",
+        "endHelp": "Beim Beenden wird der Raum für alle geschlossen. Rangliste und Zeichnungen bleiben verfügbar.",
         "deleteHelp": "Wenn du das Spiel löschst, ist es endgültig weg.",
         "deleteHelpActive": "Wenn du das Spiel löschst, ist es endgültig weg. Seine Spieler werden benachrichtigt.",
         "rulesLocked": "Das Spiel beginnt bald: Die Regeln ändern sich nicht mehr."
@@ -363,6 +380,14 @@
         "message": "Das Spiel wird als vorbei angezeigt. Seine Spieler werden nicht benachrichtigt.",
         "messageRoom": "Das Spiel wird als vorbei angezeigt, und sein Raum schließt sich für alle: Rangliste und Zeichnungen bleiben auf dieser Seite.",
         "ended": "Das Spiel ist vorbei."
+    },
+    "transfer": {
+        "button": "Verlassen & Rolle abgeben",
+        "confirmTitle": "Dieses Spiel verlassen und die Rolle abgeben?",
+        "confirmMessage": "Du wirst abgemeldet und der zuerst angemeldete Spieler wird der neue Organisator.",
+        "processing": "Übertrage…",
+        "done": "Du hast das Spiel verlassen. Der zuerst angemeldete Spieler ist jetzt der Organisator.",
+        "failed": "Das Spiel konnte nicht übertragen werden. Versuche es erneut."
     },
     "replan": {
         "button": "Erneut planen"

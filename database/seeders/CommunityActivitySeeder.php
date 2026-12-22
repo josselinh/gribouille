@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\GameReminderTime;
 use App\Enums\InterfaceLocale;
 use App\Enums\Locale;
+use App\Enums\Role;
 use App\Enums\ShareType;
 use App\Enums\Visibility;
 use App\Enums\WordVote;
@@ -13,6 +14,7 @@ use App\Models\Game;
 use App\Models\GamePlay;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
+use App\Notifications\Games\GameOrganizerTransferred;
 use App\Notifications\Games\GameResults;
 use Database\Seeders\Concerns\SeedsCommunity;
 use DateTimeInterface;
@@ -97,7 +99,7 @@ class CommunityActivitySeeder extends Seeder
         config(['broadcasting.default' => 'null']);
 
         $this->deleteUsers(['test']);
-        $this->createUser('test', 'Test User', InterfaceLocale::En);
+        $this->createUser('test', 'Test User', InterfaceLocale::En)->forceFill(['role' => Role::Admin])->save();
         foreach (self::TEST_WORD_GROUPS as $name => $spec) {
             $this->createWordGroup($name, Locale::En, $spec);
         }
@@ -296,6 +298,7 @@ class CommunityActivitySeeder extends Seeder
         $quiz->register($test);
         $quiz->end();
         $test->notify(new GameResults($quiz));
+        $test->notify(new GameOrganizerTransferred($quiz, $this->user('emma')));
     }
 
     /**

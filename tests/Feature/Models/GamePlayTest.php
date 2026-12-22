@@ -25,29 +25,29 @@ class GamePlayTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_room_offers_the_words_of_the_groups_the_organizer_sees_as_the_rules_of_the_game_keep_them(): void
+    public function test_the_room_offers_the_words_of_all_groups_attached_to_the_game_as_the_rules_keep_them(): void
     {
         $organizer = User::factory()->create();
         $animals = WordGroup::factory()->public()->createdBy($organizer)->create(['name' => 'Animals']);
         $pets = WordGroup::factory()->public()->createdBy($organizer)->create(['name' => 'Pets']);
-        $hidden = WordGroup::factory()->private()->create();
-        $game = Game::factory()->onGribouille()->organizedBy($organizer)->on($animals, $pets, $hidden)->create(['score_threshold' => -1]);
+        $private = WordGroup::factory()->private()->create(['name' => 'Secret group']);
+        $game = Game::factory()->onGribouille()->organizedBy($organizer)->on($animals, $pets, $private)->create(['score_threshold' => -1]);
         Word::factory()->for($animals)->create(['name' => 'Cat']);
         Word::factory()->for($pets)->create(['name' => 'cat']);
         Word::factory()->for($animals)->create(['name' => 'Dodo'])->voters()->attach(User::factory()->create(), ['value' => -1]);
-        Word::factory()->for($hidden)->create(['name' => 'Secret']);
+        Word::factory()->for($private)->create(['name' => 'Secret']);
 
         $play = GamePlay::open($game);
 
         $words = $play->words()->get();
-        $this->assertSame(['cat'], $words->map(fn ($word): string => mb_strtolower($word->name))->all());
-        $this->assertContains($words->first()->word_group_name, ['Animals', 'Pets']);
+        $this->assertEqualsCanonicalizing(['cat', 'secret'], $words->map(fn ($word): string => mb_strtolower($word->name))->all());
+        $this->assertContains($words->firstWhere('word_group_name', 'Animals')?->word_group_name ?? $words->firstWhere('word_group_name', 'Pets')?->word_group_name, ['Animals', 'Pets']);
         $this->assertTrue(GamePlay::open($game)->is($play));
     }
 
-    public function test_the_play_launches_by_itself_a_little_after_the_start_when_two_players_wait_without_the_organizer(): void
+    public function test_the_play_launches_at_the_scheduled_time_when_the_organizer_is_absent(): void
     {
-        $game = $this->gameWithWords(['apple']);
+        $game = $this->gameWithWords(['apple'], startsIn: 2);
         $play = GamePlay::open($game);
         $player = $this->registeredPlayer($game);
         $other = $this->registeredPlayer($game);
@@ -55,7 +55,7 @@ class GamePlayTest extends TestCase
         $play->markPresent($player);
         $this->assertNull($play->launches_at, 'A single player waits.');
         $play->markPresent($other);
-        $launchesAt = $game->scheduled_at->copy()->addMinutes(GamePlay::AUTOMATIC_START_MINUTES_AFTER);
+        $launchesAt = $game->scheduled_at->copy();
         $this->assertTrue($play->launches_at->equalTo($launchesAt));
 
         while (now()->lt($launchesAt)) {
@@ -94,27 +94,28 @@ class GamePlayTest extends TestCase
         Notification::assertNotSentTo($game->players, GameResults::class);
     }
 
-    public function test_the_countdown_lasts_a_minute_once_late_and_stops_when_the_organizer_comes_or_a_player_leaves(): void
+    public function test_the_play_launches_five_minutes_after_start_when_the_organizer_is_present_and_stops_if_a_player_leaves(): void
     {
         $this->freezeSecond();
-        $game = $this->gameWithWords(['apple'], startsIn: -20);
+        $game = $this->gameWithWords(['apple'], startsIn: 2);
         $play = GamePlay::open($game);
         $player = $this->registeredPlayer($game);
         $other = $this->registeredPlayer($game);
 
         $this->keepConnected($play, $player, $other);
-        $this->assertTrue($play->launches_at->equalTo(now()->addSeconds(GamePlay::LAUNCH_COUNTDOWN_SECONDS)));
+        $this->assertTrue($play->launches_at->equalTo($game->scheduled_at));
 
         $play->markPresent($game->organizer);
-        $this->assertNull($play->launches_at, 'The organizer launches the play.');
-        $this->travel(GamePlay::LAUNCH_COUNTDOWN_SECONDS)->seconds();
+        $this->assertTrue(
+            $play->launches_at->equalTo($game->scheduled_at->copy()->addMinutes(GamePlay::AUTOMATIC_START_MINUTES_AFTER)),
+            'When the organizer is present, auto-launch moves to +5 minutes.',
+        );
+
+        $this->travel(GamePlay::AUTOMATIC_START_MINUTES_AFTER)->minutes();
         $this->keepConnected($play, $game->organizer, $player, $other);
         $this->assertSame(GamePlayStatus::Lobby, $play->status);
 
-        $this->travel(GamePlay::CONNECTED_SECONDS + 1)->seconds();
-        $this->keepConnected($play, $player, $other);
-        $this->assertNotNull($play->launches_at, 'The organizer left.');
-
+        $play->markAbsent($game->organizer);
         $play->markAbsent($other);
         $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
         $this->keepConnected($play, $player);

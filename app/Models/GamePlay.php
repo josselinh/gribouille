@@ -1082,15 +1082,13 @@ class GamePlay extends Model
     }
 
     /**
-     * While the organizer is absent and two players are connected, the waiting room counts down (`launches_at`) to
-     * the moment its play launches by itself: LAUNCH_COUNTDOWN_SECONDS from then, never before
-     * AUTOMATIC_START_MINUTES_AFTER the start of the game. The countdown stops when the organizer comes, who launches
-     * the play, or a player leaves. Returns whether it changed.
+     * Once enough players are connected, the waiting room counts down (`launches_at`) to the moment its play launches
+     * by itself: at the scheduled time when the organizer is absent, or AUTOMATIC_START_MINUTES_AFTER after the
+     * scheduled time when the organizer is connected. Clears the countdown when fewer than the required players remain.
      */
     private function applyAutomaticLaunch(): bool
     {
-        $isOrganizerConnected = in_array($this->game->organizer_id, $this->connectedParticipants()->modelKeys(), true);
-        if ($isOrganizerConnected || ! $this->canLaunch()) {
+        if (! $this->canLaunch()) {
             if ($this->launches_at === null) {
                 return false;
             }
@@ -1098,13 +1096,19 @@ class GamePlay extends Model
 
             return true;
         }
-        if ($this->launches_at === null) {
-            $launchesAt = max(
-                now()->addSeconds(self::LAUNCH_COUNTDOWN_SECONDS),
-                $this->game->scheduled_at->copy()->addMinutes(self::AUTOMATIC_START_MINUTES_AFTER),
-            );
-            $this->forceFill(['launches_at' => $launchesAt])->save();
-            AdvanceGamePlay::dispatch($this)->delay($launchesAt);
+        $isOrganizerConnected = in_array($this->game->organizer_id, $this->connectedParticipants()->modelKeys(), true);
+        $target = $isOrganizerConnected
+            ? $this->game->scheduled_at->copy()->addMinutes(self::AUTOMATIC_START_MINUTES_AFTER)
+            : $this->game->scheduled_at->copy();
+
+        if ($this->launches_at === null || ! $this->launches_at->equalTo($target)) {
+            if ($target->lte(now())) {
+                $this->launch();
+
+                return true;
+            }
+            $this->forceFill(['launches_at' => $target])->save();
+            AdvanceGamePlay::dispatch($this)->delay($target);
 
             return true;
         }
@@ -1536,7 +1540,7 @@ class GamePlay extends Model
      */
     private function wordsOf(Game $game): Collection
     {
-        $wordGroups = $game->wordGroupsVisibleTo($game->organizer)->keyBy('id');
+        $wordGroups = $game->wordGroups()->get()->keyBy('id');
         $words = Word::query()
             ->forExport()
             ->whereIn('words.word_group_id', $wordGroups->keys())

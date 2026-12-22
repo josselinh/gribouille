@@ -12,7 +12,6 @@ use App\Http\Controllers\Api\DuplicateWordGroupController;
 use App\Http\Controllers\Api\FavoriteGroupCollectionController;
 use App\Http\Controllers\Api\FavoriteWordGroupController;
 use App\Http\Controllers\Api\GameAlertController;
-use App\Http\Controllers\Api\GameCalendarController;
 use App\Http\Controllers\Api\GameController;
 use App\Http\Controllers\Api\GameDrawingController;
 use App\Http\Controllers\Api\GamePlayController;
@@ -140,6 +139,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::get('viewers', 'viewers')->name('viewers.index');
             Route::delete('viewers/{user}', 'revokeViewer')->name('viewers.destroy');
             Route::post('cancel', 'cancel')->name('cancel');
+            Route::post('leave', 'transferAndLeave')->name('leave');
             Route::post('end', 'end')->name('end');
             Route::post('reschedule', 'reschedule')->name('reschedule');
             Route::delete('/', 'destroy')->name('destroy');
@@ -231,7 +231,6 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     // Games: those of the Explorer, of a group or collection, or of the current user; a game and its calendar event.
     Route::get('games', [GameController::class, 'index'])->name('games.index');
     Route::get('games/{game}', [GameController::class, 'show'])->name('games.show');
-    Route::get('games/{game}/calendar.ics', GameCalendarController::class)->name('games.calendar');
 });
 
 /*

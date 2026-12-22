@@ -31,7 +31,10 @@
         "timezone": "Dans votre fuseau horaire ({zone}). Chaque joueur voit l’heure dans le sien.",
         "duration": "Durée estimée",
         "capacity": "Joueurs",
-        "capacityHint": "Vous compris, {max} au maximum.",
+        "maxPlayers": "Nombre maximum de joueurs",
+        "lowerCapacity": "Moins de joueurs",
+        "raiseCapacity": "Plus de joueurs",
+        "capacityHint": "Entre {min} et {max} joueurs, vous compris.",
         "description": "Quelques mots (facultatif)",
         "descriptionPlaceholder": "Thème, règles, qui est bienvenu…",
         "processing": "Enregistrement…",
@@ -44,7 +47,7 @@
         "scheduled": "Votre partie est créée.",
         "rescheduled": "La partie a été déplacée. Ses joueurs ont été prévenus.",
         "gameTitle": "Titre (facultatif)",
-        "gameTitleHint": "Affiché à tous ceux qui voient la partie. Laissé vide, il est composé à l’enregistrement avec le moment de la journée et les groupes, par exemple « 🌆 Soirée Animaux et Métiers ».",
+        "gameTitleHint": "Affiché à toute personne qui voit la partie. Laissé vide, le titre suggéré ci-dessus est utilisé.",
         "visibility": {
             "public": "Visible par tous les utilisateurs, qui peuvent s’inscrire.",
             "private": "Vue seulement par vous, ses joueurs et ceux à qui vous envoyez son lien."
@@ -60,7 +63,7 @@
         },
         "sections": {
             "details": "Présentation",
-            "schedule": "Date et joueurs",
+            "schedule": "Date et durée",
             "rules": "Règles de la partie"
         },
         "rightNow": "Tout de suite",
@@ -93,6 +96,7 @@
                 }
             },
             "drawSeconds": "Temps de dessin",
+            "minPlayers": "{n}+ joueurs",
             "descriptionSeconds": "Temps de description",
             "maxChainSteps": "Étapes max par manche",
             "maxChainStepsHint": "Jusqu’à une étape par joueur. Un nombre pair termine les chaînes par une description.",
@@ -235,7 +239,16 @@
         "restoreFailed": "Les groupes n’ont pas pu être chargés.",
         "empty": "Aucun groupe pour l’instant. Trouvez des groupes à jouer, seuls ou dans des collections.",
         "selected": "Aucun groupe | 1 groupe | {n} groupes",
-        "wordsCount": "aucun mot | 1 mot | {n} mots"
+        "wordsCount": "aucun mot | 1 mot | {n} mots",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "steps": {
+            "mode": "Mode de jeu",
+            "settings": "Paramètres",
+            "groups": "Groupes de mots",
+            "schedule": "Date et durée",
+            "details": "Présentation"
+        }
     },
     "find": {
         "title": "Trouver une partie",
@@ -250,6 +263,8 @@
             "status": "État :",
             "activeStatus": "En cours & à venir",
             "seatsLeft": "Places libres",
+            "seatsLegend": "Places :",
+            "moreLegend": "Plus :",
             "mine": {
                 "legend": "Les miennes :",
                 "registered": "Parties où je suis inscrit",
@@ -349,10 +364,12 @@
         "closed": "Cette partie est terminée ou annulée : elle ne peut plus être modifiée.",
         "over": "Cette partie est terminée : seule sa visibilité peut encore changer.",
         "sections": {
-            "ending": "Annuler ou supprimer la partie",
+            "ending": "Terminer, quitter ou supprimer la partie",
             "sharing": "Partage"
         },
-        "cancelHelp": "Annuler la partie prévient ses joueurs. Elle reste affichée comme annulée.",
+        "cancelHelp": "Annuler la partie la garde listée comme annulée.",
+        "transferHelp": "Quitter la partie transmet l’organisation au premier joueur inscrit, afin qu’elle puisse avoir lieu.",
+        "endHelp": "Terminer la partie ferme le salon pour tout le monde. Le classement et les dessins restent disponibles.",
         "deleteHelp": "Supprimer la partie l’efface définitivement.",
         "deleteHelpActive": "Supprimer la partie l’efface définitivement. Ses joueurs sont prévenus.",
         "rulesLocked": "La partie commence bientôt : ses règles ne changent plus."
@@ -363,6 +380,14 @@
         "message": "La partie sera affichée comme terminée. Ses joueurs ne sont pas prévenus.",
         "messageRoom": "La partie sera affichée comme terminée et son salon fermera pour tout le monde : le classement et les dessins restent sur cette page.",
         "ended": "La partie est terminée."
+    },
+    "transfer": {
+        "button": "Quitter et passer la main",
+        "confirmTitle": "Quitter cette partie et passer la main ?",
+        "confirmMessage": "Vous serez désinscrit et le premier joueur inscrit deviendra le nouvel organisateur.",
+        "processing": "Transfert…",
+        "done": "Vous avez quitté la partie. Le premier joueur inscrit est maintenant l’organisateur.",
+        "failed": "Impossible de transférer la partie. Réessayez."
     },
     "replan": {
         "button": "Replanifier"

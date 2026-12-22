@@ -44,7 +44,7 @@ class TelephoneGamePlayTest extends TestCase
         foreach ($words as $word) {
             Word::factory()->for($group)->create(['name' => $word]);
         }
-        $game = Game::factory()->telephone()->organizedBy($organizer)->on($group)->ongoing()->create([
+        $game = Game::factory()->telephone()->organizedBy($organizer)->on($group)->startingAt(now()->addMinutes(5))->create([
             'max_chain_steps' => $maxChainSteps,
             'turn_seconds' => 60,
             'description_seconds' => 30,

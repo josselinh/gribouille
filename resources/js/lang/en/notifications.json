@@ -73,6 +73,7 @@
         "linkMissing": "Publish the link of your game {item} of {date}: it starts in an hour",
         "full": "Your game {item} of {date} is full",
         "results": "The ranking and gallery of the game {item} of {date} are available",
-        "alertMatched": "New game matching your alert: {item} of {date}"
+        "alertMatched": "New game matching your alert: {item} of {date}",
+        "organizerTransferred": "{user} left the game {item} of {date} and passed its organization to you"
     }
 }

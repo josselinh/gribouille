@@ -15,6 +15,7 @@ use App\Models\Concerns\HasLanguage;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
 use App\Notifications\Games\GameFull;
+use App\Notifications\Games\GameOrganizerTransferred;
 use App\Notifications\Games\GameRegistered;
 use Carbon\CarbonImmutable;
 use Database\Factories\GameFactory;
@@ -308,7 +309,12 @@ class Game extends Model
     public function edit(array $attributes): void
     {
         if (blank($attributes['title'] ?? null)) {
-            $attributes['title'] = self::generatedTitle($this->language, $this->scheduled_at, $this->timezone, $this->wordGroups()->withCount('words')->get());
+            $attributes['title'] = self::generatedTitle(
+                $this->language,
+                $attributes['scheduled_at'] ?? $this->scheduled_at,
+                $attributes['timezone'] ?? $this->timezone,
+                $this->wordGroups()->withCount('words')->get(),
+            );
         }
         DB::transaction(function () use ($attributes): void {
             $this->fill($attributes);
@@ -316,6 +322,54 @@ class Game extends Model
                 $this->overtime_notified_at = null;
             }
             $this->save();
+        });
+    }
+
+    /**
+     * Whether at least one player other than the current organizer is registered.
+     */
+    public function hasOtherPlayers(): bool
+    {
+        return $this->players()->whereKeyNot($this->organizer_id)->exists();
+    }
+
+    /**
+     * The earliest registered player other than the current organizer, or null when the organizer is alone.
+     */
+    public function firstOtherPlayer(): ?User
+    {
+        return $this->players()
+            ->whereKeyNot($this->organizer_id)
+            ->orderByPivot('created_at')
+            ->orderBy('users.id')
+            ->first();
+    }
+
+    /**
+     * Transfers organization of the game to the earliest registered player and removes the previous organizer from
+     * its players list, notifying the new organizer. Returns the new organizer, or null when no other player exists.
+     */
+    public function transferOrganizationAndLeave(): ?User
+    {
+        return DB::transaction(function (): ?User {
+            self::query()->whereKey($this->getKey())->lockForUpdate()->first();
+            $successor = $this->firstOtherPlayer();
+            if ($successor === null) {
+                return null;
+            }
+
+            $previousOrganizer = $this->organizer;
+            $this->forceFill(['organizer_id' => $successor->getKey()])->save();
+            if ($this->isPrivate()) {
+                $this->viewers()->syncWithoutDetaching([$successor->getKey()]);
+            }
+            $this->players()->detach($previousOrganizer->getKey());
+            unset($this->players_count);
+            $this->unsetRelation('organizer');
+
+            $successor->notify(new GameOrganizerTransferred($this, $previousOrganizer));
+
+            return $successor;
         });
     }
 

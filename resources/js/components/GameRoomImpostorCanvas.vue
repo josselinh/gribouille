@@ -58,22 +58,23 @@ function drawPolyline(ctx: CanvasRenderingContext2D, color: string, lineSize: nu
     ctx.restore();
 }
 
-function render(): void {
+function render(options?: { ignoreHighlight?: boolean; includeLive?: boolean }): void {
     if (!context) {
         return;
     }
     clearCanvas(context);
-    const highlight = props.highlightedAuthorId ?? null;
+    const highlight = options?.ignoreHighlight ? null : (props.highlightedAuthorId ?? null);
+    const includeLive = options?.includeLive ?? true;
 
     for (const stroke of props.strokes) {
         const alpha = highlight === null || stroke.author_id === highlight ? 1 : 0.16;
         drawPolyline(context, stroke.color, stroke.size, stroke.points, alpha);
     }
-    if (liveStroke && liveStroke.points.length >= 2) {
+    if (includeLive && liveStroke && liveStroke.points.length >= 2) {
         const alpha = highlight === null || liveStroke.authorId === highlight ? 1 : 0.16;
         drawPolyline(context, liveStroke.color, liveStroke.size, liveStroke.points, alpha);
     }
-    if (localPoints && localPoints.length >= 2) {
+    if (includeLive && localPoints && localPoints.length >= 2) {
         drawPolyline(context, props.myColor, size.value, localPoints, 1);
     }
 }
@@ -169,9 +170,12 @@ async function snapshot(): Promise<Blob | null> {
     if (!canvas.value) {
         return null;
     }
+    // Always capture committed strokes at full opacity, even if a player is currently isolated.
+    render({ ignoreHighlight: true, includeLive: false });
+    const blob = await exportDrawing(canvas.value);
     render();
 
-    return exportDrawing(canvas.value);
+    return blob;
 }
 
 defineExpose({ snapshot });

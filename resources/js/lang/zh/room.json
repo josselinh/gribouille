@@ -31,6 +31,7 @@
         "start": "开始游戏",
         "countdown": "游戏将在 {time} 后开始",
         "waitingForOrganizer": "等待组织者开始游戏",
+        "waitingToStart": "等待游戏开始",
         "waitingForPlayer": "等待第二名玩家",
         "waitingForPlayers": "等待至少 {min} 名玩家"
     },

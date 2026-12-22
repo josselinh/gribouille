@@ -12,6 +12,8 @@ return [
     'not_started' => 'The game has not started yet: cancel it instead.',
     'organizer_stays' => 'The organizer of a game cannot leave it. Cancel it instead.',
     'organizer_only' => 'Only the organizer of the game can do this.',
+    'has_other_players' => 'Other players are already registered for this game: pass the role on instead.',
+    'no_other_player' => 'There is no other player to transfer this game to.',
     'share_public' => 'A public game needs no share link: everyone can see it.',
     'play' => [
         'not_open' => 'The room of this game is not open.',
@@ -33,7 +35,7 @@ return [
         'cannot_submit_stroke' => 'This stroke can no longer be submitted.',
         'cannot_vote' => 'You cannot vote for this player right now.',
         'cannot_guess' => 'You cannot submit a guess right now.',
-        'cannot_start_impostor_round' => 'A new round requires at least four connected players and words in the game.',
+        'cannot_start_impostor_round' => 'A new round requires at least three connected players and words in the game.',
     ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',
@@ -42,6 +44,7 @@ return [
         'too_far' => 'A game can be planned at most :months months ahead.',
         'too_many' => 'You already organize :max games to come. Wait for one of them to end, or cancel one.',
         'fewer_seats_than_players' => ':min players are already registered: the game needs at least as many seats.',
+        'schedule_locked_by_players' => 'Another player is already registered: the date and duration can no longer be changed.',
         'word_group_not_found' => 'One of the groups does not exist or you cannot see it.',
         'word_group_wrong_language' => 'The group “:name” is in :group_language, whereas the game is in :language.',
     ],
@@ -91,6 +94,10 @@ return [
         'deleted' => [
             'subject' => 'Game “:name” deleted',
             'line' => 'The game “:name” of :date was deleted.',
+        ],
+        'organizer_transferred' => [
+            'subject' => 'You are now organizing “:name”',
+            'line' => ':previous left the game “:name” of :date and passed its organization to you.',
         ],
         'reminder' => [
             'day' => [

@@ -107,6 +107,18 @@ class GameController extends Controller
     }
 
     /**
+     * Transfers organization of an upcoming game to the earliest registered player and removes the previous organizer.
+     */
+    public function transferAndLeave(Request $request, Game $game): GameResource
+    {
+        Gate::authorize('transferAndLeave', $game);
+
+        $game->transferOrganizationAndLeave();
+
+        return new GameResource($this->loadDetail($game->fresh(), $request->user()));
+    }
+
+    /**
      * Ends a game being played, closing its room on Gribouille, without telling its players.
      */
     public function end(Request $request, Game $game): GameResource

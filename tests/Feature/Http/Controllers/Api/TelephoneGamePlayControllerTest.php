@@ -113,7 +113,7 @@ class TelephoneGamePlayControllerTest extends TestCase
         Word::factory()->for($group)->create(['name' => 'bridge']);
         Word::factory()->for($group)->create(['name' => 'cloud']);
 
-        $game = Game::factory()->telephone()->organizedBy($organizer)->on($group)->ongoing()->create([
+        $game = Game::factory()->telephone()->organizedBy($organizer)->on($group)->startingAt(now()->addMinutes(5))->create([
             'max_chain_steps' => 3,
             'turn_seconds' => 60,
             'description_seconds' => 30,
@@ -212,5 +212,60 @@ class TelephoneGamePlayControllerTest extends TestCase
         $this->get("/api/games/{$game->id}/play/telephone/steps/{$orgStepId}/drawing")->assertOk();
 
         $this->assertInstanceOf(TelephoneEngine::class, app(TelephoneEngine::class));
+    }
+
+    public function test_hides_incomplete_telephone_rounds_from_results(): void
+    {
+        $organizer = User::factory()->create();
+        $alice = User::factory()->create();
+        $bob = User::factory()->create();
+        $group = WordGroup::factory()->public()->createdBy($organizer)->create();
+        foreach (['lighthouse', 'compass', 'lantern', 'volcano', 'balloon', 'cactus'] as $word) {
+            Word::factory()->for($group)->create(['name' => $word]);
+        }
+
+        $game = Game::factory()->telephone()->organizedBy($organizer)->on($group)->startingAt(now()->addMinutes(5))->create([
+            'max_chain_steps' => 3,
+            'turn_seconds' => 60,
+            'description_seconds' => 30,
+        ]);
+        $game->players()->attach([$alice->id => ['reminder' => Game::DEFAULT_REMINDER], $bob->id => ['reminder' => Game::DEFAULT_REMINDER]]);
+        $play = GamePlay::open($game);
+
+        foreach ([$organizer, $alice, $bob] as $player) {
+            $this->actingAs($player)->postJson("/api/games/{$game->id}/play/presence")->assertOk();
+        }
+
+        $this->actingAs($organizer)->postJson("/api/games/{$game->id}/play/start")->assertOk();
+
+        // Complete round 1 (3 steps: draw, describe, draw).
+        foreach ([$organizer, $alice, $bob] as $player) {
+            $this->actingAs($player)
+                ->post("/api/games/{$game->id}/play/telephone/step", ['drawing' => UploadedFile::fake()->create('step1.webp', 15, 'image/webp'), 'ready' => '1'], ['Accept' => 'application/json'])
+                ->assertOk();
+        }
+        foreach ([$organizer, $alice, $bob] as $player) {
+            $this->actingAs($player)
+                ->postJson("/api/games/{$game->id}/play/telephone/step", ['description' => 'A drawing', 'ready' => true])
+                ->assertOk();
+        }
+        foreach ([$organizer, $alice, $bob] as $player) {
+            $this->actingAs($player)
+                ->post("/api/games/{$game->id}/play/telephone/step", ['drawing' => UploadedFile::fake()->create('step3.webp', 15, 'image/webp'), 'ready' => '1'], ['Accept' => 'application/json'])
+                ->assertOk();
+        }
+
+        // Start round 2, then immediately end the game before round 2 completes.
+        $this->actingAs($organizer)->postJson("/api/games/{$game->id}/play/telephone/next-round")->assertOk();
+        $play->finish(GamePlayEndReason::Organizer);
+
+        $response = $this->actingAs($organizer)
+            ->getJson("/api/games/{$game->id}")
+            ->assertOk()
+            ->assertJsonPath('data.play.results.mode', 'telephone');
+
+        $rounds = $response->json('data.play.results.telephone_rounds');
+        $this->assertCount(1, $rounds);
+        $this->assertSame(1, $rounds[0]['number']);
     }
 }

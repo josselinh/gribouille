@@ -73,7 +73,8 @@ class GameNotificationsTest extends TestCase
         $game = Game::factory()->create();
         $game->players()->attach($player = User::factory()->create());
 
-        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/cancel")->assertOk();
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/cancel")->assertForbidden();
+        $game->cancel();
 
         Notification::assertSentTo($player, GameCancelled::class);
         Notification::assertNotSentTo($game->organizer, GameCancelled::class);

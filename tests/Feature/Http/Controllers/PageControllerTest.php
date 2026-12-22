@@ -90,7 +90,7 @@ class PageControllerTest extends TestCase
 
         $response->assertOk()
             ->assertSee('<title>Noël · Gribouille</title>', false)
-            ->assertSee('<meta name="description" content="Collection de 2 groupes de mots pour Skribbl.io : Animaux, Cadeaux">', false)
+            ->assertSee('<meta name="description" content="Collection de 2 groupes de mots pour jouer sur Gribouille : Animaux, Cadeaux">', false)
             ->assertDontSee('Caché')
             ->assertDontSee('noindex');
     }
@@ -179,7 +179,7 @@ class PageControllerTest extends TestCase
         Word::factory()->for($wordGroup)->create(['name' => 'Katze']);
 
         $this->get("/de/groups/{$wordGroup->id}")->assertOk()
-            ->assertSee('<meta name="description" content="Eine Liste mit 2 Wörtern für Skribbl.io: Hund, Katze">', false)
+            ->assertSee('<meta name="description" content="Eine Liste mit 2 Wörtern für Spiele auf Gribouille: Hund, Katze">', false)
             ->assertSee('<link rel="canonical" href="'.url("/de/groups/{$wordGroup->id}").'">', false)
             ->assertDontSee('hreflang');
     }

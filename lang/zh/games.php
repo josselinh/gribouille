@@ -12,6 +12,8 @@ return [
     'not_started' => '游戏尚未开始：请改为取消它。',
     'organizer_stays' => '游戏的组织者不能退出游戏，请改为取消游戏。',
     'organizer_only' => '只有游戏的组织者可以这样做。',
+    'has_other_players' => '已有其他玩家报名参加此游戏：请改为移交组织者身份。',
+    'no_other_player' => '没有其他玩家可移交此游戏。',
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'play' => [
         'not_open' => '这场游戏的房间尚未开放。',
@@ -33,7 +35,7 @@ return [
         'cannot_submit_stroke' => '无法再提交此笔画。',
         'cannot_vote' => '你目前无法为此玩家投票。',
         'cannot_guess' => '你目前无法提交猜词。',
-        'cannot_start_impostor_round' => '新一轮至少需要四名在线玩家以及游戏中的词语。',
+        'cannot_start_impostor_round' => '开始新一轮至少需要三名已连接玩家以及游戏中有词语。',
     ],
     'validation' => [
         'period_too_long' => '时间段不能超过 :days 天。',
@@ -42,6 +44,7 @@ return [
         'too_far' => '游戏最多只能提前 :months 个月安排。',
         'too_many' => '你已经在组织 :max 场即将进行的游戏。请等待其中一场结束，或取消一场。',
         'fewer_seats_than_players' => '已有 :min 名玩家报名：游戏的名额不能少于这个数。',
+        'schedule_locked_by_players' => '已有其他玩家报名：无法再更改日期和时长。',
         'word_group_not_found' => '其中一个词组不存在，或你无法查看它。',
         'word_group_wrong_language' => '词组“:name”的语言是:group_language，而游戏的语言是:language。',
     ],
@@ -91,6 +94,10 @@ return [
         'deleted' => [
             'subject' => '游戏“:name”已删除',
             'line' => ':date 的游戏“:name”已被删除。',
+        ],
+        'organizer_transferred' => [
+            'subject' => '你现在是“:name”的组织者',
+            'line' => ':previous 已退出 :date 的游戏“:name”，并将组织权移交给了你。',
         ],
         'reminder' => [
             'day' => [

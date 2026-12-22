@@ -3,6 +3,9 @@ import { computed, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import GameModeIcon from '@/components/GameModeIcon.vue';
 import {
+    GAME_IMPOSTOR_MIN_CAPACITY,
+    GAME_MIN_CAPACITY,
+    GAME_TELEPHONE_MIN_CAPACITY,
     IMPOSTOR_GUESSING_SECONDS,
     IMPOSTOR_LAPS,
     IMPOSTOR_TURN_SECONDS,
@@ -23,9 +26,16 @@ import { SCORE_THRESHOLD_MAX } from '@/lib/words';
  * The rules of a game, changed until it starts or its room opens: mode selector, mode settings,
  * and words played (low-score cutoff and duplicate removal).
  */
-defineProps<{
-    errors: Partial<Record<string, string>>;
-}>();
+withDefaults(
+    defineProps<{
+        errors: Partial<Record<string, string>>;
+        /** Locks the game mode selector once the game has been created. */
+        isModeLocked?: boolean;
+        /** Renders all rules together (default) or only the mode selector / mode settings for the creation wizard. */
+        section?: 'all' | 'mode' | 'settings';
+    }>(),
+    { isModeLocked: false, section: 'all' },
+);
 
 const settings = defineModel<GamePlaceSettings>({ required: true });
 
@@ -35,6 +45,12 @@ const threshold = computed(() => numberFormat.value.format(settings.value.score_
 
 const isTelephone = computed(() => settings.value.mode === 'telephone');
 const isImpostor = computed(() => settings.value.mode === 'impostor');
+
+const MODE_MIN_PLAYERS = {
+    guessing: GAME_MIN_CAPACITY,
+    telephone: GAME_TELEPHONE_MIN_CAPACITY,
+    impostor: GAME_IMPOSTOR_MIN_CAPACITY,
+} as const;
 
 watch(
     () => settings.value.mode,
@@ -71,26 +87,29 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
 <template>
     <fieldset>
         <legend class="sr-only">{{ $t('games.form.sections.rules') }}</legend>
-        <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.help') }}</p>
+        <p v-if="section === 'all'" class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.help') }}</p>
 
-        <div class="mt-4 space-y-5 text-sm">
+        <div :class="[section === 'all' ? 'mt-4' : '', 'space-y-5 text-sm']">
                 <!-- Game mode selector. -->
-                <div class="space-y-2">
+                <div v-if="section !== 'settings'" class="space-y-2">
                     <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.mode') }}</h3>
                     <div :class="groupCardClass" class="p-4">
-                        <fieldset>
+                        <fieldset :disabled="isModeLocked" :class="{ 'opacity-60': isModeLocked }">
                             <legend class="sr-only">{{ $t('games.form.room.groups.mode') }}</legend>
                             <div class="grid gap-2 sm:grid-cols-3">
                                 <label
                                     v-for="modeOption in (['guessing', 'telephone', 'impostor'] as const)"
                                     :key="modeOption"
-                                    class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 has-checked:border-brand-600 has-checked:bg-brand-50 dark:has-checked:border-brand-400 dark:has-checked:bg-brand-950/50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 dark:has-focus-visible:outline-brand-400"
+                                    class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 has-checked:border-brand-600 has-checked:bg-brand-50 dark:has-checked:border-brand-400 dark:has-checked:bg-brand-950/50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 dark:has-focus-visible:outline-brand-400 has-disabled:cursor-default has-disabled:hover:border-zinc-200 dark:has-disabled:hover:border-zinc-700"
                                 >
                                     <input v-model="settings.mode" type="radio" name="game-mode" :value="modeOption" class="sr-only" />
                                     <GameModeIcon :mode="modeOption" class="size-10 shrink-0" />
                                     <span class="min-w-0">
                                         <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t(`games.form.room.modes.${modeOption}.label`) }}</span>
                                         <span class="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">{{ $t(`games.form.room.modes.${modeOption}.description`) }}</span>
+                                        <span class="mt-1.5 inline-block text-xs font-medium text-zinc-600 dark:text-zinc-300 tabular-nums">
+                                            {{ $t('games.form.room.minPlayers', { n: MODE_MIN_PLAYERS[modeOption] }) }}
+                                        </span>
                                     </span>
                                 </label>
                             </div>
@@ -99,6 +118,7 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                     </div>
                 </div>
 
+                <template v-if="section !== 'mode'">
                 <template v-if="isTelephone">
                     <!-- Telephone mode settings. -->
                     <div class="space-y-2">
@@ -383,6 +403,7 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                     </label>
                 </div>
             </div>
+                </template>
         </div>
     </fieldset>
 </template>

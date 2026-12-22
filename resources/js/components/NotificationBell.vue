@@ -85,6 +85,8 @@ function keypath(notification: AppNotification): string {
             return 'notifications.games.results';
         case 'game_alert_matched':
             return 'notifications.games.alertMatched';
+        case 'game_organizer_transferred':
+            return 'notifications.games.organizerTransferred';
     }
 }
 
@@ -117,6 +119,8 @@ function icon(notification: AppNotification): IconName {
             return 'favorites';
         case 'game_alert_matched':
             return 'bell';
+        case 'game_organizer_transferred':
+            return 'invite';
     }
 }
 

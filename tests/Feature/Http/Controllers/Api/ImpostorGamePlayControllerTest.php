@@ -67,7 +67,7 @@ class ImpostorGamePlayControllerTest extends TestCase
         Word::factory()->for($group)->create(['name' => 'lantern']);
 
         $this->actingAs($organizer)
-            ->postJson('/api/games', $this->impostorPayload($group, ['capacity' => 3]))
+            ->postJson('/api/games', $this->impostorPayload($group, ['capacity' => 2]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['capacity']);
 
@@ -99,7 +99,7 @@ class ImpostorGamePlayControllerTest extends TestCase
         $group = WordGroup::factory()->public()->createdBy($organizer)->create(['name' => 'Objects']);
         Word::factory()->for($group)->create(['name' => 'compass']);
 
-        $game = Game::factory()->impostor()->organizedBy($organizer)->on($group)->ongoing()->create([
+        $game = Game::factory()->impostor()->organizedBy($organizer)->on($group)->startingAt(now()->addMinutes(5))->create([
             'impostor_laps' => 1,
         ]);
         $game->players()->attach([
@@ -206,5 +206,59 @@ class ImpostorGamePlayControllerTest extends TestCase
             ->assertJsonPath('data.play.results.impostor_rounds.0.has_drawing', true);
         $this->assertStringStartsWith('Player ', $guestRes->json('data.play.results.impostor_rounds.0.impostor.name'));
         $this->get("/api/games/{$game->id}/play/impostor/rounds/{$round->id}/drawing")->assertOk();
+    }
+
+    public function test_hides_incomplete_impostor_rounds_from_results(): void
+    {
+        $organizer = User::factory()->create();
+        $p2 = User::factory()->create();
+        $p3 = User::factory()->create();
+        $p4 = User::factory()->create();
+        $players = [$organizer, $p2, $p3, $p4];
+
+        $group = WordGroup::factory()->public()->createdBy($organizer)->create();
+        Word::factory()->for($group)->create(['name' => 'compass']);
+        Word::factory()->for($group)->create(['name' => 'lantern']);
+
+        $game = Game::factory()->impostor()->organizedBy($organizer)->on($group)->startingAt(now()->addMinutes(5))->create([
+            'turn_seconds' => 20,
+            'impostor_laps' => 1,
+            'voting_seconds' => 60,
+            'guessing_seconds' => 20,
+        ]);
+        $game->players()->attach([
+            $p2->id => ['reminder' => Game::DEFAULT_REMINDER],
+            $p3->id => ['reminder' => Game::DEFAULT_REMINDER],
+            $p4->id => ['reminder' => Game::DEFAULT_REMINDER],
+        ]);
+
+        $play = GamePlay::open($game);
+        foreach ($players as $player) {
+            $this->actingAs($player)->postJson("/api/games/{$game->id}/play/presence")->assertOk();
+        }
+
+        $this->actingAs($organizer)->postJson("/api/games/{$game->id}/play/start")->assertOk();
+
+        // Complete round 1 with an outcome, then start round 2 and stop immediately.
+        $round1 = $play->currentImpostorRound();
+        $this->assertNotNull($round1);
+        $round1->update([
+            'status' => GameImpostorRoundStatus::Revealing,
+            'outcome' => GameImpostorOutcome::ArtistsWon,
+            'phase_started_at' => null,
+            'phase_ends_at' => null,
+        ]);
+
+        $this->actingAs($organizer)->postJson("/api/games/{$game->id}/play/impostor/next-round")->assertOk();
+        $play->finish(GamePlayEndReason::Organizer);
+
+        $response = $this->actingAs($organizer)
+            ->getJson("/api/games/{$game->id}")
+            ->assertOk()
+            ->assertJsonPath('data.play.results.mode', 'impostor');
+
+        $rounds = $response->json('data.play.results.impostor_rounds');
+        $this->assertCount(1, $rounds);
+        $this->assertSame(1, $rounds[0]['number']);
     }
 }

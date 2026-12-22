@@ -9,6 +9,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import GameListRow from '@/components/GameListRow.vue';
+import GameModeIcon from '@/components/GameModeIcon.vue';
 import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import OngoingGameCard from '@/components/OngoingGameCard.vue';
@@ -179,7 +180,6 @@ const draft = reactive({
     weekdays: [] as number[],
     sizes: [] as GameSize[],
     lengths: [] as GameLength[],
-    modes: [] as GameMode[],
     drawers: undefined as GameDrawers | undefined,
     organizer: '',
 });
@@ -194,7 +194,6 @@ function openFilters(): void {
     draft.weekdays = [...weekdays.value];
     draft.sizes = [...sizes.value];
     draft.lengths = [...lengths.value];
-    draft.modes = [...modes.value];
     draft.drawers = drawers.value;
     draft.organizer = organizer.value;
     areFiltersOpen.value = true;
@@ -214,7 +213,6 @@ function keepFilters(): void {
         days: draft.weekdays.length ? draft.weekdays.join(',') : undefined,
         sizes: draft.sizes.length ? draft.sizes.join(',') : undefined,
         lengths: draft.lengths.length ? draft.lengths.join(',') : undefined,
-        modes: draft.modes.length ? draft.modes.join(',') : undefined,
         drawers: draft.drawers,
         organizer: trimmedOrganizer || undefined,
     });
@@ -235,7 +233,6 @@ const draftDialogFiltersCount = computed(
         draft.weekdays.length +
         draft.sizes.length +
         draft.lengths.length +
-        draft.modes.length +
         (draft.drawers ? 1 : 0) +
         (draft.organizer.trim() ? 1 : 0),
 );
@@ -249,12 +246,11 @@ const dialogFiltersCount = computed(
         weekdays.value.length +
         sizes.value.length +
         lengths.value.length +
-        modes.value.length +
         (drawers.value ? 1 : 0) +
         (organizer.value ? 1 : 0),
 );
 const hasFilters = computed(
-    () => Boolean(q.value || seatsLeft.value || dialogFiltersCount.value || selectedStatus.value !== 'active'),
+    () => Boolean(q.value || seatsLeft.value || modes.value.length || dialogFiltersCount.value || selectedStatus.value !== 'active'),
 );
 
 /** Clears the filters inside the dialog draft without touching the URL yet. */
@@ -268,7 +264,6 @@ function resetDialogFilters(): void {
     draft.weekdays = [];
     draft.sizes = [];
     draft.lengths = [];
-    draft.modes = [];
     draft.drawers = undefined;
     draft.organizer = '';
 }
@@ -349,9 +344,6 @@ const activeFilters = computed<{ key: string; label: string; remove: () => void 
     ...lengthOptions.value
         .filter((option) => lengths.value.includes(option.value))
         .map((option) => ({ key: `length-${option.value}`, label: option.label, remove: () => toggleInQuery('lengths', lengths.value, option.value, false) })),
-    ...modeOptions.value
-        .filter((option) => modes.value.includes(option.value))
-        .map((option) => ({ key: `mode-${option.value}`, label: option.label, remove: () => toggleInQuery('modes', modes.value, option.value, false) })),
     ...(drawers.value ? [{ key: 'drawers', label: t(`games.find.filters.drawers.${drawers.value}`), remove: () => chooseDrawers(drawers.value!, false) }] : []),
     ...(organizer.value ? [{ key: 'organizer', label: t('games.find.filters.organizerChip', { name: organizer.value }), remove: () => replaceQuery({ organizer: undefined }) }] : []),
 ]);
@@ -636,33 +628,45 @@ async function saveAlert(): Promise<void> {
 
         <div class="mt-4 flex flex-col gap-3">
             <!-- The quick filters, always shown; the others are in the dialog opened by "Filters". -->
+            <fieldset class="flex flex-wrap items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
+                <span aria-hidden="true" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.status') }}</span>
+                <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatus === option.value)">
+                    <input type="checkbox" class="sr-only" :checked="selectedStatus === option.value" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
+                    {{ option.label }}
+                </label>
+            </fieldset>
+
+            <fieldset class="flex flex-wrap items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.modes.legend') }}</legend>
+                <span aria-hidden="true" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.modes.legend') }}</span>
+                <label v-for="option in modeOptions" :key="option.value" :class="explorerPillClass(modes.includes(option.value))">
+                    <input
+                        type="checkbox"
+                        class="sr-only"
+                        :checked="modes.includes(option.value)"
+                        @change="toggleInQuery('modes', modes, option.value, ($event.target as HTMLInputElement).checked)"
+                    />
+                    <GameModeIcon :mode="option.value" class="size-4 shrink-0" />
+                    {{ option.label }}
+                </label>
+            </fieldset>
+
+            <div v-if="canFilterSeats" class="flex flex-wrap items-center gap-2">
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.seatsLegend') }}</span>
+                <label :class="explorerPillClass(seatsLeft)">
+                    <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
+                    {{ $t('games.find.filters.seatsLeft') }}
+                </label>
+            </div>
+
             <div class="flex flex-wrap items-center gap-2">
-                <fieldset class="contents">
-                    <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
-                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatus === option.value)">
-                        <input type="checkbox" class="sr-only" :checked="selectedStatus === option.value" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
-                        {{ option.label }}
-                    </label>
-                </fieldset>
-                <template v-if="canFilterSeats">
-                    <span class="mx-1 h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true"></span>
-                    <label :class="explorerPillClass(seatsLeft)">
-                        <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
-                        {{ $t('games.find.filters.seatsLeft') }}
-                    </label>
-                </template>
+                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.moreLegend') }}</span>
                 <button type="button" :class="explorerPillClass(false)" aria-haspopup="dialog" @click="openFilters">
                     <AppIcon name="filters" />
                     {{ $t('games.find.filters.button') }}
                     <span v-if="dialogFiltersCount" class="rounded-full bg-brand-600 px-1.5 text-xs text-white tabular-nums">{{ dialogFiltersCount }}</span>
                 </button>
-                <template v-if="isMember && selectedStatus === 'active'">
-                    <span class="mx-1 h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true"></span>
-                    <button type="button" :class="explorerPillClass(false)" aria-haspopup="dialog" @click="openAlertDialog">
-                        <AppIcon name="bell" />
-                        {{ $t('games.alerts.createButton') }}
-                    </button>
-                </template>
             </div>
 
             <!-- The filters chosen in the dialog, each removable, then resetting them all. -->
@@ -804,16 +808,6 @@ async function saveAlert(): Promise<void> {
                 </fieldset>
 
                 <fieldset>
-                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.modes.legend') }}</legend>
-                    <div class="flex flex-wrap gap-2">
-                        <label v-for="option in modeOptions" :key="option.value" :class="explorerPillClass(draft.modes.includes(option.value))">
-                            <input type="checkbox" class="sr-only" :checked="draft.modes.includes(option.value)" @change="draft.modes = toggleDraftList(draft.modes, option.value, ($event.target as HTMLInputElement).checked)" />
-                            {{ option.label }}
-                        </label>
-                    </div>
-                </fieldset>
-
-                <fieldset>
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.drawers.legend') }}</legend>
                     <div class="flex flex-wrap gap-2">
                         <label v-for="option in drawersOptions" :key="option.value" :class="explorerPillClass(draft.drawers === option.value)">
@@ -859,9 +853,9 @@ async function saveAlert(): Promise<void> {
 
             <div v-if="list.games.length" class="space-y-5">
                 <div v-for="section in listSections" :key="section.key">
-                    <h3 v-if="section.heading" class="mb-1 text-sm font-semibold first-letter:uppercase">{{ section.heading }}</h3>
-                    <ul class="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-                        <li v-for="game in section.games" :key="game.id">
+                    <h3 v-if="section.heading" class="mb-3 text-sm font-semibold first-letter:uppercase">{{ section.heading }}</h3>
+                    <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <li v-for="game in section.games" :key="game.id" class="grid min-w-0 grid-cols-1">
                             <GameListRow :game="game" :with-date="!section.heading" />
                         </li>
                     </ul>
@@ -880,6 +874,13 @@ async function saveAlert(): Promise<void> {
                 {{ $t('games.find.more') }}
             </button>
         </section>
+
+        <div v-if="isMember && selectedStatus === 'active'" class="mt-8 flex justify-center border-t border-zinc-200 pt-6 dark:border-zinc-800">
+            <button type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="openAlertDialog">
+                <AppIcon name="bell" />
+                {{ $t('games.alerts.createButton') }}
+            </button>
+        </div>
 
         <WordGroupPickerDialog
             v-model:open="isPickerOpen"

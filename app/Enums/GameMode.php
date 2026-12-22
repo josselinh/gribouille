@@ -21,7 +21,7 @@ enum GameMode: string
         return match ($this) {
             self::Guessing => 2,
             self::Telephone => 3,
-            self::Impostor => 4,
+            self::Impostor => 3,
         };
     }
 

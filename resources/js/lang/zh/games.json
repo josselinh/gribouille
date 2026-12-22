@@ -31,7 +31,10 @@
         "timezone": "使用你的时区（{zone}）。每位玩家看到的是自己时区的时间。",
         "duration": "预计时长",
         "capacity": "玩家人数",
-        "capacityHint": "包括你在内，最多 {max} 人。",
+        "maxPlayers": "最大玩家数",
+        "lowerCapacity": "减少玩家",
+        "raiseCapacity": "增加玩家",
+        "capacityHint": "含你在内 {min} 至 {max} 名玩家。",
         "description": "简短说明（可选）",
         "descriptionPlaceholder": "主题、规则、欢迎谁参加……",
         "processing": "正在保存……",
@@ -44,7 +47,7 @@
         "scheduled": "你的游戏已创建。",
         "rescheduled": "游戏已改期，已通知其玩家。",
         "gameTitle": "标题（可选）",
-        "gameTitleHint": "所有能看到这场游戏的人都会看到。留空时，保存时会根据时段和词组自动生成，例如“🌆 晚上：动物和职业”。",
+        "gameTitleHint": "所有看到此游戏的人都会看到。留空则使用上方建议标题。",
         "visibility": {
             "public": "所有用户都能看到并报名。",
             "private": "只有你、游戏的玩家和你发送链接的人能看到。"
@@ -60,7 +63,7 @@
         },
         "sections": {
             "details": "介绍",
-            "schedule": "日期和玩家",
+            "schedule": "日期与时长",
             "rules": "游戏规则"
         },
         "rightNow": "马上",
@@ -93,6 +96,7 @@
                 }
             },
             "drawSeconds": "绘画时间",
+            "minPlayers": "{n}+ 人",
             "descriptionSeconds": "描述时间",
             "maxChainSteps": "每轮最多步数",
             "maxChainStepsHint": "最多每人一步。设为偶数时，接力链会以描述结束。",
@@ -235,7 +239,16 @@
         "restoreFailed": "无法加载词组。",
         "empty": "还没有词组。去找些词组来玩吧，可以单独添加，也可以从合集中添加。",
         "selected": "没有词组 | 1 个词组 | {n} 个词组",
-        "wordsCount": "没有词语 | 1 个词语 | {n} 个词语"
+        "wordsCount": "没有词语 | 1 个词语 | {n} 个词语",
+        "previous": "上一步",
+        "next": "下一步",
+        "steps": {
+            "mode": "游戏模式",
+            "settings": "设置",
+            "groups": "词组",
+            "schedule": "日期与时长",
+            "details": "介绍"
+        }
     },
     "find": {
         "title": "寻找游戏",
@@ -250,6 +263,8 @@
             "status": "状态：",
             "activeStatus": "进行中与即将进行",
             "seatsLeft": "尚有名额",
+            "seatsLegend": "名额：",
+            "moreLegend": "更多：",
             "mine": {
                 "legend": "我的：",
                 "registered": "我报名的游戏",
@@ -349,10 +364,12 @@
         "closed": "这场游戏已结束或已取消：无法再修改。",
         "over": "这场游戏已结束：只能再更改其可见性。",
         "sections": {
-            "ending": "取消或删除游戏",
+            "ending": "结束、退出或删除游戏",
             "sharing": "分享"
         },
-        "cancelHelp": "取消游戏会通知它的玩家。它仍会显示为已取消。",
+        "cancelHelp": "取消游戏后仍会显示为已取消。",
+        "transferHelp": "退出会将组织权移交给第一位报名的玩家，以便游戏继续进行。",
+        "endHelp": "结束游戏会为所有人关闭房间，排名和画作仍会保留。",
         "deleteHelp": "删除游戏会将其永久移除。",
         "deleteHelpActive": "删除游戏会将其永久移除，并通知它的玩家。",
         "rulesLocked": "游戏即将开始：规则不再更改。"
@@ -363,6 +380,14 @@
         "message": "游戏将显示为已结束。不会通知其玩家。",
         "messageRoom": "游戏将显示为已结束，其房间将对所有人关闭：排名和画作保留在此页面上。",
         "ended": "游戏已结束。"
+    },
+    "transfer": {
+        "button": "退出并移交",
+        "confirmTitle": "退出此游戏并移交组织权？",
+        "confirmMessage": "你将取消报名，第一位报名的玩家将成为新的组织者。",
+        "processing": "正在移交…",
+        "done": "你已退出游戏，第一位报名的玩家现为组织者。",
+        "failed": "无法移交游戏，请重试。"
     },
     "replan": {
         "button": "再次安排"

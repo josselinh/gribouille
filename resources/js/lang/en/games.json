@@ -31,7 +31,10 @@
         "timezone": "In your time zone ({zone}). Each player sees it in theirs.",
         "duration": "Estimated duration",
         "capacity": "Players",
-        "capacityHint": "You included, {max} at most.",
+        "maxPlayers": "Maximum players",
+        "lowerCapacity": "Fewer players",
+        "raiseCapacity": "More players",
+        "capacityHint": "Between {min} and {max} players, you included.",
         "description": "A few words (optional)",
         "descriptionPlaceholder": "Theme, rules, who is welcome…",
         "processing": "Saving…",
@@ -44,7 +47,7 @@
         "scheduled": "Your game is created.",
         "rescheduled": "The game was moved. Its players were told.",
         "gameTitle": "Title (optional)",
-        "gameTitleHint": "Shown to everyone who sees the game. Left empty, it is made when saving from the time of day and the groups, e.g. “🌆 Evening: Animals and Jobs”.",
+        "gameTitleHint": "Shown to everyone who sees the game. Left empty, the suggested title above is used.",
         "visibility": {
             "public": "Listed for every user, who can register.",
             "private": "Seen only by you, its players and those you send its link to."
@@ -60,7 +63,7 @@
         },
         "sections": {
             "details": "Presentation",
-            "schedule": "Date and players",
+            "schedule": "Date and duration",
             "rules": "Rules of the game"
         },
         "rightNow": "Right now",
@@ -93,6 +96,7 @@
                 }
             },
             "drawSeconds": "Drawing time",
+            "minPlayers": "{n}+ players",
             "descriptionSeconds": "Description time",
             "maxChainSteps": "Max steps per round",
             "maxChainStepsHint": "Up to one step per player. Capping at an even number ends chains with a description.",
@@ -235,7 +239,16 @@
         "restoreFailed": "The groups could not be loaded.",
         "empty": "No group yet. Find groups to play with, alone or within collections.",
         "selected": "No group | 1 group | {n} groups",
-        "wordsCount": "no word | 1 word | {n} words"
+        "wordsCount": "no word | 1 word | {n} words",
+        "previous": "Previous",
+        "next": "Next",
+        "steps": {
+            "mode": "Game mode",
+            "settings": "Settings",
+            "groups": "Word groups",
+            "schedule": "Date & duration",
+            "details": "Presentation"
+        }
     },
     "find": {
         "title": "Find a game",
@@ -250,6 +263,8 @@
             "status": "State:",
             "activeStatus": "Ongoing & to come",
             "seatsLeft": "Seats left",
+            "seatsLegend": "Seats:",
+            "moreLegend": "More:",
             "mine": {
                 "legend": "Mine:",
                 "registered": "Games I registered for",
@@ -349,10 +364,12 @@
         "closed": "This game is over or cancelled: it can no longer be changed.",
         "over": "This game is over: only its visibility can still change.",
         "sections": {
-            "ending": "Cancel or delete the game",
+            "ending": "End, leave or delete the game",
             "sharing": "Sharing"
         },
-        "cancelHelp": "Cancelling the game tells its players. It stays listed as cancelled.",
+        "cancelHelp": "Cancelling the game keeps it listed as cancelled.",
+        "transferHelp": "Leaving passes organization to the first registered player, so the game can still take place.",
+        "endHelp": "Ending the game closes its room for everyone. Its ranking and drawings stay available.",
         "deleteHelp": "Deleting the game removes it for good.",
         "deleteHelpActive": "Deleting the game removes it for good. Its players are told.",
         "rulesLocked": "The game starts soon: its rules no longer change."
@@ -363,6 +380,14 @@
         "message": "The game will be shown as over. Its players are not told.",
         "messageRoom": "The game will be shown as over, and its room closes for everyone: the ranking and drawings stay on this page.",
         "ended": "The game is over."
+    },
+    "transfer": {
+        "button": "Leave & pass the role",
+        "confirmTitle": "Leave this game and pass the role?",
+        "confirmMessage": "You will be unregistered and the first registered player will become the new organizer.",
+        "processing": "Transferring…",
+        "done": "You left the game. The first registered player is now the organizer.",
+        "failed": "Could not transfer the game. Try again."
     },
     "replan": {
         "button": "Plan again"

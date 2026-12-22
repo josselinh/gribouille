@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { impostorRoundDrawingUrl, uploadImpostorDrawing } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
@@ -9,7 +9,7 @@ import GameRoomReactionsOverlay from '@/components/GameRoomReactionsOverlay.vue'
 import type { RoomChannel, RoomReactionBubble, RoomReactionKind } from '@/composables/useGameRoom';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { IMPOSTOR_GUESS_MAX_LENGTH } from '@/lib/games';
+import { GAME_IMPOSTOR_MIN_CAPACITY, IMPOSTOR_GUESS_MAX_LENGTH } from '@/lib/games';
 import type { GameImpostorRound, GamePlayParticipant } from '@/types/models';
 
 /**
@@ -87,6 +87,7 @@ watch(
         }
         uploadedRoundId.value = roundId;
         try {
+            await nextTick();
             const blob = await canvasRef.value?.snapshot();
             if (blob) {
                 await uploadImpostorDrawing(props.gameId, roundId, blob);
@@ -95,7 +96,7 @@ watch(
             // Another client may upload it concurrently; ignore.
         }
     },
-    { immediate: true },
+    { immediate: true, flush: 'post' },
 );
 
 async function run(action: () => Promise<void>): Promise<void> {
@@ -293,7 +294,7 @@ async function handleReport(): Promise<void> {
 
         <!-- Organizer reveal actions -->
         <div v-if="round.status === 'revealing' && isOrganizer" class="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <button type="button" :class="primaryButtonClass" :disabled="isBusy || connectedCount < 4" @click="run(nextRound)">
+            <button type="button" :class="primaryButtonClass" :disabled="isBusy || connectedCount < GAME_IMPOSTOR_MIN_CAPACITY" @click="run(nextRound)">
                 <AppIcon name="play" />
                 {{ $t('room.telephone.newRound') }}
             </button>

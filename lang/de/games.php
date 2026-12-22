@@ -12,6 +12,8 @@ return [
     'not_started' => 'Das Spiel hat noch nicht begonnen: Sag es stattdessen ab.',
     'organizer_stays' => 'Der Organisator eines Spiels kann es nicht verlassen. Sage es stattdessen ab.',
     'organizer_only' => 'Nur der Organisator des Spiels kann dies tun.',
+    'has_other_players' => 'Es sind bereits andere Spieler für dieses Spiel angemeldet: Gib stattdessen die Rolle weiter.',
+    'no_other_player' => 'Es gibt keinen anderen Spieler, an den dieses Spiel übergeben werden kann.',
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
     'play' => [
         'not_open' => 'Der Raum dieses Spiels ist nicht geöffnet.',
@@ -33,7 +35,7 @@ return [
         'cannot_submit_stroke' => 'Dieser Strich kann nicht mehr gesendet werden.',
         'cannot_vote' => 'Du kannst gerade nicht für diesen Spieler abstimmen.',
         'cannot_guess' => 'Du kannst gerade keinen Tipp abgeben.',
-        'cannot_start_impostor_round' => 'Eine neue Runde erfordert mindestens vier verbundene Spieler und Wörter im Spiel.',
+        'cannot_start_impostor_round' => 'Eine neue Runde erfordert mindestens drei verbundene Spieler und Wörter im Spiel.',
     ],
     'validation' => [
         'period_too_long' => 'Der Zeitraum darf nicht länger als :days Tage sein.',
@@ -42,6 +44,7 @@ return [
         'too_far' => 'Ein Spiel kann höchstens :months Monate im Voraus geplant werden.',
         'too_many' => 'Du organisierst bereits :max bevorstehende Spiele. Warte, bis eines endet, oder sage eines ab.',
         'fewer_seats_than_players' => 'Es sind bereits :min Spieler angemeldet: Das Spiel braucht mindestens so viele Plätze.',
+        'schedule_locked_by_players' => 'Ein anderer Spieler ist bereits angemeldet: Datum und Dauer können nicht mehr geändert werden.',
         'word_group_not_found' => 'Eine der Gruppen existiert nicht oder du kannst sie nicht sehen.',
         'word_group_wrong_language' => 'Die Gruppe „:name“ ist auf :group_language, das Spiel aber auf :language.',
     ],
@@ -91,6 +94,10 @@ return [
         'deleted' => [
             'subject' => 'Spiel „:name“ gelöscht',
             'line' => 'Das Spiel „:name“ am :date wurde gelöscht.',
+        ],
+        'organizer_transferred' => [
+            'subject' => 'Du organisierst jetzt „:name“',
+            'line' => ':previous hat das Spiel „:name“ am :date verlassen und dir die Organisation übergeben.',
         ],
         'reminder' => [
             'day' => [

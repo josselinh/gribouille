@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { currentStyle, styleLogoUrl } from '@/lib/theme';
+import { currentStyle } from '@/lib/theme';
 import type { GameMode } from '@/types/models';
 
 /**
  * Square rounded icon representing one of Gribouille's three game modes.
- * `guessing` reuses the active style's easel logo (`styleLogoUrl`), while `telephone` and `impostor`
- * draw inline SVGs that follow the active `brand-*` palette.
+ * All three draw inline SVGs that follow the active `brand-*` palette.
  */
 defineProps<{
     mode: GameMode;
@@ -14,19 +13,27 @@ defineProps<{
 
 <template>
     <span class="relative inline-flex shrink-0 aspect-square overflow-hidden rounded-[22%] select-none" aria-hidden="true">
-        <img
-            v-if="mode === 'guessing'"
-            :src="styleLogoUrl(currentStyle())"
-            alt=""
-            class="size-full object-cover"
-            :class="{ grayscale: currentStyle() === 'sober' }"
-        />
         <span
-            v-else
             class="flex size-full items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700"
+            :class="{ grayscale: mode === 'guessing' && currentStyle() === 'sober' }"
         >
+            <!-- Draw & guess: easel with a white canvas, sun and scribbled stroke. -->
+            <svg v-if="mode === 'guessing'" viewBox="0 0 512 512" class="size-full">
+                <path d="M196 352l-40 92M316 352l40 92M256 352v72" fill="none" stroke="#fde68a" stroke-width="28" stroke-linecap="round" />
+                <rect x="96" y="92" width="320" height="260" rx="28" fill="#ffffff" />
+                <circle cx="336" cy="166" r="34" fill="#facc15" />
+                <path
+                    d="M134 302c34-62 72-70 102-32s62 26 92-16 46-18 54 2"
+                    fill="none"
+                    stroke="var(--color-brand-600)"
+                    stroke-width="28"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+            </svg>
+
             <!-- Telephone: drawing bubble flowing into a description bubble. -->
-            <svg v-if="mode === 'telephone'" viewBox="0 0 512 512" class="size-full">
+            <svg v-else-if="mode === 'telephone'" viewBox="0 0 512 512" class="size-full">
                 <!-- Drawing card (top-left) -->
                 <rect x="72" y="84" width="218" height="176" rx="30" fill="#ffffff" />
                 <circle cx="222" cy="140" r="22" fill="#facc15" />

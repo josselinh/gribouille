@@ -3,7 +3,9 @@
 namespace App\Http\Resources;
 
 use App\Enums\GameGuessingTurnEndReason;
+use App\Enums\GameImpostorRoundStatus;
 use App\Enums\GameMode;
+use App\Enums\GameTelephoneRoundStatus;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorRound;
@@ -89,6 +91,7 @@ class GameResource extends JsonResource
                 'update_registration' => Gate::allows('updateRegistration', $this->resource),
                 'unregister' => Gate::allows('unregister', $this->resource),
                 'cancel' => Gate::allows('cancel', $this->resource),
+                'transfer_and_leave' => Gate::allows('transferAndLeave', $this->resource),
                 'end' => Gate::allows('end', $this->resource),
                 'update' => Gate::allows('update', $this->resource),
                 'reschedule' => Gate::allows('reschedule', $this->resource),
@@ -142,6 +145,9 @@ class GameResource extends JsonResource
         if ($play->mode === GameMode::Telephone) {
             $telephoneRounds = $play->telephoneRounds()
                 ->with(['chains.owner', 'chains.steps.author'])
+                ->where('status', GameTelephoneRoundStatus::Ended)
+                ->whereColumn('current_step', '>=', 'total_steps')
+                ->whereNull('step_ends_at')
                 ->orderBy('number')
                 ->get()
                 ->map(fn (GameTelephoneRound $round): array => [
@@ -181,6 +187,8 @@ class GameResource extends JsonResource
         if ($play->mode === GameMode::Impostor) {
             $impostorRounds = $play->impostorRounds()
                 ->with('impostor')
+                ->where('status', GameImpostorRoundStatus::Ended)
+                ->whereNotNull('outcome')
                 ->orderBy('number')
                 ->get()
                 ->map(fn (GameImpostorRound $round): array => [

@@ -388,7 +388,8 @@ export type AppNotificationType =
     | 'game_overtime'
     | 'game_full'
     | 'game_results'
-    | 'game_alert_matched';
+    | 'game_alert_matched'
+    | 'game_organizer_transferred';
 
 /**
  * A notification of the app (bell of the header), with the current names of its item and of the user who acted
@@ -567,6 +568,8 @@ export interface Game {
         update_registration: boolean;
         unregister: boolean;
         cancel: boolean;
+        /** Its organizer leaves an upcoming game and passes organization to the first registered player. */
+        transfer_and_leave: boolean;
         /** Its organizer ends it, once started. */
         end: boolean;
         /** The organizer edits a game still to be played, or reschedules it. */

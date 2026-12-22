@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { planGame, rescheduleGame, updateGame, type GameDetailsPayload } from '@/api/games';
+import AppIcon from '@/components/AppIcon.vue';
 import GameFormSection from '@/components/GameFormSection.vue';
 import GameRulesFields from '@/components/GameRulesFields.vue';
 import VisibilityField from '@/components/VisibilityField.vue';
@@ -25,6 +26,7 @@ import {
     placeSettingsOf,
     timeZoneCity,
 } from '@/lib/games';
+import { generateGameTitle, type TitleWordGroup } from '@/lib/generatedTitle';
 import type { Game, Locale, Visibility } from '@/types/models';
 
 /**
@@ -49,9 +51,13 @@ const props = defineProps<{
     template?: Game;
     day?: string;
     game?: Game;
+    /** When set (creation wizard), renders only the active step while keeping all state mounted. */
+    step?: 1 | 2 | 3 | 4 | 5;
+    /** When set (split edit page), renders and submits only this section of the game. */
+    onlySection?: 'rules' | 'schedule' | 'details';
 }>();
 
-const emit = defineEmits<{ saved: [game: Game, wasRescheduled: boolean] }>();
+const emit = defineEmits<{ saved: [game: Game, wasRescheduled: boolean]; stepError: [step: 1 | 2 | 3 | 4 | 5] }>();
 
 const { t } = useI18n();
 const timezone = deviceTimeZone();
@@ -150,11 +156,30 @@ function startThisEvening(): void {
 
 const scheduledAt = computed(() => new Date(`${form.data.date}T${form.data.time}`));
 
-/** A game edited is rescheduled when its start or duration changes, until it starts. */
+const titleLanguage = computed<Locale>(() => props.preparation?.language ?? props.game?.language ?? 'en');
+const titleWordGroups = computed<TitleWordGroup[]>(() => {
+    if (props.preparation) {
+        return props.preparation.wordGroups;
+    }
+    if (props.game?.word_groups) {
+        return props.game.word_groups.map((wordGroup) => ({
+            name: wordGroup.name,
+            wordsCount: wordGroup.words_count ?? 0,
+        }));
+    }
+
+    return [];
+});
+const autoTitle = computed(() => generateGameTitle(titleLanguage.value, scheduledAt.value, titleWordGroups.value));
+
+/** When no other player is registered before the game starts, its start and duration change in place. */
+const canChangeDateInPlace = computed(() => props.game !== undefined && !isLocked.value && props.game.players_count <= 1);
+/** A game edited is rescheduled when its start or duration changes while other players are registered, until it starts. */
 const changesDates = computed(
     () =>
         props.game !== undefined &&
         !isLocked.value &&
+        !canChangeDateInPlace.value &&
         (scheduledAt.value.getTime() !== new Date(props.game.scheduled_at).getTime() || Number(form.data.duration_minutes) !== props.game.duration_minutes),
 );
 watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: true });
@@ -200,18 +225,36 @@ const durations = computed(() =>
 
 async function submit(): Promise<void> {
     failure.value = null;
-    const details: GameDetailsPayload = {
-        title: form.data.title,
-        visibility: form.data.visibility,
-        capacity: Number(form.data.capacity),
-        description: form.data.description,
-        ...placePayload(place),
-    };
+    const base = props.game;
+    const details: GameDetailsPayload = props.onlySection && base
+        ? {
+              title: props.onlySection === 'details' ? form.data.title : base.title,
+              visibility: props.onlySection === 'details' ? form.data.visibility : base.visibility,
+              capacity: props.onlySection === 'rules' ? Number(form.data.capacity) : base.capacity,
+              description: props.onlySection === 'details' ? form.data.description : (base.description ?? ''),
+              ...placePayload(props.onlySection === 'rules' ? place : placeSettingsOf(base)),
+          }
+        : {
+              title: form.data.title,
+              visibility: form.data.visibility,
+              capacity: Number(form.data.capacity),
+              description: form.data.description,
+              ...placePayload(place),
+          };
     const wasRescheduled = changesDates.value;
     try {
         await form.submit(async () => {
             if (props.game && !wasRescheduled) {
-                emit('saved', await updateGame(props.game.id, isLocked.value ? { ...details, duration_minutes: Number(form.data.duration_minutes) } : details), false);
+                const scheduleUpdate = isLocked.value
+                    ? { duration_minutes: Number(form.data.duration_minutes) }
+                    : canChangeDateInPlace.value && (!props.onlySection || props.onlySection === 'schedule')
+                      ? {
+                            scheduled_at: scheduledAt.value.toISOString(),
+                            duration_minutes: Number(form.data.duration_minutes),
+                            timezone,
+                        }
+                      : {};
+                emit('saved', await updateGame(props.game.id, { ...details, ...scheduleUpdate }), false);
 
                 return;
             }
@@ -231,56 +274,160 @@ async function submit(): Promise<void> {
             emit('saved', game, wasRescheduled);
         });
     } catch (error) {
+        if (props.step !== undefined) {
+            const errorStep = firstErrorStep(form.errors.value);
+            if (errorStep !== null) {
+                emit('stepError', errorStep);
+            }
+        }
         failure.value = isAxiosError(error) && error.response?.status === 403 && error.response.data?.message
             ? String(error.response.data.message)
             : t('games.form.failed');
     }
 }
 
+function firstErrorStep(errors: Partial<Record<string, string>>): 1 | 2 | 3 | 4 | 5 | null {
+    if (errors.mode) {
+        return 1;
+    }
+    if (errors.capacity || errors.turn_seconds || errors.description_seconds || errors.max_chain_steps || errors.impostor_laps || errors.voting_seconds || errors.guessing_seconds || errors.word_choices || errors.choosing_seconds || errors.revealed_letters || errors.score_threshold) {
+        return 2;
+    }
+    if (errors.word_group_ids) {
+        return 3;
+    }
+    if (errors.scheduled_at || errors.duration_minutes) {
+        return 4;
+    }
+    if (errors.title || errors.visibility || errors.description) {
+        return 5;
+    }
+
+    return null;
+}
+
 const inputClass =
     'mt-1 block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none aria-invalid:border-red-500';
+const groupCardClass =
+    'divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50/60 dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950/40';
+const stepButtonClass =
+    'inline-flex size-9 items-center justify-center text-zinc-600 transition-colors duration-150 hover:bg-zinc-100 active:scale-[0.97] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent dark:text-zinc-300 dark:hover:bg-zinc-800 dark:disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
+
+function changeCapacity(delta: number): void {
+    const next = Math.min(GAME_MAX_CAPACITY, Math.max(minCapacity.value, Number(form.data.capacity) + delta));
+    form.data.capacity = next;
+}
 </script>
 
 <template>
     <form :id="formId" class="space-y-6 text-zinc-900 dark:text-zinc-100" novalidate @submit.prevent="submit">
-        <GameFormSection id="game-form-details" :title="$t('games.form.sections.details')">
-            <div>
-                <label for="game-title" class="block text-sm font-medium">{{ $t('games.form.gameTitle') }}</label>
-                <input
-                    id="game-title"
-                    v-model="form.data.title"
-                    type="text"
-                    :maxlength="GAME_TITLE_MAX_LENGTH"
-                    :class="inputClass"
-                    :aria-invalid="form.errors.value.title ? true : undefined"
-                    aria-describedby="game-title-hint game-title-error"
-                />
-                <p id="game-title-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.gameTitleHint') }}</p>
-                <p v-if="form.errors.value.title" id="game-title-error" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.value.title }}</p>
+        <template v-if="step !== undefined">
+            <div v-show="step === 1">
+                <GameRulesFields v-model="place" :errors="form.errors.value" :is-mode-locked="props.game !== undefined" section="mode" />
             </div>
-            <VisibilityField
-                v-model="form.data.visibility"
-                :error="form.errors.value.visibility"
-                :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
-            />
-            <div>
-                <label for="game-description" class="block text-sm font-medium">{{ $t('games.form.description') }}</label>
-                <textarea
-                    id="game-description"
-                    v-model="form.data.description"
-                    rows="3"
-                    :maxlength="GAME_DESCRIPTION_MAX_LENGTH"
-                    :placeholder="$t('games.form.descriptionPlaceholder')"
-                    :class="[inputClass, 'resize-y']"
-                    :aria-invalid="form.errors.value.description ? true : undefined"
-                    aria-describedby="game-description-error"
-                ></textarea>
-                <p v-if="form.errors.value.description" id="game-description-error" class="mt-1 text-sm text-red-600 dark:text-red-400">
-                    {{ form.errors.value.description }}
-                </p>
-            </div>
-        </GameFormSection>
 
+            <div v-show="step === 2" class="space-y-5">
+                <GameRulesFields v-model="place" :errors="form.errors.value" section="settings" />
+                <div class="space-y-2">
+                    <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.capacity') }}</h3>
+                    <div :class="groupCardClass">
+                        <div class="p-4">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.maxPlayers') }}</span>
+                                <div
+                                    role="group"
+                                    :aria-label="$t('games.form.maxPlayers')"
+                                    class="inline-flex shrink-0 self-start overflow-hidden rounded-lg border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900 sm:self-auto"
+                                >
+                                    <button
+                                        type="button"
+                                        :class="stepButtonClass"
+                                        :aria-label="$t('games.form.lowerCapacity')"
+                                        :disabled="form.data.capacity <= minCapacity"
+                                        @click="changeCapacity(-1)"
+                                    >
+                                        <AppIcon name="minus" />
+                                    </button>
+                                    <span
+                                        class="flex min-w-16 items-center justify-center border-x border-zinc-200 px-3 py-1 text-center text-sm text-zinc-700 tabular-nums dark:border-zinc-800 dark:text-zinc-200"
+                                        aria-live="polite"
+                                    >
+                                        {{ form.data.capacity }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        :class="stepButtonClass"
+                                        :aria-label="$t('games.form.raiseCapacity')"
+                                        :disabled="form.data.capacity >= GAME_MAX_CAPACITY"
+                                        @click="changeCapacity(1)"
+                                    >
+                                        <AppIcon name="plus" />
+                                    </button>
+                                </div>
+                            </div>
+                            <p v-if="form.errors.value.capacity" id="game-capacity-error" class="mt-2 text-sm text-red-600 dark:text-red-400">
+                                {{ form.errors.value.capacity }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="step === 3">
+                <slot name="groups" />
+            </div>
+        </template>
+
+        <template v-else-if="!onlySection || onlySection === 'rules'">
+            <GameFormSection id="game-form-rules" :title="$t('games.form.sections.rules')" :is-locked="isRulesLocked">
+                <GameRulesFields v-model="place" :errors="form.errors.value" :is-mode-locked="props.game !== undefined" />
+            </GameFormSection>
+            <div class="space-y-2">
+                <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.capacity') }}</h3>
+                <div :class="groupCardClass">
+                    <div class="p-4">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                            <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.maxPlayers') }}</span>
+                            <div
+                                role="group"
+                                :aria-label="$t('games.form.maxPlayers')"
+                                class="inline-flex shrink-0 self-start overflow-hidden rounded-lg border border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900 sm:self-auto"
+                            >
+                                <button
+                                    type="button"
+                                    :class="stepButtonClass"
+                                    :aria-label="$t('games.form.lowerCapacity')"
+                                    :disabled="form.data.capacity <= minCapacity"
+                                    @click="changeCapacity(-1)"
+                                >
+                                    <AppIcon name="minus" />
+                                </button>
+                                <span
+                                    class="flex min-w-16 items-center justify-center border-x border-zinc-200 px-3 py-1 text-center text-sm text-zinc-700 tabular-nums dark:border-zinc-800 dark:text-zinc-200"
+                                    aria-live="polite"
+                                >
+                                    {{ form.data.capacity }}
+                                </span>
+                                <button
+                                    type="button"
+                                    :class="stepButtonClass"
+                                    :aria-label="$t('games.form.raiseCapacity')"
+                                    :disabled="form.data.capacity >= GAME_MAX_CAPACITY"
+                                    @click="changeCapacity(1)"
+                                >
+                                    <AppIcon name="plus" />
+                                </button>
+                            </div>
+                        </div>
+                        <p v-if="form.errors.value.capacity" id="game-capacity-error" class="mt-2 text-sm text-red-600 dark:text-red-400">
+                            {{ form.errors.value.capacity }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <div v-show="onlySection ? onlySection === 'schedule' : (step === undefined || step === 4)">
         <GameFormSection id="game-form-schedule" :title="$t('games.form.sections.schedule')">
             <fieldset :disabled="isLocked" class="grid grid-cols-2 gap-3" :class="{ 'opacity-60': isLocked }">
                 <div>
@@ -333,40 +480,58 @@ const inputClass =
                 {{ form.errors.value.scheduled_at }}
             </p>
 
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label for="game-duration" class="block text-sm font-medium">{{ $t('games.form.duration') }}</label>
-                    <select id="game-duration" v-model.number="form.data.duration_minutes" :class="inputClass">
-                        <option v-for="minutes in durations" :key="minutes" :value="minutes">{{ formatDuration(minutes) }}</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="game-capacity" class="block text-sm font-medium">{{ $t('games.form.capacity') }}</label>
-                    <input
-                        id="game-capacity"
-                        v-model.number="form.data.capacity"
-                        type="number"
-                        inputmode="numeric"
-                        required
-                        :min="minCapacity"
-                        :max="GAME_MAX_CAPACITY"
-                        :class="inputClass"
-                        :aria-invalid="form.errors.value.capacity ? true : undefined"
-                        aria-describedby="game-capacity-hint game-capacity-error"
-                    />
-                </div>
+            <div class="sm:max-w-xs">
+                <label for="game-duration" class="block text-sm font-medium">{{ $t('games.form.duration') }}</label>
+                <select id="game-duration" v-model.number="form.data.duration_minutes" :class="inputClass">
+                    <option v-for="minutes in durations" :key="minutes" :value="minutes">{{ formatDuration(minutes) }}</option>
+                </select>
             </div>
-            <p id="game-capacity-hint" class="-mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {{ $t('games.form.capacityHint', { max: GAME_MAX_CAPACITY }) }}
-            </p>
-            <p v-if="form.errors.value.capacity || form.errors.value.duration_minutes" id="game-capacity-error" class="-mt-2 text-sm text-red-600 dark:text-red-400">
-                {{ form.errors.value.capacity ?? form.errors.value.duration_minutes }}
+            <p v-if="form.errors.value.duration_minutes" id="game-duration-error" class="-mt-2 text-sm text-red-600 dark:text-red-400">
+                {{ form.errors.value.duration_minutes }}
             </p>
         </GameFormSection>
+        </div>
 
-        <GameFormSection id="game-form-rules" :title="$t('games.form.sections.rules')" :is-locked="isRulesLocked">
-            <GameRulesFields v-model="place" :errors="form.errors.value" />
+        <div v-show="onlySection ? onlySection === 'details' : (step === undefined || step === 5)">
+        <GameFormSection id="game-form-details" :title="$t('games.form.sections.details')">
+            <div>
+                <label for="game-title" class="block text-sm font-medium">{{ $t('games.form.gameTitle') }}</label>
+                <input
+                    id="game-title"
+                    v-model="form.data.title"
+                    type="text"
+                    :maxlength="GAME_TITLE_MAX_LENGTH"
+                    :placeholder="autoTitle"
+                    :class="inputClass"
+                    :aria-invalid="form.errors.value.title ? true : undefined"
+                    aria-describedby="game-title-hint game-title-error"
+                />
+                <p id="game-title-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.gameTitleHint') }}</p>
+                <p v-if="form.errors.value.title" id="game-title-error" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ form.errors.value.title }}</p>
+            </div>
+            <VisibilityField
+                v-model="form.data.visibility"
+                :error="form.errors.value.visibility"
+                :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
+            />
+            <div>
+                <label for="game-description" class="block text-sm font-medium">{{ $t('games.form.description') }}</label>
+                <textarea
+                    id="game-description"
+                    v-model="form.data.description"
+                    rows="3"
+                    :maxlength="GAME_DESCRIPTION_MAX_LENGTH"
+                    :placeholder="$t('games.form.descriptionPlaceholder')"
+                    :class="[inputClass, 'resize-y']"
+                    :aria-invalid="form.errors.value.description ? true : undefined"
+                    aria-describedby="game-description-error"
+                ></textarea>
+                <p v-if="form.errors.value.description" id="game-description-error" class="mt-1 text-sm text-red-600 dark:text-red-400">
+                    {{ form.errors.value.description }}
+                </p>
+            </div>
         </GameFormSection>
+        </div>
 
         <p v-if="form.errors.value.word_group_ids" role="alert" class="text-red-600 dark:text-red-400">{{ form.errors.value.word_group_ids }}</p>
         <p v-if="failure" role="alert" class="text-red-600 dark:text-red-400">{{ failure }}</p>

@@ -45,4 +45,7 @@ enum AppNotificationType: string
 
     /** To a user with a matching game alert: a new upcoming game was planned, rescheduled or made public. */
     case GameAlertMatched = 'game_alert_matched';
+
+    /** To the first registered player of a game: the organizer left and transferred organization to them. */
+    case GameOrganizerTransferred = 'game_organizer_transferred';
 }

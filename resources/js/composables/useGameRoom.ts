@@ -142,7 +142,7 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
     }
 
     const mode = computed<GameMode>(() => play.value?.mode ?? 'guessing');
-    const minPlayers = computed(() => (mode.value === 'impostor' ? 4 : mode.value === 'telephone' ? 3 : 2));
+    const minPlayers = computed(() => (mode.value === 'guessing' ? 2 : 3));
     const telephone = computed<GameTelephoneState | null>(() => play.value?.telephone ?? null);
     const telephoneRound = computed<GameTelephoneRound | null>(() => telephone.value?.round ?? null);
     const telephoneMyStep = computed<GameTelephoneMyStep | null>(() => telephone.value?.my_step ?? null);
@@ -213,12 +213,15 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
      * What the waiting room waits for: its organizer, who launches the play when there; the end of its countdown, while
      * two players wait without them (`launches_at`); otherwise a second player.
      */
-    const lobbyWaitsFor = computed<'organizer' | 'countdown' | 'player'>(() => {
+    const lobbyWaitsFor = computed<'organizer' | 'countdown' | 'start' | 'player'>(() => {
+        if (play.value?.launches_at) {
+            return 'countdown';
+        }
         if (isOrganizerConnected.value || onlyOrganizerDraws.value) {
             return 'organizer';
         }
 
-        return play.value?.launches_at ? 'countdown' : 'player';
+        return connectedCount.value >= minPlayers.value ? 'start' : 'player';
     });
     /** Whole seconds left before the deadline, counted from the moment the play was paused while it is. */
     const secondsLeft = computed(() => {

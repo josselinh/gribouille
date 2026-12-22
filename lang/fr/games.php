@@ -12,6 +12,8 @@ return [
     'not_started' => 'La partie n’a pas encore commencé : annulez-la plutôt.',
     'organizer_stays' => 'L’organisateur d’une partie ne peut pas s’en désinscrire. Annulez-la plutôt.',
     'organizer_only' => 'Seul l’organisateur de la partie peut faire cela.',
+    'has_other_players' => 'D’autres joueurs sont déjà inscrits à cette partie : passez plutôt la main.',
+    'no_other_player' => 'Il n’y a aucun autre joueur à qui transférer cette partie.',
     'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'play' => [
         'not_open' => 'Le salon de cette partie n’est pas ouvert.',
@@ -33,7 +35,7 @@ return [
         'cannot_submit_stroke' => 'Ce trait ne peut plus être envoyé.',
         'cannot_vote' => 'Vous ne pouvez pas voter pour ce joueur pour le moment.',
         'cannot_guess' => 'Vous ne pouvez pas proposer de mot pour le moment.',
-        'cannot_start_impostor_round' => 'Une nouvelle manche nécessite au moins quatre joueurs connectés et des mots dans la partie.',
+        'cannot_start_impostor_round' => 'Une nouvelle manche nécessite au moins trois joueurs connectés et des mots dans la partie.',
     ],
     'validation' => [
         'period_too_long' => 'La période ne peut pas dépasser :days jours.',
@@ -42,6 +44,7 @@ return [
         'too_far' => 'Une partie se planifie au plus :months mois à l’avance.',
         'too_many' => 'Vous organisez déjà :max parties à venir. Attendez que l’une d’elles se termine, ou annulez-en une.',
         'fewer_seats_than_players' => ':min joueurs sont déjà inscrits : la partie doit avoir au moins autant de places.',
+        'schedule_locked_by_players' => 'Un autre joueur est déjà inscrit : la date et la durée ne peuvent plus être modifiées.',
         'word_group_not_found' => 'L’un des groupes n’existe pas ou vous ne pouvez pas le voir.',
         'word_group_wrong_language' => 'Le groupe « :name » est en :group_language, alors que la partie est en :language.',
     ],
@@ -91,6 +94,10 @@ return [
         'deleted' => [
             'subject' => 'Partie « :name » supprimée',
             'line' => 'La partie « :name » du :date a été supprimée.',
+        ],
+        'organizer_transferred' => [
+            'subject' => 'Vous organisez maintenant « :name »',
+            'line' => ':previous a quitté la partie « :name » du :date et vous en a confié l’organisation.',
         ],
         'reminder' => [
             'day' => [

@@ -8,7 +8,7 @@ export const GAME_MIN_CAPACITY = 2;
 /** Minimum players required for Telephone mode. */
 export const GAME_TELEPHONE_MIN_CAPACITY = 3;
 /** Minimum players required for Impostor mode. */
-export const GAME_IMPOSTOR_MIN_CAPACITY = 4;
+export const GAME_IMPOSTOR_MIN_CAPACITY = 3;
 /** Maximum players in a room. */
 export const GAME_MAX_CAPACITY = 20;
 export const GAME_DEFAULT_CAPACITY = 8;
@@ -128,26 +128,6 @@ export function formatDuration(minutes: number): string {
     return hours === 0
         ? i18n.global.t('games.duration.minutes', { minutes })
         : i18n.global.t(rest === 0 ? 'games.duration.hours' : 'games.duration.hoursMinutes', { hours, minutes: String(rest).padStart(2, '0') });
-}
-
-/** Dates of an event for Google Calendar: `20270115T183000Z/20270115T193000Z`. */
-function googleDates(game: Pick<Game, 'scheduled_at' | 'ends_at'>): string {
-    const format = (isoDate: string) => new Date(isoDate).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-
-    return `${format(game.scheduled_at)}/${format(game.ends_at)}`;
-}
-
-/** Address adding the game to Google Calendar, with a link to its page. */
-export function googleCalendarUrl(game: Game, pageUrl: string): string {
-    const params = new URLSearchParams({
-        action: 'TEMPLATE',
-        text: i18n.global.t('games.calendar.eventTitle', { name: game.title }),
-        dates: googleDates(game),
-        details: [game.description, i18n.global.t('games.calendar.eventDetails', { url: pageUrl })].filter(Boolean).join('\n\n'),
-        ctz: game.timezone,
-    });
-
-    return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
 /** The rules of a game as the planning form edits them. */

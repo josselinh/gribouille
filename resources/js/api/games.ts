@@ -134,8 +134,12 @@ export interface GameDetailsPayload extends GamePlacePayload {
     /** Never below the players already registered. */
     capacity: number;
     description: string;
-    /** Only once the game has started: a longer or shorter game, which never ends before now. */
+    /** Only once the game has started (or before it starts when no other player is registered): a longer or shorter game. */
     duration_minutes?: number;
+    /** Only before the game starts when no other player is registered: updates the start in place. */
+    scheduled_at?: string;
+    /** Only before the game starts when no other player is registered: updates the time zone in place. */
+    timezone?: string;
 }
 
 /** A game's details and dates: those of a game rescheduled, and the base of a game planned. */
@@ -223,6 +227,13 @@ export async function cancelGame(id: string): Promise<Game> {
     return data.data;
 }
 
+/** Leaves an upcoming game and transfers organization to the earliest registered player. */
+export async function transferGameAndLeave(id: string): Promise<Game> {
+    const { data } = await http.post<ResourceResponse<Game>>(`/api/games/${id}/leave`);
+
+    return data.data;
+}
+
 export async function deleteGame(id: string): Promise<void> {
     await http.delete(`/api/games/${id}`);
 }
@@ -242,9 +253,4 @@ export async function changeGameReminder(id: string, reminder: GameReminderTime 
 
 export async function unregisterFromGame(id: string): Promise<void> {
     await http.delete(`/api/games/${id}/registration`);
-}
-
-/** Address of the game as an iCalendar file (Apple Calendar, Outlook…). */
-export function gameCalendarFileUrl(id: string): string {
-    return `/api/games/${id}/calendar.ics`;
 }

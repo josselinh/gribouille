@@ -14,12 +14,13 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CountBadge from '@/components/CountBadge.vue';
-import GameCalendarMenu from '@/components/GameCalendarMenu.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
+import GameModeIcon from '@/components/GameModeIcon.vue';
 import GamePlayResults from '@/components/GamePlayResults.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LoadError from '@/components/LoadError.vue';
+import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import SignInCallout from '@/components/SignInCallout.vue';
@@ -27,6 +28,7 @@ import UserAvatar from '@/components/UserAvatar.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
+import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { useNow } from '@/composables/useNow';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
@@ -53,6 +55,7 @@ const auth = useAuthStore();
 const { showToast } = useToasts();
 const { t } = useI18n();
 const now = useNow();
+const watchMenu = useDropdownMenu();
 
 const gameId = computed(() => String(route.params.id));
 const game = ref<Game | null>(null);
@@ -166,8 +169,6 @@ const showsReminderChoice = computed(
 const isTooLateToRemind = computed(
     () => isRegistered.value && isStillToBePlayed.value && reminderOptions.value.length === 0 && opensAt.value !== null,
 );
-/** Everyone adds the game to a calendar, until it is over. */
-const hasCalendarButton = computed(() => isStillToBePlayed.value);
 
 /** Saves the reminder at once, shown chosen meanwhile and restored when it fails. */
 async function chooseReminder(reminder: GameReminderTime | null): Promise<void> {
@@ -249,23 +250,6 @@ async function end(): Promise<void> {
     }
 }
 
-/* Calendars. */
-const pageUrl = computed(() => (game.value ? new URL(router.resolve({ name: 'games.show', params: { id: game.value.id } }).href, window.location.origin).href : ''));
-
-/**
- * The organizer plans a game over or cancelled (not rescheduled) again on the page creating a game, with its groups they
- * can still see and its details.
- */
-const replanLink = computed(() => {
-    const current = game.value;
-    const isFinished = current !== null && (current.status === 'past' || (current.status === 'cancelled' && current.rescheduled_to_id === null));
-    if (!isFinished || !isOrganizer.value || !current.word_groups?.length) {
-        return null;
-    }
-
-    return { name: 'games.create', query: { groups: current.word_groups.map((wordGroup) => wordGroup.id).join(','), from: current.id } };
-});
-
 /*
  * What a player does first: registering, unregistering, entering or watching the room. The organizer manages the game
  * from its management page and never unregisters.
@@ -306,10 +290,8 @@ const opensAt = computed(() => {
 const hasActions = computed(
     () =>
         game.value !== null &&
-        (hasCalendarButton.value ||
-            isOrganizer.value ||
-            game.value.can.end ||
-            replanLink.value !== null),
+        (isOrganizer.value ||
+            game.value.can.end),
 );
 </script>
 
@@ -325,47 +307,90 @@ const hasActions = computed(
         <LoadError v-else-if="status === 'failed'" class="mt-4" :message="$t('games.show.loadFailed')" @retry="load" />
 
         <template v-else-if="game">
-            <!-- Title card, built like ItemHeader. -->
-            <div class="mt-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
-                <header class="flex items-start gap-2 rounded-t-xl border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 px-4 py-3">
-                    <h1 class="min-w-0 flex-1 text-2xl font-semibold break-words">{{ game.title }}</h1>
-                </header>
-                <div class="space-y-2 px-4 py-3">
-                    <p class="font-medium">
+            <!-- Title card, mirroring the game cards on /games. -->
+            <article
+                class="mt-2 rounded-xl border bg-white dark:bg-zinc-900 shadow-xs"
+                :class="
+                    game.status === 'ongoing'
+                        ? 'border-emerald-200 dark:border-emerald-900'
+                        : 'border-zinc-200 dark:border-zinc-800'
+                "
+            >
+                <div class="flex flex-col gap-3 p-4 sm:p-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                            <GameModeIcon :mode="game.room.mode" class="size-6 shrink-0" />
+                            <span class="truncate">{{ $t(`games.modes.${game.room.mode}`) }}</span>
+                        </span>
+                        <span
+                            v-if="game.status === 'ongoing'"
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                        >
+                            <span aria-hidden="true" class="relative flex size-2 shrink-0">
+                                <span class="absolute inline-flex size-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+                                <span class="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                            </span>
+                            {{ $t('games.status.ongoing') }}
+                        </span>
+                        <GameStatusBadge v-else :status="game.status" />
+                    </div>
+
+                    <h1 class="min-w-0 text-2xl font-semibold break-words text-zinc-900 dark:text-zinc-100">{{ game.title }}</h1>
+
+                    <p
+                        class="text-sm tabular-nums"
+                        :class="
+                            game.status === 'ongoing'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-zinc-600 dark:text-zinc-400'
+                        "
+                    >
                         <GameDateTime
                             :scheduled-at="game.scheduled_at"
                             :ends-at="game.ends_at"
                             :duration-minutes="game.duration_minutes"
                         />
                     </p>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <VisibilityBadge :visibility="game.visibility" />
-                        <!-- Members open the list of the players; visitors, never given their names, only see the count. -->
-                        <button
-                            v-if="game.players"
-                            type="button"
-                            class="inline-flex shrink-0 items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 tabular-nums underline decoration-dotted underline-offset-2 hover:bg-zinc-200 dark:hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
-                            aria-haspopup="dialog"
-                            @click="isShowingPlayers = true"
-                        >
-                            {{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}
-                        </button>
-                        <CountBadge v-else :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
-                        <GameStatusBadge :status="game.status" />
-                        <span
-                            v-if="isRegistered"
-                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
-                        >
-                            <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-brand-600 dark:bg-brand-400" />
-                            {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registered') }}
-                        </span>
-                    </div>
+
+                    <p v-if="game.description" class="text-sm whitespace-pre-line break-words text-zinc-700 dark:text-zinc-300">{{ game.description }}</p>
+
                     <p v-if="game.organizer" class="text-sm text-zinc-600 dark:text-zinc-400">
                         <i18n-t keypath="games.organizedBy" scope="global">
                             <template #user><UserLink :user="game.organizer" /></template>
                         </i18n-t>
                     </p>
-                    <p v-if="game.description" class="text-sm whitespace-pre-line break-words">{{ game.description }}</p>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <!-- Members open the list of the players; visitors, never given their names, only see the count. -->
+                            <button
+                                v-if="game.players"
+                                type="button"
+                                class="inline-flex shrink-0 items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-medium text-zinc-700 dark:text-zinc-300 tabular-nums underline decoration-dotted underline-offset-2 hover:bg-zinc-200 dark:hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                                aria-haspopup="dialog"
+                                @click="isShowingPlayers = true"
+                            >
+                                {{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}
+                            </button>
+                            <CountBadge v-else :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
+                            <VisibilityBadge :visibility="game.visibility" />
+                            <span v-if="game.room.mode === 'guessing' && game.room.only_organizer_draws" class="whitespace-nowrap text-zinc-500 dark:text-zinc-400">
+                                · {{ $t('games.onlyOrganizerDraws') }}
+                            </span>
+                        </div>
+                        <span
+                            v-if="isRegistered"
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 font-medium"
+                            :class="
+                                isOrganizer
+                                    ? 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300'
+                                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+                            "
+                        >
+                            <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-brand-600 dark:bg-brand-400" />
+                            {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registered') }}
+                        </span>
+                    </div>
                 </div>
                 <!-- When the link comes, or why registering is closed; visitors are told how to register under "Join the game". -->
                 <div v-if="playerNotice && playerNotice !== 'sign-in'" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
@@ -414,7 +439,6 @@ const hasActions = computed(
                 </p>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
-                        <GameCalendarMenu v-if="hasCalendarButton" :game="game" :page-url="pageUrl" />
                         <RouterLink v-if="isOrganizer" :to="{ name: 'games.edit', params: { id: game.id } }" :class="secondaryButtonClass">
                             <AppIcon name="manage" />
                             {{ $t('games.edit.button') }}
@@ -423,21 +447,17 @@ const hasActions = computed(
                             <AppIcon name="stop" />
                             {{ $t('games.end.button') }}
                         </button>
-                        <RouterLink v-if="replanLink" :to="replanLink" :class="secondaryButtonClass">
-                            <AppIcon name="calendar" />
-                            {{ $t('games.replan.button') }}
-                        </RouterLink>
                     </ScrollingRow>
                 </div>
-            </div>
+            </article>
 
             <p
-                v-if="game.status === 'cancelled'"
+                v-if="game.status === 'cancelled' && game.rescheduled_to_id"
                 role="status"
                 class="mt-4 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-800 dark:text-red-300"
             >
-                {{ game.rescheduled_to_id ? $t('games.show.rescheduled') : $t('games.show.cancelled') }}
-                <RouterLink v-if="game.rescheduled_to_id" :to="{ name: 'games.show', params: { id: game.rescheduled_to_id } }" class="font-medium underline">
+                {{ $t('games.show.rescheduled') }}
+                <RouterLink :to="{ name: 'games.show', params: { id: game.rescheduled_to_id } }" class="font-medium underline">
                     {{ $t('games.show.seeNewGame') }}
                 </RouterLink>
             </p>
@@ -477,14 +497,46 @@ const hasActions = computed(
                         <AppIcon name="check" />
                         {{ $t('games.registration.register') }}
                     </button>
-                    <RouterLink v-if="canWatchRoom" :to="{ name: 'games.watch', params: { id: game.id } }" :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass">
-                        <AppIcon name="eye" />
-                        {{ $t('room.join.watch') }}
-                    </RouterLink>
-                    <RouterLink v-if="canWatchRoom" :to="{ name: 'games.tv', params: { id: game.id } }" :class="secondaryButtonClass">
-                        <AppIcon name="eye" />
-                        {{ $t('room.join.watchTv') }}
-                    </RouterLink>
+                    <div v-if="canWatchRoom" class="relative" @focusout="watchMenu.onFocusOut" @keydown="watchMenu.onKeydown">
+                        <MenuBackdrop :is-shown="watchMenu.isOpen.value" @close="watchMenu.close" />
+                        <button
+                            type="button"
+                            :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass"
+                            aria-haspopup="menu"
+                            :aria-expanded="watchMenu.isOpen.value"
+                            aria-controls="game-watch-menu"
+                            @click="watchMenu.toggle"
+                        >
+                            <AppIcon name="eye" />
+                            {{ $t('room.join.watch') }}
+                            <AppIcon name="chevron-down" class="size-4! opacity-70" />
+                        </button>
+                        <div
+                            v-if="watchMenu.isOpen.value"
+                            id="game-watch-menu"
+                            role="menu"
+                            class="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+                        >
+                            <RouterLink
+                                role="menuitem"
+                                :to="{ name: 'games.watch', params: { id: game.id } }"
+                                class="flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                                @click="watchMenu.close"
+                            >
+                                <AppIcon name="eye" class="size-4! text-zinc-500 dark:text-zinc-400" />
+                                {{ $t('room.join.watch') }}
+                            </RouterLink>
+                            <RouterLink
+                                role="menuitem"
+                                :to="{ name: 'games.tv', params: { id: game.id } }"
+                                class="flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                                @click="watchMenu.close"
+                            >
+                                <AppIcon name="eye" class="size-4! text-zinc-500 dark:text-zinc-400" />
+                                {{ $t('room.join.watchTv') }}
+                            </RouterLink>
+                        </div>
+                    </div>
                     <RouterLink v-if="canEnterRoom" :to="{ name: 'games.play', params: { id: game.id } }" :class="primaryButtonClass">
                         <AppIcon name="play" />
                         {{ $t('room.join.enter') }}

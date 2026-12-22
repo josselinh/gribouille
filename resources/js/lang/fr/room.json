@@ -31,6 +31,7 @@
         "start": "Lancer la partie",
         "countdown": "La partie commence dans {time}",
         "waitingForOrganizer": "En attente du lancement par l’organisateur",
+        "waitingToStart": "En attente du lancement de la partie",
         "waitingForPlayer": "En attente d’un deuxième joueur",
         "waitingForPlayers": "En attente d’au moins {min} joueurs"
     },

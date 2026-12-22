@@ -31,6 +31,7 @@
         "start": "Spiel starten",
         "countdown": "Das Spiel beginnt in {time}",
         "waitingForOrganizer": "Warten, bis der Organisator das Spiel startet",
+        "waitingToStart": "Warten auf den Spielstart",
         "waitingForPlayer": "Warten auf einen zweiten Spieler",
         "waitingForPlayers": "Warten auf mindestens {min} Spieler"
     },
