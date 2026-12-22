@@ -7,7 +7,6 @@ import deletion from './deletion.json';
 import draw from './draw.json';
 import duplication from './duplication.json';
 import editing from './editing.json';
-import exports from './exports.json';
 import favorites from './favorites.json';
 import games from './games.json';
 import groupCollections from './groupCollections.json';
@@ -38,7 +37,6 @@ export default {
     draw,
     duplication,
     editing,
-    exports,
     favorites,
     games,
     groupCollections,

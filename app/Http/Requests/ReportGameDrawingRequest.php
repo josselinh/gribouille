@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Game;
-use App\Models\GameTurn;
+use App\Models\GameGuessingTurn;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -50,7 +50,7 @@ class ReportGameDrawingRequest extends FormRequest
         return $this->route('game');
     }
 
-    public function turn(): GameTurn
+    public function turn(): GameGuessingTurn
     {
         return $this->route('turn');
     }

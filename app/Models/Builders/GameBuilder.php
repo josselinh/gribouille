@@ -5,7 +5,7 @@ namespace App\Models\Builders;
 use App\Enums\GameDrawers;
 use App\Enums\GameInvolvement;
 use App\Enums\GameLength;
-use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\GamePeriod;
 use App\Enums\GameSize;
 use App\Enums\GameSort;
@@ -50,27 +50,28 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games played in one of these places; every game without places.
+     * Keeps the games played in one of these modes; every game without modes.
      *
-     * @param  list<GameLocation>  $locations
+     * @param  list<GameMode>  $modes
      */
-    public function atLocations(array $locations): static
+    public function withModes(array $modes): static
     {
-        return $this->when($locations !== [], fn (self $query) => $query->whereIn($this->qualifyColumn('location'), array_column($locations, 'value')));
+        return $this->when($modes !== [], fn (self $query) => $query
+            ->whereIn($this->qualifyColumn('mode'), array_column($modes, 'value')));
     }
 
     /**
-     * Keeps the games where everyone draws or where only the organizer draws (on Gribouille); every game when null.
+     * Keeps the games where everyone draws or where only the organizer draws; every game when null.
      */
     public function withDrawers(?GameDrawers $drawers): static
     {
         return match ($drawers) {
             null => $this,
             GameDrawers::Organizer => $this
-                ->where($this->qualifyColumn('location'), GameLocation::Gribouille->value)
+                ->where($this->qualifyColumn('mode'), GameMode::Guessing->value)
                 ->where($this->qualifyColumn('only_organizer_draws'), true),
             GameDrawers::Everyone => $this->where(fn (self $query) => $query
-                ->where($this->qualifyColumn('location'), '!=', GameLocation::Gribouille->value)
+                ->where($this->qualifyColumn('mode'), '!=', GameMode::Guessing->value)
                 ->orWhere($this->qualifyColumn('only_organizer_draws'), false)),
         };
     }
@@ -109,39 +110,12 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games played elsewhere than on Gribouille whose link, published, the players now see, without the
-     * reminder sent yet.
-     */
-    public function dueToRemindTheirLink(): static
-    {
-        return $this->active()
-            ->where($this->qualifyColumn('location'), '!=', GameLocation::Gribouille->value)
-            ->whereNotNull($this->qualifyColumn('room_url'))
-            ->where($this->qualifyColumn('scheduled_at'), '<=', now()->addMinutes(Game::LINK_OPENS_MINUTES_BEFORE))
-            ->whereNull($this->qualifyColumn('opening_reminded_at'));
-    }
-
-    /**
-     * Keeps the games played elsewhere than on Gribouille starting soon (LINK_MISSING_MINUTES_BEFORE) whose link is not
-     * published, without their organizer told yet.
-     */
-    public function missingTheirLink(): static
-    {
-        return $this->active()
-            ->where($this->qualifyColumn('location'), '!=', GameLocation::Gribouille->value)
-            ->whereNull($this->qualifyColumn('room_url'))
-            ->where($this->qualifyColumn('scheduled_at'), '<=', now()->addMinutes(Game::LINK_MISSING_MINUTES_BEFORE))
-            ->whereNull($this->qualifyColumn('link_missing_notified_at'));
-    }
-
-    /**
-     * Keeps the games played on Gribouille whose room is due to open (see `GamePlay::OPENS_MINUTES_BEFORE`) and is not
+     * Keeps the games whose room is due to open (see `GamePlay::OPENS_MINUTES_BEFORE`) and is not
      * open yet, while they are still to be played.
      */
     public function awaitingTheirRoom(): static
     {
         return $this->active()
-            ->where($this->qualifyColumn('location'), GameLocation::Gribouille->value)
             ->where($this->qualifyColumn('scheduled_at'), '<=', now()->addMinutes(GamePlay::OPENS_MINUTES_BEFORE))
             ->whereDoesntHave('play');
     }

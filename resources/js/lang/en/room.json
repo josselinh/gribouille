@@ -24,12 +24,16 @@
         "settings": "{seconds} s per turn · {choices} words offered · {letters} letters revealed",
         "settingsRandomWord": "{seconds} s per turn · random word · {letters} letters revealed",
         "settingsOnlyOrganizerDraws": "Only the organizer draws",
+        "settingsTelephone": "{draw} s to draw · {describe} s to describe",
+        "settingsImpostor": "{seconds} s per stroke · {laps} laps",
         "players": "Players: {connected}/{registered} connected",
         "notThere": "not there yet",
         "start": "Start the game",
         "countdown": "The game starts in {time}",
         "waitingForOrganizer": "Waiting for the organizer to start the game",
-        "waitingForPlayer": "Waiting for a second player"
+        "waitingToStart": "Waiting for the game to start",
+        "waitingForPlayer": "Waiting for a second player",
+        "waitingForPlayers": "Waiting for at least {min} players"
     },
     "turn": {
         "yourChoice": "Your turn to draw",
@@ -205,5 +209,66 @@
     "fullscreen": {
         "enter": "Enter fullscreen",
         "exit": "Exit fullscreen"
+    },
+    "telephone": {
+        "round": "Round {n}",
+        "step": "Step {current} / {total}",
+        "kindDraw": "Draw",
+        "kindDescribe": "Describe",
+        "drawWord": "Draw this word",
+        "drawDescription": "Draw this description",
+        "describeLabel": "Describe this drawing",
+        "describePlaceholder": "What do you see?",
+        "describePromptAlt": "Previous drawing to describe",
+        "missingDrawing": "No drawing was submitted for the previous step.",
+        "ready": "Ready",
+        "readyDone": "Ready",
+        "readyCount": "{ready} / {total} ready",
+        "waitingDraw": "Players are drawing…",
+        "waitingDescribe": "Players are describing…",
+        "joinNextRound": "Wait for the next round to join in.",
+        "submitFailed": "Could not save your step. Try again.",
+        "reported": "Drawing reported.",
+        "revealTitle": "Reveal",
+        "albumProgress": "Album {current} / {total}",
+        "albumOf": "{name}'s album",
+        "startingWord": "Starting word",
+        "drawingHidden": "This drawing was hidden after being reported.",
+        "downloadDrawing": "Download drawing",
+        "noDescription": "No description submitted.",
+        "previous": "Previous",
+        "next": "Next",
+        "nextAlbum": "Next album",
+        "newRound": "New round"
+    },
+    "impostor": {
+        "phases": {
+            "drawing": "Drawing",
+            "voting": "Discussion & vote",
+            "guessing": "Last-chance guess",
+            "revealing": "Reveal",
+            "ended": "Ended"
+        },
+        "outcomes": {
+            "artists_won": "Artists win!",
+            "impostor_escaped": "The impostor escaped!",
+            "impostor_guessed": "The impostor guessed the word!",
+            "impostor_left": "The impostor left the room."
+        },
+        "youAreImpostor": "You are the impostor — blend in!",
+        "secretWord": "Secret word: {word}",
+        "watchingRound": "Round {n} in progress",
+        "lap": "Lap {current} / {total}",
+        "votesProgress": "{voted} / {total} voted",
+        "oneStrokeHint": "One continuous stroke",
+        "votePrompt": "Who is the impostor?",
+        "impostorBadge": "impostor",
+        "lastChancePrompt": "Caught! Guess the word to steal victory:",
+        "guessPlaceholder": "Type the secret word…",
+        "guessSubmit": "Guess",
+        "waitingForGuess": "{name} is the impostor and has one chance to guess the word…",
+        "revealTitle": "Reveal",
+        "revealDetails": "The word was “{word}” · Impostor: {name}",
+        "guessedWord": "Guessed: “{guess}”"
     }
 }

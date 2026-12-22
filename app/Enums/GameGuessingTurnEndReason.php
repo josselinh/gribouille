@@ -3,9 +3,9 @@
 namespace App\Enums;
 
 /**
- * Why a turn ended (see `GamePlay::endTurn()`).
+ * Why a guessing turn ended (see `GamePlay::endTurn()`).
  */
-enum GameTurnEndReason: string
+enum GameGuessingTurnEndReason: string
 {
     /** Every connected player found the word. */
     case AllGuessed = 'all_guessed';

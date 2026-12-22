@@ -3,9 +3,9 @@
 namespace App\Enums;
 
 /**
- * Where a turn of a play stands (see `GameTurn`).
+ * Where a turn of a guessing play stands (see `GameGuessingTurn`).
  */
-enum GameTurnStatus: string
+enum GameGuessingTurnStatus: string
 {
     /** The drawer picks the word among those offered. */
     case Choosing = 'choosing';

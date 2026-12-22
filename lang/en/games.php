@@ -8,12 +8,13 @@ return [
     'registrations_closed' => 'Registrations for this game are closed.',
     'full' => 'This game is full.',
     'not_active' => 'This game is over or cancelled.',
-    'started' => 'The game has started: its date, place and rules no longer change.',
+    'started' => 'The game has started: its date and rules no longer change.',
     'not_started' => 'The game has not started yet: cancel it instead.',
     'organizer_stays' => 'The organizer of a game cannot leave it. Cancel it instead.',
     'organizer_only' => 'Only the organizer of the game can do this.',
+    'has_other_players' => 'Other players are already registered for this game: pass the role on instead.',
+    'no_other_player' => 'There is no other player to transfer this game to.',
     'share_public' => 'A public game needs no share link: everyone can see it.',
-    'link_not_yet' => 'The link can be published from :minutes minutes before the start of the game until its end.',
     'play' => [
         'not_open' => 'The room of this game is not open.',
         'anonymous_player' => 'Player :number',
@@ -29,6 +30,12 @@ return [
         'read_only_spectator' => 'You watch this room read-only: you cannot comment.',
         'cannot_exclude_spectator' => 'This spectator can no longer be excluded.',
         'cannot_report' => 'This drawing can no longer be reported.',
+        'cannot_submit_step' => 'This step can no longer be updated.',
+        'cannot_start_round' => 'A new round requires at least three connected players and words in the game.',
+        'cannot_submit_stroke' => 'This stroke can no longer be submitted.',
+        'cannot_vote' => 'You cannot vote for this player right now.',
+        'cannot_guess' => 'You cannot submit a guess right now.',
+        'cannot_start_impostor_round' => 'A new round requires at least three connected players and words in the game.',
     ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',
@@ -37,8 +44,7 @@ return [
         'too_far' => 'A game can be planned at most :months months ahead.',
         'too_many' => 'You already organize :max games to come. Wait for one of them to end, or cancel one.',
         'fewer_seats_than_players' => ':min players are already registered: the game needs at least as many seats.',
-        'skribbl_url' => 'Paste the link of your Skribbl.io room, such as https://skribbl.io/?AbCd1234.',
-        'room_url' => 'Paste the full address of the room, starting with https://.',
+        'schedule_locked_by_players' => 'Another player is already registered: the date and duration can no longer be changed.',
         'word_group_not_found' => 'One of the groups does not exist or you cannot see it.',
         'word_group_wrong_language' => 'The group “:name” is in :group_language, whereas the game is in :language.',
     ],
@@ -56,31 +62,13 @@ return [
         'one_and_others' => '{1} :first and :n other|[2,*] :first and :n others',
     ],
     'calendar' => [
-        'title' => [
-            'gribouille' => 'Gribouille game: :name',
-            'skribbl' => 'Skribbl.io game: :name',
-            'other' => 'Drawing game: :name',
-        ],
-        'description' => [
-            'gribouille' => 'The room of the game opens on its page shortly before it starts: :url',
-            'skribbl' => 'The link to the game will be available on its page shortly before it starts: :url',
-            'other' => 'The link to the game will be available on its page shortly before it starts: :url',
-        ],
+        'title' => 'Gribouille game: :name',
+        'description' => 'The room of the game opens on its page shortly before it starts: :url',
     ],
     'mail' => [
         'greeting' => 'Hello :name,',
         'open' => 'See the game',
         'outro' => 'You can choose which emails you receive in your email settings.',
-        'link_published' => [
-            'subject' => 'The game “:name” is opening',
-            'line' => 'The organizer of the game “:name” of :date published the link to join it.',
-            'action' => 'Join the game',
-        ],
-        'link_missing' => [
-            'subject' => 'Publish the link of your game “:name”',
-            'line' => 'Your game “:name” of :date starts in an hour and its link is not published yet: publish it on the page managing the game, so that its players can join it.',
-            'action' => 'Publish the link',
-        ],
         'room_opened' => [
             'subject' => 'The room of the game “:name” is open',
             'line' => 'The room of the game “:name” of :date is open: enter it to play.',
@@ -107,6 +95,10 @@ return [
             'subject' => 'Game “:name” deleted',
             'line' => 'The game “:name” of :date was deleted.',
         ],
+        'organizer_transferred' => [
+            'subject' => 'You are now organizing “:name”',
+            'line' => ':previous left the game “:name” of :date and passed its organization to you.',
+        ],
         'reminder' => [
             'day' => [
                 'subject' => 'Tomorrow: game “:name”',
@@ -116,7 +108,6 @@ return [
                 'subject' => 'Within the hour: game “:name”',
                 'line' => 'Reminder: the game “:name” starts on :date, within the hour.',
             ],
-            'link' => 'The link to join it will appear on its page shortly before it starts.',
         ],
         'digest' => [
             'subject' => 'A new player for your game “:name”|:count new players for your game “:name”',

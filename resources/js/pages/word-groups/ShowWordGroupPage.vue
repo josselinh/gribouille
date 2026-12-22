@@ -29,7 +29,7 @@ import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { useAuthStore } from '@/stores/auth';
-import { WORD_MAX_LENGTH } from '@/lib/wordExport';
+import { WORD_MAX_LENGTH } from '@/lib/words';
 import { listWords } from '@/lib/wordList';
 import type { WordsResponse } from '@/types/api';
 import type { Word, WordGroup } from '@/types/models';
@@ -215,7 +215,7 @@ watch(wordGroupId, loadWords, { immediate: true });
                     </p>
                 </template>
 
-                <LoadError v-if="haveWordsFailed" class="mt-4" :message="$t('exports.panel.loadFailed')" @retry="loadWords" />
+                <LoadError v-if="haveWordsFailed" class="mt-4" :message="$t('words.loadFailed')" @retry="loadWords" />
 
                 <EmptyState
                     v-else-if="words && shownWords.length === 0"

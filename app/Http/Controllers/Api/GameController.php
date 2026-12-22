@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Pages\IndexedLocales;
 use App\Http\Requests\ListGamesRequest;
 use App\Http\Requests\PlanGameRequest;
-use App\Http\Requests\PublishGameLinkRequest;
 use App\Http\Requests\ScheduleGameRequest;
 use App\Http\Requests\UpdateGameRequest;
 use App\Http\Requests\UpdateGameVisibilityRequest;
@@ -96,17 +95,6 @@ class GameController extends Controller
     }
 
     /**
-     * Publishes (or replaces) the link of the Skribbl.io room, shown to the players while the game is on; they are told
-     * when it changes.
-     */
-    public function publishLink(PublishGameLinkRequest $request, Game $game): GameResource
-    {
-        $game->publishLink($request->validated('url'));
-
-        return new GameResource($this->loadDetail($game, $request->user()));
-    }
-
-    /**
      * Cancels a game still to be played, telling its players; it stays listed as cancelled.
      */
     public function cancel(Request $request, Game $game): GameResource
@@ -116,6 +104,18 @@ class GameController extends Controller
         $game->cancel();
 
         return new GameResource($this->loadDetail($game, $request->user()));
+    }
+
+    /**
+     * Transfers organization of an upcoming game to the earliest registered player and removes the previous organizer.
+     */
+    public function transferAndLeave(Request $request, Game $game): GameResource
+    {
+        Gate::authorize('transferAndLeave', $game);
+
+        $game->transferOrganizationAndLeave();
+
+        return new GameResource($this->loadDetail($game->fresh(), $request->user()));
     }
 
     /**

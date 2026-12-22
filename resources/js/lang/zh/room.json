@@ -24,12 +24,16 @@
         "settings": "每轮 {seconds} 秒 · 提供 {choices} 个词 · 揭示 {letters} 个字母",
         "settingsRandomWord": "每轮 {seconds} 秒 · 随机词语 · 揭示 {letters} 个字母",
         "settingsOnlyOrganizerDraws": "仅组织者作画",
+        "settingsTelephone": "绘画 {draw} 秒 · 描述 {describe} 秒",
+        "settingsImpostor": "每笔 {seconds} 秒 · {laps} 圈",
         "players": "玩家：{registered} 名报名者中 {connected} 名已连接",
         "notThere": "尚未到场",
         "start": "开始游戏",
         "countdown": "游戏将在 {time} 后开始",
         "waitingForOrganizer": "等待组织者开始游戏",
-        "waitingForPlayer": "等待第二名玩家"
+        "waitingToStart": "等待游戏开始",
+        "waitingForPlayer": "等待第二名玩家",
+        "waitingForPlayers": "等待至少 {min} 名玩家"
     },
     "turn": {
         "yourChoice": "轮到你画了",
@@ -205,5 +209,66 @@
     "fullscreen": {
         "enter": "进入全屏",
         "exit": "退出全屏"
+    },
+    "telephone": {
+        "round": "第 {n} 轮",
+        "step": "步骤 {current} / {total}",
+        "kindDraw": "画画",
+        "kindDescribe": "描述",
+        "drawWord": "画出这个词语",
+        "drawDescription": "画出这段描述",
+        "describeLabel": "描述这幅画",
+        "describePlaceholder": "你看到了什么？",
+        "describePromptAlt": "待描述的上一幅画",
+        "missingDrawing": "上一步未提交画作。",
+        "ready": "准备就绪",
+        "readyDone": "已就绪",
+        "readyCount": "{ready} / {total} 已就绪",
+        "waitingDraw": "玩家正在画画…",
+        "waitingDescribe": "玩家正在描述…",
+        "joinNextRound": "请等待下一轮加入。",
+        "submitFailed": "无法保存你的步骤，请重试。",
+        "reported": "已举报画作。",
+        "revealTitle": "揭晓",
+        "albumProgress": "相册 {current} / {total}",
+        "albumOf": "{name} 的相册",
+        "startingWord": "起始词语",
+        "drawingHidden": "这幅画因被举报而已隐藏。",
+        "downloadDrawing": "下载画作",
+        "noDescription": "未提交描述。",
+        "previous": "上一个",
+        "next": "下一个",
+        "nextAlbum": "下一本相册",
+        "newRound": "新一轮"
+    },
+    "impostor": {
+        "phases": {
+            "drawing": "画画",
+            "voting": "讨论与投票",
+            "guessing": "最后猜词",
+            "revealing": "揭晓",
+            "ended": "已结束"
+        },
+        "outcomes": {
+            "artists_won": "画家获胜！",
+            "impostor_escaped": "卧底逃脱了！",
+            "impostor_guessed": "卧底猜中了词语！",
+            "impostor_left": "卧底离开了房间。"
+        },
+        "youAreImpostor": "你是卧底——混在大家之中！",
+        "secretWord": "神秘词语：{word}",
+        "watchingRound": "第 {n} 轮进行中",
+        "lap": "第 {current} / {total} 圈",
+        "votesProgress": "{voted} / {total} 已投票",
+        "oneStrokeHint": "一笔完成",
+        "votePrompt": "谁是卧底？",
+        "impostorBadge": "卧底",
+        "lastChancePrompt": "被抓住了！猜出词语即可逆转获胜：",
+        "guessPlaceholder": "输入神秘词语…",
+        "guessSubmit": "猜测",
+        "waitingForGuess": "{name} 是卧底，还有一次猜词的机会…",
+        "revealTitle": "揭晓",
+        "revealDetails": "词语是“{word}” · 卧底：{name}",
+        "guessedWord": "猜测：“{guess}”"
     }
 }

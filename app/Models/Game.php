@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\GamePlayEndReason;
 use App\Enums\GameReminderTime;
 use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\Visibility;
-use App\Enums\WordSeparator;
 use App\Jobs\NotifyGameAlerts;
 use App\Models\Builders\GameBuilder;
 use App\Models\Concerns\HasGeneratedTitle;
@@ -16,8 +15,7 @@ use App\Models\Concerns\HasLanguage;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
 use App\Notifications\Games\GameFull;
-use App\Notifications\Games\GameLinkMissing;
-use App\Notifications\Games\GameLinkPublished;
+use App\Notifications\Games\GameOrganizerTransferred;
 use App\Notifications\Games\GameRegistered;
 use Carbon\CarbonImmutable;
 use Database\Factories\GameFactory;
@@ -63,18 +61,12 @@ use Illuminate\Support\Str;
  * @property Carbon $ends_at
  * @property ?Carbon $ended_at
  * @property ?Carbon $overtime_notified_at
- * @property ?Carbon $opening_reminded_at
- * @property ?Carbon $link_missing_notified_at
  * @property string $timezone
  * @property int $capacity
  * @property ?string $description
- * @property GameLocation $location
- * @property ?string $room_url
- * @property WordSeparator $word_separator
- * @property ?int $max_characters
+ * @property GameMode $mode
  * @property ?int $score_threshold
  * @property bool $removes_duplicates
- * @property bool $shuffles_words
  * @property int $turn_seconds
  * @property int $choosing_seconds
  * @property int $word_choices
@@ -82,12 +74,17 @@ use Illuminate\Support\Str;
  * @property bool $shows_first_letter
  * @property bool $shows_word_group
  * @property bool $only_organizer_draws
+ * @property int $description_seconds
+ * @property ?int $max_chain_steps
+ * @property int $impostor_laps
+ * @property int $voting_seconds
+ * @property int $guessing_seconds
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'location', 'room_url', 'word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'removes_duplicates', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -99,23 +96,17 @@ class Game extends Model
     /** Skribbl.io's limit of players in a private room. */
     public const int MAX_CAPACITY = 20;
 
-    /** Skribbl.io's limit of characters of the list of custom words of a room. */
-    public const int SKRIBBL_MAX_CHARACTERS = 20000;
-
-    /** Highest limit of characters of the exported list the organizer can set. */
-    public const int MAX_CHARACTERS = 1000000;
-
-    /** Highest score threshold: words scored at or below it are left out of the export. */
+    /** Highest score threshold: words scored at or below it are left out of the room's words. */
     public const int MAX_SCORE_THRESHOLD = -1;
 
     /** Lowest score threshold, as a distance below zero. */
     public const int MAX_SCORE_THRESHOLD_DISTANCE = 1000;
 
-    /** Columns of the settings of the export of its words, chosen when the game is planned and never changed. */
-    public const array EXPORT_SETTINGS = ['word_separator', 'max_characters', 'score_threshold', 'removes_duplicates', 'shuffles_words'];
+    /** Word filtering settings kept for a game played on Gribouille. */
+    public const array WORD_SETTINGS = ['score_threshold', 'removes_duplicates'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws'];
+    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -141,13 +132,9 @@ class Game extends Model
     public const int AUTOMATIC_END_HOURS_AFTER = 3;
 
     /**
-     * How long before the start the players see the link of the room (its room on Gribouille opens then, see
-     * `GamePlay::OPENS_MINUTES_BEFORE`), and its place and rules no longer change.
+     * How long before the start the room opens by itself (`GamePlay::OPENS_MINUTES_BEFORE`), and its rules no longer change.
      */
     public const int LINK_OPENS_MINUTES_BEFORE = 10;
-
-    /** How long before the start its organizer is told that the link of a game played elsewhere is missing. */
-    public const int LINK_MISSING_MINUTES_BEFORE = 60;
 
     /**
      * The reminder a player gets before the game unless they choose another one or none (`game_registrations.reminder`,
@@ -162,10 +149,8 @@ class Game extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'location' => 'skribbl',
-        'word_separator' => 'comma',
+        'mode' => 'guessing',
         'removes_duplicates' => true,
-        'shuffles_words' => true,
         'turn_seconds' => 80,
         'choosing_seconds' => 15,
         'word_choices' => 3,
@@ -173,6 +158,11 @@ class Game extends Model
         'shows_first_letter' => false,
         'shows_word_group' => false,
         'only_organizer_draws' => false,
+        'description_seconds' => 30,
+        'max_chain_steps' => 6,
+        'impostor_laps' => 2,
+        'voting_seconds' => 60,
+        'guessing_seconds' => 20,
     ];
 
     /**
@@ -187,16 +177,11 @@ class Game extends Model
             'ends_at' => 'datetime',
             'ended_at' => 'datetime',
             'overtime_notified_at' => 'datetime',
-            'opening_reminded_at' => 'datetime',
-            'link_missing_notified_at' => 'datetime',
             'capacity' => 'integer',
             'visibility' => Visibility::class,
-            'location' => GameLocation::class,
-            'word_separator' => WordSeparator::class,
-            'max_characters' => 'integer',
+            'mode' => GameMode::class,
             'score_threshold' => 'integer',
             'removes_duplicates' => 'boolean',
-            'shuffles_words' => 'boolean',
             'turn_seconds' => 'integer',
             'choosing_seconds' => 'integer',
             'word_choices' => 'integer',
@@ -204,6 +189,11 @@ class Game extends Model
             'shows_first_letter' => 'boolean',
             'shows_word_group' => 'boolean',
             'only_organizer_draws' => 'boolean',
+            'description_seconds' => 'integer',
+            'max_chain_steps' => 'integer',
+            'impostor_laps' => 'integer',
+            'voting_seconds' => 'integer',
+            'guessing_seconds' => 'integer',
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',
         ];
@@ -311,75 +301,75 @@ class Game extends Model
     }
 
     /**
-     * Publishes (or replaces, or removes) the link of the room; its players are told when a link is published while
-     * they can see it (when they start seeing it otherwise, see `remindOpening()`).
-     */
-    public function publishLink(?string $url): void
-    {
-        $this->forceFill(['room_url' => $url])->save();
-        if ($url !== null && $this->wasChanged('room_url') && $this->isLinkTime()) {
-            $this->forceFill(['opening_reminded_at' => now()])->save();
-            Notification::send($this->playersToNotify(), new GameLinkPublished($this));
-        }
-    }
-
-    /**
-     * Tells the players that the link of the game played elsewhere, published before, is now theirs to
-     * see, once.
-     */
-    public function remindOpening(): void
-    {
-        if ($this->claimReminder('opening_reminded_at')) {
-            Notification::send($this->playersToNotify(), new GameLinkPublished($this));
-        }
-    }
-
-    /**
-     * Tells the organizer of a game played elsewhere, once, that its players should see its link, which is not
-     * published.
-     */
-    public function notifyMissingLink(): void
-    {
-        if ($this->claimReminder('link_missing_notified_at')) {
-            $this->organizer->notify(new GameLinkMissing($this));
-        }
-    }
-
-    /**
-     * Marks a reminder of the game as sent, unless it already was (by another process meanwhile); returns whether it
-     * is to be sent.
-     */
-    private function claimReminder(string $column): bool
-    {
-        $claimed = self::query()->whereKey($this->getKey())->whereNull($column)->toBase()->update([$column => now()]) === 1;
-        if ($claimed) {
-            $this->setRawAttributes([...$this->getAttributes(), $column => now()->format($this->getDateFormat())], sync: true);
-        }
-
-        return $claimed;
-    }
-
-    /**
-     * Edits the details, place, link and export settings of a game before it starts, without telling its players,
-     * except of a link published while they can see it (see publishLink()). An empty title is generated again
-     * (generatedTitle()). Its organizer is told again when it goes past a new estimated end.
+     * Edits the details and rules of a game before it ends, without telling its players. An empty title is generated
+     * again (generatedTitle()). Its organizer is told again when it goes past a new estimated end.
      *
      * @param  array<string, mixed>  $attributes  see UpdateGameRequest
      */
     public function edit(array $attributes): void
     {
-        $roomUrl = $attributes['room_url'] ?? null;
-        unset($attributes['room_url']);
         if (blank($attributes['title'] ?? null)) {
-            $attributes['title'] = self::generatedTitle($this->language, $this->scheduled_at, $this->timezone, $this->wordGroups()->withCount('words')->get());
+            $attributes['title'] = self::generatedTitle(
+                $this->language,
+                $attributes['scheduled_at'] ?? $this->scheduled_at,
+                $attributes['timezone'] ?? $this->timezone,
+                $this->wordGroups()->withCount('words')->get(),
+            );
         }
-        DB::transaction(function () use ($attributes, $roomUrl): void {
+        DB::transaction(function () use ($attributes): void {
             $this->fill($attributes);
             if ($this->isDirty('ends_at')) {
                 $this->overtime_notified_at = null;
             }
             $this->save();
-            $this->publishLink($roomUrl);
+        });
+    }
+
+    /**
+     * Whether at least one player other than the current organizer is registered.
+     */
+    public function hasOtherPlayers(): bool
+    {
+        return $this->players()->whereKeyNot($this->organizer_id)->exists();
+    }
+
+    /**
+     * The earliest registered player other than the current organizer, or null when the organizer is alone.
+     */
+    public function firstOtherPlayer(): ?User
+    {
+        return $this->players()
+            ->whereKeyNot($this->organizer_id)
+            ->orderByPivot('created_at')
+            ->orderBy('users.id')
+            ->first();
+    }
+
+    /**
+     * Transfers organization of the game to the earliest registered player and removes the previous organizer from
+     * its players list, notifying the new organizer. Returns the new organizer, or null when no other player exists.
+     */
+    public function transferOrganizationAndLeave(): ?User
+    {
+        return DB::transaction(function (): ?User {
+            self::query()->whereKey($this->getKey())->lockForUpdate()->first();
+            $successor = $this->firstOtherPlayer();
+            if ($successor === null) {
+                return null;
+            }
+
+            $previousOrganizer = $this->organizer;
+            $this->forceFill(['organizer_id' => $successor->getKey()])->save();
+            if ($this->isPrivate()) {
+                $this->viewers()->syncWithoutDetaching([$successor->getKey()]);
+            }
+            $this->players()->detach($previousOrganizer->getKey());
+            unset($this->players_count);
+            $this->unsetRelation('organizer');
+
+            $successor->notify(new GameOrganizerTransferred($this, $previousOrganizer));
+
+            return $successor;
         });
     }
 
@@ -415,10 +405,7 @@ class Game extends Model
     public function reschedule(array $attributes): self
     {
         $newGame = DB::transaction(function () use ($attributes): self {
-            $newGame = self::plan($this->organizer, $this->language, $this->wordGroups()->pluck('word_groups.id'), [
-                ...$attributes,
-                'room_url' => null,
-            ]);
+            $newGame = self::plan($this->organizer, $this->language, $this->wordGroups()->pluck('word_groups.id'), $attributes);
             $viewerIds = $this->players()->pluck('users.id')
                 ->merge($this->viewers()->pluck('users.id'))
                 ->reject(fn (string $userId): bool => $userId === $this->organizer_id)
@@ -571,7 +558,7 @@ class Game extends Model
      */
     public function hasLockedRules(): bool
     {
-        return now()->greaterThanOrEqualTo($this->linkOpensAt()) || $this->play()->exists();
+        return now()->greaterThanOrEqualTo($this->roomOpensAt()) || $this->play()->exists();
     }
 
     public function isActive(): bool
@@ -672,19 +659,11 @@ class Game extends Model
     }
 
     /**
-     * When the players start seeing the link of the room.
+     * When the room opens by itself.
      */
-    public function linkOpensAt(): CarbonImmutable
+    public function roomOpensAt(): CarbonImmutable
     {
         return $this->scheduled_at->toImmutable()->subMinutes(self::LINK_OPENS_MINUTES_BEFORE);
-    }
-
-    /**
-     * Whether the players see the link of the room: from shortly before the start until the end.
-     */
-    public function isLinkTime(): bool
-    {
-        return now()->greaterThanOrEqualTo($this->linkOpensAt()) && ! $this->isOver();
     }
 
     /**

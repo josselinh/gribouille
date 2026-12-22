@@ -8,6 +8,7 @@ import NotificationBell from '@/components/NotificationBell.vue';
 import SiteVersionSwitcher from '@/components/SiteVersionSwitcher.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import { headerIconButtonClass } from '@/lib/buttons';
+import { currentStyle, styleLogoUrl } from '@/lib/theme';
 import { useAuthStore } from '@/stores/auth';
 
 /**
@@ -48,8 +49,15 @@ const loginLocation = computed<RouteLocationRaw>(() =>
             <div class="flex min-w-0 items-center gap-2 justify-self-center">
                 <RouterLink
                     :to="{ name: 'home' }"
-                    class="flex items-center rounded-lg py-1 font-semibold tracking-tight whitespace-nowrap text-brand-700 dark:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                    class="flex items-center gap-2 rounded-lg py-1 font-semibold tracking-tight whitespace-nowrap text-brand-700 dark:text-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
                 >
+                    <img
+                        :src="styleLogoUrl(currentStyle())"
+                        alt=""
+                        class="size-7 shrink-0 rounded-md"
+                        :class="{ grayscale: currentStyle() === 'sober' }"
+                        aria-hidden="true"
+                    />
                     {{ $t('common.appName') }}
                 </RouterLink>
                 <SiteVersionSwitcher />

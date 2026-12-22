@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Enums\GameLocation;
 use App\Enums\GameReminderTime;
 use App\Enums\InterfaceLocale;
 use App\Enums\Locale;
+use App\Enums\Role;
 use App\Enums\ShareType;
 use App\Enums\Visibility;
 use App\Enums\WordVote;
@@ -14,6 +14,7 @@ use App\Models\Game;
 use App\Models\GamePlay;
 use App\Models\GroupCollection;
 use App\Models\WordGroup;
+use App\Notifications\Games\GameOrganizerTransferred;
 use App\Notifications\Games\GameResults;
 use Database\Seeders\Concerns\SeedsCommunity;
 use DateTimeInterface;
@@ -98,7 +99,7 @@ class CommunityActivitySeeder extends Seeder
         config(['broadcasting.default' => 'null']);
 
         $this->deleteUsers(['test']);
-        $this->createUser('test', 'Test User', InterfaceLocale::En);
+        $this->createUser('test', 'Test User', InterfaceLocale::En)->forceFill(['role' => Role::Admin])->save();
         foreach (self::TEST_WORD_GROUPS as $name => $spec) {
             $this->createWordGroup($name, Locale::En, $spec);
         }
@@ -246,10 +247,9 @@ class CommunityActivitySeeder extends Seeder
 
         $movies = $this->plan('Movie night', [$this->wordGroup('Movies', Locale::En)], 'jack', now()->addMinutes(10), 'America/New_York');
         $movies->register($test);
-        $movies->publishLink('https://skribbl.io/?MoViEs42');
 
         $space = $this->plan('Space doodles', [$this->wordGroup('Space', Locale::En)], 'oliver', now()->addMinutes(15), 'Europe/London');
-        $space->update(['location' => GameLocation::Gribouille, 'shows_word_group' => true]);
+        $space->update(['shows_word_group' => true]);
         $space->register($test);
         // Opened without telling a WebSocket server, which may not run while seeding.
         Event::fakeFor(fn (): GamePlay => GamePlay::open($space), [GamePlayUpdated::class]);
@@ -295,10 +295,10 @@ class CommunityActivitySeeder extends Seeder
         $duo->register($this->user('jack'));
 
         $quiz = $this->plan('Lunch quiz', [$this->wordGroup('Movies', Locale::En)], 'emma', now()->subHour(), 'Europe/London');
-        $quiz->update(['location' => GameLocation::Gribouille]);
         $quiz->register($test);
         $quiz->end();
         $test->notify(new GameResults($quiz));
+        $test->notify(new GameOrganizerTransferred($quiz, $this->user('emma')));
     }
 
     /**

@@ -55,9 +55,6 @@ class SendGameReminders extends Command
             }
         }
 
-        Game::query()->dueToRemindTheirLink()->each(fn (Game $game) => $game->remindOpening());
-        Game::query()->missingTheirLink()->with('organizer')->each(fn (Game $game) => $game->notifyMissingLink());
-
         $this->info(__('games.command.reminders_sent', ['count' => $sent]));
 
         return self::SUCCESS;

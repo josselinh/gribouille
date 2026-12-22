@@ -2,10 +2,9 @@
 
 namespace Database\Factories;
 
-use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\Locale;
 use App\Enums\Visibility;
-use App\Enums\WordSeparator;
 use App\Models\Game;
 use App\Models\User;
 use App\Models\WordGroup;
@@ -14,8 +13,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 
 /**
- * A public game to come, in English, on a public group of its organizer, who is registered for it. `on()` plays it on
- * other groups, in their language; `private()` makes it private.
+ * A public game to come, in English, played on Gribouille on a public group of its organizer, who is registered for it.
+ * `on()` plays it on other groups, in their language; `private()` makes it private.
  *
  * @extends Factory<Game>
  */
@@ -35,41 +34,46 @@ class GameFactory extends Factory
             'title' => fake()->words(3, true),
             'visibility' => Visibility::Public,
             'language' => Locale::En,
+            'mode' => GameMode::Guessing,
             'scheduled_at' => $scheduledAt,
             'ends_at' => fn (array $attributes) => $attributes['scheduled_at']->copy()->addHour(),
             'timezone' => 'Europe/Paris',
             'capacity' => 8,
             'description' => null,
-            'location' => GameLocation::Skribbl,
-            'word_separator' => WordSeparator::Comma,
-            'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
             'score_threshold' => Game::MAX_SCORE_THRESHOLD,
             'removes_duplicates' => true,
-            'shuffles_words' => true,
         ];
     }
 
     /**
-     * Played on another site, its words one per line.
-     */
-    public function elsewhere(): static
-    {
-        return $this->state(fn (): array => [
-            'location' => GameLocation::Other,
-            'word_separator' => WordSeparator::Line,
-            'max_characters' => null,
-        ]);
-    }
-
-    /**
-     * Played on Gribouille itself, in its own room.
+     * Guessing mode on Gribouille (kept for readability across existing tests).
      */
     public function onGribouille(): static
     {
         return $this->state(fn (): array => [
-            'location' => GameLocation::Gribouille,
-            'word_separator' => WordSeparator::Comma,
-            'max_characters' => null,
+            'mode' => GameMode::Guessing,
+        ]);
+    }
+
+    /**
+     * Played on Gribouille in Telephone mode.
+     */
+    public function telephone(): static
+    {
+        return $this->state(fn (): array => [
+            'mode' => GameMode::Telephone,
+        ]);
+    }
+
+    /**
+     * Played on Gribouille in Impostor mode.
+     */
+    public function impostor(): static
+    {
+        return $this->state(fn (): array => [
+            'mode' => GameMode::Impostor,
+            'turn_seconds' => 20,
+            'shows_word_group' => true,
         ]);
     }
 

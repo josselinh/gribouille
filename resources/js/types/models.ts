@@ -381,16 +381,15 @@ export type AppNotificationType =
     | 'share_type_changed'
     | 'item_favorited'
     | 'game_registered'
-    | 'game_link_published'
     | 'game_room_opened'
     | 'game_cancelled'
     | 'game_deleted'
     | 'game_reminder'
     | 'game_overtime'
-    | 'game_link_missing'
     | 'game_full'
     | 'game_results'
-    | 'game_alert_matched';
+    | 'game_alert_matched'
+    | 'game_organizer_transferred';
 
 /**
  * A notification of the app (bell of the header), with the current names of its item and of the user who acted
@@ -483,29 +482,22 @@ export type GameSort = 'date' | 'seats_left' | 'players';
 /** Whether filtered games take each of the groups or one of them (`App\Enums\WordGroupsMatch`). */
 export type WordGroupsMatch = 'all' | 'any';
 
-/** A game of Skribbl.io prepared on groups. */
-/** Where a game is played: here (not available yet), in a Skribbl.io room, or on another site. */
-export type GameLocation = 'gribouille' | 'skribbl' | 'other';
-
 /** Who draws in a game, used to filter games in "Find a game". */
 export type GameDrawers = 'everyone' | 'organizer';
 
-/** How exported words are separated: by commas, or one per line. */
-export type WordSeparator = 'comma' | 'line';
-
-/** How the words of a game are exported, chosen when it is planned. */
-export interface GameExportSettings {
-    word_separator: WordSeparator;
-    /** The list keeps a random selection of words within it, when set (always on Skribbl.io). */
-    max_characters: number | null;
+/** Word filtering settings of a game, chosen when it is planned. */
+export interface GameWordSettings {
     /** Words scored at or below it are left out, when set. */
     score_threshold: number | null;
     removes_duplicates: boolean;
-    shuffles_words: boolean;
 }
+
+/** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
+export type GameMode = 'guessing' | 'telephone' | 'impostor';
 
 /** The settings of the room of a game played on Gribouille, chosen with its rules. */
 export interface GameRoomSettings {
+    mode: GameMode;
     turn_seconds: number;
     /** How long the drawer has to pick their word. */
     choosing_seconds: number;
@@ -517,6 +509,16 @@ export interface GameRoomSettings {
     shows_word_group: boolean;
     /** Only the organizer draws (and scores no points); everyone else always guesses. */
     only_organizer_draws: boolean;
+    /** Duration of a description step in Telephone mode. */
+    description_seconds: number;
+    /** Maximum steps per round in Telephone mode (null = one per player). */
+    max_chain_steps: number | null;
+    /** Drawing laps per round in Impostor mode. */
+    impostor_laps: number;
+    /** Voting duration in Impostor mode. */
+    voting_seconds: number;
+    /** Last-chance guess duration in Impostor mode. */
+    guessing_seconds: number;
 }
 
 export interface Game {
@@ -527,10 +529,8 @@ export interface Game {
     status: GameStatus;
     /** Its groups'. */
     language: Locale;
-    location: GameLocation;
-    export: GameExportSettings;
-    /** Only for a game played on Gribouille. */
-    room?: GameRoomSettings;
+    word_settings: GameWordSettings;
+    room: GameRoomSettings;
     scheduled_at: string;
     /** Its estimated end: the game is over once its organizer ends it, or some hours after it. */
     ends_at: string;
@@ -555,24 +555,21 @@ export interface Game {
     is_registered?: boolean;
     /** Detail only, for logged-in users: the user's reminders, null when they are not registered. */
     registration?: GameRegistration | null;
-    /** Detail only: the link of the room once published, given to the organizer, and to the players while the game is on. */
-    room_url?: string | null;
-    /** When the players start seeing the link. */
-    link_opens_at: string;
-    /** On Gribouille: when its room opens by itself. */
-    room_opens_at?: string;
+    /** When the room opens by itself. */
+    room_opens_at: string;
     /** The game replacing this one, when rescheduled. */
     rescheduled_to_id: string | null;
     cancelled_at: string | null;
     created_at: string | null;
-    /** Detail only, for a game played on Gribouille: where its room stands, null until it opens, with its results once over and played. */
+    /** Detail only: where its room stands, null until it opens, with its results once over and played. */
     play?: { status: GamePlayStatus; results: GameResults | null } | null;
     can: {
         register: boolean;
         update_registration: boolean;
         unregister: boolean;
-        publish_link: boolean;
         cancel: boolean;
+        /** Its organizer leaves an upcoming game and passes organization to the first registered player. */
+        transfer_and_leave: boolean;
         /** Its organizer ends it, once started. */
         end: boolean;
         /** The organizer edits a game still to be played, or reschedules it. */
@@ -580,17 +577,16 @@ export interface Game {
         reschedule: boolean;
         /** The organizer changes its visibility, once over too, unless it is cancelled. */
         change_visibility: boolean;
-        /** Its place and rules still change: until it starts or its room opens. */
+        /** Its rules still change: until it starts or its room opens. */
         edit_rules: boolean;
         delete: boolean;
         /** The organizer of a private game gets its share link: not cancelled, nor full while to be played. */
         share: boolean;
         /** The organizer of a private game not cancelled manages its share list, the users who see it. */
         manage_viewers: boolean;
-        /** The organizer opens the room of a game played on Gribouille, from shortly before its start. */
-        /** A player enters the room of a game played on Gribouille. */
+        /** A player enters the room of the game. */
         play: boolean;
-        /** Whoever sees a game played on Gribouille watches its room, a player too (on another screen). */
+        /** Whoever sees the game watches its room, a player too (on another screen). */
         watch: boolean;
         /** The organizer launches or ends the play of the open room. */
         manage_play: boolean;
@@ -679,8 +675,167 @@ export interface GameGalleryItem {
 }
 
 export interface GameResults {
+    mode?: GameMode;
     participants: GameResultParticipant[];
     gallery: GameGalleryItem[];
+    telephone_rounds?: GameTelephoneResultRound[];
+    impostor_rounds?: GameImpostorResultRound[];
+}
+
+export type GameImpostorRoundStatus = 'drawing' | 'voting' | 'guessing' | 'revealing' | 'ended';
+
+export type GameImpostorOutcome = 'artists_won' | 'impostor_escaped' | 'impostor_guessed' | 'impostor_left';
+
+export interface GameImpostorPlayer {
+    user_id: string;
+    color: string;
+}
+
+export interface GameImpostorStroke {
+    id: string;
+    lap: number;
+    turn_index: number;
+    author_id: string | null;
+    color: string;
+    size: number;
+    points: number[];
+}
+
+export interface GameImpostorVote {
+    voter_id: string;
+    accused_id: string;
+}
+
+export interface GameImpostorRound {
+    id: string;
+    number: number;
+    status: GameImpostorRoundStatus;
+    total_laps: number;
+    current_lap: number;
+    players: GameImpostorPlayer[];
+    current_turn_index: number;
+    current_drawer_id: string | null;
+    phase_started_at: string | null;
+    phase_ends_at: string | null;
+    word: string | null;
+    word_group_name: string | null;
+    impostor_id: string | null;
+    impostor_guess: string | null;
+    outcome: GameImpostorOutcome | null;
+    has_drawing: boolean;
+    is_hidden: boolean;
+    votes_count: number;
+    voted_user_ids: string[];
+    votes: GameImpostorVote[];
+    strokes: GameImpostorStroke[];
+    reported_by_me?: boolean;
+}
+
+export interface GameImpostorState {
+    round: GameImpostorRound | null;
+    my_role?: 'impostor' | 'artist' | null;
+    my_vote?: string | null;
+}
+
+export interface GameImpostorResultRound {
+    id: string;
+    number: number;
+    word: string;
+    word_group_name: string | null;
+    impostor: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    impostor_guess: string | null;
+    outcome: GameImpostorOutcome | null;
+    has_drawing: boolean;
+}
+
+export type GameTelephoneRoundStatus = 'playing' | 'revealing' | 'ended';
+
+export type GameTelephoneStepKind = 'draw' | 'describe';
+
+export type GameTelephonePrompt =
+    | { kind: 'word'; text: string; word_group_name: string | null }
+    | { kind: 'description'; text: string }
+    | { kind: 'drawing'; drawing_step_id: string; reported_by_me?: boolean }
+    | { kind: 'missing_drawing' };
+
+export interface GameTelephoneMyStep {
+    id: string;
+    step_number: number;
+    kind: GameTelephoneStepKind;
+    description: string | null;
+    has_drawing: boolean;
+    is_ready: boolean;
+    prompt: GameTelephonePrompt;
+}
+
+export interface GameTelephoneRevealedStep {
+    id: string;
+    step_number: number;
+    kind: GameTelephoneStepKind;
+    author_id: string | null;
+    description: string | null;
+    has_drawing: boolean;
+    is_hidden: boolean;
+    reported_by_me?: boolean;
+}
+
+export interface GameTelephoneRevealedChain {
+    id: string;
+    position: number;
+    owner_id: string | null;
+    word: string;
+    word_group_name: string | null;
+    steps: GameTelephoneRevealedStep[];
+}
+
+export interface GameTelephoneRound {
+    id: string;
+    number: number;
+    status: GameTelephoneRoundStatus;
+    total_steps: number;
+    current_step: number;
+    step_kind: GameTelephoneStepKind;
+    step_started_at: string | null;
+    step_ends_at: string | null;
+    ready_count: number;
+    active_count: number;
+    ready_user_ids: string[];
+    player_order: string[];
+    chains_count: number;
+    reveal_chain_index: number;
+    reveal_step_number: number;
+    reveal_advances_at: string | null;
+    is_reveal_complete: boolean;
+}
+
+export interface GameTelephoneState {
+    round: GameTelephoneRound | null;
+    my_step?: GameTelephoneMyStep | null;
+    chains: GameTelephoneRevealedChain[];
+}
+
+export interface GameTelephoneResultStep {
+    id: string;
+    step_number: number;
+    kind: GameTelephoneStepKind;
+    author: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    description: string | null;
+    has_drawing: boolean;
+}
+
+export interface GameTelephoneResultChain {
+    id: string;
+    position: number;
+    owner: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    word: string;
+    word_group_name: string | null;
+    steps: GameTelephoneResultStep[];
+}
+
+export interface GameTelephoneResultRound {
+    id: string;
+    number: number;
+    chains: GameTelephoneResultChain[];
 }
 
 /** The state of a room (`GamePlayResource`): as broadcast to everyone, or as the current user sees it (with the optional fields). */
@@ -688,7 +843,8 @@ export interface GamePlay {
     id: string;
     game_id: string;
     status: GamePlayStatus;
-    settings: { turn_seconds: number; choosing_seconds: number; word_choices: number; revealed_letters: number; shows_first_letter: boolean; shows_word_group: boolean; only_organizer_draws: boolean };
+    mode: GameMode;
+    settings: GameRoomSettings;
     started_at: string | null;
     ended_at: string | null;
     end_reason: GamePlayEndReason | null;
@@ -704,6 +860,10 @@ export interface GamePlay {
     turn: GameTurn | null;
     /** Only to the drawer while they choose. */
     choices?: { id: string; name: string; word_group_name: string | null }[];
+    /** Present in Telephone mode. */
+    telephone?: GameTelephoneState;
+    /** Present in Impostor mode. */
+    impostor?: GameImpostorState;
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
     server_time: string;

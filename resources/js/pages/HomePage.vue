@@ -1,31 +1,32 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults, type SearchParams } from '@/api/search';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import CardListSection from '@/components/CardListSection.vue';
+import GameModeIcon from '@/components/GameModeIcon.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { usePaginatedList } from '@/composables/usePaginatedList';
 import { accentButtonClass, primaryButtonClass } from '@/lib/buttons';
-import { GAME_LINK_OPENS_MINUTES_BEFORE, GAME_MAX_CAPACITY } from '@/lib/games';
+import { GAME_MAX_CAPACITY, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { currentSiteVersion } from '@/lib/siteVersion';
-import { currentStyle, styleLogoUrl } from '@/lib/theme';
-import { WORD_MAX_LENGTH } from '@/lib/wordExport';
+import { WORD_MAX_LENGTH } from '@/lib/words';
 import { useAuthStore } from '@/stores/auth';
 import type { PaginatedResponse } from '@/types/api';
 import type { GroupCollection, WordGroup } from '@/types/models';
 
 /**
- * Home page, for visitors and logged-in users alike: what the site does, with its two ways in (browsing the lists,
- * finding a game), how it works, each step leading to its page (from the groups to playing a
- * prepared game), the latest collections and groups mixed (only when there are some), in the language of the version
- * of the site (`currentSiteVersion()`), then the questions people ask before using it, also read by search engines. The header
- * already has the links to log in and register.
+ * Home page, for visitors and logged-in users alike: hero carousel presenting the three game modes with the two entry
+ * buttons (browsing the lists, finding a game), the latest collections and groups mixed (only when there are some, with
+ * a skeleton while loading to prevent layout shift), in the language of the version of the site
+ * (`currentSiteVersion()`), how it works in a fixed grid, each step leading to its page (from the groups to playing a
+ * prepared game), then the questions people ask before using it, also read by search engines. The header already has
+ * the links to log in and register.
  */
 const PREVIEW_SIZE = 3;
 /**
@@ -38,6 +39,7 @@ const STEPS = [
     { key: 'prepare', icon: 'games', to: { name: 'games.create' } },
     { key: 'play', icon: 'brush', to: { name: 'games.find' } },
 ] as const satisfies readonly { key: string; icon: IconName; to: RouteLocationRaw }[];
+const MODES = ['guessing', 'telephone', 'impostor'] as const;
 const QUESTIONS = ['customWords', 'playing', 'games', 'alerts', 'spectators', 'account', 'together', 'limits', 'languages', 'free'] as const;
 
 const { t } = useI18n();
@@ -102,17 +104,91 @@ const limits = computed(() => {
     return {
         length: format(WORD_MAX_LENGTH),
         players: format(GAME_MAX_CAPACITY),
-        linkMinutes: format(GAME_LINK_OPENS_MINUTES_BEFORE),
+        linkMinutes: format(ROOM_OPENS_MINUTES_BEFORE),
     };
 });
+
+/** Auto-advancing carousel for the game modes (5 s per slide, pauses on hover/focus). */
+const MODE_INTERVAL_MS = 5000;
+const activeMode = ref(0);
+const isModePaused = ref(false);
+let modeTimer: ReturnType<typeof setInterval> | undefined;
+
+function startModeTimer(): void {
+    stopModeTimer();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+    modeTimer = setInterval(() => {
+        if (!isModePaused.value) {
+            activeMode.value = (activeMode.value + 1) % MODES.length;
+        }
+    }, MODE_INTERVAL_MS);
+}
+
+function stopModeTimer(): void {
+    if (modeTimer !== undefined) {
+        clearInterval(modeTimer);
+        modeTimer = undefined;
+    }
+}
+
+function selectMode(index: number): void {
+    activeMode.value = index;
+    startModeTimer();
+}
+
+onMounted(startModeTimer);
+onBeforeUnmount(stopModeTimer);
 </script>
 
 <template>
     <AppLayout>
         <section class="py-6 text-center sm:py-12">
-            <img :src="styleLogoUrl(currentStyle())" alt="" class="mx-auto mb-6 size-24 drop-shadow-sm sm:size-32" />
-            <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t('home.hero.title') }}</h1>
-            <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">{{ $t('home.hero.subtitle') }}</p>
+            <h1 class="sr-only">{{ $t('home.hero.title') }}</h1>
+            <div
+                @mouseenter="isModePaused = true"
+                @mouseleave="isModePaused = false"
+                @focusin="isModePaused = true"
+                @focusout="isModePaused = false"
+            >
+                <div class="overflow-hidden">
+                    <ul
+                        class="flex transition-transform duration-500 ease-out motion-reduce:transition-none"
+                        :style="{ transform: `translateX(-${activeMode * 100}%)` }"
+                    >
+                        <li
+                            v-for="(mode, index) in MODES"
+                            :key="mode"
+                            :aria-hidden="activeMode !== index ? 'true' : undefined"
+                            class="flex w-full shrink-0 flex-col items-center px-2 py-1"
+                        >
+                            <GameModeIcon :mode="mode" class="mb-6 size-24 drop-shadow-sm sm:size-32" />
+                            <h2 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{{ $t(`home.modes.${mode}.title`) }}</h2>
+                            <p class="mx-auto mt-4 max-w-2xl text-lg text-pretty text-zinc-600 dark:text-zinc-400">
+                                {{ $t(`home.modes.${mode}.description`) }}
+                            </p>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="mt-6 flex items-center justify-center gap-2" role="group" :aria-label="$t('home.modes.title')">
+                    <button
+                        v-for="(mode, index) in MODES"
+                        :key="mode"
+                        type="button"
+                        class="h-2 rounded-full transition-[width,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 motion-reduce:transition-none"
+                        :class="
+                            activeMode === index
+                                ? 'w-6 bg-brand-600 dark:bg-brand-400'
+                                : 'w-2 bg-zinc-300 dark:bg-zinc-600 hover:bg-zinc-400 dark:hover:bg-zinc-500'
+                        "
+                        :aria-label="$t(`home.modes.${mode}.title`)"
+                        :aria-current="activeMode === index ? 'true' : undefined"
+                        @click="selectMode(index)"
+                    />
+                </div>
+            </div>
             <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 <RouterLink :to="{ name: 'explore' }" :class="primaryButtonClass">
                     <AppIcon name="search" />
@@ -124,6 +200,26 @@ const limits = computed(() => {
                 </RouterLink>
             </div>
         </section>
+
+        <CardListSection
+            v-if="latestItems.isLoading.value || latestItems.result.value?.data.length"
+            class="mt-12"
+            section-id="latest-items"
+            plain
+            :title="$t('home.latest.lists')"
+            :result="latestItems.result.value"
+            :is-loading="latestItems.isLoading.value"
+            :has-failed="latestItems.hasFailed.value"
+            :see-all="seeAllItems"
+            :paginated="false"
+            :skeleton-count="PREVIEW_SIZE"
+            @retry="latestItems.reload"
+        >
+            <template #item="{ item }">
+                <GroupCollectionCard v-if="item.kind === 'group-collections'" :group-collection="item.groupCollection" />
+                <WordGroupCard v-else :word-group="item.wordGroup" />
+            </template>
+        </CardListSection>
 
         <section aria-labelledby="how-it-works-title" class="mt-12">
             <h2 id="how-it-works-title" class="text-xl font-semibold">{{ $t('home.steps.title') }}</h2>
@@ -152,25 +248,6 @@ const limits = computed(() => {
                 </li>
             </ul>
         </section>
-
-        <CardListSection
-            v-if="latestItems.result.value?.data.length"
-            class="mt-12"
-            section-id="latest-items"
-            plain
-            :title="$t('home.latest.lists')"
-            :result="latestItems.result.value"
-            :is-loading="latestItems.isLoading.value"
-            :has-failed="latestItems.hasFailed.value"
-            :see-all="seeAllItems"
-            :paginated="false"
-            @retry="latestItems.reload"
-        >
-            <template #item="{ item }">
-                <GroupCollectionCard v-if="item.kind === 'group-collections'" :group-collection="item.groupCollection" />
-                <WordGroupCard v-else :word-group="item.wordGroup" />
-            </template>
-        </CardListSection>
 
         <section aria-labelledby="faq-title" class="mt-12">
             <h2 id="faq-title" class="text-xl font-semibold">{{ $t('home.faq.title') }}</h2>

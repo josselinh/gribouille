@@ -2,27 +2,38 @@ import { echo, useConnectionStatus } from '@laravel/echo-vue';
 import { isAxiosError } from 'axios';
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import {
+    advanceTelephoneReveal,
     chooseGameWord,
     endGamePlay,
     excludeFromGamePlay,
     excludeGameSpectator,
     fetchGamePlay,
+    jumpTelephoneReveal,
     markAbsentFromGamePlay,
     markPresentInGamePlay,
     pauseGamePlay,
     progressGamePlay,
     reportGameDrawing,
+    reportImpostorRound,
+    reportTelephoneStep,
     resumeGamePlay,
     sendGameComment,
     sendGameMessage,
     startGamePlay,
+    startNextImpostorRound,
+    startNextTelephoneRound,
     stopWatchingGamePlay,
+    submitImpostorGuess,
+    submitImpostorStroke,
+    submitTelephoneStep,
+    unreadyTelephoneStep,
+    voteImpostor,
     watchGamePlay,
     withdrawGameExclusionVote,
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
-import type { GameChatMessage, GamePlay, GamePlayParticipant, GameTurn, GuessOutcome } from '@/types/models';
+import type { GameChatMessage, GameImpostorRound, GameImpostorState, GameMode, GamePlay, GamePlayParticipant, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
 
 /** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
 export const ROOM_PRESENCE_INTERVAL_MS = 15000;
@@ -130,11 +141,20 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         pushReaction(kind, senderName);
     }
 
+    const mode = computed<GameMode>(() => play.value?.mode ?? 'guessing');
+    const minPlayers = computed(() => (mode.value === 'guessing' ? 2 : 3));
+    const telephone = computed<GameTelephoneState | null>(() => play.value?.telephone ?? null);
+    const telephoneRound = computed<GameTelephoneRound | null>(() => telephone.value?.round ?? null);
+    const telephoneMyStep = computed<GameTelephoneMyStep | null>(() => telephone.value?.my_step ?? null);
+    const impostor = computed<GameImpostorState | null>(() => play.value?.impostor ?? null);
+    const impostorRound = computed<GameImpostorRound | null>(() => impostor.value?.round ?? null);
+    const impostorMyRole = computed<'impostor' | 'artist' | null>(() => impostor.value?.my_role ?? null);
+    const impostorMyVote = computed<string | null>(() => impostor.value?.my_vote ?? null);
     const turn = computed<GameTurn | null>(() => play.value?.turn ?? null);
     const isDrawer = computed(() => turn.value !== null && turn.value.drawer_id === myId.value && turn.value.status !== 'ended');
     const hasGuessed = computed(() => turn.value?.guesses.some((guess) => guess.user_id === myId.value) ?? false);
     const isOrganizer = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_organizer) ?? false);
-    const onlyOrganizerDraws = computed(() => play.value?.settings.only_organizer_draws ?? false);
+    const onlyOrganizerDraws = computed(() => mode.value === 'guessing' && (play.value?.settings.only_organizer_draws ?? false));
     const isOrganizerConnected = computed(() => play.value?.participants.some((participant) => participant.is_organizer && participant.is_connected) ?? false);
     const hasConnectedDrawer = computed(() => (onlyOrganizerDraws.value ? isOrganizerConnected.value : connectedCount.value > 0));
     const connectedCount = computed(() => play.value?.participants.filter((participant) => participant.is_connected).length ?? 0);
@@ -143,13 +163,41 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
     const pausedSince = computed<number | null>(() => (play.value?.paused_at ? Date.parse(play.value.paused_at) : null));
     const isExcluded = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_excluded) ?? false);
 
-    /** The moment the current phase ends: the countdown of the waiting room, the choice, the turn, or the pause after it. */
+    /** The moment the current phase ends: the countdown of the waiting room, the choice, the turn, the pause, or Telephone step/reveal. */
     const deadline = computed<number | null>(() => {
-        const current = turn.value;
         if (play.value?.status === 'lobby') {
             return play.value.launches_at ? Date.parse(play.value.launches_at) : null;
         }
-        if (play.value?.status !== 'playing' || current === null) {
+        if (play.value?.status !== 'playing') {
+            return null;
+        }
+        if (mode.value === 'telephone') {
+            const round = telephoneRound.value;
+            if (round === null) {
+                return null;
+            }
+            if (round.status === 'playing' && round.step_ends_at) {
+                return Date.parse(round.step_ends_at);
+            }
+            if (round.status === 'revealing' && round.reveal_advances_at) {
+                return Date.parse(round.reveal_advances_at);
+            }
+
+            return null;
+        }
+        if (mode.value === 'impostor') {
+            const round = impostorRound.value;
+            if (round === null || !round.phase_ends_at) {
+                return null;
+            }
+            if (round.status === 'drawing' || round.status === 'voting' || round.status === 'guessing') {
+                return Date.parse(round.phase_ends_at);
+            }
+
+            return null;
+        }
+        const current = turn.value;
+        if (current === null) {
             return null;
         }
         if (current.status === 'choosing') {
@@ -165,12 +213,15 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
      * What the waiting room waits for: its organizer, who launches the play when there; the end of its countdown, while
      * two players wait without them (`launches_at`); otherwise a second player.
      */
-    const lobbyWaitsFor = computed<'organizer' | 'countdown' | 'player'>(() => {
+    const lobbyWaitsFor = computed<'organizer' | 'countdown' | 'start' | 'player'>(() => {
+        if (play.value?.launches_at) {
+            return 'countdown';
+        }
         if (isOrganizerConnected.value || onlyOrganizerDraws.value) {
             return 'organizer';
         }
 
-        return play.value?.launches_at ? 'countdown' : 'player';
+        return connectedCount.value >= minPlayers.value ? 'start' : 'player';
     });
     /** Whole seconds left before the deadline, counted from the moment the play was paused while it is. */
     const secondsLeft = computed(() => {
@@ -212,6 +263,60 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
             state.my_exclusion_votes = previous?.my_exclusion_votes ?? [];
             if (isSameTurn) {
                 nextTurn.reported_by_me = previousTurn.reported_by_me;
+            }
+            if (state.mode === 'telephone' && state.telephone) {
+                const prevRound = previous?.telephone?.round ?? null;
+                const nextRound = state.telephone.round;
+                const isSameTelephoneStep =
+                    prevRound !== null &&
+                    nextRound !== null &&
+                    prevRound.id === nextRound.id &&
+                    prevRound.current_step === nextRound.current_step &&
+                    prevRound.status === 'playing' &&
+                    nextRound.status === 'playing';
+                if (isSameTelephoneStep && previous?.telephone?.my_step !== undefined) {
+                    state.telephone.my_step = previous.telephone.my_step
+                        ? {
+                              ...previous.telephone.my_step,
+                              is_ready: nextRound.ready_user_ids.includes(myId.value),
+                          }
+                        : null;
+                }
+                if (previous?.telephone?.chains && state.telephone.chains) {
+                    const knownReports = new Map<string, boolean | undefined>();
+                    for (const chain of previous.telephone.chains) {
+                        for (const step of chain.steps) {
+                            knownReports.set(step.id, step.reported_by_me);
+                        }
+                    }
+                    for (const chain of state.telephone.chains) {
+                        for (const step of chain.steps) {
+                            if (step.reported_by_me === undefined && knownReports.has(step.id)) {
+                                step.reported_by_me = knownReports.get(step.id);
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.mode === 'impostor' && state.impostor) {
+                const prevRound = previous?.impostor?.round ?? null;
+                const nextRound = state.impostor.round;
+                if (prevRound !== null && nextRound !== null && prevRound.id === nextRound.id) {
+                    if (nextRound.word === null && prevRound.word !== null) {
+                        nextRound.word = prevRound.word;
+                    }
+                    if (nextRound.word_group_name === null && prevRound.word_group_name !== null) {
+                        nextRound.word_group_name = prevRound.word_group_name;
+                    }
+                    if (nextRound.impostor_id === null && prevRound.impostor_id !== null) {
+                        nextRound.impostor_id = prevRound.impostor_id;
+                    }
+                    if (nextRound.reported_by_me === undefined) {
+                        nextRound.reported_by_me = prevRound.reported_by_me;
+                    }
+                    state.impostor.my_role = previous?.impostor?.my_role ?? null;
+                    state.impostor.my_vote = previous?.impostor?.my_vote ?? null;
+                }
             }
         }
         clockOffset.value = Date.parse(state.server_time) - Date.now();
@@ -289,10 +394,24 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
 
     function onBroadcast(state: GamePlay): void {
         const previousTurn = play.value?.turn ?? null;
+        const previousRound = play.value?.telephone?.round ?? null;
+        const previousImpostorRound = play.value?.impostor?.round ?? null;
         apply(state, false);
         const next = state.turn;
+        const nextRound = state.telephone?.round ?? null;
+        const nextImpostorRound = state.impostor?.round ?? null;
+        const needsTelephoneState =
+            state.mode === 'telephone' &&
+            (nextRound?.id !== previousRound?.id ||
+                nextRound?.current_step !== previousRound?.current_step ||
+                nextRound?.status !== previousRound?.status);
+        const needsImpostorState =
+            state.mode === 'impostor' &&
+            (nextImpostorRound?.id !== previousImpostorRound?.id || nextImpostorRound?.status !== previousImpostorRound?.status);
         const needsOwnState =
             state.status === 'ended' ||
+            needsTelephoneState ||
+            needsImpostorState ||
             (next !== null && (next.id !== previousTurn?.id || next.status !== previousTurn.status) && (next.drawer_id === myId.value || hasGuessed.value));
         if (needsOwnState && !watching) {
             refreshSoon();
@@ -324,9 +443,18 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         window.setTimeout(() => void progressGamePlay(gameId).then((state) => apply(state, true)).catch(() => undefined), Math.random() * 1500);
     });
 
-    /* The last seconds of a turn tick for the drawer and the players still guessing. */
+    /* The last seconds of a turn or Telephone step tick for players. */
     watch(secondsLeft, (seconds, previous) => {
-        if (turn.value?.status === 'drawing' && !isPaused.value && seconds !== null && seconds !== previous && seconds > 0 && seconds <= 5 && !hasGuessed.value) {
+        if (isPaused.value || seconds === null || seconds === previous || seconds <= 0 || seconds > 5) {
+            return;
+        }
+        if (mode.value === 'telephone') {
+            if (telephoneRound.value?.status === 'playing' && telephoneMyStep.value && !telephoneMyStep.value.is_ready) {
+                playRoomSound('tick');
+            }
+            return;
+        }
+        if (turn.value?.status === 'drawing' && !hasGuessed.value) {
             playRoomSound('tick');
         }
     });
@@ -405,6 +533,50 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
 
     async function end(): Promise<void> {
         apply(await endGamePlay(gameId), true);
+    }
+
+    async function submitStep(payload: { description?: string; drawing?: Blob | null; ready?: boolean }): Promise<void> {
+        apply(await submitTelephoneStep(gameId, payload), true);
+    }
+
+    async function unreadyStep(): Promise<void> {
+        apply(await unreadyTelephoneStep(gameId), true);
+    }
+
+    async function advanceReveal(): Promise<void> {
+        apply(await advanceTelephoneReveal(gameId), true);
+    }
+
+    async function jumpReveal(chainIndex: number, stepNumber: number): Promise<void> {
+        apply(await jumpTelephoneReveal(gameId, chainIndex, stepNumber), true);
+    }
+
+    async function nextRound(): Promise<void> {
+        apply(await startNextTelephoneRound(gameId), true);
+    }
+
+    async function reportStep(stepId: string): Promise<void> {
+        apply(await reportTelephoneStep(gameId, stepId), true);
+    }
+
+    async function drawImpostorStroke(points: number[], size: number): Promise<void> {
+        apply(await submitImpostorStroke(gameId, points, size), true);
+    }
+
+    async function castImpostorVote(accusedId: string): Promise<void> {
+        apply(await voteImpostor(gameId, accusedId), true);
+    }
+
+    async function guessImpostorWord(guess: string): Promise<void> {
+        apply(await submitImpostorGuess(gameId, guess), true);
+    }
+
+    async function nextImpostorRound(): Promise<void> {
+        apply(await startNextImpostorRound(gameId), true);
+    }
+
+    async function reportImpostor(roundId: string, drawing?: Blob | null): Promise<void> {
+        apply(await reportImpostorRound(gameId, roundId, drawing), true);
     }
 
     function leave(): void {
@@ -508,6 +680,15 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         connectionStatus,
         reactions,
         sendReaction,
+        mode,
+        minPlayers,
+        telephone,
+        telephoneRound,
+        telephoneMyStep,
+        impostor,
+        impostorRound,
+        impostorMyRole,
+        impostorMyVote,
         turn,
         isDrawer,
         hasGuessed,
@@ -529,5 +710,16 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         pause,
         resume,
         end,
+        submitStep,
+        unreadyStep,
+        advanceReveal,
+        jumpReveal,
+        nextRound,
+        reportStep,
+        drawImpostorStroke,
+        castImpostorVote,
+        guessImpostorWord,
+        nextImpostorRound,
+        reportImpostor,
     };
 }

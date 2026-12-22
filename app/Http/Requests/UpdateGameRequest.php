@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\GameLocation;
 use App\Enums\Visibility;
 use App\Http\Requests\Concerns\ValidatesGamePlace;
 use App\Models\Game;
@@ -15,11 +14,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Editing a game until it ends, without changing its start (see ScheduleGameRequest to reschedule it): its title
- * (generated again when emptied), its visibility, how many players it takes, never fewer than the players already
- * registered, a short text and the link of its room; before it starts or its room opens, where it is played and how
- * its words are exported too (see ValidatesGamePlace); once started, how long it lasts, as long as it does not end
- * before now (before, changing it reschedules the game).
+ * Editing a game until it ends: its title (generated again when emptied), its visibility, how many players it takes,
+ * never fewer than the players already registered, a short text and the link of its room; before it starts or its room
+ * opens, where it is played and how its words are exported too (see ValidatesGamePlace); before it starts with no
+ * other player registered, its start, duration and time zone in place; once started, how long it lasts, as long as it
+ * does not end before now.
  */
 class UpdateGameRequest extends FormRequest
 {
@@ -40,21 +39,25 @@ class UpdateGameRequest extends FormRequest
      */
     public function rules(): array
     {
+        $minCapacity = $this->minCapacity();
+
         return [
             'title' => ['nullable', 'string', 'max:'.Game::TITLE_MAX_LENGTH],
             'visibility' => ['required', Rule::enum(Visibility::class)],
-            'capacity' => ['required', 'integer', 'min:'.max(Game::MIN_CAPACITY, $this->playersCount()), 'max:'.Game::MAX_CAPACITY],
+            'capacity' => ['required', 'integer', 'min:'.max($minCapacity, $this->playersCount()), 'max:'.Game::MAX_CAPACITY],
             'description' => ['nullable', 'string', 'max:'.Game::DESCRIPTION_MAX_LENGTH],
             ...match (true) {
                 $this->game()->hasStarted() => [
-                    'room_url' => ['nullable', ...$this->game()->location->roomUrlRules()],
                     'duration_minutes' => ['required', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
                 ],
-                $this->game()->hasLockedRules() => $this->game()->location === GameLocation::Gribouille ? [] : [
-                    'room_url' => ['nullable', ...$this->game()->location->roomUrlRules()],
+                $this->canEditSchedule() => [
+                    'scheduled_at' => ['sometimes', 'date', 'after:'.now()->subMinutes(Game::START_GRACE_MINUTES)->toIso8601String(), 'before_or_equal:'.now()->addMonths(Game::MAX_MONTHS_AHEAD)->toIso8601String()],
+                    'duration_minutes' => ['sometimes', 'integer', 'min:'.Game::MIN_DURATION_MINUTES, 'max:'.Game::MAX_DURATION_MINUTES],
+                    'timezone' => ['sometimes', 'required_with:scheduled_at', 'string', 'timezone:all'],
                 ],
-                default => $this->placeRules(),
+                default => [],
             },
+            ...($this->game()->hasStarted() || $this->game()->hasLockedRules() ? [] : $this->placeRules()),
         ];
     }
 
@@ -70,6 +73,10 @@ class UpdateGameRequest extends FormRequest
                 if ($this->game()->hasStarted() && ! $validator->errors()->has('duration_minutes') && ! $this->endsAt()->eq($this->game()->ends_at) && ! $this->endsAt()->isFuture()) {
                     $validator->errors()->add('duration_minutes', __('games.validation.ends_in_past'));
                 }
+
+                if (! $this->game()->hasStarted() && $this->playersCount() > 1 && $this->triesToChangeSchedule()) {
+                    $validator->errors()->add('scheduled_at', __('games.validation.schedule_locked_by_players'));
+                }
             },
         ];
     }
@@ -81,11 +88,13 @@ class UpdateGameRequest extends FormRequest
      */
     public function messages(): array
     {
-        $roomUrlMessage = $this->game()->location->invalidRoomUrlMessage();
-
         return [
-            ...($this->game()->hasLockedRules() ? ['room_url.regex' => $roomUrlMessage, 'room_url.url' => $roomUrlMessage] : $this->placeMessages()),
-            ...($this->playersCount() > Game::MIN_CAPACITY ? ['capacity.min' => __('games.validation.fewer_seats_than_players')] : []),
+            ...($this->game()->hasLockedRules() ? [] : $this->placeMessages()),
+            ...($this->canEditSchedule() ? [
+                'scheduled_at.after' => __('games.validation.in_the_past'),
+                'scheduled_at.before_or_equal' => __('games.validation.too_far', ['months' => Game::MAX_MONTHS_AHEAD]),
+            ] : []),
+            ...($this->playersCount() > $this->minCapacity() ? ['capacity.min' => __('games.validation.fewer_seats_than_players')] : []),
         ];
     }
 
@@ -99,7 +108,9 @@ class UpdateGameRequest extends FormRequest
             'visibility' => __('fields.visibility'),
             'capacity' => __('fields.capacity'),
             'description' => __('fields.description'),
+            'scheduled_at' => __('fields.scheduled_at'),
             'duration_minutes' => __('fields.duration_minutes'),
+            'timezone' => __('fields.timezone'),
             ...$this->placeFieldNames(),
         ];
     }
@@ -114,15 +125,35 @@ class UpdateGameRequest extends FormRequest
     {
         $description = trim((string) $this->validated('description'));
 
+        $scheduleAttributes = [];
+        if ($this->canEditSchedule()) {
+            $hasScheduledAt = $this->has('scheduled_at');
+            $hasDuration = $this->has('duration_minutes');
+            $scheduledAt = $hasScheduledAt
+                ? Carbon::parse($this->validated('scheduled_at'))->utc()->startOfMinute()
+                : $this->game()->scheduled_at;
+            if ($hasScheduledAt) {
+                $scheduleAttributes['scheduled_at'] = $scheduledAt;
+                $scheduleAttributes['timezone'] = $this->validated('timezone');
+            }
+            if ($hasScheduledAt || $hasDuration) {
+                $durationMinutes = $hasDuration
+                    ? (int) $this->validated('duration_minutes')
+                    : (int) $this->game()->scheduled_at->diffInMinutes($this->game()->ends_at);
+                $scheduleAttributes['ends_at'] = $scheduledAt->copy()->addMinutes($durationMinutes);
+            }
+        }
+
         return [
             'title' => trim((string) $this->validated('title')) ?: null,
             'visibility' => Visibility::from($this->validated('visibility')),
             'capacity' => (int) $this->validated('capacity'),
             'description' => $description === '' ? null : $description,
+            ...$scheduleAttributes,
             ...match (true) {
-                $this->game()->hasStarted() => ['room_url' => $this->validated('room_url'), 'ends_at' => $this->endsAt()],
-                $this->game()->hasLockedRules() => $this->game()->location === GameLocation::Gribouille ? [] : ['room_url' => $this->validated('room_url')],
-                default => $this->placeAttributes(),
+                $this->game()->hasStarted() => ['ends_at' => $this->endsAt()],
+                $this->game()->hasLockedRules() => [],
+                default => [...$this->placeAttributes(), 'mode' => $this->game()->mode],
             },
         ];
     }
@@ -138,6 +169,44 @@ class UpdateGameRequest extends FormRequest
     private function endsAt(): Carbon
     {
         return $this->game()->scheduled_at->copy()->addMinutes((int) $this->input('duration_minutes'));
+    }
+
+    /**
+     * Whether the organizer can change the start, duration and time zone directly in place.
+     */
+    private function canEditSchedule(): bool
+    {
+        return ! $this->game()->hasStarted() && $this->playersCount() <= 1;
+    }
+
+    /**
+     * Whether the request tries to modify the start date or duration of the game.
+     */
+    private function triesToChangeSchedule(): bool
+    {
+        if ($this->has('scheduled_at')) {
+            $requestedStart = Carbon::parse((string) $this->input('scheduled_at'))->utc()->startOfMinute();
+            if (! $requestedStart->eq($this->game()->scheduled_at)) {
+                return true;
+            }
+        }
+
+        if ($this->has('duration_minutes')) {
+            $currentDuration = (int) $this->game()->scheduled_at->diffInMinutes($this->game()->ends_at);
+            if ((int) $this->input('duration_minutes') !== $currentDuration) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Minimum players allowed for this game (its mode never changes after creation).
+     */
+    private function minCapacity(): int
+    {
+        return $this->game()->mode->minPlayers();
     }
 
     /**

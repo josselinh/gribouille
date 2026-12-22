@@ -22,9 +22,6 @@ enum AppNotificationType: string
     /** To an organizer: someone registered for their game. */
     case GameRegistered = 'game_registered';
 
-    /** To the players of a game: its organizer published the link of the room. */
-    case GameLinkPublished = 'game_link_published';
-
     /** To the players of a game played on Gribouille: its room opened. */
     case GameRoomOpened = 'game_room_opened';
 
@@ -40,9 +37,6 @@ enum AppNotificationType: string
     /** To an organizer: their game went past its estimated end, and they end it once over. */
     case GameOvertime = 'game_overtime';
 
-    /** To an organizer: their game played elsewhere starts soon and its link is not published. */
-    case GameLinkMissing = 'game_link_missing';
-
     /** To an organizer: a player took the last seat of their game. */
     case GameFull = 'game_full';
 
@@ -51,4 +45,7 @@ enum AppNotificationType: string
 
     /** To a user with a matching game alert: a new upcoming game was planned, rescheduled or made public. */
     case GameAlertMatched = 'game_alert_matched';
+
+    /** To the first registered player of a game: the organizer left and transferred organization to them. */
+    case GameOrganizerTransferred = 'game_organizer_transferred';
 }

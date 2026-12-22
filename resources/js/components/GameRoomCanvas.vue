@@ -71,6 +71,8 @@ const props = withDefaults(
     },
 );
 
+const emit = defineEmits<{ modified: [] }>();
+
 const DEFAULT_TOOLS_LAYOUT: ToolsColumnLayout = {
     columns: 3,
     buttonPx: 36,
@@ -214,7 +216,12 @@ async function snapshot(): Promise<Blob | null> {
     return exportDrawing(canvas.value);
 }
 
-defineExpose({ snapshot, isCanvasBlank });
+/** Clears the canvas and local history (used when moving to a new Telephone drawing step). */
+function reset(): void {
+    resetForTurn(false);
+}
+
+defineExpose({ snapshot, isCanvasBlank, reset });
 
 function clearRedoStack(): void {
     undoneOperations = [];
@@ -311,6 +318,7 @@ function onPointerDown(event: PointerEvent): void {
         operationsCount.value = operations.length;
         lastOperationKind.value = 'fill';
         queue({ a: 'fill', id: fill.id, c: fill.color, x, y });
+        emit('modified');
 
         return;
     }
@@ -358,7 +366,10 @@ function onPointerMove(event: PointerEvent): void {
 }
 
 function onPointerUp(): void {
-    currentStroke = null;
+    if (currentStroke !== null) {
+        currentStroke = null;
+        emit('modified');
+    }
 }
 
 /** Maximum coordinate numbers per wire chunk when replaying a redone stroke (stays well under Reverb's 10 KB limit). */
@@ -372,6 +383,7 @@ function undo(): void {
     undoneCount.value = undoneOperations.length;
     render();
     queue({ a: 'undo' });
+    emit('modified');
 }
 
 function redo(): void {
@@ -401,6 +413,7 @@ function redo(): void {
             }
         }
     }
+    emit('modified');
 }
 
 function clear(): void {
@@ -412,6 +425,7 @@ function clear(): void {
     operations.push(operation);
     render();
     queue({ a: 'clear', id: operation.id });
+    emit('modified');
 }
 
 /** Adds an operation to those to send, merging the points of a stroke being drawn. */

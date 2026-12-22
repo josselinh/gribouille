@@ -1,7 +1,7 @@
 {
     "hero": {
-        "title": "Jouez au dessin et aux devinettes avec vos propres mots, directement sur Gribouille",
-        "subtitle": "Choisissez des groupes de mots de la communauté ou créez les vôtres entre amis, puis dessinez et devinez en direct dans un salon Gribouille — ou exportez vos mots pour Skribbl.io et d’autres jeux.",
+        "title": "Jouez à des jeux de dessin avec vos propres mots, directement sur Gribouille",
+        "subtitle": "Choisissez des groupes de mots de la communauté ou créez les vôtres entre amis, puis jouez en direct à Dessiner & deviner, Téléphone arabe ou Imposteur dans un salon Gribouille.",
         "explore": "Parcourir les listes de mots",
         "findGame": "Trouver une partie"
     },
@@ -9,19 +9,34 @@
         "title": "Comment ça marche",
         "find": {
             "title": "Trouvez ou créez des groupes",
-            "description": "Parcourez les groupes de mots partagés par la communauté, ou créez les vôtres sur le thème de votre choix."
+            "description": "Parcourez les groupes de mots partagés par la communauté, ou créez les vôtres sur le thème qui vous plaît."
         },
         "together": {
-            "title": "Complétez-les à plusieurs",
-            "description": "Ouvrez un groupe aux contributions : vos amis ajoutent des mots et votent pour les meilleurs. Réunissez des groupes en collections pour les retrouver."
+            "title": "Construisez-les ensemble",
+            "description": "Ouvrez un groupe aux contributions : vos amis ajoutent des mots et votent pour les meilleurs. Rassemblez des groupes dans des collections pour les retrouver facilement."
         },
         "prepare": {
             "title": "Trouvez ou créez une partie",
-            "description": "Parcourez les parties à venir et enregistrez des alertes selon vos critères, ou créez votre propre partie avec un ou plusieurs groupes et vos règles."
+            "description": "Parcourez les parties à venir et créez des alertes selon vos critères, ou créez votre propre partie avec vos groupes de mots, votre mode de jeu et vos règles."
         },
         "play": {
-            "title": "Dessinez et devinez en direct",
-            "description": "Commencez tout de suite ou planifiez pour plus tard : les joueurs s’inscrivent et rejoignent le salon Gribouille pour dessiner et deviner ensemble — ou vous pouvez exporter la liste de mots pour Skribbl.io et d’autres jeux."
+            "title": "Jouez ensemble en direct",
+            "description": "Lancez tout de suite ou planifiez pour plus tard : les joueurs s’inscrivent et rejoignent le salon Gribouille pour dessiner, décrire, bluffer et deviner ensemble."
+        }
+    },
+    "modes": {
+        "title": "Trois façons de jouer",
+        "guessing": {
+            "title": "Dessiner & deviner",
+            "description": "Chacun dessine un mot à tour de rôle pendant que les autres le devinent dans le chat. Choisissez la durée des tours, le choix de mots et les indices."
+        },
+        "telephone": {
+            "title": "Téléphone arabe",
+            "description": "Tout le monde dessine et décrit en parallèle pour former des chaînes hilarantes, puis révélez chaque album étape par étape."
+        },
+        "impostor": {
+            "title": "Imposteur",
+            "description": "Dessinez un trait par tour sur une toile partagée pendant qu’un imposteur bluffe. Votez pour le démasquer — et méfiez-vous de sa devinette de dernière chance !"
         }
     },
     "latest": {
@@ -31,43 +46,43 @@
         "title": "Questions fréquentes",
         "customWords": {
             "question": "Comment jouer avec mes propres mots ?",
-            "answer": "Créez une partie avec les groupes qui vous plaisent et jouez directement ici dans un salon Gribouille en n’utilisant que vos mots. Si vous jouez sur un autre site comme Skribbl.io, vous pouvez aussi exporter les mots séparés par des virgules ou un par ligne et les coller dans un salon privé."
+            "answer": "Créez une partie avec les groupes de votre choix et jouez directement ici dans un salon Gribouille avec uniquement vos mots."
         },
         "playing": {
             "question": "Comment se déroule une partie sur Gribouille ?",
-            "answer": "Les joueurs dessinent à tour de rôle (ou seul l’organisateur dessine si l’option est activée) pendant que les autres devinent dans le chat. Vous choisissez la durée des tours, le choix de mots ou le tirage au hasard et les indices affichés. L’organisateur peut mettre la partie en pause à tout moment, et le classement ainsi que la galerie des dessins restent consultables à la fin."
+            "answer": "Choisissez l’un des trois modes : dans Dessiner & deviner, les joueurs dessinent à tour de rôle pendant que les autres devinent dans le chat (ou seul l’organisateur dessine). Dans Téléphone arabe, chacun alterne dessin et description en parallèle avant de révéler les chaînes ensemble. Dans Imposteur, tout le monde trace un trait par tour sur une toile commune pour démasquer le bluffeur. L’organisateur peut mettre la partie en pause à tout moment, et le classement ou la galerie reste disponible à la fin."
         },
         "games": {
-            "question": "Peut-on organiser une partie avec d’autres joueurs ?",
-            "answer": "Oui : créez une partie pour tout de suite ou une date ultérieure, jusqu’à {players} joueurs, publique ou privée avec un lien de partage. Les joueurs s’inscrivent, choisissent un rappel et entrent dans le salon Gribouille dès son ouverture ({linkMinutes} minutes avant le début) — ou reçoivent le lien de votre salon Skribbl.io ou externe si vous jouez ailleurs."
+            "question": "Puis-je organiser une partie avec d’autres joueurs ?",
+            "answer": "Oui : créez une partie pour tout de suite ou plus tard, jusqu’à {players} joueurs, publique ou privée avec un lien de partage. Les joueurs s’inscrivent, choisissent un rappel et entrent dans le salon Gribouille dès son ouverture ({linkMinutes} minutes avant le début)."
         },
         "alerts": {
-            "question": "Comment être prévenu lorsqu’une partie qui m’intéresse est planifiée ?",
-            "answer": "Sur la page Trouver une partie, filtrez les parties à venir par groupes de mots, dates, moment de la journée, jour, taille, durée, lieu, qui dessine ou organisateur, puis enregistrez une alerte. Vous serez prévenu dans l’application et par e-mail dès qu’une nouvelle partie correspondante est planifiée."
+            "question": "Comment savoir qu’une partie qui m’intéresse est prévue ?",
+            "answer": "Sur la page Trouver une partie, filtrez les parties à venir par groupes de mots, dates, moment de la journée, jour de la semaine, taille, durée, mode, dessinateur ou organisateur, puis enregistrez une alerte. Vous serez prévenu dans l’application et par e-mail dès qu’une nouvelle partie correspondante est planifiée."
         },
         "spectators": {
-            "question": "Peut-on regarder une partie sans jouer ?",
-            "answer": "Oui : toute personne connectée qui peut voir une partie sur Gribouille peut rejoindre son salon en spectateur, sans y être inscrite, et commenter avec les autres spectateurs sans que les joueurs le voient. Un mode lecture seule existe aussi pour afficher la partie sur une télévision ou un deuxième écran."
+            "question": "Puis-je regarder une partie sans jouer ?",
+            "answer": "Oui : tout utilisateur connecté qui peut voir une partie sur Gribouille peut rejoindre son salon en spectateur sans s’inscrire pour jouer, et discuter avec les autres spectateurs à l’abri des regards des joueurs. Un mode lecture seule permet aussi d’afficher la partie sur une TV ou un second écran."
         },
         "account": {
             "question": "Faut-il un compte ?",
-            "answer": "Non pour parcourir les listes publiques, les parties publiques, ainsi que le classement et les dessins des parties terminées. Un compte gratuit vous permet de créer, rejoindre ou regarder en direct des parties sur Gribouille, enregistrer des alertes de parties, de créer vos propres listes, de contribuer à celles des autres, de voter, de garder vos favoris et de dupliquer des listes."
+            "answer": "Pas pour parcourir les listes et parties publiques, ni pour voir le classement et les dessins des parties terminées. Un compte gratuit permet de créer, rejoindre ou regarder des parties en direct sur Gribouille, d’enregistrer des alertes, de créer vos propres listes, de contribuer à celles des autres, de voter, de garder des favoris et de dupliquer des listes."
         },
         "together": {
-            "question": "Peut-on créer une liste à plusieurs ?",
-            "answer": "Oui : ouvrez-la aux contributions. Une liste publique peut accueillir les mots de tout le monde ou seulement de ceux que vous invitez, et une liste privée se partage avec un lien d’invitation. Les votes aident à repérer les meilleurs mots, et vous pouvez laisser de côté ceux qui sont mal notés dans vos parties comme à l’export."
+            "question": "Peut-on construire une liste à plusieurs ?",
+            "answer": "Oui : ouvrez-la aux contributions. Une liste publique peut accepter les mots de tous ou seulement ceux des personnes que vous invitez, et une liste privée se partage avec un lien d’invitation. Les votes aident à repérer les meilleurs mots, et vous pouvez exclure les moins bien notés dans vos parties."
         },
         "limits": {
             "question": "Combien de mots faut-il ?",
-            "answer": "Sur Gribouille, même quelques mots suffisent : ils ne reviennent pas tant que tous n’ont pas été proposés. Un mot fait {length} caractères au plus, sans virgule. Si vous exportez la liste pour un autre jeu, l’export compte les mots et les caractères et peut garder une sélection aléatoire adaptée à sa limite."
+            "answer": "Quelques mots suffisent : ils ne se répètent pas tant que tous n’ont pas été proposés. Un mot compte au maximum {length} caractères et ne contient pas de virgule."
         },
         "languages": {
             "question": "Dans quelles langues sont les listes ?",
-            "answer": "Les listes de mots sont en anglais, en français ou en allemand, une seule langue par liste. L’interface est disponible en anglais, en français, en allemand et en chinois."
+            "answer": "Les listes de mots sont en anglais, français ou allemand, une seule langue par liste. L’interface est disponible en anglais, français, allemand et chinois."
         },
         "free": {
             "question": "Est-ce gratuit ?",
-            "answer": "Oui, entièrement gratuit et open source. Gribouille est un projet indépendant, sans lien avec Skribbl.io."
+            "answer": "Oui, entièrement gratuit et open source."
         }
     }
 }

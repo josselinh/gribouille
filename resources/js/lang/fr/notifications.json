@@ -73,6 +73,7 @@
         "linkMissing": "Publiez le lien de votre partie {item} du {date} : elle commence dans une heure",
         "full": "Votre partie {item} du {date} est complète",
         "results": "Le classement et la galerie de la partie {item} du {date} sont disponibles",
-        "alertMatched": "Nouvelle partie correspondant à votre alerte : {item} du {date}"
+        "alertMatched": "Nouvelle partie correspondant à votre alerte : {item} du {date}",
+        "organizerTransferred": "{user} a quitté la partie {item} du {date} et vous en a confié l’organisation"
     }
 }

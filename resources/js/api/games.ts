@@ -4,10 +4,9 @@ import type { PaginatedResponse, ResourceResponse } from '@/types/api';
 import type {
     Game,
     GameDrawers,
-    GameExportSettings,
     GameInvolvement,
     GameLength,
-    GameLocation,
+    GameMode,
     GameRegistration,
     GameReminderTime,
     GameRoomSettings,
@@ -16,6 +15,7 @@ import type {
     GameStatus,
     GameTimeSlot,
     GameViewer,
+    GameWordSettings,
     Locale,
     SortDirection,
     Visibility,
@@ -44,8 +44,8 @@ export interface GameFilters {
     weekdays?: number[];
     sizes?: GameSize[];
     lengths?: GameLength[];
-    /** Where the games are played. */
-    locations?: GameLocation[];
+    /** Modes played on Gribouille. */
+    modes?: GameMode[];
     /** Who draws in the game's turns. */
     drawers?: GameDrawers;
     /** In the organizer's name (members). */
@@ -75,7 +75,7 @@ function gameFilterParams(filters: GameFilters | undefined): Record<string, unkn
         utc_offset: readsClock ? -new Date().getTimezoneOffset() : undefined,
         sizes: filters.sizes?.length ? filters.sizes : undefined,
         lengths: filters.lengths?.length ? filters.lengths : undefined,
-        locations: filters.locations?.length ? filters.locations : undefined,
+        modes: filters.modes?.length ? filters.modes : undefined,
         drawers: filters.drawers,
         organizer: filters.organizer || undefined,
     };
@@ -124,23 +124,22 @@ export async function fetchGame(id: string): Promise<Game> {
     return data.data;
 }
 
-/** What the organizer edits on a game still to be played, without changing its dates. */
-/** Where a game is played, the link of its room and how its words are exported. */
-export interface GamePlacePayload extends GameExportSettings, Partial<GameRoomSettings> {
-    location: GameLocation;
-    /** The link of its room, when known (left out by a rescheduled game). */
-    room_url: string | null;
-}
+/** The room and word filtering settings of a game. */
+export type GamePlacePayload = GameRoomSettings & GameWordSettings;
 
-/** What editing a game before it starts changes: its details, place, link and export settings. */
+/** What editing a game before it starts changes: its details and rules. */
 export interface GameDetailsPayload extends GamePlacePayload {
     title: string;
     visibility: Visibility;
     /** Never below the players already registered. */
     capacity: number;
     description: string;
-    /** Only once the game has started: a longer or shorter game, which never ends before now. */
+    /** Only once the game has started (or before it starts when no other player is registered): a longer or shorter game. */
     duration_minutes?: number;
+    /** Only before the game starts when no other player is registered: updates the start in place. */
+    scheduled_at?: string;
+    /** Only before the game starts when no other player is registered: updates the time zone in place. */
+    timezone?: string;
 }
 
 /** A game's details and dates: those of a game rescheduled, and the base of a game planned. */
@@ -228,14 +227,15 @@ export async function cancelGame(id: string): Promise<Game> {
     return data.data;
 }
 
-export async function deleteGame(id: string): Promise<void> {
-    await http.delete(`/api/games/${id}`);
-}
-
-export async function publishGameLink(id: string, url: string): Promise<Game> {
-    const { data } = await http.put<ResourceResponse<Game>>(`/api/games/${id}/link`, { url });
+/** Leaves an upcoming game and transfers organization to the earliest registered player. */
+export async function transferGameAndLeave(id: string): Promise<Game> {
+    const { data } = await http.post<ResourceResponse<Game>>(`/api/games/${id}/leave`);
 
     return data.data;
+}
+
+export async function deleteGame(id: string): Promise<void> {
+    await http.delete(`/api/games/${id}`);
 }
 
 /** Registers for the game with the default reminder (`Game::DEFAULT_REMINDER`). */
@@ -253,9 +253,4 @@ export async function changeGameReminder(id: string, reminder: GameReminderTime 
 
 export async function unregisterFromGame(id: string): Promise<void> {
     await http.delete(`/api/games/${id}/registration`);
-}
-
-/** Address of the game as an iCalendar file (Apple Calendar, Outlook…). */
-export function gameCalendarFileUrl(id: string): string {
-    return `/api/games/${id}/calendar.ics`;
 }

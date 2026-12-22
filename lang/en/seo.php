@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 return [
     'site_name' => 'Gribouille',
-    'description' => 'Build custom word lists alone or with friends, then play drawing and guessing games live on Gribouille or export your words for other sites.',
+    'description' => 'Build custom word lists alone or with friends, then play drawing and guessing games live on Gribouille.',
     'explore' => [
         'title' => 'Explore',
-        'description' => 'Browse the word lists shared by the community to play on Gribouille or export for your games.',
+        'description' => 'Browse the word lists shared by the community to play live on Gribouille.',
     ],
     'draw' => [
         'title' => 'Free draw',
@@ -18,21 +18,13 @@ return [
         'description' => 'Which data Gribouille keeps about you, why, and how to delete it.',
     ],
     'word_group' => [
-        'description' => 'A list of one word to export for your games: :words|A list of :count words to export for your games: :words',
+        'description' => 'A list of one word for drawing games on Gribouille: :words|A list of :count words for drawing games on Gribouille: :words',
     ],
     'group_collection' => [
         'description' => 'A collection of one word group for drawing and guessing games: :groups|A collection of :count word groups for drawing and guessing games: :groups',
     ],
     'game' => [
-        'title' => [
-            'gribouille' => 'Gribouille game: :name',
-            'skribbl' => 'Skribbl.io game: :name',
-            'other' => 'Drawing game: :name',
-        ],
-        'description' => [
-            'gribouille' => 'The Gribouille game “:name”, :date. Register to play in its room.',
-            'skribbl' => 'The Skribbl.io game “:name”, :date. Register to get the link when it opens.',
-            'other' => 'The drawing game “:name”, :date. Register to get the link when it opens.',
-        ],
+        'title' => 'Gribouille game: :name',
+        'description' => 'The Gribouille game “:name”, :date. Register to play in its room.',
     ],
 ];

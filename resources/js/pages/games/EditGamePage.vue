@@ -3,7 +3,7 @@ import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { cancelGame, deleteGame, fetchGame, updateGameVisibility } from '@/api/games';
+import { cancelGame, deleteGame, endGame, fetchGame, transferGameAndLeave, updateGameVisibility } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
@@ -64,27 +64,62 @@ watch([gameId, currentSiteVersion], load, { immediate: true });
 
 /** The form shows until the game ends; once started, its start, place and rules no longer change. */
 const isEditable = computed(() => game.value?.can.update ?? false);
+const canEditSchedule = computed(() => isEditable.value && game.value !== null && game.value.players_count <= 1);
+const changesVisibilityOnly = computed(() => game.value !== null && !game.value.can.update && game.value.can.change_visibility);
 const hasStarted = computed(() => game.value !== null && game.value.can.update && !game.value.can.reschedule);
 /** Shortly before it starts (its room opens on Gribouille), its place and rules no longer change. */
 const hasLockedRules = computed(() => game.value !== null && game.value.can.update && !hasStarted.value && !game.value.can.edit_rules);
-const isProcessing = ref(false);
+const isRulesProcessing = ref(false);
+const isScheduleProcessing = ref(false);
+const isDetailsProcessing = ref(false);
 const isRescheduling = ref(false);
+
+type EditTab = 'rules' | 'schedule' | 'details' | 'ending';
+const activeTab = ref<EditTab>('rules');
+const hasEndingActions = computed(
+    () => Boolean(game.value && (game.value.can.cancel || game.value.can.transfer_and_leave || game.value.can.end || game.value.can.delete)),
+);
+const editTabs = computed<{ key: EditTab; labelKey: string }[]>(() => [
+    ...(isEditable.value
+        ? [
+              { key: 'rules' as const, labelKey: 'games.form.sections.rules' },
+              ...(canEditSchedule.value ? [{ key: 'schedule' as const, labelKey: 'games.form.sections.schedule' }] : []),
+              { key: 'details' as const, labelKey: 'games.form.sections.details' },
+          ]
+        : changesVisibilityOnly.value
+          ? [{ key: 'details' as const, labelKey: 'games.form.sections.details' }]
+          : []),
+    ...(hasEndingActions.value ? [{ key: 'ending' as const, labelKey: 'games.edit.sections.ending' }] : []),
+]);
+
+watch(
+    editTabs,
+    (tabs) => {
+        if (tabs.length > 0 && !tabs.some((tab) => tab.key === activeTab.value)) {
+            activeTab.value = tabs[0]!.key;
+        }
+    },
+    { immediate: true },
+);
 
 function backToGame(id: string): void {
     void router.push({ name: 'games.show', params: { id } });
 }
 
 async function onSaved(savedGame: Game, wasRescheduled: boolean): Promise<void> {
-    await router.push({ name: 'games.show', params: { id: savedGame.id } });
+    game.value = savedGame;
+    visibility.value = savedGame.visibility;
+    if (wasRescheduled) {
+        await router.replace({ name: 'games.edit', params: { id: savedGame.id } });
+    }
     showToast(wasRescheduled ? t('games.form.rescheduled') : t('games.form.edited'));
 }
 
-/* The visibility of a game over, the only thing that still changes. */
+/* The visibility of a game over or cancelled, the only thing that still changes. */
 const isSavingVisibility = ref(false);
 const visibilityError = ref<string | null>(null);
-/** Once over, the visibility alone still changes, unless the game was cancelled. */
+/** Once over or cancelled, the visibility alone still changes. */
 const isOver = computed(() => game.value?.status === 'past');
-const changesVisibilityOnly = computed(() => game.value !== null && !game.value.can.update && game.value.can.change_visibility);
 
 async function saveVisibility(): Promise<void> {
     if (!game.value) {
@@ -93,8 +128,9 @@ async function saveVisibility(): Promise<void> {
     isSavingVisibility.value = true;
     visibilityError.value = null;
     try {
-        await updateGameVisibility(game.value.id, visibility.value);
-        await router.push({ name: 'games.show', params: { id: game.value.id } });
+        const updated = await updateGameVisibility(game.value.id, visibility.value);
+        game.value = updated;
+        visibility.value = updated.visibility;
         showToast(t('games.form.edited'));
     } catch (error) {
         visibilityError.value = errorMessage(error, t('games.form.failed'));
@@ -103,9 +139,13 @@ async function saveVisibility(): Promise<void> {
     }
 }
 
-/* Cancelling and deleting. */
+/* Cancelling, transferring, ending and deleting. */
 const isConfirmingCancel = ref(false);
 const isCancelling = ref(false);
+const isConfirmingTransfer = ref(false);
+const isTransferring = ref(false);
+const isConfirmingEnd = ref(false);
+const isEnding = ref(false);
 const isConfirmingDelete = ref(false);
 const isDeleting = ref(false);
 const actionError = ref<string | null>(null);
@@ -134,6 +174,44 @@ async function cancel(): Promise<void> {
         actionError.value = errorMessage(error, t('games.cancel.failed'));
     } finally {
         isCancelling.value = false;
+    }
+}
+
+async function transferAndLeave(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isTransferring.value = true;
+    actionError.value = null;
+    const isPrivate = game.value.visibility === 'private';
+    const id = game.value.id;
+    try {
+        await transferGameAndLeave(id);
+        isConfirmingTransfer.value = false;
+        await router.push(isPrivate ? { name: 'home' } : { name: 'games.show', params: { id } });
+        showToast(t('games.transfer.done'));
+    } catch (error) {
+        actionError.value = errorMessage(error, t('games.transfer.failed'));
+    } finally {
+        isTransferring.value = false;
+    }
+}
+
+async function end(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isEnding.value = true;
+    actionError.value = null;
+    try {
+        await endGame(game.value.id);
+        isConfirmingEnd.value = false;
+        await router.push({ name: 'games.show', params: { id: game.value.id } });
+        showToast(t('games.end.ended'));
+    } catch (error) {
+        actionError.value = errorMessage(error, t('games.form.failed'));
+    } finally {
+        isEnding.value = false;
     }
 }
 
@@ -191,84 +269,218 @@ const endingSectionClass = `mt-6 ${listPanelClass}`;
                     >
                         {{ $t('games.edit.rulesLocked') }}
                     </p>
-                    <!-- One white panel: the form's sections, then its buttons. -->
+                    <!-- Tabbed panel: rules, date & players, presentation, ending actions. -->
                     <div class="mt-6" :class="listPanelClass">
-                        <GameForm
-                            v-model:processing="isProcessing"
-                            v-model:rescheduling="isRescheduling"
-                            class="text-sm"
-                            form-id="edit-game-form"
-                            :game="game"
-                            @saved="onSaved"
-                        />
-                        <p
-                            v-if="isRescheduling"
-                            role="status"
-                            class="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
-                        >
-                            {{ $t('games.form.rescheduleNotice') }}
-                        </p>
-                        <div class="mt-6 flex justify-end gap-2">
-                            <button type="button" :class="secondaryButtonClass" :disabled="isProcessing" @click="backToGame(game.id)">
-                                {{ $t('common.cancel') }}
-                            </button>
-                            <button type="submit" form="edit-game-form" :disabled="isProcessing" :class="primaryButtonClass">
-                                {{
-                                    isProcessing
-                                        ? $t('games.form.processing')
-                                        : isRescheduling
-                                          ? $t('games.form.submit.reschedule')
-                                          : $t('games.form.submit.edit')
-                                }}
-                            </button>
+                        <nav class="mb-6 border-b border-zinc-200 pb-4 dark:border-zinc-800" :aria-label="title">
+                            <div class="flex flex-wrap gap-2" role="tablist">
+                                <button
+                                    v-for="tab in editTabs"
+                                    :key="tab.key"
+                                    type="button"
+                                    role="tab"
+                                    :aria-selected="activeTab === tab.key"
+                                    class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                                    :class="
+                                        activeTab === tab.key
+                                            ? 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-400 dark:bg-brand-950/70 dark:text-brand-200'
+                                            : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                                    "
+                                    @click="activeTab = tab.key"
+                                >
+                                    {{ $t(tab.labelKey) }}
+                                </button>
+                            </div>
+                        </nav>
+
+                        <div v-show="activeTab === 'rules'" role="tabpanel">
+                            <GameForm
+                                v-model:processing="isRulesProcessing"
+                                class="text-sm"
+                                form-id="edit-game-rules-form"
+                                only-section="rules"
+                                :game="game"
+                                @saved="onSaved"
+                            />
+                            <div class="mt-6 flex justify-end">
+                                <button type="submit" form="edit-game-rules-form" :disabled="isRulesProcessing" :class="primaryButtonClass">
+                                    {{ isRulesProcessing ? $t('games.form.processing') : $t('games.form.submit.edit') }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-if="canEditSchedule" v-show="activeTab === 'schedule'" role="tabpanel">
+                            <GameForm
+                                v-model:processing="isScheduleProcessing"
+                                v-model:rescheduling="isRescheduling"
+                                class="text-sm"
+                                form-id="edit-game-schedule-form"
+                                only-section="schedule"
+                                :game="game"
+                                @saved="onSaved"
+                            />
+                            <p
+                                v-if="isRescheduling"
+                                role="status"
+                                class="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200"
+                            >
+                                {{ $t('games.form.rescheduleNotice') }}
+                            </p>
+                            <div class="mt-6 flex justify-end">
+                                <button type="submit" form="edit-game-schedule-form" :disabled="isScheduleProcessing" :class="primaryButtonClass">
+                                    {{
+                                        isScheduleProcessing
+                                            ? $t('games.form.processing')
+                                            : isRescheduling
+                                              ? $t('games.form.submit.reschedule')
+                                              : $t('games.form.submit.edit')
+                                    }}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div v-show="activeTab === 'details'" role="tabpanel">
+                            <GameForm
+                                v-model:processing="isDetailsProcessing"
+                                class="text-sm"
+                                form-id="edit-game-details-form"
+                                only-section="details"
+                                :game="game"
+                                @saved="onSaved"
+                            />
+                            <div class="mt-6 flex justify-end">
+                                <button type="submit" form="edit-game-details-form" :disabled="isDetailsProcessing" :class="primaryButtonClass">
+                                    {{ isDetailsProcessing ? $t('games.form.processing') : $t('games.form.submit.edit') }}
+                                </button>
+                            </div>
+                            <section v-if="game.can.manage_viewers" class="mt-6 border-t border-zinc-200 pt-6 dark:border-zinc-800" aria-labelledby="game-sharing-heading">
+                                <div :class="listPanelHeaderClass">
+                                    <h2 id="game-sharing-heading" class="text-lg font-semibold">{{ $t('games.edit.sections.sharing') }}</h2>
+                                    <ShareButton v-if="game.can.share" kind="games" :id="game.id" :is-over="isOver" />
+                                </div>
+                                <p class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                                    {{ $t(game.can.share ? (isOver ? 'games.share.descriptionOver' : 'games.share.description') : 'games.share.full') }}
+                                </p>
+                                <GameViewers :game-id="game.id" :is-over="isOver" />
+                            </section>
+                        </div>
+
+                        <div v-if="hasEndingActions" v-show="activeTab === 'ending'" role="tabpanel">
+                            <ul class="space-y-1 text-sm text-zinc-500 dark:text-zinc-400">
+                                <li v-if="game.can.cancel">{{ $t('games.edit.cancelHelp') }}</li>
+                                <li v-if="game.can.transfer_and_leave">{{ $t('games.edit.transferHelp') }}</li>
+                                <li v-if="game.can.end">{{ $t('games.edit.endHelp') }}</li>
+                                <li v-if="game.can.delete">{{ game.can.cancel ? $t('games.edit.deleteHelpActive') : $t('games.edit.deleteHelp') }}</li>
+                            </ul>
+                            <div class="mt-6 flex flex-wrap justify-end gap-2">
+                                <button v-if="game.can.cancel" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingCancel = true">
+                                    <AppIcon name="leave" />
+                                    {{ $t('games.cancel.button') }}
+                                </button>
+                                <button v-if="game.can.transfer_and_leave" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingTransfer = true">
+                                    <AppIcon name="leave" />
+                                    {{ $t('games.transfer.button') }}
+                                </button>
+                                <button v-if="game.can.end" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingEnd = true">
+                                    <AppIcon name="stop" />
+                                    {{ $t('games.end.button') }}
+                                </button>
+                                <button v-if="game.can.delete" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingDelete = true">
+                                    <AppIcon name="delete" />
+                                    {{ $t('games.delete.button') }}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </template>
                 <template v-else-if="changesVisibilityOnly">
-                    <p role="status" class="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
-                        {{ $t('games.edit.over') }}
-                    </p>
-                    <form class="mt-6 text-sm" :class="listPanelClass" @submit.prevent="saveVisibility">
-                        <VisibilityField
-                            v-model="visibility"
-                            :error="visibilityError ?? undefined"
-                            :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
-                        />
-                        <div class="mt-6 flex justify-end gap-2">
-                            <button type="button" :class="secondaryButtonClass" :disabled="isSavingVisibility" @click="backToGame(game.id)">
-                                {{ $t('common.cancel') }}
-                            </button>
-                            <button type="submit" :disabled="isSavingVisibility || visibility === game.visibility" :class="primaryButtonClass">
-                                {{ isSavingVisibility ? $t('games.form.processing') : $t('games.form.submit.edit') }}
-                            </button>
+                    <div class="mt-6" :class="listPanelClass">
+                        <nav class="mb-6 border-b border-zinc-200 pb-4 dark:border-zinc-800" :aria-label="title">
+                            <div class="flex flex-wrap gap-2" role="tablist">
+                                <button
+                                    v-for="tab in editTabs"
+                                    :key="tab.key"
+                                    type="button"
+                                    role="tab"
+                                    :aria-selected="activeTab === tab.key"
+                                    class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                                    :class="
+                                        activeTab === tab.key
+                                            ? 'border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-400 dark:bg-brand-950/70 dark:text-brand-200'
+                                            : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                                    "
+                                    @click="activeTab = tab.key"
+                                >
+                                    {{ $t(tab.labelKey) }}
+                                </button>
+                            </div>
+                        </nav>
+
+                        <div v-show="activeTab === 'details'" role="tabpanel">
+                            <form class="text-sm" @submit.prevent="saveVisibility">
+                                <VisibilityField
+                                    v-model="visibility"
+                                    :error="visibilityError ?? undefined"
+                                    :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
+                                />
+                                <div class="mt-6 flex justify-end">
+                                    <button type="submit" :disabled="isSavingVisibility || visibility === game.visibility" :class="primaryButtonClass">
+                                        {{ isSavingVisibility ? $t('games.form.processing') : $t('games.form.submit.edit') }}
+                                    </button>
+                                </div>
+                            </form>
+                            <section v-if="game.can.manage_viewers" class="mt-6 border-t border-zinc-200 pt-6 dark:border-zinc-800" aria-labelledby="game-sharing-heading">
+                                <div :class="listPanelHeaderClass">
+                                    <h2 id="game-sharing-heading" class="text-lg font-semibold">{{ $t('games.edit.sections.sharing') }}</h2>
+                                    <ShareButton v-if="game.can.share" kind="games" :id="game.id" :is-over="isOver" />
+                                </div>
+                                <p class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                                    {{ $t(game.can.share ? (isOver ? 'games.share.descriptionOver' : 'games.share.description') : 'games.share.full') }}
+                                </p>
+                                <GameViewers :game-id="game.id" :is-over="isOver" />
+                            </section>
                         </div>
-                    </form>
+
+                        <div v-if="hasEndingActions" v-show="activeTab === 'ending'" role="tabpanel">
+                            <ul class="space-y-1 text-sm text-zinc-500 dark:text-zinc-400">
+                                <li v-if="game.can.delete">{{ $t('games.edit.deleteHelp') }}</li>
+                            </ul>
+                            <div class="mt-6 flex flex-wrap justify-end gap-2">
+                                <button v-if="game.can.delete" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingDelete = true">
+                                    <AppIcon name="delete" />
+                                    {{ $t('games.delete.button') }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </template>
                 <p v-else class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('games.edit.closed') }}</p>
 
-                <section v-if="game.can.manage_viewers" :class="endingSectionClass" aria-labelledby="game-sharing-heading">
-                    <div :class="listPanelHeaderClass">
-                        <h2 id="game-sharing-heading" class="text-lg font-semibold">{{ $t('games.edit.sections.sharing') }}</h2>
-                        <ShareButton v-if="game.can.share" kind="games" :id="game.id" :is-over="isOver" />
-                    </div>
-                    <p class="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-                        {{ $t(game.can.share ? (isOver ? 'games.share.descriptionOver' : 'games.share.description') : 'games.share.full') }}
-                    </p>
-                    <GameViewers :game-id="game.id" :is-over="isOver" />
-                </section>
-
-                <section v-if="game.can.cancel || game.can.delete" :class="endingSectionClass" aria-labelledby="game-ending-heading">
+                <section
+                    v-if="!isEditable && !changesVisibilityOnly && hasEndingActions"
+                    :class="endingSectionClass"
+                    aria-labelledby="game-ending-heading"
+                >
                     <div :class="listPanelHeaderClass">
                         <h2 id="game-ending-heading" class="text-lg font-semibold">{{ $t('games.edit.sections.ending') }}</h2>
                     </div>
                     <ul class="mt-4 space-y-1 text-sm text-zinc-500 dark:text-zinc-400">
                         <li v-if="game.can.cancel">{{ $t('games.edit.cancelHelp') }}</li>
+                        <li v-if="game.can.transfer_and_leave">{{ $t('games.edit.transferHelp') }}</li>
+                        <li v-if="game.can.end">{{ $t('games.edit.endHelp') }}</li>
                         <li v-if="game.can.delete">{{ game.can.cancel ? $t('games.edit.deleteHelpActive') : $t('games.edit.deleteHelp') }}</li>
                     </ul>
                     <div class="mt-4 flex flex-wrap justify-end gap-2">
                         <button v-if="game.can.cancel" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingCancel = true">
                             <AppIcon name="leave" />
                             {{ $t('games.cancel.button') }}
+                        </button>
+                        <button v-if="game.can.transfer_and_leave" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingTransfer = true">
+                            <AppIcon name="leave" />
+                            {{ $t('games.transfer.button') }}
+                        </button>
+                        <button v-if="game.can.end" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingEnd = true">
+                            <AppIcon name="stop" />
+                            {{ $t('games.end.button') }}
                         </button>
                         <button v-if="game.can.delete" type="button" :class="dangerButtonClass" aria-haspopup="dialog" @click="actionError = null; isConfirmingDelete = true">
                             <AppIcon name="delete" />
@@ -287,6 +499,26 @@ const endingSectionClass = `mt-6 ${listPanelClass}`;
                 :is-processing="isCancelling"
                 :error="actionError"
                 @confirm="cancel"
+            />
+            <ConfirmDialog
+                v-model:open="isConfirmingTransfer"
+                :title="$t('games.transfer.confirmTitle')"
+                :message="$t('games.transfer.confirmMessage')"
+                :confirm-label="$t('games.transfer.button')"
+                :processing-label="$t('games.transfer.processing')"
+                :is-processing="isTransferring"
+                :error="actionError"
+                @confirm="transferAndLeave"
+            />
+            <ConfirmDialog
+                v-model:open="isConfirmingEnd"
+                :title="$t('games.end.title')"
+                :message="$t('games.end.messageRoom')"
+                :confirm-label="$t('games.end.button')"
+                :processing-label="$t('games.form.processing')"
+                :is-processing="isEnding"
+                :error="actionError"
+                @confirm="end"
             />
             <ConfirmDialog
                 v-model:open="isConfirmingDelete"

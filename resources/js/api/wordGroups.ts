@@ -48,6 +48,13 @@ export async function fetchWordGroup(id: string): Promise<WordGroup> {
     return data.data;
 }
 
+/** Loads the requested word groups visible to the current user, with their word counts. */
+export async function fetchWordGroupsByIds(ids: string[]): Promise<WordGroup[]> {
+    const { data } = await http.get<ResourceResponse<WordGroup[]>>('/api/word-groups', { params: { ids } });
+
+    return data.data;
+}
+
 export async function createWordGroup(payload: CreateWordGroupPayload): Promise<WordGroup> {
     const { data } = await http.post<ResourceResponse<WordGroup>>('/api/word-groups', payload);
 

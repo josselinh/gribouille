@@ -23,7 +23,7 @@ import { inactiveSharingReason, isShareable, restrictsContributionsToMembers } f
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import { intlLocale } from '@/lib/i18n';
-import { WORD_MAX_LENGTH } from '@/lib/wordExport';
+import { WORD_MAX_LENGTH } from '@/lib/words';
 import { listWords } from '@/lib/wordList';
 import type { WordsResponse } from '@/types/api';
 import type { AccessPurpose, WordGroup } from '@/types/models';
@@ -280,7 +280,7 @@ const headingClass = 'text-lg font-semibold';
                         />
                     </div>
 
-                    <LoadError v-if="haveWordsFailed" class="mt-6" :message="$t('exports.panel.loadFailed')" @retry="loadWords" />
+                    <LoadError v-if="haveWordsFailed" class="mt-6" :message="$t('words.loadFailed')" @retry="loadWords" />
 
                     <p v-else-if="words && shownWords.length === 0" :class="search ? 'mt-2' : 'mt-6'" class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center text-zinc-500 dark:text-zinc-400">
                         {{ search

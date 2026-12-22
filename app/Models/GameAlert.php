@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\GameDrawers;
 use App\Enums\GameLength;
-use App\Enums\GameLocation;
+use App\Enums\GameMode;
 use App\Enums\GameSize;
 use App\Enums\GameTimeSlot;
 use App\Enums\Locale;
@@ -33,7 +33,7 @@ use Illuminate\Support\Carbon;
  *     weekdays?: list<int>,
  *     sizes?: list<string>,
  *     lengths?: list<string>,
- *     locations?: list<string>,
+ *     modes?: list<string>,
  *     drawers?: string,
  *     organizer?: string,
  * } $filters
@@ -106,7 +106,7 @@ class GameAlert extends Model
             ->startingOnWeekdays(array_values(array_unique(array_map('intval', $filters['weekdays'] ?? []))), $timeZone)
             ->ofSizes($this->enumFilter($filters['sizes'] ?? [], GameSize::class))
             ->ofLengths($this->enumFilter($filters['lengths'] ?? [], GameLength::class))
-            ->atLocations($this->enumFilter($filters['locations'] ?? [], GameLocation::class))
+            ->withModes($this->enumFilter($filters['modes'] ?? [], GameMode::class))
             ->withDrawers(GameDrawers::tryFrom((string) ($filters['drawers'] ?? '')))
             ->organizerNameContains($filters['organizer'] ?? null)
             ->tap(static fn (GameBuilder $builder): bool => true)

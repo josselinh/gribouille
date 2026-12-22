@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\GameDrawers;
 use App\Enums\GameLength;
-use App\Enums\GameLocation;
 use App\Enums\GameSize;
 use App\Enums\GameTimeSlot;
 use App\Enums\Locale;
@@ -50,7 +49,6 @@ class GameAlertTest extends TestCase
                 'utc_offset' => 60,
                 'sizes' => [GameSize::Medium->value],
                 'lengths' => [GameLength::Short->value],
-                'locations' => [GameLocation::Gribouille->value],
                 'drawers' => GameDrawers::Organizer->value,
                 'organizer' => 'Alice',
             ])

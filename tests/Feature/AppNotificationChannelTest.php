@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Events\AppNotificationStored;
 use App\Models\Game;
 use App\Models\User;
-use App\Notifications\Games\GameLinkPublished;
+use App\Notifications\Games\GameCancelled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
@@ -48,7 +48,7 @@ class AppNotificationChannelTest extends TestCase
         Mail::fake();
         $game = Game::factory()->create();
 
-        $game->organizer->notify(new GameLinkPublished($game));
+        $game->organizer->notify(new GameCancelled($game));
 
         $this->assertDatabaseCount('notifications', 1);
         Event::assertDispatchedTimes(AppNotificationStored::class, 1);

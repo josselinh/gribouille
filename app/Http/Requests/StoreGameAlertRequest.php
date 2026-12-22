@@ -28,7 +28,7 @@ class StoreGameAlertRequest extends FormRequest
         'weekdays',
         'sizes',
         'lengths',
-        'locations',
+        'modes',
         'drawers',
         'organizer',
     ];
@@ -113,7 +113,7 @@ class StoreGameAlertRequest extends FormRequest
             }
         }
 
-        foreach (['time_slots', 'sizes', 'lengths', 'locations'] as $listKey) {
+        foreach (['time_slots', 'sizes', 'lengths', 'modes'] as $listKey) {
             if (! empty($validated[$listKey])) {
                 $filters[$listKey] = array_values(array_unique($validated[$listKey]));
             }

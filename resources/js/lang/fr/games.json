@@ -17,6 +17,11 @@
     "registered": "Inscrit",
     "organizer": "Organisateur",
     "onlyOrganizerDraws": "L’organisateur dessine",
+    "modes": {
+        "guessing": "Dessiner & deviner",
+        "telephone": "Téléphone arabe",
+        "impostor": "Imposteur"
+    },
     "moved": "Déplacée",
     "organizedBy": "Organisée par {user}",
     "form": {
@@ -26,7 +31,10 @@
         "timezone": "Dans votre fuseau horaire ({zone}). Chaque joueur voit l’heure dans le sien.",
         "duration": "Durée estimée",
         "capacity": "Joueurs",
-        "capacityHint": "Vous compris, {max} au maximum.",
+        "maxPlayers": "Nombre maximum de joueurs",
+        "lowerCapacity": "Moins de joueurs",
+        "raiseCapacity": "Plus de joueurs",
+        "capacityHint": "Entre {min} et {max} joueurs, vous compris.",
         "description": "Quelques mots (facultatif)",
         "descriptionPlaceholder": "Thème, règles, qui est bienvenu…",
         "processing": "Enregistrement…",
@@ -39,43 +47,23 @@
         "scheduled": "Votre partie est créée.",
         "rescheduled": "La partie a été déplacée. Ses joueurs ont été prévenus.",
         "gameTitle": "Titre (facultatif)",
-        "gameTitleHint": "Affiché à tous ceux qui voient la partie. Laissé vide, il est composé à l’enregistrement avec le moment de la journée et les groupes, par exemple « 🌆 Soirée Animaux et Métiers ».",
+        "gameTitleHint": "Affiché à toute personne qui voit la partie. Laissé vide, le titre suggéré ci-dessus est utilisé.",
         "visibility": {
             "public": "Visible par tous les utilisateurs, qui peuvent s’inscrire.",
             "private": "Vue seulement par vous, ses joueurs et ceux à qui vous envoyez son lien."
         },
         "edited": "La partie a été modifiée.",
-        "location": {
-            "legend": "Où se joue la partie ?",
-            "help": "Ils peuvent changer jusqu’à {minutes} minutes avant le début.",
-            "gribouille": {
-                "label": "Ici, sur Gribouille",
-                "description": "Dessinez et devinez directement sur le site."
-            },
-            "skribbl": {
-                "label": "Skribbl.io",
-                "description": "Dans un salon privé de Skribbl.io : les mots séparés par des virgules, {max} caractères au plus."
-            },
-            "other": {
-                "label": "Ailleurs",
-                "description": "Sur un autre site ou une autre application : vous choisissez comment séparer ses mots."
-            }
-        },
-        "roomUrl": {
-            "label": "Lien du salon (facultatif)",
-            "hint": "Collez-le maintenant ou plus tard sur la page de la partie. Les joueurs le voient {minutes} minutes avant le début."
-        },
-        "export": {
-            "legend": "Mots de la partie",
-            "help": "Sur la page de la partie, vous copierez ses mots avec ces réglages.",
-            "limitCharacters": "Limiter le nombre de caractères",
-            "maxCharacters": "Limite de caractères",
-            "charactersUnit": "caractères"
+        "words": {
+            "excludeLowScored": "Exclure les mots mal notés",
+            "thresholdLabel": "Seuil de score",
+            "lowerThreshold": "Abaisser le seuil",
+            "raiseThreshold": "Relever le seuil",
+            "threshold": "{threshold} ou moins",
+            "deduplicate": "Supprimer les doublons"
         },
         "sections": {
             "details": "Présentation",
-            "schedule": "Date et joueurs",
-            "location": "Lieu de la partie",
+            "schedule": "Date et durée",
             "rules": "Règles de la partie"
         },
         "rightNow": "Tout de suite",
@@ -85,11 +73,43 @@
         "room": {
             "help": "Le déroulement du salon de la partie, puis les mots qu’il fait jouer.",
             "groups": {
-                "turn": "Tour et choix du mot",
+                "mode": "Mode de jeu",
+                "telephone": "Réglages Téléphone arabe",
+                "impostor": "Réglages Imposteur",
+                "turn": "Réglages Dessiner & deviner",
                 "hints": "Indices pour les joueurs",
                 "drawers": "Qui dessine",
                 "words": "Mots joués"
             },
+            "modes": {
+                "guessing": {
+                    "label": "Dessiner & deviner",
+                    "description": "Chacun dessine à tour de rôle pendant que les autres devinent dans le chat."
+                },
+                "telephone": {
+                    "label": "Téléphone arabe",
+                    "description": "Tout le monde dessine et décrit en parallèle, puis les chaînes sont révélées ensemble."
+                },
+                "impostor": {
+                    "label": "Imposteur",
+                    "description": "Tout le monde trace un trait par tour sur une toile partagée pendant qu’un imposteur bluffe."
+                }
+            },
+            "drawSeconds": "Temps de dessin",
+            "minPlayers": "{n}+ joueurs",
+            "descriptionSeconds": "Temps de description",
+            "maxChainSteps": "Étapes max par manche",
+            "maxChainStepsHint": "Jusqu’à une étape par joueur. Un nombre pair termine les chaînes par une description.",
+            "maxChainStepsAll": "Une par joueur",
+            "steps": "{n} étapes",
+            "showsWordGroupTelephoneHint": "Affiché sur le mot de départ de chaque chaîne, même aux joueurs qui ne voient pas le groupe.",
+            "impostorTurnSeconds": "Temps par trait",
+            "impostorLaps": "Tours de dessin par manche",
+            "laps": "{n} tour | {n} tours",
+            "votingSeconds": "Temps de vote",
+            "guessingSeconds": "Temps de devinette de dernière chance",
+            "showsWordGroupImpostor": "Donner la catégorie en indice à l’imposteur",
+            "showsWordGroupImpostorHint": "L’imposteur voit le nom du groupe du mot pendant qu’il bluffe.",
             "preview": {
                 "label": "Ce que voient les joueurs",
                 "word": "papillon",
@@ -116,11 +136,7 @@
         }
     },
     "show": {
-        "pageTitle": {
-            "gribouille": "Partie sur Gribouille : {name}",
-            "skribbl": "Partie de Skribbl.io : {name}",
-            "other": "Partie de dessin : {name}"
-        },
+        "pageTitle": "Partie sur Gribouille : {name}",
         "notFound": {
             "title": "Partie introuvable",
             "description": "Cette partie n’existe pas, ou elle est privée et vous n’avez pas ouvert son lien."
@@ -128,25 +144,11 @@
         "loadFailed": "La partie n’a pas pu être chargée.",
         "cancelled": "Cette partie a été annulée par son organisateur.",
         "rescheduled": "Cette partie a été déplacée à une autre date.",
-        "seeNewGame": "Voir la nouvelle partie",
-        "location": {
-            "gribouille": "Se joue ici, sur Gribouille",
-            "skribbl": "Se joue sur Skribbl.io",
-            "other": "Se joue sur un autre site"
-        }
+        "seeNewGame": "Voir la nouvelle partie"
     },
     "join": {
         "title": "Rejoindre la partie",
-        "howLink": "Le lien vers la partie sera disponible ici {minutes} minutes avant son début, pour les joueurs inscrits uniquement.",
-        "howWords": "Les mots des groupes peuvent varier d’ici le début de la partie.",
-        "open": {
-            "gribouille": "Ouvrir la partie",
-            "skribbl": "Ouvrir la partie sur Skribbl.io",
-            "other": "Ouvrir la partie"
-        },
-        "notYet": "Lien pas encore disponible",
         "opensAt": "prévu à partir du {time}",
-        "howNotified": "Les inscrits sont prévenus quand le lien est disponible, en plus du rappel qu’ils choisissent.",
         "howEnd": "L’heure de fin est une estimation : l’organisateur termine la partie quand il le souhaite."
     },
     "registration": {
@@ -174,20 +176,15 @@
         "prefix": "Me rappeler :",
         "none": "Non",
         "tooLate": {
-            "room": "Trop tard pour un rappel : vous serez prévenu à l’ouverture du salon.",
-            "link": "Trop tard pour un rappel : vous serez prévenu quand le lien sera disponible."
+            "room": "Trop tard pour un rappel : vous serez prévenu à l’ouverture du salon."
         }
     },
     "calendar": {
         "title": "Ajouter à mon agenda",
         "google": "Google Agenda",
         "ics": "Autre agenda (.ics)",
-        "eventTitle": {
-            "gribouille": "Partie sur Gribouille : {name}",
-            "skribbl": "Partie de Skribbl.io : {name}",
-            "other": "Partie de dessin : {name}"
-        },
-        "eventDetails": "Le lien vers la partie sera disponible sur sa page peu avant son début : {url}",
+        "eventTitle": "Partie sur Gribouille : {name}",
+        "eventDetails": "Le salon de la partie s’ouvre sur sa page peu avant son début : {url}",
         "button": "Agenda"
     },
     "cancel": {
@@ -243,7 +240,15 @@
         "empty": "Aucun groupe pour l’instant. Trouvez des groupes à jouer, seuls ou dans des collections.",
         "selected": "Aucun groupe | 1 groupe | {n} groupes",
         "wordsCount": "aucun mot | 1 mot | {n} mots",
-        "export": "Exporter les mots"
+        "previous": "Précédent",
+        "next": "Suivant",
+        "steps": {
+            "mode": "Mode de jeu",
+            "settings": "Paramètres",
+            "groups": "Groupes de mots",
+            "schedule": "Date et durée",
+            "details": "Présentation"
+        }
     },
     "find": {
         "title": "Trouver une partie",
@@ -258,6 +263,8 @@
             "status": "État :",
             "activeStatus": "En cours & à venir",
             "seatsLeft": "Places libres",
+            "seatsLegend": "Places :",
+            "moreLegend": "Plus :",
             "mine": {
                 "legend": "Les miennes :",
                 "registered": "Parties où je suis inscrit",
@@ -303,11 +310,11 @@
                 "medium": "1 h à 1 h 30",
                 "long": "2 heures et plus"
             },
-            "location": {
-                "legend": "Lieu :",
-                "gribouille": "Gribouille",
-                "skribbl": "Skribbl.io",
-                "other": "Externe"
+            "modes": {
+                "legend": "Mode :",
+                "guessing": "Dessiner & deviner",
+                "telephone": "Téléphone arabe",
+                "impostor": "Imposteur"
             },
             "drawers": {
                 "legend": "Qui dessine :",
@@ -353,17 +360,19 @@
         "title": "Gérer la partie",
         "pageTitle": "{title} · {name}",
         "forbidden": "Seul l’organisateur peut gérer cette partie.",
-        "started": "La partie a commencé : sa date, son lieu et ses règles ne changent plus. Sa durée peut encore être ajustée.",
+        "started": "La partie a commencé : sa date et ses règles ne changent plus. Sa durée peut encore être ajustée.",
         "closed": "Cette partie est terminée ou annulée : elle ne peut plus être modifiée.",
         "over": "Cette partie est terminée : seule sa visibilité peut encore changer.",
         "sections": {
-            "ending": "Annuler ou supprimer la partie",
+            "ending": "Terminer, quitter ou supprimer la partie",
             "sharing": "Partage"
         },
-        "cancelHelp": "Annuler la partie prévient ses joueurs. Elle reste affichée comme annulée.",
+        "cancelHelp": "Annuler la partie la garde listée comme annulée.",
+        "transferHelp": "Quitter la partie transmet l’organisation au premier joueur inscrit, afin qu’elle puisse avoir lieu.",
+        "endHelp": "Terminer la partie ferme le salon pour tout le monde. Le classement et les dessins restent disponibles.",
         "deleteHelp": "Supprimer la partie l’efface définitivement.",
         "deleteHelpActive": "Supprimer la partie l’efface définitivement. Ses joueurs sont prévenus.",
-        "rulesLocked": "La partie commence bientôt : son lieu et ses règles ne changent plus. Son lien peut encore être publié."
+        "rulesLocked": "La partie commence bientôt : ses règles ne changent plus."
     },
     "end": {
         "button": "Terminer la partie",
@@ -372,12 +381,19 @@
         "messageRoom": "La partie sera affichée comme terminée et son salon fermera pour tout le monde : le classement et les dessins restent sur cette page.",
         "ended": "La partie est terminée."
     },
+    "transfer": {
+        "button": "Quitter et passer la main",
+        "confirmTitle": "Quitter cette partie et passer la main ?",
+        "confirmMessage": "Vous serez désinscrit et le premier joueur inscrit deviendra le nouvel organisateur.",
+        "processing": "Transfert…",
+        "done": "Vous avez quitté la partie. Le premier joueur inscrit est maintenant l’organisateur.",
+        "failed": "Impossible de transférer la partie. Réessayez."
+    },
     "replan": {
         "button": "Replanifier"
     },
     "rules": {
         "title": "Règles de la partie",
-        "maxCharacters": "Au plus {n} caractères au total",
         "lowScored": "Mots notés {threshold} ou moins exclus",
         "deduplicated": "Doublons retirés",
         "none": "Tous les mots des groupes sont joués.",
@@ -388,7 +404,18 @@
         "revealedLetters": "Aucune lettre révélée pendant un tour | {n} lettre révélée pendant un tour | {n} lettres révélées pendant un tour",
         "showsFirstLetter": "La première lettre du mot est toujours affichée",
         "showsWordGroup": "Le nom du groupe du mot est affiché en indice",
-        "onlyOrganizerDraws": "Seul l’organisateur dessine (et ne marque pas de points)"
+        "onlyOrganizerDraws": "Seul l’organisateur dessine (et ne marque pas de points)",
+        "modeTelephone": "Mode : Téléphone arabe (dessiner et décrire)",
+        "drawSeconds": "{n} secondes pour dessiner",
+        "descriptionSeconds": "{n} secondes pour décrire",
+        "maxChainSteps": "Jusqu’à {n} étapes par manche",
+        "unlimitedChainSteps": "Une étape par joueur et par manche",
+        "modeImpostor": "Mode : Imposteur (toile partagée)",
+        "impostorTurnSeconds": "{n} secondes par trait",
+        "impostorLaps": "{n} tour de dessin par manche | {n} tours de dessin par manche",
+        "votingSeconds": "{n} secondes pour voter",
+        "guessingSeconds": "{n} secondes pour la devinette de dernière chance",
+        "showsWordGroupImpostor": "L’imposteur voit le nom de la catégorie en indice"
     },
     "alerts": {
         "createButton": "Créer une alerte",

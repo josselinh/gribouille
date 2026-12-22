@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\GameLocation;
 use App\Models\Game;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -107,7 +106,7 @@ class GamePolicy
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isPlayedBy($user) => Response::deny(__('games.not_registered')),
-            $game->location !== GameLocation::Gribouille, $game->isCancelled() => Response::deny(__('games.not_active')),
+            $game->isCancelled() => Response::deny(__('games.not_active')),
             $game->play?->hasExcluded($user) === true => Response::denyWithStatus(410, __('games.play.excluded')),
             default => Response::allow(),
         };
@@ -122,7 +121,7 @@ class GamePolicy
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
-            $game->location !== GameLocation::Gribouille, $game->isCancelled() => Response::deny(__('games.not_active')),
+            $game->isCancelled() => Response::deny(__('games.not_active')),
             $game->play?->hasExcluded($user) === true => Response::denyWithStatus(410, __('games.play.excluded')),
             $game->play?->hasExcludedSpectator($user) === true => Response::denyWithStatus(410, __('games.play.excluded_spectator')),
             default => Response::allow(),
@@ -163,24 +162,9 @@ class GamePolicy
     }
 
     /**
-     * The organizer publishes the link of the room of a game played elsewhere, from its planning until its end, unless
-     * it is cancelled; the players only see it from shortly before the start.
+     * Checks that the user organizes an active (neither cancelled nor over) game they can see.
      */
-    public function publishLink(User $user, Game $game): Response
-    {
-        return match (true) {
-            ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
-            ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
-            $game->location === GameLocation::Gribouille, $game->isCancelled(), $game->isOver() => Response::deny(__('games.not_active')),
-            default => Response::allow(),
-        };
-    }
-
-    /**
-     * The organizer cancels a game still to be played, edits it, or reschedules it (which cancels it and creates
-     * another one).
-     */
-    public function cancel(User $user, Game $game): Response
+    private function manageActive(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
@@ -191,11 +175,42 @@ class GamePolicy
     }
 
     /**
+     * The organizer cancels an upcoming game when no other player is registered (otherwise they must transfer
+     * organization and leave instead).
+     */
+    public function cancel(User $user, Game $game): Response
+    {
+        $response = $this->manageActive($user, $game);
+
+        return match (true) {
+            $response->denied() => $response,
+            $game->hasStarted() => Response::deny(__('games.started')),
+            $game->hasOtherPlayers() => Response::deny(__('games.has_other_players')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
+     * The organizer leaves an upcoming game and transfers organization to the earliest registered player.
+     */
+    public function transferAndLeave(User $user, Game $game): Response
+    {
+        $response = $this->manageActive($user, $game);
+
+        return match (true) {
+            $response->denied() => $response,
+            $game->hasStarted() => Response::deny(__('games.started')),
+            ! $game->hasOtherPlayers() => Response::deny(__('games.no_other_player')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
      * The organizer ends a game once it started, while it is still to be played, before or after its estimated end.
      */
     public function end(User $user, Game $game): Response
     {
-        $response = $this->cancel($user, $game);
+        $response = $this->manageActive($user, $game);
 
         return $response->allowed() && ! $game->hasStarted() ? Response::deny(__('games.not_started')) : $response;
     }
@@ -205,18 +220,17 @@ class GamePolicy
      */
     public function update(User $user, Game $game): Response
     {
-        return $this->cancel($user, $game);
+        return $this->manageActive($user, $game);
     }
 
     /**
-     * The organizer changes the visibility of a game not cancelled, once over too.
+     * The organizer changes the visibility of a game in any state, once over or cancelled too.
      */
     public function changeVisibility(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
-            $game->isCancelled() => Response::deny(__('games.not_active')),
             default => Response::allow(),
         };
     }
@@ -226,20 +240,20 @@ class GamePolicy
      */
     public function reschedule(User $user, Game $game): Response
     {
-        $response = $this->cancel($user, $game);
+        $response = $this->manageActive($user, $game);
 
         return $response->allowed() && $game->hasStarted() ? Response::deny(__('games.started')) : $response;
     }
 
     /**
-     * The organizer deletes a game at any time, in any state: its players are told while it is still to be played (see
-     * `Game::notifyDeletion()`); cancelling it instead keeps it shown as cancelled.
+     * The organizer deletes a game when it is over or cancelled, or when no other player is registered on an active game.
      */
     public function delete(User $user, Game $game): Response
     {
         return match (true) {
             ! $game->isVisibleTo($user) => Response::denyAsNotFound(),
             ! $game->isOrganizedBy($user) => Response::deny(__('games.organizer_only')),
+            $game->isActive() && $game->hasOtherPlayers() => Response::deny(__('games.has_other_players')),
             default => Response::allow(),
         };
     }

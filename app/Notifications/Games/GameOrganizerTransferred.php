@@ -5,6 +5,7 @@ namespace App\Notifications\Games;
 use App\Enums\AppNotificationType;
 use App\Enums\EmailNotification;
 use App\Models\Game;
+use App\Models\User;
 use App\Notifications\Concerns\AboutGame;
 use App\Notifications\Concerns\ShownInApp;
 use Illuminate\Bus\Queueable;
@@ -14,29 +15,28 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
- * Tells the players of a game that its organizer published (or changed) the link of the room. The link itself is only
- * shown on the page of the game, to the players who can still see it.
+ * Tells the first registered player of a game that its previous organizer left and transferred organization to them.
  *
  * Dropped when the game was deleted before it was sent.
  */
 #[DeleteWhenMissingModels]
-class GameLinkPublished extends Notification implements ShouldQueue
+class GameOrganizerTransferred extends Notification implements ShouldQueue
 {
     use AboutGame, Queueable, ShownInApp;
 
-    public function __construct(public Game $game) {}
+    public function __construct(public Game $game, public User $previousOrganizer) {}
 
     /**
      * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
-        return $this->channels($notifiable->wantsEmail(EmailNotification::GameJoining));
+        return $this->channels($notifiable->wantsEmail(EmailNotification::GameChanges));
     }
 
     public function appNotificationType(): AppNotificationType
     {
-        return AppNotificationType::GameLinkPublished;
+        return AppNotificationType::GameOrganizerTransferred;
     }
 
     /**
@@ -44,18 +44,25 @@ class GameLinkPublished extends Notification implements ShouldQueue
      */
     public function toDatabase(object $notifiable): array
     {
-        return [...self::gameData($this->game), 'actor_id' => $this->game->organizer_id];
+        return [
+            ...self::gameData($this->game),
+            'actor_id' => $this->previousOrganizer->getKey(),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $replacements = ['name' => $this->game->title, 'date' => $this->game->formattedStart()];
+        $replacements = [
+            'name' => $this->game->title,
+            'date' => $this->game->formattedStart(),
+            'previous' => $this->previousOrganizer->name,
+        ];
 
         return (new MailMessage)
-            ->subject(__('games.mail.link_published.subject', $replacements))
             ->greeting(__('games.mail.greeting', ['name' => $notifiable->name]))
-            ->line(__('games.mail.link_published.line', $replacements))
-            ->action(__('games.mail.link_published.action'), self::gameUrl($this->game))
+            ->subject(__('games.mail.organizer_transferred.subject', $replacements))
+            ->line(__('games.mail.organizer_transferred.line', $replacements))
+            ->action(__('games.mail.open'), self::gameUrl($this->game))
             ->line(__('games.mail.outro'));
     }
 }

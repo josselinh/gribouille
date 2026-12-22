@@ -12,7 +12,6 @@ use App\Http\Controllers\Api\DuplicateWordGroupController;
 use App\Http\Controllers\Api\FavoriteGroupCollectionController;
 use App\Http\Controllers\Api\FavoriteWordGroupController;
 use App\Http\Controllers\Api\GameAlertController;
-use App\Http\Controllers\Api\GameCalendarController;
 use App\Http\Controllers\Api\GameController;
 use App\Http\Controllers\Api\GameDrawingController;
 use App\Http\Controllers\Api\GamePlayController;
@@ -29,7 +28,6 @@ use App\Http\Controllers\Api\ShareInvitationController;
 use App\Http\Controllers\Api\SiteVersionController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WordController;
-use App\Http\Controllers\Api\WordExportController;
 use App\Http\Controllers\Api\WordGroupCollectionTargetController;
 use App\Http\Controllers\Api\WordGroupController;
 use App\Http\Controllers\Api\WordGroupSharingController;
@@ -136,12 +134,12 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
         Route::controller(GameController::class)->prefix('games/{game}')->name('games.')->group(function () {
             Route::put('/', 'update')->name('update');
             Route::put('visibility', 'updateVisibility')->name('visibility.update');
-            Route::put('link', 'publishLink')->name('link.update');
             Route::get('share-link', 'shareLink')->name('share-link');
             Route::post('share-link/regenerate', 'regenerateShareLink')->name('share-link.regenerate');
             Route::get('viewers', 'viewers')->name('viewers.index');
             Route::delete('viewers/{user}', 'revokeViewer')->name('viewers.destroy');
             Route::post('cancel', 'cancel')->name('cancel');
+            Route::post('leave', 'transferAndLeave')->name('leave');
             Route::post('end', 'end')->name('end');
             Route::post('reschedule', 'reschedule')->name('reschedule');
             Route::delete('/', 'destroy')->name('destroy');
@@ -165,8 +163,20 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('participants/{user}/exclusion', 'exclude')->name('exclusion');
             Route::delete('participants/{user}/exclusion', 'withdrawExclusionVote')->name('exclusion.withdraw');
             Route::post('turns/{turn}/report', 'report')->middleware('throttle:10,1')->name('report');
+            Route::post('telephone/step', 'submitTelephoneStep')->name('telephone.step');
+            Route::delete('telephone/step/ready', 'unreadyTelephoneStep')->name('telephone.step.unready');
+            Route::post('telephone/reveal/next', 'advanceTelephoneReveal')->name('telephone.reveal.next');
+            Route::post('telephone/reveal', 'jumpTelephoneReveal')->name('telephone.reveal.jump');
+            Route::post('telephone/next-round', 'startNextTelephoneRound')->name('telephone.next-round');
+            Route::post('telephone/steps/{step}/report', 'reportTelephoneStep')->middleware('throttle:10,1')->name('telephone.steps.report');
+            Route::post('impostor/stroke', 'submitImpostorStroke')->name('impostor.stroke');
+            Route::post('impostor/vote', 'voteImpostor')->name('impostor.vote');
+            Route::post('impostor/guess', 'submitImpostorGuess')->name('impostor.guess');
+            Route::post('impostor/next-round', 'startNextImpostorRound')->name('impostor.next-round');
+            Route::post('impostor/rounds/{round}/report', 'reportImpostorRound')->middleware('throttle:10,1')->name('impostor.rounds.report');
         });
         Route::put('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'store'])->name('games.play.drawing.store');
+        Route::put('games/{game}/play/impostor/rounds/{round}/drawing', [GameDrawingController::class, 'storeImpostorRound'])->name('games.play.impostor.drawing.store');
         Route::controller(GameRegistrationController::class)->prefix('games/{game}/registration')->name('games.registration.')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::patch('/', 'update')->name('update');
@@ -213,7 +223,7 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     Route::get('site-versions', SiteVersionController::class)->name('site-versions.index');
     Route::get('search/word-groups', [SearchController::class, 'wordGroups'])->name('search.word-groups');
     Route::get('search/group-collections', [SearchController::class, 'groupCollections'])->name('search.group-collections');
-    Route::get('export/word-groups', [WordExportController::class, 'wordGroups'])->name('export.word-groups');
+    Route::get('word-groups', [WordGroupController::class, 'index'])->name('word-groups.index');
     Route::get('word-groups/{word_group}', [WordGroupController::class, 'show'])->name('word-groups.show');
     Route::get('word-groups/{word_group}/words', [WordController::class, 'index'])->name('word-groups.words.index');
     Route::get('group-collections/{group_collection}', [GroupCollectionController::class, 'show'])->name('group-collections.show');
@@ -221,11 +231,6 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
     // Games: those of the Explorer, of a group or collection, or of the current user; a game and its calendar event.
     Route::get('games', [GameController::class, 'index'])->name('games.index');
     Route::get('games/{game}', [GameController::class, 'show'])->name('games.show');
-    Route::get('games/{game}/calendar.ics', GameCalendarController::class)->name('games.calendar');
-
-    // Skribbl.io export: every word of a group, unpaginated, or of each group of a collection.
-    Route::get('word-groups/{word_group}/export', [WordExportController::class, 'wordGroup'])->name('word-groups.export');
-    Route::get('group-collections/{group_collection}/export', [WordExportController::class, 'groupCollection'])->name('group-collections.export');
 });
 
 /*
@@ -234,4 +239,6 @@ Route::middleware([AuthenticateIfVerified::class, 'throttle:public-api'])->group
  */
 Route::middleware([AuthenticateIfVerified::class, 'throttle:game-results'])->group(function () {
     Route::get('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'show'])->name('games.play.drawing.show');
+    Route::get('games/{game}/play/telephone/steps/{step}/drawing', [GameDrawingController::class, 'showTelephoneStep'])->name('games.play.telephone.drawing.show');
+    Route::get('games/{game}/play/impostor/rounds/{round}/drawing', [GameDrawingController::class, 'showImpostorRound'])->name('games.play.impostor.drawing.show');
 });

@@ -8,12 +8,13 @@ return [
     'registrations_closed' => '这场游戏的报名已结束。',
     'full' => '这场游戏已满员。',
     'not_active' => '这场游戏已结束或已取消。',
-    'started' => '游戏已经开始：日期、地点和规则不再更改。',
+    'started' => '游戏已经开始：日期和规则不再更改。',
     'not_started' => '游戏尚未开始：请改为取消它。',
     'organizer_stays' => '游戏的组织者不能退出游戏，请改为取消游戏。',
     'organizer_only' => '只有游戏的组织者可以这样做。',
+    'has_other_players' => '已有其他玩家报名参加此游戏：请改为移交组织者身份。',
+    'no_other_player' => '没有其他玩家可移交此游戏。',
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
-    'link_not_yet' => '链接可以在游戏开始前 :minutes 分钟至游戏结束期间发布。',
     'play' => [
         'not_open' => '这场游戏的房间尚未开放。',
         'anonymous_player' => '玩家 :number',
@@ -29,6 +30,12 @@ return [
         'read_only_spectator' => '你正在以只读方式观看此房间：无法发表评论。',
         'cannot_exclude_spectator' => '无法再将此观众移出。',
         'cannot_report' => '无法再举报此画作。',
+        'cannot_submit_step' => '无法再修改此步骤。',
+        'cannot_start_round' => '新一轮至少需要三名在线玩家以及游戏中的词语。',
+        'cannot_submit_stroke' => '无法再提交此笔画。',
+        'cannot_vote' => '你目前无法为此玩家投票。',
+        'cannot_guess' => '你目前无法提交猜词。',
+        'cannot_start_impostor_round' => '开始新一轮至少需要三名已连接玩家以及游戏中有词语。',
     ],
     'validation' => [
         'period_too_long' => '时间段不能超过 :days 天。',
@@ -37,8 +44,7 @@ return [
         'too_far' => '游戏最多只能提前 :months 个月安排。',
         'too_many' => '你已经在组织 :max 场即将进行的游戏。请等待其中一场结束，或取消一场。',
         'fewer_seats_than_players' => '已有 :min 名玩家报名：游戏的名额不能少于这个数。',
-        'skribbl_url' => '请粘贴你的 Skribbl.io 房间链接，例如 https://skribbl.io/?AbCd1234。',
-        'room_url' => '请粘贴房间的完整地址，以 https:// 开头。',
+        'schedule_locked_by_players' => '已有其他玩家报名：无法再更改日期和时长。',
         'word_group_not_found' => '其中一个词组不存在，或你无法查看它。',
         'word_group_wrong_language' => '词组“:name”的语言是:group_language，而游戏的语言是:language。',
     ],
@@ -56,31 +62,13 @@ return [
         'one_and_others' => ':first等 :n 个',
     ],
     'calendar' => [
-        'title' => [
-            'gribouille' => 'Gribouille 游戏：:name',
-            'skribbl' => 'Skribbl.io 游戏：:name',
-            'other' => '绘画游戏：:name',
-        ],
-        'description' => [
-            'gribouille' => '游戏房间将在开始前不久在其页面上开放：:url',
-            'skribbl' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
-            'other' => '游戏链接将在游戏开始前不久显示在其页面上：:url',
-        ],
+        'title' => 'Gribouille 游戏：:name',
+        'description' => '游戏房间将在开始前不久在其页面上开放：:url',
     ],
     'mail' => [
         'greeting' => ':name，你好：',
         'open' => '查看游戏',
         'outro' => '你可以在邮件设置中选择接收哪些邮件。',
-        'link_published' => [
-            'subject' => '游戏“:name”即将开始',
-            'line' => ':date 的游戏“:name”的组织者已发布加入链接。',
-            'action' => '加入游戏',
-        ],
-        'link_missing' => [
-            'subject' => '请发布你的游戏“:name”的链接',
-            'line' => '你 :date 的游戏“:name”将在一小时后开始，但链接尚未发布：请在游戏管理页面上发布它，以便玩家加入。',
-            'action' => '发布链接',
-        ],
         'room_opened' => [
             'subject' => '游戏“:name”的房间已开放',
             'line' => ':date 的游戏“:name”的房间已开放：进入房间即可开始游戏。',
@@ -107,6 +95,10 @@ return [
             'subject' => '游戏“:name”已删除',
             'line' => ':date 的游戏“:name”已被删除。',
         ],
+        'organizer_transferred' => [
+            'subject' => '你现在是“:name”的组织者',
+            'line' => ':previous 已退出 :date 的游戏“:name”，并将组织权移交给了你。',
+        ],
         'reminder' => [
             'day' => [
                 'subject' => '明天：游戏“:name”',
@@ -116,7 +108,6 @@ return [
                 'subject' => '一小时内：游戏“:name”',
                 'line' => '提醒：游戏“:name”将于 :date 开始，不到一小时。',
             ],
-            'link' => '加入链接将在游戏开始前不久显示在其页面上。',
         ],
         'digest' => [
             'subject' => '你的游戏“:name”有新玩家|你的游戏“:name”有 :count 名新玩家',

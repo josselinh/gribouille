@@ -3,7 +3,6 @@ import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import { fetchWordGroupsExport, type ExportedWord } from '@/api/exports';
 import {
     endGame,
     fetchGame,
@@ -15,12 +14,13 @@ import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CountBadge from '@/components/CountBadge.vue';
-import GameCalendarMenu from '@/components/GameCalendarMenu.vue';
 import GameDateTime from '@/components/GameDateTime.vue';
+import GameModeIcon from '@/components/GameModeIcon.vue';
 import GamePlayResults from '@/components/GamePlayResults.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LoadError from '@/components/LoadError.vue';
+import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import SignInCallout from '@/components/SignInCallout.vue';
@@ -28,14 +28,14 @@ import UserAvatar from '@/components/UserAvatar.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
-import WordsExportButton from '@/components/WordsExportButton.vue';
+import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { useNow } from '@/composables/useNow';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { listPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
-import { canStillRemind, formatGameStart, GAME_LINK_OPENS_MINUTES_BEFORE, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
+import { canStillRemind, formatGameStart, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass, listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
@@ -44,11 +44,10 @@ import type { Game, GameReminderTime } from '@/types/models';
 
 /**
  * Page of a game: its title, when it takes place (in its organizer's time zone, and for the device), the groups its words
- * come from (those the user can see), its visibility, seats and text; how it works (the link of the room comes shortly
- * before the start, the words may change until then); registering, the reminder chosen on the page, and the link once
- * published, for its players; the link as published and "Manage" (the page managing the game: its details, place,
- * link and rules, sharing a private game, cancelling and deleting it), for its organizer; adding it to a calendar; and
- * its players.
+ * come from (those the user can see), its visibility, seats and text; how it works (the room opens shortly before the
+ * start, the words may change until then); registering, the reminder chosen on the page, and entering or watching the
+ * room once open; "Manage" (the page managing the game: its details, rules, sharing a private game, cancelling and
+ * deleting it), for its organizer; adding it to a calendar; its results once played; and its players.
  */
 const route = useRoute();
 const router = useRouter();
@@ -56,6 +55,7 @@ const auth = useAuthStore();
 const { showToast } = useToasts();
 const { t } = useI18n();
 const now = useNow();
+const watchMenu = useDropdownMenu();
 
 const gameId = computed(() => String(route.params.id));
 const game = ref<Game | null>(null);
@@ -72,18 +72,17 @@ const wordsCount = computed(() => game.value?.word_groups?.reduce((count, wordGr
 const numberFormat = computed(() => new Intl.NumberFormat(intlLocale()));
 
 /**
- * What the export settings change for the players, set when the game was planned: the limit of characters, the words
- * drawn, those scored too low left out, duplicates removed (the order and separator only matter to the organizer).
+ * What the word settings change for the players, set when the game was planned: low-scored words left out, duplicates
+ * removed.
  */
 const wordRules = computed(() => {
-    const settings = game.value?.export;
+    const settings = game.value?.word_settings;
     if (!settings) {
         return [];
     }
     const format = numberFormat.value;
 
     return [
-        settings.max_characters !== null ? t('games.rules.maxCharacters', { n: format.format(settings.max_characters) }) : null,
         /* A true minus sign, as `Intl` writes a hyphen in some languages. */
         settings.score_threshold !== null ? t('games.rules.lowScored', { threshold: format.format(settings.score_threshold).replace('-', '\u2212') }) : null,
         settings.removes_duplicates ? t('games.rules.deduplicated') : null,
@@ -94,6 +93,27 @@ const roomRules = computed(() => {
     const room = game.value?.room;
     if (!room) {
         return [];
+    }
+    if (room.mode === 'telephone') {
+        return [
+            t('games.rules.modeTelephone'),
+            t('games.rules.drawSeconds', { n: room.turn_seconds }),
+            t('games.rules.descriptionSeconds', { n: room.description_seconds }),
+            room.max_chain_steps !== null
+                ? t('games.rules.maxChainSteps', { n: room.max_chain_steps })
+                : t('games.rules.unlimitedChainSteps'),
+            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
+    if (room.mode === 'impostor') {
+        return [
+            t('games.rules.modeImpostor'),
+            t('games.rules.impostorTurnSeconds', { n: room.turn_seconds }),
+            t('games.rules.impostorLaps', { n: room.impostor_laps }, room.impostor_laps),
+            t('games.rules.votingSeconds', { n: room.voting_seconds }),
+            t('games.rules.guessingSeconds', { n: room.guessing_seconds }),
+            room.shows_word_group ? t('games.rules.showsWordGroupImpostor') : null,
+        ].filter((rule): rule is string => rule !== null);
     }
 
     return [
@@ -108,11 +128,10 @@ const roomRules = computed(() => {
 });
 const rules = computed(() => [...roomRules.value, ...(wordRules.value.length > 0 || roomRules.value.length === 0 ? wordRules.value : [t('games.rules.none')])]);
 /** Like the title the server gives the page (`seo.game.title`), for the previews of a shared link. */
-usePageTitle(() => (game.value ? t(`games.show.pageTitle.${game.value.location}`, { name: game.value.title }) : null));
+usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.title }) : null));
 useBreadcrumb(() => game.value?.title ?? null);
 
 const isStillToBePlayed = computed(() => game.value !== null && ['upcoming', 'ongoing'].includes(game.value.status));
-const isLinkTime = computed(() => game.value !== null && new Date(game.value.link_opens_at) <= now.value && game.value.status !== 'past');
 
 async function load(): Promise<void> {
     status.value = 'loading';
@@ -150,8 +169,6 @@ const showsReminderChoice = computed(
 const isTooLateToRemind = computed(
     () => isRegistered.value && isStillToBePlayed.value && reminderOptions.value.length === 0 && opensAt.value !== null,
 );
-/** Everyone adds the game to a calendar, until it is over. */
-const hasCalendarButton = computed(() => isStillToBePlayed.value);
 
 /** Saves the reminder at once, shown chosen meanwhile and restored when it fails. */
 async function chooseReminder(reminder: GameReminderTime | null): Promise<void> {
@@ -233,83 +250,39 @@ async function end(): Promise<void> {
     }
 }
 
-/* The words of the groups the user can see, reloaded on each opening of the export so that it has the latest ones. */
-const exportedWords = ref<ExportedWord[]>([]);
-const isLoadingWords = ref(false);
-const hasWordsFailed = ref(false);
-
-async function loadWords(): Promise<void> {
-    if (!game.value?.word_groups?.length) {
-        return;
-    }
-    isLoadingWords.value = true;
-    hasWordsFailed.value = false;
-    try {
-        const wordGroups = await fetchWordGroupsExport(game.value.word_groups.map((wordGroup) => wordGroup.id));
-        exportedWords.value = wordGroups.flatMap((wordGroup) => wordGroup.words).sort((a, b) => a.name.localeCompare(b.name, intlLocale()));
-    } catch {
-        hasWordsFailed.value = true;
-    } finally {
-        isLoadingWords.value = false;
-    }
-}
-
-/* Calendars. */
-const pageUrl = computed(() => (game.value ? new URL(router.resolve({ name: 'games.show', params: { id: game.value.id } }).href, window.location.origin).href : ''));
-
-/**
- * The organizer plans a game over or cancelled (not rescheduled) again on the page creating a game, with its groups they
- * can still see and its details.
- */
-const replanLink = computed(() => {
-    const current = game.value;
-    const isFinished = current !== null && (current.status === 'past' || (current.status === 'cancelled' && current.rescheduled_to_id === null));
-    if (!isFinished || !isOrganizer.value || !current.word_groups?.length) {
-        return null;
-    }
-
-    return { name: 'games.create', query: { groups: current.word_groups.map((wordGroup) => wordGroup.id).join(','), from: current.id } };
-});
-
 /*
- * What a player does first, at the start of the title card's actions: registering, unregistering, opening the room once
- * registered. The organizer, told so next to the badges and managing the link on the page managing the game, does none
- * of them.
+ * What a player does first: registering, unregistering, entering or watching the room. The organizer manages the game
+ * from its management page and never unregisters.
  */
-/** The room opens from 30 minutes before the start, for the players and the organizer alike (who has its link at once). */
-const canOpenRoom = computed(() => isRegistered.value && isStillToBePlayed.value && isLinkTime.value && Boolean(game.value?.room_url));
 const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unregister ?? false));
-
-/* A game played on Gribouille has a room of its own, which opens by itself shortly before the start and its players enter. */
-const isOnGribouille = computed(() => game.value?.location === 'gribouille');
-const canEnterRoom = computed(() => isOnGribouille.value && game.value?.can.play === true && game.value.play != null && game.value.play.status !== 'ended');
+const canEnterRoom = computed(() => game.value?.can.play === true && game.value.play != null && game.value.play.status !== 'ended');
 /** Whoever sees the game watches its open room, a player too (on a TV, for example). */
-const canWatchRoom = computed(() => isOnGribouille.value && game.value?.can.watch === true && game.value.play != null && game.value.play.status !== 'ended');
+const canWatchRoom = computed(() => game.value?.can.watch === true && game.value.play != null && game.value.play.status !== 'ended');
 
 /**
  * Message of the title card about joining the game while it is still to be played: how visitors register, when the
- * link or the room comes for a registered player (and the room for the organizer), or why one can no longer register.
+ * room opens for a registered player (and the organizer), or why one can no longer register.
  */
 const playerNotice = computed<'sign-in' | 'link-not-yet' | 'closed' | null>(() => {
     if (game.value === null || !isStillToBePlayed.value) {
         return null;
     }
     if (isOrganizer.value) {
-        return isOnGribouille.value && game.value.play == null ? 'link-not-yet' : null;
+        return game.value.play == null ? 'link-not-yet' : null;
     }
     if (!isMember.value) {
         return 'sign-in';
     }
     if (isRegistered.value) {
-        return (isOnGribouille.value ? game.value.play != null : Boolean(game.value.room_url)) ? null : 'link-not-yet';
+        return game.value.play != null ? null : 'link-not-yet';
     }
 
     return game.value.can.register ? null : 'closed';
 });
 
-/** When the room on Gribouille, or the link elsewhere, comes for the players, while it is still to come. */
+/** When the room opens, while it is still to come. */
 const opensAt = computed(() => {
-    const opening = isOnGribouille.value ? game.value?.room_opens_at : game.value?.link_opens_at;
+    const opening = game.value?.room_opens_at;
 
     return opening && new Date(opening) > now.value ? opening : null;
 });
@@ -317,10 +290,8 @@ const opensAt = computed(() => {
 const hasActions = computed(
     () =>
         game.value !== null &&
-        (hasCalendarButton.value ||
-            isOrganizer.value ||
-            game.value.can.end ||
-            replanLink.value !== null),
+        (isOrganizer.value ||
+            game.value.can.end),
 );
 </script>
 
@@ -336,53 +307,95 @@ const hasActions = computed(
         <LoadError v-else-if="status === 'failed'" class="mt-4" :message="$t('games.show.loadFailed')" @retry="load" />
 
         <template v-else-if="game">
-            <!-- Title card, built like ItemHeader. -->
-            <div class="mt-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
-                <header class="flex items-start gap-2 rounded-t-xl border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/70 px-4 py-3">
-                    <h1 class="min-w-0 flex-1 text-2xl font-semibold break-words">{{ game.title }}</h1>
-                </header>
-                <div class="space-y-2 px-4 py-3">
-                    <p class="font-medium">
+            <!-- Title card, mirroring the game cards on /games. -->
+            <article
+                class="mt-2 rounded-xl border bg-white dark:bg-zinc-900 shadow-xs"
+                :class="
+                    game.status === 'ongoing'
+                        ? 'border-emerald-200 dark:border-emerald-900'
+                        : 'border-zinc-200 dark:border-zinc-800'
+                "
+            >
+                <div class="flex flex-col gap-3 p-4 sm:p-5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+                            <GameModeIcon :mode="game.room.mode" class="size-6 shrink-0" />
+                            <span class="truncate">{{ $t(`games.modes.${game.room.mode}`) }}</span>
+                        </span>
+                        <span
+                            v-if="game.status === 'ongoing'"
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                        >
+                            <span aria-hidden="true" class="relative flex size-2 shrink-0">
+                                <span class="absolute inline-flex size-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+                                <span class="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                            </span>
+                            {{ $t('games.status.ongoing') }}
+                        </span>
+                        <GameStatusBadge v-else :status="game.status" />
+                    </div>
+
+                    <h1 class="min-w-0 text-2xl font-semibold break-words text-zinc-900 dark:text-zinc-100">{{ game.title }}</h1>
+
+                    <p
+                        class="text-sm tabular-nums"
+                        :class="
+                            game.status === 'ongoing'
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-zinc-600 dark:text-zinc-400'
+                        "
+                    >
                         <GameDateTime
                             :scheduled-at="game.scheduled_at"
                             :ends-at="game.ends_at"
                             :duration-minutes="game.duration_minutes"
                         />
                     </p>
-                    <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t(`games.show.location.${game.location}`) }}</p>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <VisibilityBadge :visibility="game.visibility" />
-                        <!-- Members open the list of the players; visitors, never given their names, only see the count. -->
-                        <button
-                            v-if="game.players"
-                            type="button"
-                            class="inline-flex shrink-0 items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 tabular-nums underline decoration-dotted underline-offset-2 hover:bg-zinc-200 dark:hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
-                            aria-haspopup="dialog"
-                            @click="isShowingPlayers = true"
-                        >
-                            {{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}
-                        </button>
-                        <CountBadge v-else :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
-                        <GameStatusBadge :status="game.status" />
-                        <span
-                            v-if="isRegistered"
-                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:text-zinc-300"
-                        >
-                            <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-brand-600 dark:bg-brand-400" />
-                            {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registered') }}
-                        </span>
-                    </div>
+
+                    <p v-if="game.description" class="text-sm whitespace-pre-line break-words text-zinc-700 dark:text-zinc-300">{{ game.description }}</p>
+
                     <p v-if="game.organizer" class="text-sm text-zinc-600 dark:text-zinc-400">
                         <i18n-t keypath="games.organizedBy" scope="global">
                             <template #user><UserLink :user="game.organizer" /></template>
                         </i18n-t>
                     </p>
-                    <p v-if="game.description" class="text-sm whitespace-pre-line break-words">{{ game.description }}</p>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <!-- Members open the list of the players; visitors, never given their names, only see the count. -->
+                            <button
+                                v-if="game.players"
+                                type="button"
+                                class="inline-flex shrink-0 items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 font-medium text-zinc-700 dark:text-zinc-300 tabular-nums underline decoration-dotted underline-offset-2 hover:bg-zinc-200 dark:hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400"
+                                aria-haspopup="dialog"
+                                @click="isShowingPlayers = true"
+                            >
+                                {{ $t('games.seats', { taken: game.players_count, capacity: game.capacity }) }}
+                            </button>
+                            <CountBadge v-else :label="$t('games.seats', { taken: game.players_count, capacity: game.capacity })" />
+                            <VisibilityBadge :visibility="game.visibility" />
+                            <span v-if="game.room.mode === 'guessing' && game.room.only_organizer_draws" class="whitespace-nowrap text-zinc-500 dark:text-zinc-400">
+                                · {{ $t('games.onlyOrganizerDraws') }}
+                            </span>
+                        </div>
+                        <span
+                            v-if="isRegistered"
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 font-medium"
+                            :class="
+                                isOrganizer
+                                    ? 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300'
+                                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+                            "
+                        >
+                            <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-brand-600 dark:bg-brand-400" />
+                            {{ isOrganizer ? $t('games.registration.organizer') : $t('games.registered') }}
+                        </span>
+                    </div>
                 </div>
                 <!-- When the link comes, or why registering is closed; visitors are told how to register under "Join the game". -->
                 <div v-if="playerNotice && playerNotice !== 'sign-in'" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <p v-if="playerNotice === 'link-not-yet'" class="text-sm">
-                        <span class="font-medium">{{ isOnGribouille ? $t('room.join.notYet') : $t('games.join.notYet') }}</span>
+                        <span class="font-medium">{{ $t('room.join.notYet') }}</span>
                         <span v-if="opensAt" class="text-zinc-500 dark:text-zinc-400">
                             · {{ $t('games.join.opensAt', { time: formatGameStart(opensAt) }) }}
                         </span>
@@ -422,11 +435,10 @@ const hasActions = computed(
                     </p>
                 </div>
                 <p v-else-if="isTooLateToRemind" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
-                    {{ isOnGribouille ? $t('games.reminders.tooLate.room') : $t('games.reminders.tooLate.link') }}
+                    {{ $t('games.reminders.tooLate.room') }}
                 </p>
                 <div v-if="hasActions" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <ScrollingRow class="gap-2 *:shrink-0 [&>:not(dialog)]:whitespace-nowrap">
-                        <GameCalendarMenu v-if="hasCalendarButton" :game="game" :page-url="pageUrl" />
                         <RouterLink v-if="isOrganizer" :to="{ name: 'games.edit', params: { id: game.id } }" :class="secondaryButtonClass">
                             <AppIcon name="manage" />
                             {{ $t('games.edit.button') }}
@@ -435,21 +447,17 @@ const hasActions = computed(
                             <AppIcon name="stop" />
                             {{ $t('games.end.button') }}
                         </button>
-                        <RouterLink v-if="replanLink" :to="replanLink" :class="secondaryButtonClass">
-                            <AppIcon name="calendar" />
-                            {{ $t('games.replan.button') }}
-                        </RouterLink>
                     </ScrollingRow>
                 </div>
-            </div>
+            </article>
 
             <p
-                v-if="game.status === 'cancelled'"
+                v-if="game.status === 'cancelled' && game.rescheduled_to_id"
                 role="status"
                 class="mt-4 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-800 dark:text-red-300"
             >
-                {{ game.rescheduled_to_id ? $t('games.show.rescheduled') : $t('games.show.cancelled') }}
-                <RouterLink v-if="game.rescheduled_to_id" :to="{ name: 'games.show', params: { id: game.rescheduled_to_id } }" class="font-medium underline">
+                {{ $t('games.show.rescheduled') }}
+                <RouterLink :to="{ name: 'games.show', params: { id: game.rescheduled_to_id } }" class="font-medium underline">
                     {{ $t('games.show.seeNewGame') }}
                 </RouterLink>
             </p>
@@ -461,11 +469,10 @@ const hasActions = computed(
                 </div>
 
                 <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
-                    <li v-if="isOnGribouille">{{ $t('room.join.how', { minutes: ROOM_OPENS_MINUTES_BEFORE }) }}</li>
-                    <li v-else>{{ $t('games.join.howLink', { minutes: GAME_LINK_OPENS_MINUTES_BEFORE }) }}</li>
-                    <li v-if="isOnGribouille">{{ $t('room.join.howLaunch', { minutes: ROOM_LAUNCHES_MINUTES_AFTER }) }}</li>
-                    <li>{{ isOnGribouille ? $t('room.join.howNotified') : $t('games.join.howNotified') }}</li>
-                    <li>{{ isOnGribouille ? $t('room.join.howWords') : $t('games.join.howWords') }}</li>
+                    <li>{{ $t('room.join.how', { minutes: ROOM_OPENS_MINUTES_BEFORE }) }}</li>
+                    <li>{{ $t('room.join.howLaunch', { minutes: ROOM_LAUNCHES_MINUTES_AFTER }) }}</li>
+                    <li>{{ $t('room.join.howNotified') }}</li>
+                    <li>{{ $t('room.join.howWords') }}</li>
                     <li>{{ $t('games.join.howEnd') }}</li>
                 </ul>
 
@@ -475,7 +482,7 @@ const hasActions = computed(
                     :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
                 />
 
-                <div v-if="game.can.register || canUnregister || canOpenRoom || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
+                <div v-if="game.can.register || canUnregister || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
                     <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
                         <AppIcon name="leave" />
                         {{ $t('games.registration.unregister') }}
@@ -490,18 +497,46 @@ const hasActions = computed(
                         <AppIcon name="check" />
                         {{ $t('games.registration.register') }}
                     </button>
-                    <a v-if="canOpenRoom" :href="game.room_url!" target="_blank" rel="noopener noreferrer" :class="primaryButtonClass">
-                        <AppIcon name="link" />
-                        {{ $t(`games.join.open.${game.location}`) }}
-                    </a>
-                    <RouterLink v-if="canWatchRoom" :to="{ name: 'games.watch', params: { id: game.id } }" :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass">
-                        <AppIcon name="eye" />
-                        {{ $t('room.join.watch') }}
-                    </RouterLink>
-                    <RouterLink v-if="canWatchRoom" :to="{ name: 'games.tv', params: { id: game.id } }" :class="secondaryButtonClass">
-                        <AppIcon name="eye" />
-                        {{ $t('room.join.watchTv') }}
-                    </RouterLink>
+                    <div v-if="canWatchRoom" class="relative" @focusout="watchMenu.onFocusOut" @keydown="watchMenu.onKeydown">
+                        <MenuBackdrop :is-shown="watchMenu.isOpen.value" @close="watchMenu.close" />
+                        <button
+                            type="button"
+                            :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass"
+                            aria-haspopup="menu"
+                            :aria-expanded="watchMenu.isOpen.value"
+                            aria-controls="game-watch-menu"
+                            @click="watchMenu.toggle"
+                        >
+                            <AppIcon name="eye" />
+                            {{ $t('room.join.watch') }}
+                            <AppIcon name="chevron-down" class="size-4! opacity-70" />
+                        </button>
+                        <div
+                            v-if="watchMenu.isOpen.value"
+                            id="game-watch-menu"
+                            role="menu"
+                            class="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+                        >
+                            <RouterLink
+                                role="menuitem"
+                                :to="{ name: 'games.watch', params: { id: game.id } }"
+                                class="flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                                @click="watchMenu.close"
+                            >
+                                <AppIcon name="eye" class="size-4! text-zinc-500 dark:text-zinc-400" />
+                                {{ $t('room.join.watch') }}
+                            </RouterLink>
+                            <RouterLink
+                                role="menuitem"
+                                :to="{ name: 'games.tv', params: { id: game.id } }"
+                                class="flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                                @click="watchMenu.close"
+                            >
+                                <AppIcon name="eye" class="size-4! text-zinc-500 dark:text-zinc-400" />
+                                {{ $t('room.join.watchTv') }}
+                            </RouterLink>
+                        </div>
+                    </div>
                     <RouterLink v-if="canEnterRoom" :to="{ name: 'games.play', params: { id: game.id } }" :class="primaryButtonClass">
                         <AppIcon name="play" />
                         {{ $t('room.join.enter') }}
@@ -510,9 +545,9 @@ const hasActions = computed(
             </section>
 
             <!-- Once the play of its room is over and played: its ranking and its drawings. -->
-            <GamePlayResults v-if="isOnGribouille && game.play?.results" class="mt-4" :game-id="game.id" :results="game.play.results" :only-organizer-draws="game.room?.only_organizer_draws" />
+            <GamePlayResults v-if="game.play?.results" class="mt-4" :game-id="game.id" :results="game.play.results" :only-organizer-draws="game.room?.only_organizer_draws" />
 
-            <!-- The rules of the game: how its room plays on Gribouille, and what its export settings change for the players. -->
+            <!-- The rules of the game: how its room plays and which words are played. -->
             <section class="mt-4" :class="listPanelClass" aria-labelledby="game-rules-title">
                 <div :class="listPanelHeaderClass">
                     <h2 id="game-rules-title" class="text-lg font-semibold">{{ $t('games.rules.title') }}</h2>
@@ -523,7 +558,7 @@ const hasActions = computed(
                 <p v-else class="mt-4 text-sm text-zinc-600 dark:text-zinc-400">{{ $t('games.rules.none') }}</p>
             </section>
 
-            <!-- The groups the words come from; the organizer also gets the words to paste into the room, as the game exports them. Hidden when there is no group to show. -->
+            <!-- The groups the words come from. Hidden when there is no group to show. -->
             <section v-if="game.word_groups?.length" class="mt-12" aria-labelledby="game-words-title">
                 <div :class="cardSectionHeaderClass">
                     <h2 id="game-words-title" :class="cardSectionTitleClass">
@@ -539,17 +574,6 @@ const hasActions = computed(
                         <WordGroupCard :word-group="wordGroup" />
                     </li>
                 </ul>
-                <div v-if="isOrganizer && !isOnGribouille" class="mt-4 flex justify-end">
-                    <WordsExportButton
-                        :words="exportedWords"
-                        :settings="game.export"
-                        :location="game.location"
-                        :is-loading="isLoadingWords"
-                        :has-failed="hasWordsFailed"
-                        @open="loadWords"
-                        @retry="loadWords"
-                    />
-                </div>
             </section>
 
             <ModalDialog v-if="game.players" v-model:open="isShowingPlayers" :title="`${$t('games.players.title')} (${game.players_count} / ${game.capacity})`">
@@ -592,7 +616,7 @@ const hasActions = computed(
             <ConfirmDialog
                 v-model:open="isConfirmingEnd"
                 :title="$t('games.end.title')"
-                :message="isOnGribouille && game.play != null && game.play.status !== 'ended' ? $t('games.end.messageRoom') : $t('games.end.message')"
+                :message="game.play != null && game.play.status !== 'ended' ? $t('games.end.messageRoom') : $t('games.end.message')"
                 :confirm-label="$t('games.end.button')"
                 :is-processing="isEnding"
                 :error="endError"

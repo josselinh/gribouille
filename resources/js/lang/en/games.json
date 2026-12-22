@@ -17,6 +17,11 @@
     "registered": "Registered",
     "organizer": "Organizer",
     "onlyOrganizerDraws": "Organizer draws",
+    "modes": {
+        "guessing": "Draw & guess",
+        "telephone": "Telephone",
+        "impostor": "Impostor"
+    },
     "moved": "Moved",
     "organizedBy": "Organized by {user}",
     "form": {
@@ -26,7 +31,10 @@
         "timezone": "In your time zone ({zone}). Each player sees it in theirs.",
         "duration": "Estimated duration",
         "capacity": "Players",
-        "capacityHint": "You included, {max} at most.",
+        "maxPlayers": "Maximum players",
+        "lowerCapacity": "Fewer players",
+        "raiseCapacity": "More players",
+        "capacityHint": "Between {min} and {max} players, you included.",
         "description": "A few words (optional)",
         "descriptionPlaceholder": "Theme, rules, who is welcome…",
         "processing": "Saving…",
@@ -39,43 +47,23 @@
         "scheduled": "Your game is created.",
         "rescheduled": "The game was moved. Its players were told.",
         "gameTitle": "Title (optional)",
-        "gameTitleHint": "Shown to everyone who sees the game. Left empty, it is made when saving from the time of day and the groups, e.g. “🌆 Evening: Animals and Jobs”.",
+        "gameTitleHint": "Shown to everyone who sees the game. Left empty, the suggested title above is used.",
         "visibility": {
             "public": "Listed for every user, who can register.",
             "private": "Seen only by you, its players and those you send its link to."
         },
         "edited": "The game was updated.",
-        "location": {
-            "legend": "Where is the game played?",
-            "help": "They can change until {minutes} minutes before the start.",
-            "gribouille": {
-                "label": "Here, on Gribouille",
-                "description": "Draw and guess right on the site."
-            },
-            "skribbl": {
-                "label": "Skribbl.io",
-                "description": "In a private Skribbl.io room: the words separated by commas, {max} characters at most."
-            },
-            "other": {
-                "label": "Elsewhere",
-                "description": "On another site or app: you choose how its words are separated."
-            }
-        },
-        "roomUrl": {
-            "label": "Link of the room (optional)",
-            "hint": "Paste it now or later on the page of the game. The players see it {minutes} minutes before the start."
-        },
-        "export": {
-            "legend": "Words of the game",
-            "help": "On the page of the game, you will copy its words with these settings.",
-            "limitCharacters": "Limit the number of characters",
-            "maxCharacters": "Limit of characters",
-            "charactersUnit": "characters"
+        "words": {
+            "excludeLowScored": "Leave out low-scored words",
+            "thresholdLabel": "Score threshold",
+            "lowerThreshold": "Lower the threshold",
+            "raiseThreshold": "Raise the threshold",
+            "threshold": "{threshold} or less",
+            "deduplicate": "Remove duplicates"
         },
         "sections": {
             "details": "Presentation",
-            "schedule": "Date and players",
-            "location": "Place of the game",
+            "schedule": "Date and duration",
             "rules": "Rules of the game"
         },
         "rightNow": "Right now",
@@ -85,11 +73,43 @@
         "room": {
             "help": "How the room of the game plays, then which words it plays.",
             "groups": {
-                "turn": "Turn and word choice",
+                "mode": "Game mode",
+                "telephone": "Telephone settings",
+                "impostor": "Impostor settings",
+                "turn": "Draw & guess settings",
                 "hints": "Hints for guessers",
                 "drawers": "Who draws",
                 "words": "Words played"
             },
+            "modes": {
+                "guessing": {
+                    "label": "Draw & guess",
+                    "description": "Players take turns drawing while the others guess in the chat."
+                },
+                "telephone": {
+                    "label": "Telephone",
+                    "description": "Everyone draws and describes in parallel, then the chains are revealed together."
+                },
+                "impostor": {
+                    "label": "Impostor",
+                    "description": "Everyone draws one stroke per turn on a shared canvas while one impostor bluffs."
+                }
+            },
+            "drawSeconds": "Drawing time",
+            "minPlayers": "{n}+ players",
+            "descriptionSeconds": "Description time",
+            "maxChainSteps": "Max steps per round",
+            "maxChainStepsHint": "Up to one step per player. Capping at an even number ends chains with a description.",
+            "maxChainStepsAll": "One per player",
+            "steps": "{n} steps",
+            "showsWordGroupTelephoneHint": "Shown on the starting word of each chain, even to players who cannot see the group.",
+            "impostorTurnSeconds": "Time per stroke",
+            "impostorLaps": "Drawing laps per round",
+            "laps": "{n} lap | {n} laps",
+            "votingSeconds": "Voting time",
+            "guessingSeconds": "Last-chance guess time",
+            "showsWordGroupImpostor": "Give the category hint to the impostor",
+            "showsWordGroupImpostorHint": "The impostor sees the name of the word's group while bluffing.",
             "preview": {
                 "label": "What guessers see",
                 "word": "butterfly",
@@ -116,11 +136,7 @@
         }
     },
     "show": {
-        "pageTitle": {
-            "gribouille": "Gribouille game: {name}",
-            "skribbl": "Skribbl.io game: {name}",
-            "other": "Drawing game: {name}"
-        },
+        "pageTitle": "Gribouille game: {name}",
         "notFound": {
             "title": "Game not found",
             "description": "This game does not exist, or it is private and you did not open its link."
@@ -128,25 +144,11 @@
         "loadFailed": "The game could not be loaded.",
         "cancelled": "This game was cancelled by its organizer.",
         "rescheduled": "This game was moved to another date.",
-        "seeNewGame": "See the new game",
-        "location": {
-            "gribouille": "Played here, on Gribouille",
-            "skribbl": "Played on Skribbl.io",
-            "other": "Played on another site"
-        }
+        "seeNewGame": "See the new game"
     },
     "join": {
         "title": "Join the game",
-        "howLink": "The link to the game will be available here {minutes} minutes before it starts, for the registered players only.",
-        "howWords": "The words of the groups may change until the game starts.",
-        "open": {
-            "gribouille": "Open the game",
-            "skribbl": "Open the game on Skribbl.io",
-            "other": "Open the game"
-        },
-        "notYet": "Link not available yet",
         "opensAt": "expected from {time}",
-        "howNotified": "Registered players are told when the link is available, besides the reminder they choose.",
         "howEnd": "The end time is an estimate: the organizer ends the game whenever they like."
     },
     "registration": {
@@ -174,20 +176,15 @@
         "prefix": "Remind me:",
         "none": "No",
         "tooLate": {
-            "room": "Too late for a reminder: you will be told when the room opens.",
-            "link": "Too late for a reminder: you will be told when the link is available."
+            "room": "Too late for a reminder: you will be told when the room opens."
         }
     },
     "calendar": {
         "title": "Add to my calendar",
         "google": "Google Calendar",
         "ics": "Other calendar (.ics)",
-        "eventTitle": {
-            "gribouille": "Gribouille game: {name}",
-            "skribbl": "Skribbl.io game: {name}",
-            "other": "Drawing game: {name}"
-        },
-        "eventDetails": "The link to the game will be available on its page shortly before it starts: {url}",
+        "eventTitle": "Gribouille game: {name}",
+        "eventDetails": "The room of the game opens on its page shortly before it starts: {url}",
         "button": "Calendar"
     },
     "cancel": {
@@ -243,7 +240,15 @@
         "empty": "No group yet. Find groups to play with, alone or within collections.",
         "selected": "No group | 1 group | {n} groups",
         "wordsCount": "no word | 1 word | {n} words",
-        "export": "Export the words"
+        "previous": "Previous",
+        "next": "Next",
+        "steps": {
+            "mode": "Game mode",
+            "settings": "Settings",
+            "groups": "Word groups",
+            "schedule": "Date & duration",
+            "details": "Presentation"
+        }
     },
     "find": {
         "title": "Find a game",
@@ -258,6 +263,8 @@
             "status": "State:",
             "activeStatus": "Ongoing & to come",
             "seatsLeft": "Seats left",
+            "seatsLegend": "Seats:",
+            "moreLegend": "More:",
             "mine": {
                 "legend": "Mine:",
                 "registered": "Games I registered for",
@@ -303,11 +310,11 @@
                 "medium": "1 to 1.5 hours",
                 "long": "2 hours and more"
             },
-            "location": {
-                "legend": "Location:",
-                "gribouille": "Gribouille",
-                "skribbl": "Skribbl.io",
-                "other": "External"
+            "modes": {
+                "legend": "Mode:",
+                "guessing": "Draw & guess",
+                "telephone": "Telephone",
+                "impostor": "Impostor"
             },
             "drawers": {
                 "legend": "Who draws:",
@@ -353,17 +360,19 @@
         "title": "Manage the game",
         "pageTitle": "{title} · {name}",
         "forbidden": "Only the organizer can manage this game.",
-        "started": "The game has started: its date, place and rules no longer change. Its duration can still be adjusted.",
+        "started": "The game has started: its date and rules no longer change. Its duration can still be adjusted.",
         "closed": "This game is over or cancelled: it can no longer be changed.",
         "over": "This game is over: only its visibility can still change.",
         "sections": {
-            "ending": "Cancel or delete the game",
+            "ending": "End, leave or delete the game",
             "sharing": "Sharing"
         },
-        "cancelHelp": "Cancelling the game tells its players. It stays listed as cancelled.",
+        "cancelHelp": "Cancelling the game keeps it listed as cancelled.",
+        "transferHelp": "Leaving passes organization to the first registered player, so the game can still take place.",
+        "endHelp": "Ending the game closes its room for everyone. Its ranking and drawings stay available.",
         "deleteHelp": "Deleting the game removes it for good.",
         "deleteHelpActive": "Deleting the game removes it for good. Its players are told.",
-        "rulesLocked": "The game starts soon: its place and rules no longer change. Its link can still be published."
+        "rulesLocked": "The game starts soon: its rules no longer change."
     },
     "end": {
         "button": "End the game",
@@ -372,12 +381,19 @@
         "messageRoom": "The game will be shown as over, and its room closes for everyone: the ranking and drawings stay on this page.",
         "ended": "The game is over."
     },
+    "transfer": {
+        "button": "Leave & pass the role",
+        "confirmTitle": "Leave this game and pass the role?",
+        "confirmMessage": "You will be unregistered and the first registered player will become the new organizer.",
+        "processing": "Transferring…",
+        "done": "You left the game. The first registered player is now the organizer.",
+        "failed": "Could not transfer the game. Try again."
+    },
     "replan": {
         "button": "Plan again"
     },
     "rules": {
         "title": "Rules of the game",
-        "maxCharacters": "{n} characters at most in all",
         "lowScored": "Words scored {threshold} or less left out",
         "deduplicated": "Duplicates removed",
         "none": "Every word of the groups is played.",
@@ -388,7 +404,18 @@
         "revealedLetters": "No letter revealed during a turn | {n} letter revealed during a turn | {n} letters revealed during a turn",
         "showsFirstLetter": "The first letter of the word is always shown",
         "showsWordGroup": "The name of the word's group is shown as a hint",
-        "onlyOrganizerDraws": "Only the organizer draws (and scores no points)"
+        "onlyOrganizerDraws": "Only the organizer draws (and scores no points)",
+        "modeTelephone": "Mode: Telephone (draw and describe)",
+        "drawSeconds": "{n} seconds to draw",
+        "descriptionSeconds": "{n} seconds to describe",
+        "maxChainSteps": "Up to {n} steps per round",
+        "unlimitedChainSteps": "One step per player per round",
+        "modeImpostor": "Mode: Impostor (shared canvas)",
+        "impostorTurnSeconds": "{n} seconds per stroke",
+        "impostorLaps": "{n} drawing lap per round | {n} drawing laps per round",
+        "votingSeconds": "{n} seconds to vote",
+        "guessingSeconds": "{n} seconds for the impostor's last-chance guess",
+        "showsWordGroupImpostor": "The impostor sees the category name as a hint"
     },
     "alerts": {
         "createButton": "Create alert",

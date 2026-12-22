@@ -24,12 +24,16 @@
         "settings": "{seconds} s par tour · {choices} mots proposés · {letters} lettres révélées",
         "settingsRandomWord": "{seconds} s par tour · mot aléatoire · {letters} lettres révélées",
         "settingsOnlyOrganizerDraws": "Seul l’organisateur dessine",
+        "settingsTelephone": "{draw} s pour dessiner · {describe} s pour décrire",
+        "settingsImpostor": "{seconds} s par trait · {laps} tours",
         "players": "Joueurs : {connected} connectés sur {registered} inscrits",
         "notThere": "pas encore là",
         "start": "Lancer la partie",
         "countdown": "La partie commence dans {time}",
         "waitingForOrganizer": "En attente du lancement par l’organisateur",
-        "waitingForPlayer": "En attente d’un deuxième joueur"
+        "waitingToStart": "En attente du lancement de la partie",
+        "waitingForPlayer": "En attente d’un deuxième joueur",
+        "waitingForPlayers": "En attente d’au moins {min} joueurs"
     },
     "turn": {
         "yourChoice": "C’est votre tour de dessiner",
@@ -205,5 +209,66 @@
     "fullscreen": {
         "enter": "Passer en plein écran",
         "exit": "Quitter le plein écran"
+    },
+    "telephone": {
+        "round": "Manche {n}",
+        "step": "Étape {current} / {total}",
+        "kindDraw": "Dessiner",
+        "kindDescribe": "Décrire",
+        "drawWord": "Dessinez ce mot",
+        "drawDescription": "Dessinez cette description",
+        "describeLabel": "Décrivez ce dessin",
+        "describePlaceholder": "Que voyez-vous ?",
+        "describePromptAlt": "Dessin précédent à décrire",
+        "missingDrawing": "Aucun dessin n’a été envoyé pour l’étape précédente.",
+        "ready": "Prêt",
+        "readyDone": "Prêt",
+        "readyCount": "{ready} / {total} prêts",
+        "waitingDraw": "Les joueurs dessinent…",
+        "waitingDescribe": "Les joueurs décrivent…",
+        "joinNextRound": "Attendez la prochaine manche pour participer.",
+        "submitFailed": "Impossible d’enregistrer votre étape. Réessayez.",
+        "reported": "Dessin signalé.",
+        "revealTitle": "Révélation",
+        "albumProgress": "Album {current} / {total}",
+        "albumOf": "Album de {name}",
+        "startingWord": "Mot de départ",
+        "drawingHidden": "Ce dessin a été masqué suite à un signalement.",
+        "downloadDrawing": "Télécharger le dessin",
+        "noDescription": "Aucune description envoyée.",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "nextAlbum": "Album suivant",
+        "newRound": "Nouvelle manche"
+    },
+    "impostor": {
+        "phases": {
+            "drawing": "Dessin",
+            "voting": "Discussion et vote",
+            "guessing": "Devinette de dernière chance",
+            "revealing": "Révélation",
+            "ended": "Terminée"
+        },
+        "outcomes": {
+            "artists_won": "Les artistes gagnent !",
+            "impostor_escaped": "L’imposteur s’est échappé !",
+            "impostor_guessed": "L’imposteur a deviné le mot !",
+            "impostor_left": "L’imposteur a quitté le salon."
+        },
+        "youAreImpostor": "Vous êtes l’imposteur — fondez-vous dans la masse !",
+        "secretWord": "Mot secret : {word}",
+        "watchingRound": "Manche {n} en cours",
+        "lap": "Tour {current} / {total}",
+        "votesProgress": "{voted} / {total} votes",
+        "oneStrokeHint": "Un seul trait continu",
+        "votePrompt": "Qui est l’imposteur ?",
+        "impostorBadge": "imposteur",
+        "lastChancePrompt": "Démasqué ! Devinez le mot pour voler la victoire :",
+        "guessPlaceholder": "Saisissez le mot secret…",
+        "guessSubmit": "Deviner",
+        "waitingForGuess": "{name} est l’imposteur et a une dernière chance de deviner le mot…",
+        "revealTitle": "Révélation",
+        "revealDetails": "Le mot était « {word} » · Imposteur : {name}",
+        "guessedWord": "Proposition : « {guess} »"
     }
 }

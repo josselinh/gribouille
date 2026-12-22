@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\WordGroup;
 use App\Notifications\Games\GameCancelled;
 use App\Notifications\Games\GameDeleted;
-use App\Notifications\Games\GameLinkPublished;
 use App\Notifications\Games\GameRegistered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -31,24 +30,6 @@ class GameNotificationsTest extends TestCase
             && $notification->player->is($player));
     }
 
-    public function test_publishing_the_link_tells_the_players_who_see_the_game_but_not_the_organizer_nor_viewers(): void
-    {
-        Notification::fake();
-        $game = Game::factory()->private()->startingAt(now()->addMinutes(5))->create();
-        $player = User::factory()->create();
-        $viewer = User::factory()->create();
-        $playerWithoutView = User::factory()->create();
-        $game->players()->attach([$player->id, $playerWithoutView->id]);
-        $game->viewers()->attach([$player->id, $viewer->id]);
-
-        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'https://skribbl.io/?AbCd1234'])->assertOk();
-        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/link", ['url' => 'https://skribbl.io/?AbCd1234'])->assertOk();
-
-        Notification::assertSentToTimes($player, GameLinkPublished::class, 1);
-        Notification::assertSentTo($player, GameLinkPublished::class, fn ($notification, array $channels): bool => $channels === ['database', 'mail']);
-        Notification::assertNotSentTo([$game->organizer, $viewer, $playerWithoutView], GameLinkPublished::class);
-    }
-
     public function test_rescheduling_tells_the_players_where_the_new_game_is(): void
     {
         $game = Game::factory()
@@ -64,10 +45,15 @@ class GameNotificationsTest extends TestCase
             'duration_minutes' => 60,
             'capacity' => 8,
             'timezone' => 'Europe/Paris',
-            'location' => 'skribbl',
-            'max_characters' => Game::SKRIBBL_MAX_CHARACTERS,
+            'mode' => 'guessing',
             'removes_duplicates' => true,
-            'shuffles_words' => true,
+            'turn_seconds' => 80,
+            'choosing_seconds' => 15,
+            'word_choices' => 3,
+            'revealed_letters' => 2,
+            'shows_first_letter' => true,
+            'shows_word_group' => true,
+            'only_organizer_draws' => false,
         ]);
 
         $mail = (new GameCancelled($game->fresh()))->toMail($player);
@@ -87,7 +73,8 @@ class GameNotificationsTest extends TestCase
         $game = Game::factory()->create();
         $game->players()->attach($player = User::factory()->create());
 
-        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/cancel")->assertOk();
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/cancel")->assertForbidden();
+        $game->cancel();
 
         Notification::assertSentTo($player, GameCancelled::class);
         Notification::assertNotSentTo($game->organizer, GameCancelled::class);

@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\GameTurnEndReason;
-use App\Enums\GameTurnStatus;
+use App\Enums\GameGuessingTurnEndReason;
+use App\Enums\GameGuessingTurnStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $number
  * @property ?string $drawer_id
- * @property GameTurnStatus $status
+ * @property GameGuessingTurnStatus $status
  * @property ?list<string> $choices
  * @property ?string $word
  * @property ?string $word_group_name
@@ -32,12 +32,12 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $started_at
  * @property ?Carbon $ends_at
  * @property ?Carbon $ended_at
- * @property ?GameTurnEndReason $end_reason
+ * @property ?GameGuessingTurnEndReason $end_reason
  * @property ?string $drawing_path
  * @property string $game_play_id
  */
 #[Fillable(['number', 'drawer_id', 'status', 'choices', 'word', 'word_group_name', 'revealed_positions', 'revealed_count', 'first_letter_position', 'drawer_points', 'choosing_ends_at', 'started_at', 'ends_at', 'ended_at', 'end_reason', 'drawing_path'])]
-class GameTurn extends Model
+class GameGuessingTurn extends Model
 {
     use HasUuids;
 
@@ -50,7 +50,7 @@ class GameTurn extends Model
     {
         return [
             'number' => 'integer',
-            'status' => GameTurnStatus::class,
+            'status' => GameGuessingTurnStatus::class,
             'choices' => 'array',
             'revealed_positions' => 'array',
             'revealed_count' => 'integer',
@@ -60,7 +60,7 @@ class GameTurn extends Model
             'started_at' => 'datetime',
             'ends_at' => 'datetime',
             'ended_at' => 'datetime',
-            'end_reason' => GameTurnEndReason::class,
+            'end_reason' => GameGuessingTurnEndReason::class,
         ];
     }
 
@@ -87,7 +87,7 @@ class GameTurn extends Model
      */
     public function guessers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'game_turn_guesses')
+        return $this->belongsToMany(User::class, 'game_guessing_turn_guesses', 'game_guessing_turn_id', 'user_id')
             ->as('guess')
             ->withPivot('points')
             ->withTimestamps()
@@ -101,27 +101,27 @@ class GameTurn extends Model
      */
     public function reports(): HasMany
     {
-        return $this->hasMany(GameDrawingReport::class);
+        return $this->hasMany(GameDrawingReport::class, 'game_guessing_turn_id');
     }
 
     public function isChoosing(): bool
     {
-        return $this->status === GameTurnStatus::Choosing;
+        return $this->status === GameGuessingTurnStatus::Choosing;
     }
 
     public function isDrawing(): bool
     {
-        return $this->status === GameTurnStatus::Drawing;
+        return $this->status === GameGuessingTurnStatus::Drawing;
     }
 
     public function isEnded(): bool
     {
-        return $this->status === GameTurnStatus::Ended;
+        return $this->status === GameGuessingTurnStatus::Ended;
     }
 
     public function isReported(): bool
     {
-        return $this->end_reason === GameTurnEndReason::Reported;
+        return $this->end_reason === GameGuessingTurnEndReason::Reported;
     }
 
     public function isDrawnBy(User $user): bool

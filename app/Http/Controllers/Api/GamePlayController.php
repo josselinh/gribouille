@@ -5,13 +5,20 @@ namespace App\Http\Controllers\Api;
 use App\Enums\GamePlayEndReason;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChooseGameWordRequest;
+use App\Http\Requests\JumpTelephoneRevealRequest;
 use App\Http\Requests\ReportGameDrawingRequest;
 use App\Http\Requests\SendGameCommentRequest;
 use App\Http\Requests\SendGameMessageRequest;
+use App\Http\Requests\SubmitImpostorGuessRequest;
+use App\Http\Requests\SubmitImpostorStrokeRequest;
+use App\Http\Requests\SubmitImpostorVoteRequest;
+use App\Http\Requests\SubmitTelephoneStepRequest;
 use App\Http\Resources\GamePlayResource;
 use App\Models\Game;
+use App\Models\GameGuessingTurn;
+use App\Models\GameImpostorRound;
 use App\Models\GamePlay;
-use App\Models\GameTurn;
+use App\Models\GameTelephoneStep;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -252,10 +259,175 @@ class GamePlayController extends Controller
     /**
      * A player reports the drawing of the turn being drawn, with a copy of it (see `GamePlay::report()`).
      */
-    public function report(ReportGameDrawingRequest $request, Game $game, GameTurn $turn): GamePlayResource
+    public function report(ReportGameDrawingRequest $request, Game $game, GameGuessingTurn $turn): GamePlayResource
     {
         $play = $this->openPlayOf($game);
         if (! $play->report($request->user(), $turn, $request->file('drawing'))) {
+            throw ValidationException::withMessages(['drawing' => __('games.play.cannot_report')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Submits a player's current Telephone step (drawing or description), optionally marking it ready.
+     */
+    public function submitTelephoneStep(SubmitTelephoneStepRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->submitTelephoneStep(
+            $request->user(),
+            $request->validated('description'),
+            $request->file('drawing'),
+            $request->boolean('ready', true),
+        )) {
+            throw ValidationException::withMessages(['telephone' => __('games.play.cannot_submit_step')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Clears the player's ready state on the current Telephone step so they can keep editing.
+     */
+    public function unreadyTelephoneStep(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->unreadyTelephoneStep($request->user())) {
+            throw ValidationException::withMessages(['telephone' => __('games.play.cannot_submit_step')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Organizer advances the Telephone reveal by one step.
+     */
+    public function advanceTelephoneReveal(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->advanceTelephoneReveal()) {
+            throw ValidationException::withMessages(['telephone' => __('games.play.cannot_submit_step')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Organizer jumps to a specific chain and step during Telephone reveal.
+     */
+    public function jumpTelephoneReveal(JumpTelephoneRevealRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->jumpTelephoneReveal((int) $request->validated('chain_index'), (int) $request->validated('step_number'))) {
+            throw ValidationException::withMessages(['telephone' => __('games.play.cannot_submit_step')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Organizer starts the next Telephone round after revealing.
+     */
+    public function startNextTelephoneRound(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->startNextTelephoneRound()) {
+            throw ValidationException::withMessages(['telephone' => __('games.play.cannot_start_round')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * A player reports a visible Telephone drawing step.
+     */
+    public function reportTelephoneStep(Request $request, Game $game, GameTelephoneStep $step): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->reportTelephoneStep($request->user(), $step)) {
+            throw ValidationException::withMessages(['drawing' => __('games.play.cannot_report')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Records the current drawer's single continuous stroke in an Impostor round.
+     */
+    public function submitImpostorStroke(SubmitImpostorStrokeRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        $points = array_map('intval', $request->validated('points'));
+        if (! $play->submitImpostorStroke($request->user(), $points, (int) $request->validated('size'))) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_submit_stroke')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Casts or updates the current player's secret vote in an Impostor round.
+     */
+    public function voteImpostor(SubmitImpostorVoteRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        $accused = User::query()->find($request->validated('accused_id'));
+        if ($accused === null || ! $play->voteImpostor($request->user(), $accused)) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_vote')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Submits the caught impostor's last-chance word guess.
+     */
+    public function submitImpostorGuess(SubmitImpostorGuessRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->submitImpostorGuess($request->user(), $request->validated('guess'))) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_guess')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Organizer starts the next Impostor round after revealing.
+     */
+    public function startNextImpostorRound(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->startNextImpostorRound()) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_start_impostor_round')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * Reports the collective drawing of an Impostor round.
+     */
+    public function reportImpostorRound(Request $request, Game $game, GameImpostorRound $round): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+        $request->validate([
+            'drawing' => ['nullable', 'file', 'mimes:webp,png', 'max:2048'],
+        ]);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->reportImpostorRound($request->user(), $round, $request->file('drawing'))) {
             throw ValidationException::withMessages(['drawing' => __('games.play.cannot_report')]);
         }
 
