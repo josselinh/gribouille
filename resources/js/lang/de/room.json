@@ -137,6 +137,7 @@
     },
     "watch": {
         "badge": "Zuschauer",
+        "tvBadge": "TV",
         "unavailable": {
             "not-found": "Der Raum dieses Spiels ist nicht geöffnet.",
             "forbidden": "Dem Raum dieses Spiels kann nicht zugeschaut werden.",

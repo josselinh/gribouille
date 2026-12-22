@@ -137,6 +137,7 @@
     },
     "watch": {
         "badge": "Spectateur",
+        "tvBadge": "TV",
         "unavailable": {
             "not-found": "Le salon de cette partie n’est pas ouvert.",
             "forbidden": "Le salon de cette partie ne peut pas être regardé.",

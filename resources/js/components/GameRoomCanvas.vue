@@ -770,7 +770,7 @@ const SHADE_ICONS: Record<ColorShade, IconName> = {
                     ? 'contents'
                     : [
                           'flex flex-col',
-                          fitted ? (toolsBelow ? 'w-full' : layout.fillWidth ? 'my-auto min-w-0 flex-1' : 'mx-auto shrink-0') : 'w-full phone-landscape:hidden',
+                          fitted ? (toolsBelow ? 'w-full' : layout.fillWidth ? 'mx-auto my-auto w-full min-w-0 max-w-md flex-1' : 'mx-auto shrink-0') : 'w-full phone-landscape:hidden',
                           isColumn && (toolsPosition === 'left' ? 'order-1' : 'order-2'),
                       ],
                 { hidden: !canDraw && !(showsToolsEnd && fitted) },

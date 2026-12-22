@@ -137,6 +137,7 @@
     },
     "watch": {
         "badge": "观众",
+        "tvBadge": "电视",
         "unavailable": {
             "not-found": "这场游戏的房间尚未开放。",
             "forbidden": "无法观看这场游戏的房间。",
