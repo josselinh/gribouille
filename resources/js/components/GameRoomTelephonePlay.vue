@@ -12,9 +12,10 @@ import { TELEPHONE_DESCRIPTION_MAX_LENGTH } from '@/lib/games';
 import type { GameTelephoneMyStep, GameTelephoneRound } from '@/types/models';
 
 /**
- * Active step of a Telephone round: drawing from a word/description prompt (with the room's canvas), describing the
- * previous drawing, or waiting (for spectators and latecomers). Editing after clicking Ready immediately clears Ready.
- * Automatically captures and submits the current work when the timer hits 0.
+ * Active step of a Telephone round:
+ * - Draw: exact `/draw` full-height fitted canvas layout with compact prompt + Ready button.
+ * - Describe: full visible 4:3 drawing preview aligned top + description input right below (keyboard-safe).
+ * - Spectator / latecomer: centered ready progress card.
  */
 const props = defineProps<{
     gameId: string;
@@ -43,13 +44,9 @@ const isReporting = ref(false);
 
 const prompt = computed(() => props.myStep?.prompt ?? null);
 const isReady = computed(() => props.myStep?.is_ready ?? false);
-const readyProgress = computed(() => {
-    if (props.round.active_count === 0) {
-        return 0;
-    }
-
-    return Math.min(100, Math.round((props.round.ready_count / props.round.active_count) * 100));
-});
+const readyProgress = computed(() =>
+    props.round.active_count === 0 ? 0 : Math.min(100, Math.round((props.round.ready_count / props.round.active_count) * 100)),
+);
 
 watch(
     () => props.myStep?.id,
@@ -64,19 +61,8 @@ watch(
     { immediate: true, flush: 'post' },
 );
 
-async function handleCanvasModified(): Promise<void> {
-    if (!props.myStep || !props.myStep.is_ready || props.isPaused) {
-        return;
-    }
-    try {
-        await props.unreadyStep();
-    } catch {
-        // Ignore race condition if step already moved on.
-    }
-}
-
-async function handleDescriptionInput(): Promise<void> {
-    if (!props.myStep || !props.myStep.is_ready || props.isPaused) {
+async function clearReadyIfNeeded(): Promise<void> {
+    if (!props.myStep?.is_ready || props.isPaused) {
         return;
     }
     try {
@@ -163,24 +149,26 @@ watch(
                 await props.submitStep({ description: description.value.trim(), ready: true });
             }
         } catch {
-            // The server grace window / timer advances even if this upload fails.
+            // The server timer advances even if this upload fails.
         }
     },
 );
+
+defineExpose({ leavesMoreRoomBelow });
 </script>
 
 <template>
-    <div class="flex min-h-0 flex-1 flex-col gap-2">
-        <!-- Waiting screen for spectators and latecomers joining mid-round. -->
+    <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
+        <!-- Waiting screen (spectators, TV, latecomers) -->
         <div
             v-if="myStep === null"
-            class="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-zinc-200 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900"
+            class="flex flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900"
         >
             <div class="space-y-1">
-                <p class="text-sm font-medium text-brand-700 dark:text-brand-300">
+                <p class="text-xs font-medium text-brand-700 dark:text-brand-300">
                     {{ $t('room.telephone.round', { n: round.number }) }} · {{ $t('room.telephone.step', { current: round.current_step, total: round.total_steps }) }}
                 </p>
-                <h2 class="text-xl font-semibold">
+                <h2 class="text-lg font-semibold sm:text-xl">
                     {{ $t(round.step_kind === 'draw' ? 'room.telephone.waitingDraw' : 'room.telephone.waitingDescribe') }}
                 </h2>
                 <p class="text-sm text-zinc-500 dark:text-zinc-400">
@@ -198,36 +186,33 @@ watch(
             </div>
         </div>
 
-        <!-- Active drawing step. -->
+        <!-- Draw step: exact /draw layout with compact prompt + Ready -->
         <template v-else-if="myStep.kind === 'draw'">
-            <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
-                <div class="min-w-0 flex-1">
-                    <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <div class="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 sm:px-3 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="flex min-w-0 flex-1 items-baseline gap-2">
+                    <span class="hidden shrink-0 text-xs font-medium text-zinc-500 sm:inline dark:text-zinc-400">
                         {{ prompt?.kind === 'word' ? $t('room.telephone.drawWord') : $t('room.telephone.drawDescription') }}
                     </span>
-                    <p class="truncate text-base font-semibold sm:text-lg">
+                    <p class="truncate text-sm font-semibold sm:text-base">
                         <template v-if="prompt?.kind === 'word' || prompt?.kind === 'description'">{{ prompt.text }}</template>
                     </p>
-                    <p v-if="prompt?.kind === 'word' && prompt.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">
-                        {{ $t('room.turn.category', { name: prompt.word_group_name }) }}
-                    </p>
                 </div>
-                <div class="flex shrink-0 items-center gap-2">
-                    <span class="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium tabular-nums text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                        {{ $t('room.telephone.readyCount', { ready: round.ready_count, total: round.active_count }) }}
+                <div class="flex shrink-0 items-center gap-1.5">
+                    <span class="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
+                        {{ round.ready_count }}/{{ round.active_count }}
                     </span>
                     <button
                         type="button"
-                        :class="isReady ? secondaryButtonClass : primaryButtonClass"
+                        :class="[isReady ? secondaryButtonClass : primaryButtonClass, 'h-9 shrink-0 px-3! py-0! text-xs! sm:text-sm!']"
                         :disabled="isBusy || isPaused"
                         @click="toggleReady"
                     >
-                        <AppIcon v-if="isReady" name="check" />
-                        {{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}
+                        <AppIcon v-if="isReady" name="check" class="size-4!" />
+                        <span>{{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}</span>
                     </button>
                 </div>
             </div>
-            <p v-if="error" class="shrink-0 text-sm text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
+            <p v-if="error" class="shrink-0 text-center text-xs text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
 
             <div
                 ref="canvasArea"
@@ -247,65 +232,66 @@ watch(
                     :tools-below="leavesMoreRoomBelow"
                     :tools-position="toolsPosition"
                     :tools-layout="toolsLayout"
-                    @modified="handleCanvasModified"
+                    @modified="clearReadyIfNeeded"
                 />
             </div>
         </template>
 
-        <!-- Active describing step. -->
+        <!-- Describe step: full visible 4:3 drawing aligned top + compact description form right below -->
         <template v-else>
-            <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-3 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900">
-                <div class="relative w-full max-w-xl overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700">
-                    <img
-                        v-if="prompt?.kind === 'drawing'"
-                        :src="telephoneStepDrawingUrl(gameId, prompt.drawing_step_id)"
-                        :alt="$t('room.telephone.describePromptAlt')"
-                        class="aspect-[4/3] w-full bg-white object-contain"
-                    />
-                    <div v-else class="flex aspect-[4/3] items-center justify-center bg-zinc-50 p-6 text-center text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
-                        {{ $t('room.telephone.missingDrawing') }}
-                    </div>
-                    <button
-                        v-if="prompt?.kind === 'drawing'"
-                        type="button"
-                        class="absolute top-2 right-2 flex size-8 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/85 text-zinc-500 backdrop-blur-xs transition-colors hover:text-red-700 disabled:opacity-60 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-400 dark:hover:text-red-400"
-                        :class="[focusRingClass, { 'text-red-700 dark:text-red-400': prompt.reported_by_me }]"
-                        :disabled="prompt.reported_by_me || isReporting"
-                        @click="reportPromptDrawing"
-                    >
-                        <AppIcon name="flag" />
-                        <span class="sr-only">{{ prompt.reported_by_me ? $t('room.report.done') : $t('room.report.button') }}</span>
-                    </button>
-                </div>
-
-                <form class="flex w-full max-w-xl flex-col gap-2" @submit.prevent="toggleReady">
-                    <label for="telephone-description" class="text-sm font-medium">{{ $t('room.telephone.describeLabel') }}</label>
-                    <div class="flex gap-2">
-                        <input
-                            id="telephone-description"
-                            v-model="description"
-                            type="text"
-                            :maxlength="TELEPHONE_DESCRIPTION_MAX_LENGTH"
-                            :placeholder="$t('room.telephone.describePlaceholder')"
-                            :disabled="isPaused"
-                            class="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-                            @input="handleDescriptionInput"
+            <div class="flex min-h-0 flex-1 flex-col items-center gap-2 overflow-hidden">
+                <div class="flex min-h-0 w-full flex-1 items-start justify-center [container-type:size]">
+                    <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700">
+                        <img
+                            v-if="prompt?.kind === 'drawing'"
+                            :src="telephoneStepDrawingUrl(gameId, prompt.drawing_step_id)"
+                            :alt="$t('room.telephone.describePromptAlt')"
+                            class="size-full bg-white object-contain"
                         />
+                        <div v-else class="flex size-full items-center justify-center bg-zinc-50 p-4 text-center text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+                            {{ $t('room.telephone.missingDrawing') }}
+                        </div>
                         <button
-                            type="submit"
-                            :class="isReady ? secondaryButtonClass : primaryButtonClass"
-                            :disabled="isBusy || isPaused || (!isReady && description.trim() === '')"
+                            v-if="prompt?.kind === 'drawing'"
+                            type="button"
+                            class="absolute top-2 right-2 flex size-8 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/85 text-zinc-500 backdrop-blur-xs transition-colors hover:text-red-700 disabled:opacity-60 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-400 dark:hover:text-red-400"
+                            :class="[focusRingClass, { 'text-red-700 dark:text-red-400': prompt.reported_by_me }]"
+                            :disabled="prompt.reported_by_me || isReporting"
+                            @click="reportPromptDrawing"
                         >
-                            <AppIcon v-if="isReady" name="check" />
-                            {{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}
+                            <AppIcon name="flag" class="size-4!" />
+                            <span class="sr-only">{{ prompt.reported_by_me ? $t('room.report.done') : $t('room.report.button') }}</span>
                         </button>
                     </div>
-                    <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                        <span v-if="error" class="text-red-600 dark:text-red-400" role="alert">{{ error }}</span>
-                        <span v-else class="tabular-nums">{{ $t('room.telephone.readyCount', { ready: round.ready_count, total: round.active_count }) }}</span>
-                        <span class="tabular-nums">{{ description.length }} / {{ TELEPHONE_DESCRIPTION_MAX_LENGTH }}</span>
-                    </div>
+                </div>
+
+                <form class="flex w-full max-w-2xl shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900" @submit.prevent="toggleReady">
+                    <label for="telephone-description" class="sr-only">{{ $t('room.telephone.describeLabel') }}</label>
+                    <input
+                        id="telephone-description"
+                        v-model="description"
+                        type="text"
+                        :maxlength="TELEPHONE_DESCRIPTION_MAX_LENGTH"
+                        :placeholder="$t('room.telephone.describePlaceholder')"
+                        :disabled="isPaused"
+                        autocomplete="off"
+                        class="h-10 min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        @input="clearReadyIfNeeded"
+                    />
+                    <span class="hidden text-xs text-zinc-500 tabular-nums sm:inline dark:text-zinc-400">
+                        {{ round.ready_count }}/{{ round.active_count }}
+                    </span>
+                    <button
+                        type="submit"
+                        :class="[isReady ? secondaryButtonClass : primaryButtonClass, 'h-10 shrink-0 px-3! py-0! text-xs! sm:text-sm!']"
+                        :disabled="isBusy || isPaused || (!isReady && description.trim() === '')"
+                        @pointerdown.prevent
+                    >
+                        <AppIcon v-if="isReady" name="check" class="size-4!" />
+                        <span>{{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}</span>
+                    </button>
                 </form>
+                <p v-if="error" class="shrink-0 text-center text-xs text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
             </div>
         </template>
     </div>

@@ -8,10 +8,10 @@ const SHORT_CHAT_BUTTON_HEIGHT_PX = 34;
 const SPACIOUS_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 48, swatchPx: 40, gapPx: 8, groupGapPx: 12, showShadeLabels: true };
 const MEDIUM_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 40, swatchPx: 34, gapPx: 6, groupGapPx: 10, showShadeLabels: true };
 const COMPACT_COLUMN: ToolsColumnLayout = { columns: 3, buttonPx: 36, swatchPx: 30, gapPx: 4, groupGapPx: 8, showShadeLabels: false };
-const WIDE_SHORT_COLUMN: ToolsColumnLayout = { columns: 9, buttonPx: 48, swatchPx: 52, gapPx: 6, groupGapPx: 14, showShadeLabels: true, fillWidth: true, minWidthPx: 380 };
-const WIDE_TIGHT_SHORT_COLUMN: ToolsColumnLayout = { columns: 9, buttonPx: 40, swatchPx: 40, gapPx: 6, groupGapPx: 10, showShadeLabels: true, fillWidth: true, minWidthPx: 380 };
-const SHORT_COLUMN: ToolsColumnLayout = { columns: 6, buttonPx: 36, swatchPx: 32, gapPx: 6, groupGapPx: 8, showShadeLabels: true, fillWidth: true, minWidthPx: 212 };
-const TIGHT_SHORT_COLUMN: ToolsColumnLayout = { columns: 6, buttonPx: 32, swatchPx: 28, gapPx: 4, groupGapPx: 6, showShadeLabels: true, fillWidth: true, minWidthPx: 212 };
+const WIDE_SHORT_COLUMN: ToolsColumnLayout = { columns: 9, buttonPx: 42, swatchPx: 44, gapPx: 6, groupGapPx: 12, showShadeLabels: true, fillWidth: true, minWidthPx: 320 };
+const WIDE_TIGHT_SHORT_COLUMN: ToolsColumnLayout = { columns: 9, buttonPx: 36, swatchPx: 34, gapPx: 5, groupGapPx: 8, showShadeLabels: true, fillWidth: true, minWidthPx: 320 };
+const SHORT_COLUMN: ToolsColumnLayout = { columns: 6, buttonPx: 34, swatchPx: 30, gapPx: 5, groupGapPx: 8, showShadeLabels: true, fillWidth: true, minWidthPx: 204 };
+const TIGHT_SHORT_COLUMN: ToolsColumnLayout = { columns: 6, buttonPx: 30, swatchPx: 26, gapPx: 4, groupGapPx: 6, showShadeLabels: true, fillWidth: true, minWidthPx: 196 };
 
 function columnInnerWidth(layout: ToolsColumnLayout): number {
     return layout.minWidthPx ?? layout.columns * layout.buttonPx + (layout.columns - 1) * layout.gapPx;

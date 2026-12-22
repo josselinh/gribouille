@@ -137,6 +137,7 @@
     },
     "watch": {
         "badge": "Spectator",
+        "tvBadge": "TV",
         "unavailable": {
             "not-found": "The room of this game is not open.",
             "forbidden": "The room of this game cannot be watched.",

@@ -5,9 +5,8 @@ import { BRUSH_SIZES, CANVAS_HEIGHT, CANVAS_WIDTH, clearCanvas, exportDrawing } 
 import type { GameImpostorStroke } from '@/types/models';
 
 /**
- * Shared 800×600 canvas for Impostor mode: replays every saved stroke from the server, previews the active drawer's
- * live stroke via Reverb whisper (`impostor-stroke`), allows the current drawer to add **one continuous stroke** in
- * their assigned color, and dims non-matching strokes when `highlightedAuthorId` is set.
+ * Shared 800×600 canvas for Impostor mode: always fits fully inside its parent (`[container-type:size]`, aligned top),
+ * replays committed strokes, previews live strokes over Reverb whisper, and lets the active drawer add one stroke.
  */
 const props = defineProps<{
     roundId: string;
@@ -67,12 +66,10 @@ function render(options?: { ignoreHighlight?: boolean; includeLive?: boolean }):
     const includeLive = options?.includeLive ?? true;
 
     for (const stroke of props.strokes) {
-        const alpha = highlight === null || stroke.author_id === highlight ? 1 : 0.16;
-        drawPolyline(context, stroke.color, stroke.size, stroke.points, alpha);
+        drawPolyline(context, stroke.color, stroke.size, stroke.points, highlight === null || stroke.author_id === highlight ? 1 : 0.16);
     }
     if (includeLive && liveStroke && liveStroke.points.length >= 2) {
-        const alpha = highlight === null || liveStroke.authorId === highlight ? 1 : 0.16;
-        drawPolyline(context, liveStroke.color, liveStroke.size, liveStroke.points, alpha);
+        drawPolyline(context, liveStroke.color, liveStroke.size, liveStroke.points, highlight === null || liveStroke.authorId === highlight ? 1 : 0.16);
     }
     if (includeLive && localPoints && localPoints.length >= 2) {
         drawPolyline(context, props.myColor, size.value, localPoints, 1);
@@ -97,13 +94,7 @@ function whisperLive(points: number[]): void {
         return;
     }
     lastWhisperAt = now;
-    // Stay well below Reverb's 10 KB whisper limit by sending the tail when long.
-    props.channel.whisper('impostor-stroke', {
-        r: props.roundId,
-        c: props.myColor,
-        s: size.value,
-        p: points.slice(-1200),
-    });
+    props.channel.whisper('impostor-stroke', { r: props.roundId, c: props.myColor, s: size.value, p: points.slice(-1200) });
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -170,7 +161,6 @@ async function snapshot(): Promise<Blob | null> {
     if (!canvas.value) {
         return null;
     }
-    // Always capture committed strokes at full opacity, even if a player is currently isolated.
     render({ ignoreHighlight: true, includeLive: false });
     const blob = await exportDrawing(canvas.value);
     render();
@@ -219,34 +209,36 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="flex flex-col gap-2">
-        <div class="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700">
-            <canvas
-                ref="canvas"
-                :width="CANVAS_WIDTH"
-                :height="CANVAS_HEIGHT"
-                class="block size-full touch-none select-none"
-                :class="{ 'cursor-crosshair': canDraw }"
-                :aria-label="$t('room.canvas.label')"
-                role="img"
-                @pointerdown="onPointerDown"
-                @pointermove="onPointerMove"
-                @pointerup="onPointerUp"
-                @pointercancel="onPointerUp"
-                @lostpointercapture="onPointerUp"
-            />
-            <slot name="overlay" />
+    <div class="flex min-h-0 w-full flex-col gap-1.5 landscape:flex-1">
+        <div class="flex min-h-0 w-full items-start justify-center [container-type:size] portrait:aspect-[4/3] landscape:flex-1">
+            <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700">
+                <canvas
+                    ref="canvas"
+                    :width="CANVAS_WIDTH"
+                    :height="CANVAS_HEIGHT"
+                    class="block size-full touch-none select-none"
+                    :class="{ 'cursor-crosshair': canDraw }"
+                    :aria-label="$t('room.canvas.label')"
+                    role="img"
+                    @pointerdown="onPointerDown"
+                    @pointermove="onPointerMove"
+                    @pointerup="onPointerUp"
+                    @pointercancel="onPointerUp"
+                    @lostpointercapture="onPointerUp"
+                />
+                <slot name="overlay" />
+            </div>
         </div>
 
-        <div v-if="canDraw" class="flex items-center justify-center gap-2">
-            <span class="size-4 rounded-full border border-zinc-300 dark:border-zinc-600" :style="{ backgroundColor: myColor }" />
-            <span class="text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ $t('room.impostor.oneStrokeHint') }}</span>
-            <div class="flex items-center gap-1">
+        <div v-if="canDraw" class="flex shrink-0 items-center justify-center gap-2">
+            <span class="size-3.5 shrink-0 rounded-full border border-zinc-300 dark:border-zinc-600" :style="{ backgroundColor: myColor }" />
+            <span class="truncate text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ $t('room.impostor.oneStrokeHint') }}</span>
+            <div class="flex shrink-0 items-center gap-1">
                 <button
                     v-for="brushSize in BRUSH_SIZES"
                     :key="brushSize"
                     type="button"
-                    class="flex size-8 items-center justify-center rounded-lg border transition-colors"
+                    class="flex size-8 items-center justify-center rounded-lg border transition-colors phone-landscape:size-7"
                     :class="size === brushSize ? 'border-brand-600 bg-brand-50 dark:border-brand-400 dark:bg-brand-950' : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'"
                     :aria-pressed="size === brushSize"
                     :title="$t('room.tools.size', { size: brushSize })"

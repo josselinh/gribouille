@@ -13,6 +13,7 @@ import GameModeIcon from '@/components/GameModeIcon.vue';
 import LoadError from '@/components/LoadError.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import OngoingGameCard from '@/components/OngoingGameCard.vue';
+import ScrollingRow from '@/components/ScrollingRow.vue';
 import SiteVersionNote from '@/components/SiteVersionNote.vue';
 import SortControl from '@/components/SortControl.vue';
 import WordGroupPickerDialog from '@/components/WordGroupPickerDialog.vue';
@@ -628,28 +629,32 @@ async function saveAlert(): Promise<void> {
 
         <div class="mt-4 flex flex-col gap-3">
             <!-- The quick filters, always shown; the others are in the dialog opened by "Filters". -->
-            <fieldset class="flex flex-wrap items-center gap-2">
+            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
                 <span aria-hidden="true" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.status') }}</span>
-                <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatus === option.value)">
-                    <input type="checkbox" class="sr-only" :checked="selectedStatus === option.value" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
-                    {{ option.label }}
-                </label>
+                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
+                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatus === option.value)">
+                        <input type="checkbox" class="sr-only" :checked="selectedStatus === option.value" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
+                        {{ option.label }}
+                    </label>
+                </ScrollingRow>
             </fieldset>
 
-            <fieldset class="flex flex-wrap items-center gap-2">
+            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('games.find.filters.modes.legend') }}</legend>
                 <span aria-hidden="true" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.modes.legend') }}</span>
-                <label v-for="option in modeOptions" :key="option.value" :class="explorerPillClass(modes.includes(option.value))">
-                    <input
-                        type="checkbox"
-                        class="sr-only"
-                        :checked="modes.includes(option.value)"
-                        @change="toggleInQuery('modes', modes, option.value, ($event.target as HTMLInputElement).checked)"
-                    />
-                    <GameModeIcon :mode="option.value" class="size-4 shrink-0" />
-                    {{ option.label }}
-                </label>
+                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
+                    <label v-for="option in modeOptions" :key="option.value" :class="explorerPillClass(modes.includes(option.value))">
+                        <input
+                            type="checkbox"
+                            class="sr-only"
+                            :checked="modes.includes(option.value)"
+                            @change="toggleInQuery('modes', modes, option.value, ($event.target as HTMLInputElement).checked)"
+                        />
+                        <GameModeIcon :mode="option.value" class="size-4 shrink-0" />
+                        {{ option.label }}
+                    </label>
+                </ScrollingRow>
             </fieldset>
 
             <div v-if="canFilterSeats" class="flex flex-wrap items-center gap-2">
