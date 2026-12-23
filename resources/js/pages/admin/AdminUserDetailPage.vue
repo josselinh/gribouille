@@ -33,6 +33,9 @@ usePageTitle(() => (user.value ? `${user.value.name} · ${t('admin.title')}` : t
 
 const isSelf = computed(() => user.value?.id === auth.user?.id);
 const canModerateTarget = computed(() => !isSelf.value && (auth.isAdmin || user.value?.role === 'user'));
+const canImpersonateTarget = computed(
+    () => auth.isAdmin && !isSelf.value && !auth.isImpersonating && user.value?.suspended_at === null,
+);
 const selectedRole = ref<Role>('user');
 const isConfirmingRole = ref(false);
 const isUpdatingRole = ref(false);
@@ -46,6 +49,10 @@ const isConfirmingSuspend = ref(false);
 const suspendReason = ref('');
 const isUpdatingSuspend = ref(false);
 const suspendError = ref<string | null>(null);
+
+const isConfirmingImpersonate = ref(false);
+const isImpersonatingUser = ref(false);
+const impersonateError = ref<string | null>(null);
 
 const isConfirmingDelete = ref(false);
 const isDeleting = ref(false);
@@ -159,6 +166,24 @@ async function toggleSuspend(): Promise<void> {
     }
 }
 
+async function impersonateUser(): Promise<void> {
+    if (!user.value || !canImpersonateTarget.value) {
+        return;
+    }
+    isImpersonatingUser.value = true;
+    impersonateError.value = null;
+    try {
+        await auth.impersonate(user.value.id);
+        isConfirmingImpersonate.value = false;
+        showToast(t('admin.impersonation.startedToast', { name: auth.user?.name ?? '' }));
+        await router.push({ name: 'home' });
+    } catch {
+        impersonateError.value = t('admin.impersonation.failed');
+    } finally {
+        isImpersonatingUser.value = false;
+    }
+}
+
 async function deleteAccount(): Promise<void> {
     if (!user.value || isSelf.value) {
         return;
@@ -239,9 +264,20 @@ async function deleteAccount(): Promise<void> {
                             </p>
                         </div>
 
-                        <RouterLink :to="{ name: 'users.show', params: { id: user.id } }" :class="secondaryButtonClass">
-                            {{ $t('admin.users.detail.publicProfile') }}
-                        </RouterLink>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button
+                                v-if="canImpersonateTarget"
+                                type="button"
+                                :disabled="isImpersonatingUser"
+                                :class="secondaryButtonClass"
+                                @click="impersonateError = null; isConfirmingImpersonate = true"
+                            >
+                                {{ $t('admin.impersonation.button') }}
+                            </button>
+                            <RouterLink :to="{ name: 'users.show', params: { id: user.id } }" :class="secondaryButtonClass">
+                                {{ $t('admin.users.detail.publicProfile') }}
+                            </RouterLink>
+                        </div>
                     </div>
 
                     <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -441,6 +477,18 @@ async function deleteAccount(): Promise<void> {
                     />
                 </div>
             </ConfirmDialog>
+
+            <ConfirmDialog
+                v-if="user"
+                v-model:open="isConfirmingImpersonate"
+                tone="primary"
+                :title="$t('admin.impersonation.confirmTitle', { name: user.name })"
+                :message="$t('admin.impersonation.confirmMessage')"
+                :confirm-label="$t('admin.impersonation.confirmButton')"
+                :is-processing="isImpersonatingUser"
+                :error="impersonateError"
+                @confirm="impersonateUser"
+            />
 
             <ConfirmDialog
                 v-if="user"

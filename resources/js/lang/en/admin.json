@@ -217,5 +217,17 @@
             "device": "Browser / Device",
             "lastActivity": "Last activity"
         }
+    },
+    "impersonation": {
+        "button": "Impersonate",
+        "confirmTitle": "Impersonate {name}?",
+        "confirmMessage": "You will be signed in as this user until you return to your admin account.",
+        "confirmButton": "Impersonate",
+        "banner": "You are impersonating {name}.",
+        "leave": "Stop impersonating",
+        "startedToast": "Now impersonating {name}.",
+        "endedToast": "Returned to your admin account.",
+        "failed": "Could not impersonate this user.",
+        "leaveFailed": "Could not return to your admin account."
     }
 }

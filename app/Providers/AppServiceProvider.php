@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Api\ImpersonationController;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -38,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDevCommands();
 
         Event::listen(Login::class, function (Login $event): void {
+            if (request()->hasSession() && request()->session()->has(ImpersonationController::SESSION_IMPERSONATOR_ID)) {
+                return;
+            }
+
             if ($event->user instanceof User) {
                 $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
             }

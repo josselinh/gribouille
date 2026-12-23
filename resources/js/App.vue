@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { watch } from 'vue';
 import { RouterView } from 'vue-router';
+import ImpersonationBanner from '@/components/ImpersonationBanner.vue';
 import NavigationProgress from '@/components/NavigationProgress.vue';
 import ToastStack from '@/components/ToastStack.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -19,6 +20,7 @@ watch(
 
 <template>
     <NavigationProgress />
+    <ImpersonationBanner />
     <RouterView />
     <ToastStack />
 </template>

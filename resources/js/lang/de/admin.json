@@ -217,5 +217,17 @@
             "device": "Browser / Gerät",
             "lastActivity": "Letzte Aktivität"
         }
+    },
+    "impersonation": {
+        "button": "Als Nutzer anmelden",
+        "confirmTitle": "Als {name} anmelden?",
+        "confirmMessage": "Sie werden als dieser Nutzer angemeldet, bis Sie zu Ihrem Admin-Konto zurückkehren.",
+        "confirmButton": "Als Nutzer anmelden",
+        "banner": "Sie sind als {name} angemeldet.",
+        "leave": "Zurück zum Admin-Konto",
+        "startedToast": "Sie sind jetzt als {name} angemeldet.",
+        "endedToast": "Zurück zu Ihrem Admin-Konto.",
+        "failed": "Anmeldung als dieser Nutzer fehlgeschlagen.",
+        "leaveFailed": "Rückkehr zum Admin-Konto fehlgeschlagen."
     }
 }

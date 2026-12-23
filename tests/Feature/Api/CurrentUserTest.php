@@ -48,6 +48,7 @@ class CurrentUserTest extends TestCase
                     'game_organizing' => true,
                 ],
                 'created_at' => $user->created_at->toIso8601String(),
+                'impersonator' => null,
             ],
         ]);
     }

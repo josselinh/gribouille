@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\GoogleAccountController;
 use App\Http\Controllers\Api\GroupCollectionController;
 use App\Http\Controllers\Api\GroupCollectionSharingController;
 use App\Http\Controllers\Api\GroupCollectionWordGroupController;
+use App\Http\Controllers\Api\ImpersonationController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PhoneLoginConfirmationController;
 use App\Http\Controllers\Api\PreferencesController;
@@ -42,6 +43,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
     // Reachable unverified: the SPA needs the user to redirect, and anyone may delete their account.
     Route::get('/user', [CurrentUserController::class, 'show'])->name('api.user');
     Route::delete('/user', [CurrentUserController::class, 'destroy'])->name('api.user.destroy');
+    Route::post('/impersonate/leave', [ImpersonationController::class, 'destroy'])->name('impersonate.leave');
 
     Route::middleware('verified')->group(function () {
         Route::patch('user/preferences', [PreferencesController::class, 'update'])->name('api.user.preferences.update');
@@ -199,6 +201,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
 
             Route::middleware(EnsureUserIsAdmin::class)->group(function () {
                 Route::patch('users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role.update');
+                Route::post('users/{user}/impersonate', [ImpersonationController::class, 'store'])->name('users.impersonate');
                 Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
             });
 
