@@ -259,6 +259,9 @@ const telephoneRound = computed<GameTelephoneRound>(() => {
         reveal_step_number: 2,
         reveal_advances_at: null,
         is_reveal_complete: false,
+        active_vote_count: 1,
+        active_voter_ids: [ALICE],
+        eligible_voters_count: 2,
     };
 });
 
@@ -292,8 +295,8 @@ const telephoneChains: GameTelephoneRevealedChain[] = [
         word: 'Château de sable',
         word_group_name: 'Plage',
         steps: [
-            { id: 'rs1', step_number: 1, kind: 'draw', author_id: ALICE, description: null, has_drawing: false, is_hidden: false },
-            { id: 'rs2', step_number: 2, kind: 'describe', author_id: BOB, description: 'Une maison en carton avec des seaux', has_drawing: false, is_hidden: false },
+            { id: 'rs1', step_number: 1, kind: 'draw', author_id: ALICE, description: null, has_drawing: false, is_hidden: false, votes_up: 2, votes_down: 0 },
+            { id: 'rs2', step_number: 2, kind: 'describe', author_id: BOB, description: 'Une maison en carton avec des seaux', has_drawing: false, is_hidden: false, votes_up: 1, votes_down: 0 },
         ],
     },
 ];

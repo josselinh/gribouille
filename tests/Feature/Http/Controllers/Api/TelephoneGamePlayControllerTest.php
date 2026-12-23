@@ -175,12 +175,12 @@ class TelephoneGamePlayControllerTest extends TestCase
                 ->assertOk();
         }
 
-        // Only organizer controls reveal.
+        // Only organizer controls reveal; reveal starts on step 1 so advancing moves to step 2.
         $this->actingAs($alice)->postJson("/api/games/{$game->id}/play/telephone/reveal/next")->assertForbidden();
         $this->actingAs($organizer)->postJson("/api/games/{$game->id}/play/telephone/reveal/next")
             ->assertOk()
             ->assertJsonPath('data.telephone.round.status', GameTelephoneRoundStatus::Revealing->value)
-            ->assertJsonPath('data.telephone.round.reveal_step_number', 1);
+            ->assertJsonPath('data.telephone.round.reveal_step_number', 2);
 
         // Jump reveal directly to organizer's drawing step (chain order is shuffled).
         $this->actingAs($organizer)->postJson("/api/games/{$game->id}/play/telephone/reveal", [

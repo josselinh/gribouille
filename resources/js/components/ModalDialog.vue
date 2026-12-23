@@ -24,8 +24,9 @@ const props = withDefaults(
         isLarge?: boolean;
         hasStickyActions?: boolean;
         isDialogFocused?: boolean;
+        isTranslucent?: boolean;
     }>(),
-    { role: 'dialog', isDismissible: true, isWide: false, isLarge: false, hasStickyActions: true, isDialogFocused: false },
+    { role: 'dialog', isDismissible: true, isWide: false, isLarge: false, hasStickyActions: true, isDialogFocused: false, isTranslucent: false },
 );
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
@@ -80,8 +81,11 @@ function onClick(event: MouseEvent): void {
         :role="role"
         :aria-labelledby="titleId"
         :tabindex="isDialogFocused ? -1 : undefined"
-        class="modal-sheet outline-none mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white dark:bg-zinc-900 p-0 text-left font-normal whitespace-normal text-zinc-900 dark:text-zinc-100 shadow-xl backdrop:bg-zinc-950/40 dark:backdrop:bg-black/60 sm:m-auto sm:rounded-2xl"
-        :class="isLarge ? 'h-[90dvh] sm:max-w-5xl' : isWide ? 'sm:max-w-2xl' : 'sm:max-w-md'"
+        class="modal-sheet outline-none mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-2xl p-0 text-left font-normal whitespace-normal text-zinc-900 dark:text-zinc-100 shadow-xl backdrop:bg-zinc-950/40 dark:backdrop:bg-black/60 sm:m-auto sm:rounded-2xl"
+        :class="[
+            isTranslucent ? 'bg-white/40 dark:bg-zinc-900/40 backdrop-blur-sm' : 'bg-white dark:bg-zinc-900',
+            isLarge ? 'h-[90dvh] sm:max-w-5xl' : isWide ? 'sm:max-w-2xl' : 'sm:max-w-md',
+        ]"
         @cancel="onCancel"
         @click="onClick"
     >

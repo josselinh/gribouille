@@ -13,6 +13,7 @@ use App\Http\Requests\SubmitImpostorGuessRequest;
 use App\Http\Requests\SubmitImpostorStrokeRequest;
 use App\Http\Requests\SubmitImpostorVoteRequest;
 use App\Http\Requests\SubmitTelephoneStepRequest;
+use App\Http\Requests\VoteTelephoneStepRequest;
 use App\Http\Resources\GamePlayResource;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
@@ -354,6 +355,19 @@ class GamePlayController extends Controller
         $play = $this->openPlayOf($game);
         if (! $play->reportTelephoneStep($request->user(), $step)) {
             throw ValidationException::withMessages(['drawing' => __('games.play.cannot_report')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
+     * A player casts or updates their thumbs-up / thumbs-down vote on the active Telephone reveal slide.
+     */
+    public function voteTelephoneStep(VoteTelephoneStepRequest $request, Game $game, GameTelephoneStep $step): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->voteTelephoneStep($request->user(), $step, $request->voteValue())) {
+            throw ValidationException::withMessages(['telephone' => __('games.play.cannot_vote')]);
         }
 
         return new GamePlayResource($play);

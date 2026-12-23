@@ -132,7 +132,9 @@
         "impostorGuess": "{name} tried the word {word}",
         "impostorVoting": "Players are voting…",
         "impostorVoted": "{name} has voted",
-        "telephoneReady": "{name} is ready"
+        "telephoneReady": "{name} is ready",
+        "telephoneVoting": "Voting is open!",
+        "telephoneVoted": "{name} has voted"
     },
     "spectators": {
         "title": "Spectators ({count})",
@@ -249,7 +251,11 @@
         "previous": "Previous",
         "next": "Next",
         "nextAlbum": "Next album",
-        "newRound": "New round"
+        "newRound": "New round",
+        "voteUp": "Thumbs up (+50 pts)",
+        "voteDown": "Thumbs down (−25 pts)",
+        "votesProgress": "{voted} / {total} voted",
+        "yourStep": "Your step — waiting for others to vote…"
     },
     "impostor": {
         "phases": {

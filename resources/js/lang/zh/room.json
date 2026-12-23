@@ -132,7 +132,9 @@
         "impostorGuess": "{name} 尝试了词语 {word}",
         "impostorVoting": "玩家正在投票…",
         "impostorVoted": "{name} 已投票",
-        "telephoneReady": "{name} 已准备好"
+        "telephoneReady": "{name} 已准备好",
+        "telephoneVoting": "投票已开始！",
+        "telephoneVoted": "{name} 已投票"
     },
     "spectators": {
         "title": "观众（{count}）",
@@ -249,7 +251,11 @@
         "previous": "上一个",
         "next": "下一个",
         "nextAlbum": "下一本相册",
-        "newRound": "新一轮"
+        "newRound": "新一轮",
+        "voteUp": "赞 (+50 分)",
+        "voteDown": "踩 (−25 分)",
+        "votesProgress": "{voted} / {total} 已投票",
+        "yourStep": "你的步骤 — 等待他人投票…"
     },
     "impostor": {
         "phases": {

@@ -4,6 +4,7 @@ namespace App\Services\GamePlays;
 
 use App\Enums\GameTelephoneRoundStatus;
 use App\Enums\GameTelephoneStepKind;
+use App\Enums\GameTelephoneVoteValue;
 use App\Events\GamePlayUpdated;
 use App\Http\Controllers\Api\GameDrawingController;
 use App\Jobs\AdvanceGamePlay;
@@ -12,6 +13,7 @@ use App\Models\GamePlay;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneRound;
 use App\Models\GameTelephoneStep;
+use App\Models\GameTelephoneStepVote;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -134,6 +136,10 @@ class TelephoneEngine
             return false;
         }
 
+        if ($step->isReady()) {
+            return false;
+        }
+
         $now = now();
         $deadline = $round->step_ends_at;
         $isDraw = $step->isDraw();
@@ -189,16 +195,99 @@ class TelephoneEngine
         }
 
         $step = $this->stepOfUser($round, $user, $round->current_step);
-        if ($step === null) {
+        if ($step === null || $step->isReady()) {
             return false;
         }
 
-        if ($step->isReady()) {
-            $step->update(['ready_at' => null]);
-            GamePlayUpdated::dispatch($play);
+        return true;
+    }
+
+    /**
+     * Records or changes a player's thumbs-up / thumbs-down vote on the currently active reveal slide, adjusting the
+     * step author's score and advancing shortly once every eligible connected player has voted.
+     */
+    public function voteStep(GamePlay $play, User $user, GameTelephoneStep $step, GameTelephoneVoteValue $value): bool
+    {
+        $round = $play->currentTelephoneRound();
+        if ($play->isPaused() || $round === null || ! $round->isRevealing()) {
+            return false;
+        }
+        if ($play->participationOf($user) === null || $step->isAuthoredBy($user) || ! $step->hasContent()) {
+            return false;
         }
 
+        $step->loadMissing('chain.round');
+        if ($step->chain->round->game_play_id !== $play->getKey() || $step->chain->round->getKey() !== $round->getKey()) {
+            return false;
+        }
+        if ($step->chain->position !== $round->reveal_chain_index || $step->step_number !== $round->reveal_step_number) {
+            return false;
+        }
+        if ($step->votes_scored_at !== null) {
+            return false;
+        }
+
+        /** @var ?GameTelephoneStepVote $existing */
+        $existing = $step->votes()->where('user_id', $user->getKey())->first();
+        if ($existing !== null && $existing->value === $value) {
+            return true;
+        }
+
+        if ($existing !== null) {
+            $existing->update(['value' => $value]);
+        } else {
+            $step->votes()->create([
+                'user_id' => $user->getKey(),
+                'value' => $value,
+            ]);
+        }
+
+        $eligibleVoterIds = $this->eligibleVoterIds($play, $round, $step);
+        if ($eligibleVoterIds !== []) {
+            $votedCount = $step->votes()->whereIn('user_id', $eligibleVoterIds)->count();
+            if ($votedCount >= count($eligibleVoterIds)) {
+                $this->scoreRevealStep($play, $step);
+                $advanceAt = now()->addMilliseconds(GamePlay::TELEPHONE_REVEAL_ADVANCE_DELAY_MS);
+                if ($round->reveal_advances_at === null || $advanceAt->lt($round->reveal_advances_at)) {
+                    $round->update(['reveal_advances_at' => $advanceAt]);
+                    AdvanceGamePlay::dispatch($play)->delay($advanceAt);
+                }
+            }
+        }
+
+        GamePlayUpdated::dispatch($play);
+
         return true;
+    }
+
+    /**
+     * Connected players eligible to vote on `$step` (every active player except the step's author).
+     *
+     * @return list<string>
+     */
+    public function eligibleVoterIds(GamePlay $play, GameTelephoneRound $round, GameTelephoneStep $step): array
+    {
+        return array_values(array_filter(
+            $this->activePlayerIds($play, $round),
+            fn (string $playerId): bool => $playerId !== $step->author_id,
+        ));
+    }
+
+    /**
+     * Returns the step currently shown as the active votable slide of `$round`, if any.
+     */
+    public function activeRevealStep(GameTelephoneRound $round): ?GameTelephoneStep
+    {
+        if (! $round->isRevealing() || $round->reveal_step_number < 1) {
+            return null;
+        }
+
+        return GameTelephoneStep::query()
+            ->whereHas('chain', fn ($query) => $query
+                ->where('game_telephone_round_id', $round->getKey())
+                ->where('position', $round->reveal_chain_index))
+            ->where('step_number', $round->reveal_step_number)
+            ->first();
     }
 
     /**
@@ -536,21 +625,23 @@ class TelephoneEngine
             return true;
         }
 
-        $revealAdvancesAt = $play->isOrganizerAbsent()
-            ? now()->addSeconds(GamePlay::TELEPHONE_AUTO_REVEAL_SECONDS)
-            : null;
-
         $round->update([
             'status' => GameTelephoneRoundStatus::Revealing,
             'step_started_at' => null,
             'step_ends_at' => null,
             'reveal_chain_index' => 0,
-            'reveal_step_number' => 0,
-            'reveal_advances_at' => $revealAdvancesAt,
+            'reveal_step_number' => 1,
+            'reveal_advances_at' => null,
         ]);
 
-        if ($revealAdvancesAt !== null) {
-            AdvanceGamePlay::dispatch($play)->delay($revealAdvancesAt);
+        $chainsCount = $round->chains()->count();
+        $this->skipEmptyRevealSteps($round, $chainsCount);
+
+        $nextAt = $this->nextRevealDeadline($play, $round, $chainsCount);
+        $round->update(['reveal_advances_at' => $nextAt]);
+
+        if ($nextAt !== null) {
+            AdvanceGamePlay::dispatch($play)->delay($nextAt);
         }
 
         return true;
@@ -558,15 +649,6 @@ class TelephoneEngine
 
     private function advanceRevealingAutoplay(GamePlay $play, GameTelephoneRound $round): bool
     {
-        if (! $play->isOrganizerAbsent()) {
-            if ($round->reveal_advances_at === null) {
-                return false;
-            }
-            $round->update(['reveal_advances_at' => null]);
-
-            return true;
-        }
-
         $chainsCount = $round->chains()->count();
         if ($round->isRevealComplete($chainsCount)) {
             if ($round->reveal_advances_at === null) {
@@ -578,9 +660,11 @@ class TelephoneEngine
         }
 
         if ($round->reveal_advances_at === null) {
-            $nextAt = now()->addSeconds(GamePlay::TELEPHONE_AUTO_REVEAL_SECONDS);
+            $nextAt = $this->nextRevealDeadline($play, $round, $chainsCount);
             $round->update(['reveal_advances_at' => $nextAt]);
-            AdvanceGamePlay::dispatch($play)->delay($nextAt);
+            if ($nextAt !== null) {
+                AdvanceGamePlay::dispatch($play)->delay($nextAt);
+            }
 
             return true;
         }
@@ -589,10 +673,15 @@ class TelephoneEngine
             return false;
         }
 
+        $activeStep = $this->activeRevealStep($round);
+        if ($activeStep !== null) {
+            $this->scoreRevealStep($play, $activeStep);
+        }
+
         $this->stepRevealForward($round, $chainsCount);
-        $nextAt = $round->isRevealComplete($chainsCount)
-            ? null
-            : now()->addSeconds(GamePlay::TELEPHONE_AUTO_REVEAL_SECONDS);
+        $this->skipEmptyRevealSteps($round, $chainsCount);
+
+        $nextAt = $this->nextRevealDeadline($play, $round, $chainsCount);
         $round->update(['reveal_advances_at' => $nextAt]);
 
         if ($nextAt !== null) {
@@ -600,6 +689,38 @@ class TelephoneEngine
         }
 
         return true;
+    }
+
+    private function nextRevealDeadline(GamePlay $play, GameTelephoneRound $round, int $chainsCount): ?Carbon
+    {
+        if ($round->isRevealComplete($chainsCount)) {
+            return null;
+        }
+
+        $activeStep = $this->activeRevealStep($round);
+        if ($activeStep === null || ! $activeStep->hasContent()) {
+            return now()->addSeconds(GamePlay::TELEPHONE_AUTO_REVEAL_SECONDS);
+        }
+
+        $eligibleVoterIds = $this->eligibleVoterIds($play, $round, $activeStep);
+        if ($eligibleVoterIds === []) {
+            return now()->addSeconds(GamePlay::TELEPHONE_AUTO_REVEAL_SECONDS);
+        }
+
+        return now()->addSeconds(GamePlay::TELEPHONE_REVEAL_VOTE_SECONDS);
+    }
+
+    private function skipEmptyRevealSteps(GameTelephoneRound $round, int $chainsCount): void
+    {
+        while (! $round->isRevealComplete($chainsCount)) {
+            $activeStep = $this->activeRevealStep($round);
+            if ($activeStep !== null && $activeStep->hasContent()) {
+                return;
+            }
+            if (! $this->stepRevealForward($round, $chainsCount)) {
+                return;
+            }
+        }
     }
 
     private function stepRevealForward(GameTelephoneRound $round, int $chainsCount): bool
@@ -616,10 +737,51 @@ class TelephoneEngine
 
         $round->update([
             'reveal_chain_index' => $round->reveal_chain_index + 1,
-            'reveal_step_number' => 0,
+            'reveal_step_number' => 1,
         ]);
 
         return true;
+    }
+
+    private function scoreRevealStep(GamePlay $play, GameTelephoneStep $step): void
+    {
+        if ($step->votes_scored_at !== null) {
+            return;
+        }
+
+        $step->update(['votes_scored_at' => now()]);
+
+        if ($step->author_id === null) {
+            return;
+        }
+
+        $delta = $step->votes()
+            ->get()
+            ->sum(fn (GameTelephoneStepVote $vote): int => $this->pointsForVote($vote->value));
+
+        $this->adjustParticipantScore($play, $step->author_id, $delta);
+    }
+
+    private function pointsForVote(GameTelephoneVoteValue $value): int
+    {
+        return $value === GameTelephoneVoteValue::Up
+            ? GamePlay::TELEPHONE_REVEAL_VOTE_UP_POINTS
+            : GamePlay::TELEPHONE_REVEAL_VOTE_DOWN_POINTS;
+    }
+
+    private function adjustParticipantScore(GamePlay $play, string $userId, int $delta): void
+    {
+        if ($delta === 0) {
+            return;
+        }
+
+        $participant = $play->participants()->where('user_id', $userId)->first();
+        if ($participant === null) {
+            return;
+        }
+
+        $nextScore = max(0, (int) $participant->participation->score + $delta);
+        $play->participants()->updateExistingPivot($userId, ['score' => $nextScore]);
     }
 
     /**

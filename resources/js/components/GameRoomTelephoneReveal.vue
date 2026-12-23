@@ -4,12 +4,13 @@ import { useI18n } from 'vue-i18n';
 import { telephoneStepDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import { useToasts } from '@/composables/useToasts';
-import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import type { GamePlayParticipant, GameTelephoneRevealedChain, GameTelephoneRound } from '@/types/models';
+import { focusRingClass } from '@/lib/buttons';
+import type { GamePlayParticipant, GameTelephoneRevealedChain, GameTelephoneRound, GameTelephoneVoteValue } from '@/types/models';
 
 /**
- * Mobile-first reveal screen for a Telephone round: displays the active album step by step
- * (starting word -> drawings -> descriptions) with compact organizer navigation controls.
+ * Reveal screen for a Telephone round: displays each album step by step with thumbs-up (+50) / thumbs-down (-25)
+ * voting on the active step. The reveal advances automatically once every eligible connected player has voted
+ * (or when the fallback timer expires).
  */
 const props = defineProps<{
     gameId: string;
@@ -24,18 +25,45 @@ const props = defineProps<{
     jumpReveal: (chainIndex: number, stepNumber: number) => Promise<void>;
     nextRound: () => Promise<void>;
     reportStep: (stepId: string) => Promise<void>;
+    voteStep?: (stepId: string, value: GameTelephoneVoteValue) => Promise<void>;
     requestEnd: () => void;
 }>();
 
 const { t } = useI18n();
 const { showToast } = useToasts();
 const feedEl = ref<HTMLElement | null>(null);
-const isBusy = ref(false);
+const isVoting = ref(false);
 const reportingId = ref<string | null>(null);
 
 const activeChain = computed(
     () => props.chains.find((chain) => chain.position === props.round.reveal_chain_index) ?? props.chains.at(-1) ?? null,
 );
+const activeStep = computed(() => {
+    const chain = activeChain.value;
+    if (!chain || props.round.reveal_step_number < 1) {
+        return null;
+    }
+
+    return chain.steps.find((step) => step.step_number === props.round.reveal_step_number) ?? null;
+});
+const canVoteActiveStep = computed(() => {
+    const step = activeStep.value;
+    if (!step || props.readOnly || !props.myId || !props.voteStep) {
+        return false;
+    }
+    if (step.author_id === props.myId || step.is_hidden) {
+        return false;
+    }
+    if (step.kind === 'draw' && !step.has_drawing) {
+        return false;
+    }
+    if (step.kind === 'describe' && !step.description?.trim()) {
+        return false;
+    }
+
+    return true;
+});
+const isMyActiveStep = computed(() => Boolean(activeStep.value && props.myId && activeStep.value.author_id === props.myId));
 const visiblePair = computed(() => {
     const chain = activeChain.value;
     if (!chain) {
@@ -75,8 +103,6 @@ const visiblePair = computed(() => {
         steps: steps.slice(lastDrawIndex, lastDrawIndex + 2),
     };
 });
-const canGoPrevious = computed(() => props.round.reveal_chain_index > 0 || props.round.reveal_step_number > 0);
-const canGoNextAlbum = computed(() => props.round.reveal_chain_index + 1 < props.round.chains_count);
 
 function participantName(userId: string | null): string {
     return userId ? (props.participants.find((p) => p.id === userId)?.name ?? '') : '';
@@ -90,25 +116,18 @@ watch(
     },
 );
 
-async function run(action: () => Promise<void>): Promise<void> {
-    if (isBusy.value) {
+async function handleVote(value: GameTelephoneVoteValue): Promise<void> {
+    const step = activeStep.value;
+    if (!step || !canVoteActiveStep.value || !props.voteStep || isVoting.value || step.my_vote === value) {
         return;
     }
-    isBusy.value = true;
+    isVoting.value = true;
     try {
-        await action();
+        await props.voteStep(step.id, value);
     } catch {
         showToast(t('common.unexpectedError'), 'error');
     } finally {
-        isBusy.value = false;
-    }
-}
-
-async function goPrevious(): Promise<void> {
-    if (props.round.reveal_step_number > 0) {
-        await run(() => props.jumpReveal(props.round.reveal_chain_index, props.round.reveal_step_number - 1));
-    } else if (props.round.reveal_chain_index > 0) {
-        await run(() => props.jumpReveal(props.round.reveal_chain_index - 1, props.round.total_steps));
+        isVoting.value = false;
     }
 }
 
@@ -201,20 +220,47 @@ async function handleReport(stepId: string): Promise<void> {
         </div>
 
         <div
-            v-if="isOrganizer && (!round.is_reveal_complete || canGoPrevious || canGoNextAlbum)"
-            class="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-zinc-100 bg-zinc-50/70 px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-950/50"
+            v-if="activeStep && (canVoteActiveStep || isMyActiveStep)"
+            class="flex shrink-0 flex-wrap items-center justify-center gap-3 border-t border-zinc-100 bg-zinc-50/70 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-950/50"
         >
-            <button type="button" :class="[secondaryButtonClass, 'h-9 px-2.5! py-0! text-xs!']" :disabled="isBusy || !canGoPrevious" @click="goPrevious">
-                <AppIcon name="chevron-left" class="size-4!" />
-                <span>{{ $t('room.telephone.previous') }}</span>
-            </button>
-            <button v-if="!round.is_reveal_complete" type="button" :class="[primaryButtonClass, 'h-9 px-3! py-0! text-xs!']" :disabled="isBusy" @click="run(advanceReveal)">
-                <span>{{ $t('room.telephone.next') }}</span>
-                <AppIcon name="chevron-right" class="size-4!" />
-            </button>
-            <button v-if="canGoNextAlbum" type="button" :class="[secondaryButtonClass, 'h-9 px-2.5! py-0! text-xs!']" :disabled="isBusy" @click="run(() => jumpReveal(round.reveal_chain_index + 1, 0))">
-                {{ $t('room.telephone.nextAlbum') }}
-            </button>
+            <template v-if="canVoteActiveStep">
+                <button
+                    type="button"
+                    class="inline-flex h-10 min-w-24 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors disabled:opacity-60"
+                    :class="[
+                        focusRingClass,
+                        activeStep.my_vote === 'up'
+                            ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950'
+                            : 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900 dark:bg-zinc-900 dark:text-emerald-400 dark:hover:bg-emerald-950/50',
+                    ]"
+                    :aria-label="$t('room.telephone.voteUp')"
+                    :aria-pressed="activeStep.my_vote === 'up'"
+                    :disabled="isVoting"
+                    @click="handleVote('up')"
+                >
+                    <AppIcon name="thumbs-up" class="size-5!" />
+                </button>
+                <button
+                    type="button"
+                    class="inline-flex h-10 min-w-24 items-center justify-center rounded-lg border px-4 text-sm font-semibold transition-colors disabled:opacity-60"
+                    :class="[
+                        focusRingClass,
+                        activeStep.my_vote === 'down'
+                            ? 'border-red-600 bg-red-600 text-white dark:border-red-500 dark:bg-red-500 dark:text-zinc-950'
+                            : 'border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-950/50',
+                    ]"
+                    :aria-label="$t('room.telephone.voteDown')"
+                    :aria-pressed="activeStep.my_vote === 'down'"
+                    :disabled="isVoting"
+                    @click="handleVote('down')"
+                >
+                    <AppIcon name="thumbs-down" class="size-5!" />
+                </button>
+            </template>
+
+            <p v-else-if="isMyActiveStep" class="w-full text-center text-xs text-zinc-500 dark:text-zinc-400">
+                {{ $t('room.telephone.yourStep') }}
+            </p>
         </div>
     </div>
 </template>

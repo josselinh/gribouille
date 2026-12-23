@@ -171,6 +171,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('telephone/reveal', 'jumpTelephoneReveal')->name('telephone.reveal.jump');
             Route::post('telephone/next-round', 'startNextTelephoneRound')->name('telephone.next-round');
             Route::post('telephone/steps/{step}/report', 'reportTelephoneStep')->middleware('throttle:10,1')->name('telephone.steps.report');
+            Route::post('telephone/steps/{step}/vote', 'voteTelephoneStep')->middleware('throttle:30,1')->name('telephone.steps.vote');
             Route::post('impostor/stroke', 'submitImpostorStroke')->name('impostor.stroke');
             Route::post('impostor/vote', 'voteImpostor')->name('impostor.vote');
             Route::post('impostor/guess', 'submitImpostorGuess')->name('impostor.guess');

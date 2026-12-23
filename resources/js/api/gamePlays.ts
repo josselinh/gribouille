@@ -216,6 +216,13 @@ export async function reportTelephoneStep(gameId: string, stepId: string): Promi
     return data.data;
 }
 
+/** Casts or changes a player's thumbs-up / thumbs-down vote on the active Telephone reveal slide. */
+export async function voteTelephoneStep(gameId: string, stepId: string, value: 'up' | 'down'): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/telephone/steps/${stepId}/vote`, { value });
+
+    return data.data;
+}
+
 /** Address of a Telephone step's drawing image. */
 export function telephoneStepDrawingUrl(gameId: string, stepId: string): string {
     return `/api/games/${gameId}/play/telephone/steps/${stepId}/drawing`;
