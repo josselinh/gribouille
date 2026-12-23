@@ -217,5 +217,17 @@
             "device": "Navigateur / Appareil",
             "lastActivity": "Dernière activité"
         }
+    },
+    "impersonation": {
+        "button": "Incarner",
+        "confirmTitle": "Incarner {name} ?",
+        "confirmMessage": "Vous serez connecté en tant que cet utilisateur jusqu'à votre retour sur votre compte administrateur.",
+        "confirmButton": "Incarner",
+        "banner": "Vous incarnez {name}.",
+        "leave": "Arrêter d'incarner",
+        "startedToast": "Vous incarnez maintenant {name}.",
+        "endedToast": "Retour sur votre compte administrateur.",
+        "failed": "Impossible d'incarner cet utilisateur.",
+        "leaveFailed": "Impossible de revenir sur votre compte administrateur."
     }
 }

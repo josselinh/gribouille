@@ -217,5 +217,17 @@
             "device": "浏览器 / 设备",
             "lastActivity": "最后活动"
         }
+    },
+    "impersonation": {
+        "button": "模拟登录",
+        "confirmTitle": "模拟登录为 {name}？",
+        "confirmMessage": "在返回管理员账户之前，您将以该用户身份登录。",
+        "confirmButton": "模拟登录",
+        "banner": "您正在以 {name} 的身份登录。",
+        "leave": "退出模拟登录",
+        "startedToast": "已以 {name} 的身份登录。",
+        "endedToast": "已返回管理员账户。",
+        "failed": "无法模拟登录该用户。",
+        "leaveFailed": "无法返回管理员账户。"
     }
 }

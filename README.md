@@ -24,7 +24,7 @@ It runs at <https://gribouille.josselinh.fr/>.
 - **Logging in**: with an email address and a password, with a Google account, or, on a TV or a computer, by confirming with your phone, without typing the password.
 - **Notifications** in the app, updated in real time, and by email if you want them.
 - **Interface in English, French, German and Simplified Chinese**, a version of the site per language of the content (English, French, German), light and dark themes, six styles, installable as a web app.
-- **Administration & moderation (`/admin`)**: dashboard with platform statistics, user management (search, filters, renaming, suspension with reason, role management, deletion), moderation of reported drawings (approve to show in game results or keep hidden), and game room exclusions history, accessible to administrators and moderators (scoped permissions).
+- **Administration & moderation (`/admin`)**: dashboard with platform statistics, user management (search, filters, renaming, suspension with reason, role management, deletion, impersonation), moderation of reported drawings (approve to show in game results or keep hidden), and game room exclusions history, accessible to administrators and moderators (scoped permissions).
 
 ## Tech stack
 

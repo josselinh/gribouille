@@ -56,6 +56,7 @@ export const useAuthStore = defineStore('auth', () => {
     const isAdmin = computed(() => user.value?.role === 'admin');
     const isModerator = computed(() => user.value?.role === 'moderator');
     const isStaff = computed(() => isAdmin.value || isModerator.value);
+    const isImpersonating = computed(() => user.value?.impersonator != null);
 
     /**
      * Stores the user and applies their theme, style and language, whatever the version of the site (a visitor keeps the
@@ -170,6 +171,21 @@ export const useAuthStore = defineStore('auth', () => {
         user.value = null;
     }
 
+    /** Starts impersonating another user (admin only). */
+    async function impersonate(userId: string): Promise<void> {
+        const { data } = await http.post<ResourceResponse<User>>(`/api/admin/users/${userId}/impersonate`);
+        setUser(data.data);
+    }
+
+    /** Leaves the current impersonation and restores the original admin session; returns the impersonated user's ID. */
+    async function stopImpersonating(): Promise<string | null> {
+        const impersonatedUserId = user.value?.id ?? null;
+        const { data } = await http.post<ResourceResponse<User>>('/api/impersonate/leave');
+        setUser(data.data);
+
+        return impersonatedUserId;
+    }
+
     /** Forgets the current user locally, e.g. after the session expired server-side. */
     function clear(): void {
         user.value = null;
@@ -182,6 +198,7 @@ export const useAuthStore = defineStore('auth', () => {
         isAdmin,
         isModerator,
         isStaff,
+        isImpersonating,
         fetchUser,
         ensureLoaded,
         refreshIfStale,
@@ -196,6 +213,8 @@ export const useAuthStore = defineStore('auth', () => {
         updatePreferences,
         unlinkGoogle,
         deleteAccount,
+        impersonate,
+        stopImpersonating,
         clear,
     };
 });

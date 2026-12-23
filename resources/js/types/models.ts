@@ -56,6 +56,8 @@ export interface User {
     /** Whether each kind of email is sent to the user. */
     email_notifications: Record<EmailNotification, boolean>;
     created_at: string | null;
+    /** Present while an administrator is impersonating this account. */
+    impersonator: Pick<User, 'id' | 'name'> | null;
 }
 
 /** A user as returned by the administration users list (`GET /api/admin/users`). */
