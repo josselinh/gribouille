@@ -185,6 +185,7 @@ class GameResource extends JsonResource
         }
 
         if ($play->mode === GameMode::Impostor) {
+            $participantsById = $participants->keyBy('id');
             $impostorRounds = $play->impostorRounds()
                 ->with('impostor')
                 ->where('status', GameImpostorRoundStatus::Ended)
@@ -200,6 +201,16 @@ class GameResource extends JsonResource
                     'impostor_guess' => $round->impostor_guess,
                     'outcome' => $round->outcome?->value,
                     'has_drawing' => $round->drawing_path !== null && ! $round->is_hidden,
+                    'players' => collect($round->players ?? [])
+                        ->map(fn (array $entry): ?array => ($player = $serializeUser($participantsById->get($entry['user_id'] ?? ''))) === null ? null : [
+                            'id' => $player['id'],
+                            'name' => $player['name'],
+                            'color' => $entry['color'] ?? '#000000',
+                            'is_impostor' => ($entry['user_id'] ?? null) === $round->impostor_id,
+                        ])
+                        ->filter()
+                        ->values()
+                        ->all(),
                 ])
                 ->all();
 

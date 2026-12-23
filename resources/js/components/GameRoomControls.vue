@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import AppIcon, { type IconName } from '@/components/AppIcon.vue';
+import AppIcon from '@/components/AppIcon.vue';
 import { focusRingClass } from '@/lib/buttons';
 import { areRoomSoundsMuted, setRoomSoundsMuted } from '@/lib/roomSounds';
-import type { DrawingToolsPosition } from '@/types/models';
 
 /**
  * The controls of the room of a game, at the end of the line about the turn (or of the waiting room's title): the time
@@ -24,15 +23,12 @@ withDefaults(
         showsDownload?: boolean;
         canDownload?: boolean;
         showsSounds?: boolean;
-        showsToolsPosition?: boolean;
-        toolsPosition?: DrawingToolsPosition;
         showsFullscreen?: boolean;
         isFullscreen?: boolean;
     }>(),
     {
         canDownload: true,
         showsSounds: true,
-        toolsPosition: 'right',
     },
 );
 
@@ -42,25 +38,12 @@ const emit = defineEmits<{
     togglePause: [];
     end: [];
     download: [];
-    toggleToolsPosition: [];
     toggleFullscreen: [];
 }>();
 
 const buttonBaseClass = 'flex size-9 items-center justify-center rounded-lg disabled:opacity-40';
 const buttonToneClass = 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
 const buttonClass = `${buttonBaseClass} ${buttonToneClass}`;
-
-const TOOLS_POSITION_LABEL_KEYS: Record<DrawingToolsPosition, string> = {
-    right: 'room.tools.moveLeft',
-    left: 'room.tools.splitSides',
-    split: 'room.tools.moveRight',
-};
-
-const TOOLS_POSITION_ICONS: Record<DrawingToolsPosition, IconName> = {
-    right: 'tools-right',
-    left: 'tools-left',
-    split: 'tools-split',
-};
 </script>
 
 <template>
@@ -120,17 +103,6 @@ const TOOLS_POSITION_ICONS: Record<DrawingToolsPosition, IconName> = {
         >
             <AppIcon :name="areRoomSoundsMuted ? 'muted' : 'sound'" />
             <span class="sr-only">{{ $t('room.sounds') }}</span>
-        </button>
-        <button
-            v-if="showsToolsPosition"
-            type="button"
-            :class="[buttonClass, focusRingClass]"
-            :aria-pressed="toolsPosition !== 'right'"
-            :title="$t(TOOLS_POSITION_LABEL_KEYS[toolsPosition])"
-            @click="emit('toggleToolsPosition')"
-        >
-            <AppIcon :name="TOOLS_POSITION_ICONS[toolsPosition]" />
-            <span class="sr-only">{{ $t(TOOLS_POSITION_LABEL_KEYS[toolsPosition]) }}</span>
         </button>
         <button
             v-if="showsDownload"

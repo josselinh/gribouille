@@ -36,14 +36,6 @@
     "preferences": {
         "saved": "Vos préférences ont été enregistrées.",
         "failed": "Impossible d’enregistrer vos préférences. Réessayez.",
-        "drawingToolsPosition": {
-            "title": "Dessin",
-            "label": "Position des outils de dessin",
-            "description": "Choisissez de quel côté de la zone de dessin s’affichent les outils lorsque votre écran est assez large.",
-            "right": "À droite",
-            "left": "À gauche",
-            "split": "Des deux côtés"
-        },
         "theme": {
             "title": "Thème",
             "system": "Système",

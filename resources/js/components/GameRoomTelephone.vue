@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
@@ -8,7 +8,6 @@ import GameRoomRanking from '@/components/GameRoomRanking.vue';
 import GameRoomTelephonePlay from '@/components/GameRoomTelephonePlay.vue';
 import GameRoomTelephoneReveal from '@/components/GameRoomTelephoneReveal.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
-import { useDrawingToolsPosition } from '@/composables/useDrawingToolsPosition';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass, primaryButtonClass } from '@/lib/buttons';
 import type {
@@ -56,10 +55,59 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { toolsPosition, toggleToolsPosition } = useDrawingToolsPosition();
 const playRef = ref<InstanceType<typeof GameRoomTelephonePlay> | null>(null);
 const isRankingOpen = ref(false);
-const isTyping = ref(false);
+const isChatOpen = ref(false);
+const isDescribeTyping = ref(false);
+const focusChatInput = ref(false);
+const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
+let ignoreFocusUntil = 0;
+
+const isPortrait = ref(false);
+function updateIsPortrait(): void {
+    const orientationType = window.screen.orientation?.type;
+    isPortrait.value = orientationType ? orientationType.startsWith('portrait') : window.innerHeight >= window.innerWidth;
+}
+onMounted(() => {
+    updateIsPortrait();
+    window.screen.orientation?.addEventListener('change', updateIsPortrait);
+    window.addEventListener('resize', updateIsPortrait);
+});
+onUnmounted(() => {
+    window.screen.orientation?.removeEventListener('change', updateIsPortrait);
+    window.removeEventListener('resize', updateIsPortrait);
+});
+
+const isChatReadOnly = computed(() => Boolean(props.readOnly || props.watching));
+
+function openChat(withInputFocus: boolean): void {
+    if (isChatReadOnly.value || isChatOpen.value || Date.now() < ignoreFocusUntil) {
+        return;
+    }
+    if (withInputFocus && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+    }
+    focusChatInput.value = withInputFocus;
+    isChatOpen.value = true;
+    if (withInputFocus) {
+        void nextTick().then(() => {
+            if (isChatOpen.value && focusChatInput.value) {
+                modalChatRef.value?.focusInput();
+                window.setTimeout(() => {
+                    if (isChatOpen.value && focusChatInput.value) {
+                        modalChatRef.value?.focusInput();
+                    }
+                }, 50);
+            }
+        });
+    }
+}
+
+function closeChat(): void {
+    ignoreFocusUntil = Date.now() + 250;
+    isChatOpen.value = false;
+    focusChatInput.value = false;
+}
 
 const timer = computed(() => {
     if (props.secondsLeft === null || props.round?.status !== 'playing') {
@@ -69,12 +117,12 @@ const timer = computed(() => {
     return `${Math.floor(props.secondsLeft / 60)}:${String(props.secondsLeft % 60).padStart(2, '0')}`;
 });
 const isLastSeconds = computed(() => props.round?.status === 'playing' && (props.secondsLeft ?? 99) <= 10);
-const showsChat = computed(() => Boolean(props.watching || props.round?.status === 'revealing' || props.isPaused));
+const showsChat = true;
 const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone') : t('room.chat.message')));
 </script>
 
 <template>
-    <main class="relative mx-auto flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3" :class="readOnly ? 'max-w-7xl' : 'max-w-6xl'">
+    <main class="relative flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3">
         <!-- Compact top bar -->
         <div class="flex min-h-9 shrink-0 items-center justify-between gap-2">
             <div class="flex min-w-0 flex-1 items-center gap-2" aria-live="polite">
@@ -83,7 +131,7 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                     class="inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
                 >
                     <AppIcon name="eye" class="size-3.5!" />
-                    <span class="sr-only sm:not-sr-only">{{ readOnly ? $t('room.watch.tvBadge') : $t('room.watch.badge') }}</span>
+                    <span class="sr-only sm:not-sr-only">{{ $t('room.watch.badge') }}</span>
                 </span>
                 <span v-if="isPaused" class="truncate text-sm font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
                 <template v-else-if="round?.status === 'playing'">
@@ -115,12 +163,9 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-end="isOrganizer"
-                    :shows-tools-position="round?.status === 'playing' && myStep?.kind === 'draw' && !playRef?.leavesMoreRoomBelow"
-                    :tools-position="toolsPosition"
                     @open-ranking="isRankingOpen = true"
                     @toggle-pause="emit('togglePause')"
                     @end="emit('requestEnd')"
-                    @toggle-tools-position="toggleToolsPosition"
                 />
                 <button
                     type="button"
@@ -136,18 +181,35 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
         </div>
 
         <!-- Body -->
-        <div v-if="isPaused" class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+        <div v-if="isPaused" class="flex min-h-0 w-full flex-1 gap-2">
             <GameRoomChat
                 :lines="lines"
                 :participants="participants"
                 :my-id="myId"
                 :field-label="chatFieldLabel"
                 :send="send"
-                :read-only="readOnly"
+                :read-only="isChatReadOnly"
             />
+            <aside class="hidden w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex xl:w-[28rem] dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="shrink-0 border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.ranking') }}</h2>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                    <GameRoomRanking
+                        :participants="participants"
+                        :turn="null"
+                        :my-id="myId"
+                        :only-organizer-draws="false"
+                        :can-moderate="!watching"
+                        :is-organizer="isOrganizer"
+                        :my-votes="myVotes"
+                        @moderate="(p) => emit('moderate', p)"
+                    />
+                </div>
+            </aside>
         </div>
 
-        <div v-else class="flex min-h-0 flex-1 flex-col gap-2" :class="showsChat && !isTyping && 'landscape:flex-row'">
+        <div v-else class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:flex-row">
             <GameRoomTelephonePlay
                 v-if="round?.status === 'playing'"
                 ref="playRef"
@@ -159,6 +221,7 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                 :submit-step="submitStep"
                 :unready-step="unreadyStep"
                 :report-step="reportStep"
+                @describe-typing-change="isDescribeTyping = $event"
             />
             <GameRoomTelephoneReveal
                 v-else-if="round?.status === 'revealing'"
@@ -169,7 +232,7 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                 :my-id="myId"
                 :is-organizer="isOrganizer"
                 :connected-count="connectedCount"
-                :read-only="readOnly"
+                :read-only="isChatReadOnly"
                 :advance-reveal="advanceReveal"
                 :jump-reveal="jumpReveal"
                 :next-round="nextRound"
@@ -178,26 +241,95 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
             />
 
             <div
-                v-if="showsChat"
-                class="flex min-h-0 flex-col"
+                v-if="showsChat && !(isDescribeTyping && isPortrait)"
+                class="flex min-h-0 flex-col gap-2 sm:landscape:ml-auto sm:landscape:min-w-72 sm:landscape:max-w-md sm:landscape:flex-1"
                 :class="
-                    isTyping
-                        ? 'shrink-0'
-                        : 'max-h-48 min-h-36 shrink-0 landscape:max-h-none landscape:w-64 sm:landscape:w-80'
+                    round?.status === 'revealing'
+                        ? isChatReadOnly
+                            ? 'h-[4.5rem] shrink-0 sm:landscape:h-auto sm:landscape:shrink'
+                            : 'h-[7.75rem] shrink-0 sm:landscape:h-auto sm:landscape:shrink'
+                        : 'flex-1'
                 "
             >
+                <aside class="hidden max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex dark:border-zinc-800 dark:bg-zinc-900">
+                    <div class="shrink-0 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+                        <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.ranking') }}</h2>
+                    </div>
+                    <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                        <GameRoomRanking
+                            :participants="participants"
+                            :turn="null"
+                            :my-id="myId"
+                            :only-organizer-draws="false"
+                            :can-moderate="!watching"
+                            :is-organizer="isOrganizer"
+                            :my-votes="myVotes"
+                            @moderate="(p) => emit('moderate', p)"
+                        />
+                    </div>
+                </aside>
+
                 <GameRoomChat
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
                     :field-label="chatFieldLabel"
                     :send="send"
-                    :read-only="readOnly"
-                    :hide-lines="isTyping"
-                    @typing-change="isTyping = $event"
+                    :read-only="isChatReadOnly"
+                    @focus-content="() => { if (isPortrait) { openChat(false); } }"
+                    @focus-input="() => { if (isPortrait) { openChat(true); } }"
                 />
             </div>
+
+            <aside
+                v-else
+                class="hidden w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex xl:w-[28rem] dark:border-zinc-800 dark:bg-zinc-900"
+            >
+                <div class="shrink-0 border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.ranking') }}</h2>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                    <GameRoomRanking
+                        :participants="participants"
+                        :turn="null"
+                        :my-id="myId"
+                        :only-organizer-draws="false"
+                        :can-moderate="!watching"
+                        :is-organizer="isOrganizer"
+                        :my-votes="myVotes"
+                        @moderate="(p) => emit('moderate', p)"
+                    />
+                </div>
+            </aside>
         </div>
+
+        <!-- Mobile chat modal -->
+        <ModalDialog v-if="!isChatReadOnly" :open="isChatOpen" :title="$t('room.chat.title')" is-large :is-dialog-focused="!focusChatInput" @update:open="(open) => (open ? (isChatOpen = true) : closeChat())">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    @click="closeChat"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <div class="-mb-[max(1.25rem,env(safe-area-inset-bottom))] flex h-[calc(min(var(--room-height,100dvh),90dvh)-3.75rem)] min-h-0 flex-col pb-[env(safe-area-inset-bottom)] sm:-mb-6 sm:h-[calc(min(var(--room-height,100dvh),90dvh)-4rem)] sm:pb-0">
+                <GameRoomChat
+                    ref="modalChatRef"
+                    :lines="lines"
+                    :participants="participants"
+                    :my-id="myId"
+                    :field-label="chatFieldLabel"
+                    :send="send"
+                    :read-only="isChatReadOnly"
+                    :autofocus="focusChatInput"
+                    is-borderless
+                />
+            </div>
+        </ModalDialog>
 
         <!-- Ranking modal -->
         <ModalDialog v-model:open="isRankingOpen" :title="$t('room.players.ranking')">

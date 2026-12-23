@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Broadcast;
 
 /*
  * The room of a game played on Gribouille: a presence channel of its players and of its spectators, who receive its
- * state and the messages of the players. Its members also whisper to each other (the strokes of the drawer), Reverb
- * adding the authenticated `user_id` to each whisper; only those of the drawer of the turn are drawn.
+ * state. Its members also whisper to each other (the strokes of the drawer), Reverb adding the authenticated `user_id`
+ * to each whisper; only those of the drawer of the turn are drawn.
  */
 Broadcast::channel('games.{game}.play', function (User $user, Game $game): array|false {
     if ($user->cannot('play', $game) && $user->cannot('watch', $game)) {

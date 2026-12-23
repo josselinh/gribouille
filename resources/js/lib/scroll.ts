@@ -46,8 +46,11 @@ export function lockPageScroll(isLocked: boolean): void {
     const body = document.body.style;
     if (isLocked && lockedScrollY === null) {
         lockedScrollY = window.scrollY;
+        const hasVerticalScrollbar = document.documentElement.scrollHeight > window.innerHeight;
         root.overflow = 'hidden';
-        root.scrollbarGutter = 'stable';
+        if (hasVerticalScrollbar) {
+            root.scrollbarGutter = 'stable';
+        }
         Object.assign(body, { position: 'fixed', top: `-${lockedScrollY}px`, left: '0', right: '0' });
     } else if (!isLocked && lockedScrollY !== null) {
         const scrollY = lockedScrollY;

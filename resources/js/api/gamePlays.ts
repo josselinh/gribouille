@@ -128,9 +128,9 @@ export function gameDrawingUrl(gameId: string, turnId: string): string {
     return `/api/games/${gameId}/play/turns/${turnId}/drawing`;
 }
 
-/** Tells the room the spectator watches it: on arrival, then every few seconds (as the state a spectator sees). */
-export async function watchGamePlay(gameId: string, readOnly = false): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spectating`, { read_only: readOnly });
+/** Tells the room the spectator watches it (read-only): on arrival, then every few seconds. */
+export async function watchGamePlay(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spectating`);
 
     return data.data;
 }

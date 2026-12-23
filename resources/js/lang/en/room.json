@@ -2,6 +2,11 @@
     "title": "Room",
     "loading": "Entering the room…",
     "backToGame": "Back to the game",
+    "leave": {
+        "title": "Leave the room?",
+        "message": "You can come back while the game is still running.",
+        "confirm": "Leave"
+    },
     "reactions": {
         "label": "Quick reactions",
         "clap": "Applaud",
@@ -56,9 +61,6 @@
     },
     "tools": {
         "label": "Drawing tools",
-        "moveLeft": "Move drawing tools to the left",
-        "moveRight": "Move drawing tools to the right",
-        "splitSides": "Split drawing tools on both sides",
         "brush": "Brush",
         "eraser": "Eraser",
         "fill": "Fill",
@@ -110,6 +112,7 @@
         "expand": "Expand the chat",
         "minimize": "Minimize the chat",
         "open": "Chat",
+        "collapse": "Close chat",
         "guess": "Your guess",
         "message": "Message",
         "send": "Send",
@@ -234,6 +237,8 @@
         "albumProgress": "Album {current} / {total}",
         "albumOf": "{name}'s album",
         "startingWord": "Starting word",
+        "stepDrew": "{name} drew:",
+        "stepDescribed": "{name} described:",
         "drawingHidden": "This drawing was hidden after being reported.",
         "downloadDrawing": "Download drawing",
         "noDescription": "No description submitted.",
@@ -262,6 +267,8 @@
         "lap": "Lap {current} / {total}",
         "votesProgress": "{voted} / {total} voted",
         "oneStrokeHint": "One continuous stroke",
+        "yourTurnDraw": "Your turn — draw one continuous stroke!",
+        "playerTurnDraw": "{name} is drawing (1 stroke)",
         "votePrompt": "Who is the impostor?",
         "impostorBadge": "impostor",
         "lastChancePrompt": "Caught! Guess the word to steal victory:",
@@ -271,5 +278,9 @@
         "revealTitle": "Reveal",
         "revealDetails": "The word was “{word}” · Impostor: {name}",
         "guessedWord": "Guessed: “{guess}”"
+    },
+    "rotate": {
+        "title": "Rotate your phone",
+        "message": "Turn your device to portrait mode to play."
     }
 }

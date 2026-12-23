@@ -23,7 +23,7 @@ import {
     type StrokeOperation,
     type ToolsColumnLayout,
 } from '@/lib/drawing';
-import type { DrawingToolsPosition, GameTurn } from '@/types/models';
+import type { GameTurn } from '@/types/models';
 
 /**
  * The canvas of the room: the drawer draws on it with their tools (brush, eraser, fill, colours, sizes, undo, clear),
@@ -56,8 +56,6 @@ const props = withDefaults(
         fitted?: boolean;
         /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
         toolsBelow?: boolean;
-        /** Side where the tools column stands beside a fitted canvas. */
-        toolsPosition?: DrawingToolsPosition;
         /** In a column beside a fitted canvas, its adaptive button/swatch sizes and gaps. */
         toolsLayout?: ToolsColumnLayout;
     }>(),
@@ -67,7 +65,6 @@ const props = withDefaults(
         turn: null,
         myId: '',
         sandbox: false,
-        toolsPosition: 'right',
     },
 );
 
@@ -84,7 +81,6 @@ const DEFAULT_TOOLS_LAYOUT: ToolsColumnLayout = {
 
 const layout = computed(() => props.toolsLayout ?? DEFAULT_TOOLS_LAYOUT);
 const isColumn = computed(() => props.fitted && !props.toolsBelow);
-const isSplitColumn = computed(() => isColumn.value && props.toolsPosition === 'split');
 const isNineColumn = computed(() => isColumn.value && layout.value.columns === 9);
 const columnInnerWidth = computed(() => layout.value.columns * layout.value.buttonPx + (layout.value.columns - 1) * layout.value.gapPx);
 const isSpaciousIcons = computed(() => isColumn.value && layout.value.buttonPx >= 44);
@@ -734,7 +730,6 @@ const SHADE_ICONS: Record<ColorShade, IconName> = {
             class="relative aspect-[4/3] min-w-0 shrink-0"
             :class="[
                 fitted ? (toolsBelow ? 'mx-auto w-(--canvas-width)' : 'w-(--canvas-width)') : 'mx-auto w-full phone-landscape:w-[min(100cqw,calc(100cqh*4/3))]',
-                isColumn && (toolsPosition === 'right' ? 'order-1' : 'order-2'),
             ]"
         >
             <canvas
@@ -766,35 +761,26 @@ const SHADE_ICONS: Record<ColorShade, IconName> = {
              and the edge of the room, or under it); not fitted, on a phone in landscape, they have moved out of it. -->
         <div
             :class="[
-                isSplitColumn
-                    ? 'contents'
-                    : [
-                          'flex flex-col',
-                          fitted ? (toolsBelow ? 'w-full' : layout.fillWidth ? 'mx-auto my-auto w-full min-w-0 max-w-md flex-1' : 'mx-auto shrink-0') : 'w-full phone-landscape:hidden',
-                          isColumn && (toolsPosition === 'left' ? 'order-1' : 'order-2'),
-                      ],
+                'flex flex-col',
+                fitted ? (toolsBelow ? 'w-full' : layout.fillWidth ? 'mx-auto my-auto w-full min-w-0 max-w-md flex-1' : 'mx-auto shrink-0') : 'w-full phone-landscape:hidden',
                 { hidden: !canDraw && !(showsToolsEnd && fitted) },
             ]"
-            :style="!isSplitColumn && isColumn && !layout.fillWidth ? { width: `${columnInnerWidth}px` } : undefined"
+            :style="isColumn && !layout.fillWidth ? { width: `${columnInnerWidth}px` } : undefined"
         >
             <Teleport v-if="canDraw" :to="toolsTarget" :disabled="!toolsTarget || !isPhoneLandscape || fitted" defer>
                 <div
-                    :class="isSplitColumn ? 'contents' : 'flex flex-col gap-2'"
-                    :style="isColumn && !isSplitColumn ? { gap: `${layout.groupGapPx}px` } : undefined"
+                    class="flex flex-col gap-2"
+                    :style="isColumn ? { gap: `${layout.groupGapPx}px` } : undefined"
                     :aria-label="$t('room.tools.label')"
                     role="toolbar"
                 >
                     <div
-                        :class="[
-                            isNineColumn ? 'flex w-full items-center gap-3.5' : isColumn ? 'grid' : 'flex w-full items-center justify-between gap-1',
-                            isSplitColumn && 'order-1 mx-auto shrink-0',
-                        ]"
+                        :class="isNineColumn ? 'flex w-full items-center gap-3.5' : isColumn ? 'grid' : 'flex w-full items-center justify-between gap-1'"
                         :style="
                             isColumn && !isNineColumn
                                 ? {
                                       gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
                                       gap: `${layout.gapPx}px`,
-                                      ...(isSplitColumn ? { width: `${columnInnerWidth}px` } : {}),
                                   }
                                 : undefined
                         "
@@ -905,11 +891,7 @@ const SHADE_ICONS: Record<ColorShade, IconName> = {
                     </div>
 
                     <!-- Desktop 3-column palette: Black/White pair, Dark/Normal/Light switcher, then 3x3 shaded grid. -->
-                    <div
-                        v-if="isColumn && layout.columns === 3"
-                        :class="isSplitColumn ? 'order-3 mx-auto flex shrink-0 flex-col' : 'contents'"
-                        :style="isSplitColumn ? { width: `${columnInnerWidth}px`, gap: `${layout.groupGapPx}px` } : undefined"
-                    >
+                    <div v-if="isColumn && layout.columns === 3" class="contents">
                         <div class="flex flex-col" :style="{ gap: `${layout.gapPx}px` }">
                         <div class="grid grid-cols-2" :style="{ gap: `${layout.gapPx}px` }" role="radiogroup" :aria-label="$t('room.tools.colors')">
                             <button
@@ -960,13 +942,6 @@ const SHADE_ICONS: Record<ColorShade, IconName> = {
                                 @click="selectColor(swatch.hex)"
                             />
                         </div>
-                        </div>
-                        <!-- What the page puts under the tools of the drawer, on a wider screen only (in split mode, under the palette on the right). -->
-                        <div
-                            v-if="isSplitColumn && showsToolsEnd && fitted && $slots['tools-end']"
-                            class="flex flex-col gap-2"
-                        >
-                            <slot name="tools-end" />
                         </div>
                     </div>
 
@@ -1138,11 +1113,11 @@ const SHADE_ICONS: Record<ColorShade, IconName> = {
                             </div>
                         </div>
                     </template>
-                    <!-- What the page puts under the tools of the drawer, on a wider screen only (non-split layouts). -->
+                    <!-- What the page puts under the tools of the drawer, on a wider screen only. -->
                     <div
-                        v-if="!isSplitColumn && showsToolsEnd && fitted && $slots['tools-end']"
+                        v-if="showsToolsEnd && fitted && $slots['tools-end']"
                         class="flex gap-2"
-                        :class="[toolsBelow ? 'mt-2' : 'flex-col']"
+                        :class="[toolsBelow ? 'mt-2' : 'min-h-0 flex-1 flex-col']"
                     >
                         <slot name="tools-end" />
                     </div>

@@ -100,12 +100,10 @@ type NewRoomLine = WithOptionalId<RoomLine>;
  * while the organizer pauses the play (`isPaused`), the time left stands still.
  * Leaving it (or closing the page) tells the server at once. A player excluded from it leaves it at once.
  *
- * A spectator (`watching`) lives it as a player who did not find the word, whoever they are (a player of the room too,
- * watching on another screen): `myId` is empty, so that nothing of a player's own turn shows; their screen tells the
- * room they watch it, never asks it to move on, and also listens to the comments of the spectators, which they write in
- * the chat (`say`). Excluded, they leave it at once.
+ * A spectator (`watching`) lives it watch-only: `myId` is empty, so that nothing of a player's own turn shows; their
+ * screen tells the room they watch it and never asks it to move on. Excluded, they leave it at once.
  */
-export function useGameRoom(gameId: string, { watching = false, readOnly = false }: { watching?: boolean; readOnly?: boolean } = {}) {
+export function useGameRoom(gameId: string, { watching = false }: { watching?: boolean } = {}) {
     const auth = useAuthStore();
     const myId = computed(() => (watching ? '' : (auth.user?.id ?? '')));
     const play = ref<GamePlay | null>(null);
@@ -161,6 +159,8 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
     const isPaused = computed(() => (play.value?.paused_at ?? null) !== null);
     /** Since when the time stands still while paused; null while it goes on. */
     const pausedSince = computed<number | null>(() => (play.value?.paused_at ? Date.parse(play.value.paused_at) : null));
+    const isFrozen = computed(() => (play.value?.frozen_at ?? null) !== null);
+    const frozenSince = computed<number | null>(() => (play.value?.frozen_at ? Date.parse(play.value.frozen_at) : null));
     const isExcluded = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_excluded) ?? false);
 
     /** The moment the current phase ends: the countdown of the waiting room, the choice, the turn, the pause, or Telephone step/reveal. */
@@ -228,7 +228,7 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         if (deadline.value === null) {
             return null;
         }
-        const now = pausedSince.value ?? serverNow.value;
+        const now = pausedSince.value ?? frozenSince.value ?? serverNow.value;
 
         return Math.max(0, Math.ceil((deadline.value - now) / 1000));
     });
@@ -314,6 +314,9 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
                     if (nextRound.reported_by_me === undefined) {
                         nextRound.reported_by_me = prevRound.reported_by_me;
                     }
+                    if (nextRound.strokes === undefined) {
+                        nextRound.strokes = prevRound.strokes;
+                    }
                     state.impostor.my_role = previous?.impostor?.my_role ?? null;
                     state.impostor.my_vote = previous?.impostor?.my_vote ?? null;
                 }
@@ -351,12 +354,12 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
             return;
         }
         const knownGuesses = isSameTurn ? previousTurn!.guesses.map((guess) => guess.user_id) : [];
-        if (!isSameTurn && nextTurn.drawer_id !== null) {
+        if (!isSameTurn && nextTurn.drawer_id === myId.value && play.value !== null) {
+            playRoomSound('turn');
+            vibrate([80, 60, 80]);
+        }
+        if (nextTurn.status === 'drawing' && nextTurn.drawer_id !== null && (!isSameTurn || previousTurn!.status !== 'drawing')) {
             addLine({ kind: 'drawing', drawerId: nextTurn.drawer_id });
-            if (nextTurn.drawer_id === myId.value && play.value !== null) {
-                playRoomSound('turn');
-                vibrate([80, 60, 80]);
-            }
         }
         for (const guess of nextTurn.guesses) {
             if (!knownGuesses.includes(guess.user_id)) {
@@ -407,20 +410,28 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
                 nextRound?.status !== previousRound?.status);
         const needsImpostorState =
             state.mode === 'impostor' &&
-            (nextImpostorRound?.id !== previousImpostorRound?.id || nextImpostorRound?.status !== previousImpostorRound?.status);
+            (nextImpostorRound?.id !== previousImpostorRound?.id ||
+                nextImpostorRound?.status !== previousImpostorRound?.status ||
+                nextImpostorRound?.strokes_count !== previousImpostorRound?.strokes_count);
         const needsOwnState =
             state.status === 'ended' ||
             needsTelephoneState ||
             needsImpostorState ||
             (next !== null && (next.id !== previousTurn?.id || next.status !== previousTurn.status) && (next.drawer_id === myId.value || hasGuessed.value));
-        if (needsOwnState && !watching) {
-            refreshSoon();
+        if (needsOwnState) {
+            if (watching) {
+                if (needsImpostorState) {
+                    void markPresent();
+                }
+            } else {
+                refreshSoon();
+            }
         }
     }
 
     async function markPresent(): Promise<void> {
         try {
-            apply(await (watching ? watchGamePlay(gameId, readOnly) : markPresentInGamePlay(gameId)), true);
+            apply(await (watching ? watchGamePlay(gameId) : markPresentInGamePlay(gameId)), true);
             loadStatus.value = 'loaded';
         } catch (error) {
             const status = isAxiosError(error) ? error.response?.status : undefined;
@@ -436,7 +447,7 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
     let requestedDeadline: number | null = null;
     watch(serverNow, (now) => {
         const due = deadline.value;
-        if (watching || due === null || isPaused.value || now < due + 500 || requestedDeadline === due) {
+        if (watching || due === null || isPaused.value || isFrozen.value || now < due + 500 || requestedDeadline === due) {
             return;
         }
         requestedDeadline = due;
@@ -445,7 +456,7 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
 
     /* The last seconds of a turn or Telephone step tick for players. */
     watch(secondsLeft, (seconds, previous) => {
-        if (isPaused.value || seconds === null || seconds === previous || seconds <= 0 || seconds > 5) {
+        if (isPaused.value || isFrozen.value || seconds === null || seconds === previous || seconds <= 0 || seconds > 5) {
             return;
         }
         if (mode.value === 'telephone') {
@@ -698,6 +709,7 @@ export function useGameRoom(gameId: string, { watching = false, readOnly = false
         hasConnectedDrawer,
         connectedCount,
         isPaused,
+        isFrozen,
         secondsLeft,
         lobbyWaitsFor,
         exclude,

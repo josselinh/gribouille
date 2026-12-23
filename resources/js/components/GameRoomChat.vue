@@ -19,10 +19,16 @@ const props = defineProps<{
     readOnly?: boolean;
     /** Hide the message history so only the input bar stays visible while typing. */
     hideLines?: boolean;
+    /** Focus the message input automatically when mounted (e.g. inside a modal opened from the input). */
+    autofocus?: boolean;
+    /** Omit the outer rounded border (e.g. when already framed inside a modal). */
+    isBorderless?: boolean;
 }>();
 
 const emit = defineEmits<{
     typingChange: [isTyping: boolean];
+    focusContent: [];
+    focusInput: [];
 }>();
 
 const fieldId = useId();
@@ -32,6 +38,7 @@ const text = ref('');
 const error = ref<string | null>(null);
 const isSending = ref(false);
 const listEl = ref<HTMLOListElement | null>(null);
+const inputEl = ref<HTMLInputElement | null>(null);
 let isAtBottom = true;
 
 function nameOf(userId: string, fallback?: string): string {
@@ -54,6 +61,7 @@ async function scrollToBottom(): Promise<void> {
 }
 
 function onInputFocus(): void {
+    emit('focusInput');
     emit('typingChange', true);
     void scrollToBottom();
     window.setTimeout(() => {
@@ -74,6 +82,9 @@ onMounted(() => {
     void scrollToBottom();
     if (listEl.value) {
         resizeObserver.observe(listEl.value);
+    }
+    if (props.autofocus) {
+        inputEl.value?.focus();
     }
 });
 onUnmounted(() => resizeObserver.disconnect());
@@ -104,16 +115,27 @@ async function submit(): Promise<void> {
         isSending.value = false;
     }
 }
+
+defineExpose({
+    focusInput: () => inputEl.value?.focus(),
+});
 </script>
 
 <template>
-    <div class="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" :class="hideLines ? 'shrink-0' : 'min-h-0 flex-1'">
+    <div
+        class="flex flex-col overflow-hidden"
+        :class="[
+            hideLines ? 'shrink-0' : 'min-h-0 flex-1',
+            isBorderless ? 'bg-transparent' : 'rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900',
+        ]"
+    >
         <ol
             ref="listEl"
             class="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3 text-sm sm:px-4"
             :class="hideLines && 'hidden'"
             aria-live="polite"
             @scroll.passive="updateIsAtBottom"
+            @click="emit('focusContent')"
         >
             <li v-for="line in lines" :key="line.id">
                 <!-- Regular player / spectator message -->
@@ -216,11 +238,14 @@ async function submit(): Promise<void> {
             <div class="flex items-center gap-2">
                 <input
                     :id="fieldId"
+                    ref="inputEl"
                     v-model="text"
                     type="text"
                     :maxlength="MAX_LENGTH"
                     :placeholder="fieldLabel"
                     autocomplete="off"
+                    inputmode="text"
+                    enterkeyhint="send"
                     class="min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                     @focus="onInputFocus"
                     @click="scrollToBottom"

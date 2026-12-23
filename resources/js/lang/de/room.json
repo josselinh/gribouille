@@ -2,6 +2,11 @@
     "title": "Raum",
     "loading": "Raum wird betreten…",
     "backToGame": "Zurück zum Spiel",
+    "leave": {
+        "title": "Raum verlassen?",
+        "message": "Du kannst zurückkommen, solange das Spiel läuft.",
+        "confirm": "Verlassen"
+    },
     "reactions": {
         "label": "Schnellreaktionen",
         "clap": "Applaudieren",
@@ -56,9 +61,6 @@
     },
     "tools": {
         "label": "Zeichenwerkzeuge",
-        "moveLeft": "Zeichenwerkzeuge nach links verschieben",
-        "moveRight": "Zeichenwerkzeuge nach rechts verschieben",
-        "splitSides": "Zeichenwerkzeuge auf beide Seiten verteilen",
         "brush": "Pinsel",
         "eraser": "Radierer",
         "fill": "Füllen",
@@ -110,6 +112,7 @@
         "expand": "Chat vergrößern",
         "minimize": "Chat verkleinern",
         "open": "Chat",
+        "collapse": "Chat schließen",
         "guess": "Dein Tipp",
         "message": "Nachricht",
         "send": "Senden",
@@ -234,6 +237,8 @@
         "albumProgress": "Album {current} / {total}",
         "albumOf": "Album von {name}",
         "startingWord": "Startwort",
+        "stepDrew": "{name} hat gezeichnet:",
+        "stepDescribed": "{name} hat beschrieben:",
         "drawingHidden": "Diese Zeichnung wurde nach einer Meldung ausgeblendet.",
         "downloadDrawing": "Zeichnung herunterladen",
         "noDescription": "Keine Beschreibung eingereicht.",
@@ -262,6 +267,8 @@
         "lap": "Durchgang {current} / {total}",
         "votesProgress": "{voted} / {total} abgestimmt",
         "oneStrokeHint": "Ein durchgehender Strich",
+        "yourTurnDraw": "Du bist dran — zeichne einen durchgehenden Strich!",
+        "playerTurnDraw": "{name} zeichnet (1 Strich)",
         "votePrompt": "Wer ist der Hochstapler?",
         "impostorBadge": "Hochstapler",
         "lastChancePrompt": "Erwischt! Rate das Wort, um den Sieg zu stehlen:",
@@ -271,5 +278,9 @@
         "revealTitle": "Auflösung",
         "revealDetails": "Das Wort war „{word}“ · Hochstapler: {name}",
         "guessedWord": "Geraten: „{guess}“"
+    },
+    "rotate": {
+        "title": "Drehe dein Handy",
+        "message": "Drehe dein Gerät zum Spielen ins Hochformat."
     }
 }

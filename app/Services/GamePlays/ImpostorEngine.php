@@ -248,7 +248,7 @@ class ImpostorEngine
     }
 
     /**
-     * Handles the caught impostor's last-chance guess.
+     * Handles the caught impostor's last-chance guess (multiple attempts allowed until the timer expires).
      */
     public function submitGuess(GamePlay $play, User $user, string $guess): bool
     {
@@ -262,23 +262,33 @@ class ImpostorEngine
             return false;
         }
 
-        $round->update(['impostor_guess' => mb_substr($trimmed, 0, GamePlay::IMPOSTOR_GUESS_MAX_LENGTH)]);
-
         if (GamePlay::normalize($trimmed) === GamePlay::normalize($round->word)) {
-            $this->addPoints($play, $round->impostor_id, GamePlay::IMPOSTOR_WIN_POINTS);
-            $round->update([
-                'status' => GameImpostorRoundStatus::Revealing,
-                'outcome' => GameImpostorOutcome::ImpostorGuessed,
-                'phase_started_at' => null,
-                'phase_ends_at' => null,
-            ]);
-        } else {
-            $this->finishWithArtistsWin($play, $round);
+            $this->recordCorrectGuess($play, $round, $trimmed);
+
+            return true;
         }
 
+        $round->update(['impostor_guess' => mb_substr($trimmed, 0, GamePlay::IMPOSTOR_GUESS_MAX_LENGTH)]);
         GamePlayUpdated::dispatch($play);
 
         return true;
+    }
+
+    /**
+     * Records a correct guess by the caught impostor, awarding points and moving to reveal.
+     */
+    public function recordCorrectGuess(GamePlay $play, GameImpostorRound $round, string $guess): void
+    {
+        $this->addPoints($play, $round->impostor_id, GamePlay::IMPOSTOR_WIN_POINTS);
+        $round->update([
+            'impostor_guess' => mb_substr(trim($guess), 0, GamePlay::IMPOSTOR_GUESS_MAX_LENGTH),
+            'status' => GameImpostorRoundStatus::Revealing,
+            'outcome' => GameImpostorOutcome::ImpostorGuessed,
+            'phase_started_at' => null,
+            'phase_ends_at' => null,
+        ]);
+
+        GamePlayUpdated::dispatch($play);
     }
 
     /**

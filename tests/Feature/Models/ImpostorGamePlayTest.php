@@ -142,8 +142,13 @@ class ImpostorGamePlayTest extends TestCase
         $round = $play->fresh()->currentImpostorRound();
         $this->assertSame(GameImpostorRoundStatus::Guessing, $round->status);
 
-        // Wrong guess -> artists win (+100 + 50 vote bonus = 150 each).
-        $this->assertTrue($play->submitImpostorGuess($impostor, 'definitely wrong'));
+        // Wrong guesses in chat keep the round in guessing until the timer expires (artists win +100 + 50 vote bonus = 150 each).
+        $this->assertSame(GuessOutcome::Sent, $play->say($impostor, 'definitely wrong')['outcome']);
+        $round = $play->fresh()->currentImpostorRound();
+        $this->assertSame(GameImpostorRoundStatus::Guessing, $round->status);
+
+        $this->travel(30)->seconds();
+        $play->progress();
         $round = $play->fresh()->currentImpostorRound();
         $this->assertSame(GameImpostorRoundStatus::Revealing, $round->status);
         $this->assertSame(GameImpostorOutcome::ArtistsWon, $round->outcome);

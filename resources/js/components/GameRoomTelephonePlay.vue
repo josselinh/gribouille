@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import { telephoneStepDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
-import { useDrawingToolsPosition } from '@/composables/useDrawingToolsPosition';
 import { useFittedCanvasLayout } from '@/composables/useFittedCanvasLayout';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
@@ -28,15 +27,17 @@ const props = defineProps<{
     reportStep: (stepId: string) => Promise<void>;
 }>();
 
+const emit = defineEmits<{
+    describeTypingChange: [isTyping: boolean];
+}>();
+
 const { t } = useI18n();
 const { showToast } = useToasts();
-const { toolsPosition } = useDrawingToolsPosition();
-const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout({
-    isSplit: () => toolsPosition.value === 'split',
-});
+const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout();
 
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
 const description = ref('');
+const isDescribeTyping = ref(false);
 const isBusy = ref(false);
 const error = ref<string | null>(null);
 const autoSubmittedStepId = ref<string | null>(null);
@@ -158,7 +159,10 @@ defineExpose({ leavesMoreRoomBelow });
 </script>
 
 <template>
-    <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-hidden">
+    <div
+        class="flex min-h-0 flex-col gap-1.5 overflow-hidden"
+        :class="myStep && !isDescribeTyping ? 'portrait:shrink-0 landscape:min-w-0 landscape:flex-1' : 'flex-1'"
+    >
         <!-- Waiting screen (spectators, TV, latecomers) -->
         <div
             v-if="myStep === null"
@@ -188,7 +192,7 @@ defineExpose({ leavesMoreRoomBelow });
 
         <!-- Draw step: exact /draw layout with compact prompt + Ready -->
         <template v-else-if="myStep.kind === 'draw'">
-            <div class="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 sm:px-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <div class="flex w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 sm:px-3 sm:landscape:mx-auto sm:landscape:max-w-[calc((var(--room-height,100dvh)-17rem)*4/3)] dark:border-zinc-800 dark:bg-zinc-900">
                 <div class="flex min-w-0 flex-1 items-baseline gap-2">
                     <span class="hidden shrink-0 text-xs font-medium text-zinc-500 sm:inline dark:text-zinc-400">
                         {{ prompt?.kind === 'word' ? $t('room.telephone.drawWord') : $t('room.telephone.drawDescription') }}
@@ -216,31 +220,25 @@ defineExpose({ leavesMoreRoomBelow });
 
             <div
                 ref="canvasArea"
-                class="relative min-h-0 flex-1 [container-type:size]"
-                :class="
-                    leavesMoreRoomBelow
-                        ? '[--canvas-width:min(100cqw,calc((100cqh-var(--tools-row))*4/3))]'
-                        : '[--canvas-width:min(calc(100cqw-var(--tools-column)),calc(100cqh*4/3))]'
-                "
-                :style="{ '--tools-row': `${toolsRowHeight}px`, '--tools-column': `${columnReservedWidth(toolsLayout)}px` }"
+                class="relative min-h-0 shrink-0 landscape:flex landscape:flex-1 landscape:flex-col landscape:justify-start landscape:overflow-hidden"
             >
-                <GameRoomCanvas
-                    ref="canvasRef"
-                    sandbox
-                    fitted
-                    :is-paused="isPaused"
-                    :tools-below="leavesMoreRoomBelow"
-                    :tools-position="toolsPosition"
-                    :tools-layout="toolsLayout"
-                    @modified="clearReadyIfNeeded"
-                />
+                <div class="landscape:mx-auto landscape:w-full landscape:max-w-[calc((var(--room-height,100dvh)-17rem)*4/3)]">
+                    <GameRoomCanvas
+                        ref="canvasRef"
+                        sandbox
+                        :is-paused="isPaused"
+                        tools-below
+                        :tools-layout="toolsLayout"
+                        @modified="clearReadyIfNeeded"
+                    />
+                </div>
             </div>
         </template>
 
-        <!-- Describe step: full visible 4:3 drawing aligned top + compact description form right below -->
+        <!-- Describe step: full visible 4:3 drawing aligned top + compact description bar right below (same pattern as guessing/guesser) -->
         <template v-else>
-            <div class="flex min-h-0 flex-1 flex-col items-center gap-2 overflow-hidden">
-                <div class="flex min-h-0 w-full flex-1 items-start justify-center [container-type:size]">
+            <div class="flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden">
+                <div class="relative flex min-h-0 w-full items-start justify-center [container-type:size] portrait:aspect-[4/3] portrait:shrink-0 landscape:flex-1">
                     <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700">
                         <img
                             v-if="prompt?.kind === 'drawing'"
@@ -265,7 +263,7 @@ defineExpose({ leavesMoreRoomBelow });
                     </div>
                 </div>
 
-                <form class="flex w-full max-w-2xl shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900" @submit.prevent="toggleReady">
+                <form class="flex w-full shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white p-2 sm:landscape:mx-auto sm:landscape:max-w-[calc((var(--room-height,100dvh)-7.5rem)*4/3)] dark:border-zinc-800 dark:bg-zinc-900" @submit.prevent="toggleReady">
                     <label for="telephone-description" class="sr-only">{{ $t('room.telephone.describeLabel') }}</label>
                     <input
                         id="telephone-description"
@@ -275,7 +273,17 @@ defineExpose({ leavesMoreRoomBelow });
                         :placeholder="$t('room.telephone.describePlaceholder')"
                         :disabled="isPaused"
                         autocomplete="off"
+                        inputmode="text"
+                        enterkeyhint="send"
                         class="h-10 min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        @focus="
+                            isDescribeTyping = true;
+                            emit('describeTypingChange', true);
+                        "
+                        @blur="
+                            isDescribeTyping = false;
+                            emit('describeTypingChange', false);
+                        "
                         @input="clearReadyIfNeeded"
                     />
                     <span class="hidden text-xs text-zinc-500 tabular-nums sm:inline dark:text-zinc-400">

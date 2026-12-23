@@ -58,7 +58,6 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/games/{id}/edit', 'application');
     Route::get('/games/{id}/play', 'application');
     Route::get('/games/{id}/watch', 'application');
-    Route::get('/games/{id}/tv', 'application');
     Route::get('/users/{id}', 'application');
     Route::get('/user/profile', 'application');
     Route::get('/user/security', 'application');
@@ -75,6 +74,10 @@ $pages = function (string $namePrefix = ''): void {
     Route::get('/groups/{wordGroupId}', 'wordGroup');
     Route::get('/collections/{groupCollectionId}', 'groupCollection');
     Route::get('/games/{gameId}', 'game');
+
+    if (app()->isLocal()) {
+        Route::get('/dev/{screen?}/{variant?}/{mode?}', 'application');
+    }
 };
 
 Route::controller(PageController::class)->middleware(RedirectLocaleQuery::class)->group(function () use ($pages) {
