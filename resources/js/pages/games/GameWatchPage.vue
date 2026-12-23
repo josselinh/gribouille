@@ -146,6 +146,7 @@ function confirmLeave(): void {
             :jump-reveal="room.jumpReveal"
             :next-round="room.nextRound"
             :report-step="room.reportStep"
+            :vote-step="room.voteStep"
             @leave="leave"
         />
 

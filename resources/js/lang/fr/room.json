@@ -132,7 +132,9 @@
         "impostorGuess": "{name} a essayé le mot {word}",
         "impostorVoting": "Les joueurs votent…",
         "impostorVoted": "{name} a voté",
-        "telephoneReady": "{name} est prêt"
+        "telephoneReady": "{name} est prêt",
+        "telephoneVoting": "Les votes sont ouverts !",
+        "telephoneVoted": "{name} a voté"
     },
     "spectators": {
         "title": "Spectateurs ({count})",
@@ -249,7 +251,11 @@
         "previous": "Précédent",
         "next": "Suivant",
         "nextAlbum": "Album suivant",
-        "newRound": "Nouvelle manche"
+        "newRound": "Nouvelle manche",
+        "voteUp": "Pouce haut (+50 pts)",
+        "voteDown": "Pouce bas (−25 pts)",
+        "votesProgress": "{voted} / {total} ont voté",
+        "yourStep": "Votre étape — en attente des votes…"
     },
     "impostor": {
         "phases": {

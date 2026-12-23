@@ -21,8 +21,9 @@ use Illuminate\Support\Carbon;
  * @property ?string $drawing_path
  * @property bool $is_hidden
  * @property ?Carbon $ready_at
+ * @property ?Carbon $votes_scored_at
  */
-#[Fillable(['step_number', 'kind', 'author_id', 'description', 'drawing_path', 'is_hidden', 'ready_at'])]
+#[Fillable(['step_number', 'kind', 'author_id', 'description', 'drawing_path', 'is_hidden', 'ready_at', 'votes_scored_at'])]
 class GameTelephoneStep extends Model
 {
     use HasUuids;
@@ -37,6 +38,7 @@ class GameTelephoneStep extends Model
             'kind' => GameTelephoneStepKind::class,
             'is_hidden' => 'boolean',
             'ready_at' => 'datetime',
+            'votes_scored_at' => 'datetime',
         ];
     }
 
@@ -62,6 +64,14 @@ class GameTelephoneStep extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(GameDrawingReport::class, 'game_telephone_step_id');
+    }
+
+    /**
+     * @return HasMany<GameTelephoneStepVote, $this>
+     */
+    public function votes(): HasMany
+    {
+        return $this->hasMany(GameTelephoneStepVote::class, 'game_telephone_step_id');
     }
 
     public function isDraw(): bool

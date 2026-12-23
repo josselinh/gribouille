@@ -62,17 +62,6 @@ watch(
     { immediate: true, flush: 'post' },
 );
 
-async function clearReadyIfNeeded(): Promise<void> {
-    if (!props.myStep?.is_ready || props.isPaused) {
-        return;
-    }
-    try {
-        await props.unreadyStep();
-    } catch {
-        // Ignore race condition if step already moved on.
-    }
-}
-
 async function submitCurrent(ready: boolean): Promise<void> {
     const step = props.myStep;
     if (!step || props.isPaused) {
@@ -98,17 +87,7 @@ async function submitCurrent(ready: boolean): Promise<void> {
 }
 
 async function toggleReady(): Promise<void> {
-    if (!props.myStep || isBusy.value || props.isPaused) {
-        return;
-    }
-    if (props.myStep.is_ready) {
-        isBusy.value = true;
-        try {
-            await props.unreadyStep();
-        } finally {
-            isBusy.value = false;
-        }
-
+    if (!props.myStep || isBusy.value || props.isPaused || props.myStep.is_ready) {
         return;
     }
     await submitCurrent(true);
@@ -214,7 +193,7 @@ defineExpose({ leavesMoreRoomBelow });
                     <button
                         type="button"
                         :class="[isReady ? secondaryButtonClass : primaryButtonClass, 'h-9 shrink-0 px-3! py-0! text-xs! sm:text-sm!']"
-                        :disabled="isBusy || isPaused"
+                        :disabled="isBusy || isPaused || isReady"
                         @click="toggleReady"
                     >
                         <AppIcon v-if="isReady" name="check" class="size-4!" />
@@ -232,10 +211,9 @@ defineExpose({ leavesMoreRoomBelow });
                     <GameRoomCanvas
                         ref="canvasRef"
                         sandbox
-                        :is-paused="isPaused"
+                        :is-paused="isPaused || isReady"
                         tools-below
                         :tools-layout="toolsLayout"
-                        @modified="clearReadyIfNeeded"
                     />
                 </div>
             </div>
@@ -277,7 +255,7 @@ defineExpose({ leavesMoreRoomBelow });
                         type="text"
                         :maxlength="TELEPHONE_DESCRIPTION_MAX_LENGTH"
                         :placeholder="$t('room.telephone.describePlaceholder')"
-                        :disabled="isPaused"
+                        :disabled="isPaused || isReady"
                         autocomplete="off"
                         inputmode="text"
                         enterkeyhint="send"
@@ -290,7 +268,6 @@ defineExpose({ leavesMoreRoomBelow });
                             isDescribeTyping = false;
                             emit('describeTypingChange', false);
                         "
-                        @input="clearReadyIfNeeded"
                     />
                     <span class="hidden text-xs text-zinc-500 tabular-nums sm:inline dark:text-zinc-400">
                         {{ round.ready_count }}/{{ round.active_count }}
@@ -298,7 +275,7 @@ defineExpose({ leavesMoreRoomBelow });
                     <button
                         type="submit"
                         :class="[isReady ? secondaryButtonClass : primaryButtonClass, 'h-10 shrink-0 px-3! py-0! text-xs! sm:text-sm!']"
-                        :disabled="isBusy || isPaused || (!isReady && description.trim() === '')"
+                        :disabled="isBusy || isPaused || isReady || description.trim() === ''"
                         @pointerdown.prevent
                     >
                         <AppIcon v-if="isReady" name="check" class="size-4!" />

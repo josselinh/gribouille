@@ -283,12 +283,25 @@ defineExpose({
                 >
                     {{ $t('room.telephone.revealTitle') }}
                 </p>
+                <p
+                    v-else-if="line.kind === 'telephoneVoting'"
+                    class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+                >
+                    {{ $t('room.chat.telephoneVoting') }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'telephoneVoted'"
+                    class="text-center text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                >
+                    {{ $t('room.chat.telephoneVoted', { name: nameOf(line.userId) }) }}
+                </p>
             </li>
         </ol>
 
         <form
             v-if="!readOnly"
-            class="shrink-0 border-t border-zinc-100 bg-zinc-50/70 p-2 dark:border-zinc-800 dark:bg-zinc-900/80"
+            class="shrink-0 p-2"
+            :class="isBorderless ? 'bg-transparent pt-2.5' : 'border-t border-zinc-100 bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-900/80'"
             @submit.prevent="submit"
         >
             <label :for="fieldId" class="sr-only">{{ fieldLabel }}</label>
@@ -303,7 +316,8 @@ defineExpose({
                     autocomplete="off"
                     inputmode="text"
                     enterkeyhint="send"
-                    class="min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                    class="min-w-0 flex-1 rounded-full border px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
+                    :class="isBorderless ? 'border-white/70 bg-white/80 shadow-sm backdrop-blur-xs dark:border-zinc-700/70 dark:bg-zinc-950/70' : 'border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-950'"
                     @focus="onInputFocus"
                     @click="scrollToBottom"
                     @blur="emit('typingChange', false)"

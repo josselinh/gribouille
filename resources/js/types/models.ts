@@ -754,6 +754,8 @@ export type GameTelephoneRoundStatus = 'playing' | 'revealing' | 'ended';
 
 export type GameTelephoneStepKind = 'draw' | 'describe';
 
+export type GameTelephoneVoteValue = 'up' | 'down';
+
 export type GameTelephonePrompt =
     | { kind: 'word'; text: string; word_group_name: string | null }
     | { kind: 'description'; text: string }
@@ -778,6 +780,9 @@ export interface GameTelephoneRevealedStep {
     description: string | null;
     has_drawing: boolean;
     is_hidden: boolean;
+    votes_up: number;
+    votes_down: number;
+    my_vote?: GameTelephoneVoteValue | null;
     reported_by_me?: boolean;
 }
 
@@ -802,12 +807,16 @@ export interface GameTelephoneRound {
     ready_count: number;
     active_count: number;
     ready_user_ids: string[];
+    previous_ready_user_ids?: string[];
     player_order: string[];
     chains_count: number;
     reveal_chain_index: number;
     reveal_step_number: number;
     reveal_advances_at: string | null;
     is_reveal_complete: boolean;
+    active_vote_count: number;
+    active_voter_ids: string[];
+    eligible_voters_count: number;
 }
 
 export interface GameTelephoneState {

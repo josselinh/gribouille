@@ -44,6 +44,7 @@ const props = defineProps<{
     jumpReveal: (chainIndex: number, stepNumber: number) => Promise<void>;
     nextRound: () => Promise<void>;
     reportStep: (stepId: string) => Promise<void>;
+    voteStep?: (stepId: string, value: 'up' | 'down') => Promise<void>;
 }>();
 
 const emit = defineEmits<{
@@ -110,13 +111,18 @@ function closeChat(): void {
 }
 
 const timer = computed(() => {
-    if (props.secondsLeft === null || props.round?.status !== 'playing') {
+    const showsTimer = props.round?.status === 'playing' || (props.round?.status === 'revealing' && !props.round.is_reveal_complete);
+    if (props.secondsLeft === null || !showsTimer) {
         return null;
     }
 
     return `${Math.floor(props.secondsLeft / 60)}:${String(props.secondsLeft % 60).padStart(2, '0')}`;
 });
-const isLastSeconds = computed(() => props.round?.status === 'playing' && (props.secondsLeft ?? 99) <= 10);
+const isLastSeconds = computed(() => {
+    const showsTimer = props.round?.status === 'playing' || (props.round?.status === 'revealing' && !props.round.is_reveal_complete);
+
+    return showsTimer && (props.secondsLeft ?? 99) <= 10;
+});
 const showsChat = true;
 const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone') : t('room.chat.message')));
 </script>
@@ -237,6 +243,7 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                 :jump-reveal="jumpReveal"
                 :next-round="nextRound"
                 :report-step="reportStep"
+                :vote-step="voteStep"
                 :request-end="() => emit('requestEnd')"
             />
 
@@ -304,7 +311,7 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
         </div>
 
         <!-- Mobile chat modal -->
-        <ModalDialog v-if="!isChatReadOnly" :open="isChatOpen" :title="$t('room.chat.title')" is-large :is-dialog-focused="!focusChatInput" @update:open="(open) => (open ? (isChatOpen = true) : closeChat())">
+        <ModalDialog v-if="!isChatReadOnly" :open="isChatOpen" :title="$t('room.chat.title')" is-large is-translucent :is-dialog-focused="!focusChatInput" @update:open="(open) => (open ? (isChatOpen = true) : closeChat())">
             <template #title-end>
                 <button
                     type="button"

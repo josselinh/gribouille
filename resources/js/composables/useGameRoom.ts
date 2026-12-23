@@ -28,6 +28,7 @@ import {
     submitTelephoneStep,
     unreadyTelephoneStep,
     voteImpostor,
+    voteTelephoneStep,
     watchGamePlay,
     withdrawGameExclusionVote,
 } from '@/api/gamePlays';
@@ -80,7 +81,9 @@ export type RoomLine =
     | { id: string; kind: 'telephoneDrawing' }
     | { id: string; kind: 'telephoneDescribing' }
     | { id: string; kind: 'telephoneReady'; userId: string }
-    | { id: string; kind: 'telephoneRevealing' };
+    | { id: string; kind: 'telephoneRevealing' }
+    | { id: string; kind: 'telephoneVoting' }
+    | { id: string; kind: 'telephoneVoted'; userId: string };
 
 /**
  * The lines added to the chat since it held `previous`: those after the latest line it held then. The chat keeping its
@@ -360,7 +363,31 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         const isSameRound = previousRound !== null && previousRound.id === nextRound.id;
         if (nextRound.status === 'revealing') {
             if (!isSameRound || previousRound.status !== 'revealing') {
+                if (isSameRound && previousRound.status === 'playing') {
+                    for (const userId of nextRound.previous_ready_user_ids ?? []) {
+                        if (!previousRound.ready_user_ids.includes(userId)) {
+                            addLine({ kind: 'telephoneReady', userId });
+                        }
+                    }
+                }
                 addLine({ kind: 'telephoneRevealing' });
+            }
+            const isSameSlide =
+                isSameRound &&
+                previousRound.status === 'revealing' &&
+                previousRound.reveal_chain_index === nextRound.reveal_chain_index &&
+                previousRound.reveal_step_number === nextRound.reveal_step_number;
+            if (nextRound.eligible_voters_count > 0) {
+                if (!isSameSlide) {
+                    addLine({ kind: 'telephoneVoting' });
+                } else {
+                    const previousVoters = previousRound.active_voter_ids ?? [];
+                    for (const userId of nextRound.active_voter_ids ?? []) {
+                        if (!previousVoters.includes(userId)) {
+                            addLine({ kind: 'telephoneVoted', userId });
+                        }
+                    }
+                }
             }
 
             return;
@@ -373,6 +400,13 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
             previousRound.status === 'playing' &&
             previousRound.current_step === nextRound.current_step;
         if (!isSameStep) {
+            if (isSameRound && previousRound.status === 'playing' && nextRound.current_step === previousRound.current_step + 1) {
+                for (const userId of nextRound.previous_ready_user_ids ?? []) {
+                    if (!previousRound.ready_user_ids.includes(userId)) {
+                        addLine({ kind: 'telephoneReady', userId });
+                    }
+                }
+            }
             addLine({ kind: nextRound.step_kind === 'draw' ? 'telephoneDrawing' : 'telephoneDescribing' });
 
             return;
@@ -657,6 +691,10 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         apply(await reportTelephoneStep(gameId, stepId), true);
     }
 
+    async function voteStep(stepId: string, value: 'up' | 'down'): Promise<void> {
+        apply(await voteTelephoneStep(gameId, stepId, value), true);
+    }
+
     async function drawImpostorStroke(points: number[], size: number): Promise<void> {
         apply(await submitImpostorStroke(gameId, points, size), true);
     }
@@ -815,6 +853,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         jumpReveal,
         nextRound,
         reportStep,
+        voteStep,
         drawImpostorStroke,
         castImpostorVote,
         guessImpostorWord,

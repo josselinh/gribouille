@@ -7,6 +7,7 @@ use App\Enums\GamePlayEndReason;
 use App\Enums\GamePlayStatus;
 use App\Enums\GameTelephoneRoundStatus;
 use App\Enums\GameTelephoneStepKind;
+use App\Enums\GameTelephoneVoteValue;
 use App\Models\Game;
 use App\Models\GameDrawingReport;
 use App\Models\GamePlay;
@@ -103,20 +104,20 @@ class TelephoneGamePlayTest extends TestCase
         }
     }
 
-    public function test_unready_cancels_ready_state_and_all_ready_advances_step_early(): void
+    public function test_draw_step_is_locked_once_ready_and_all_ready_advances_step_early(): void
     {
         [, $play, $players] = $this->openTelephoneRoom(playerCount: 3);
         $play->launchByOrganizer();
 
         $file = UploadedFile::fake()->create('drawing.webp', 10, 'image/webp');
         $this->assertTrue($play->submitTelephoneStep($players[0], null, $file, true));
-        $this->assertTrue($play->unreadyTelephoneStep($players[0]));
+        $this->assertFalse($play->unreadyTelephoneStep($players[0]));
+        $this->assertFalse($play->submitTelephoneStep($players[0], null, UploadedFile::fake()->create('replacement.webp', 10, 'image/webp'), true));
 
         $round = $play->fresh()->currentTelephoneRound();
         $engine = app(TelephoneEngine::class);
-        $this->assertFalse($engine->stepOfUser($round, $players[0], 1)->isReady());
+        $this->assertTrue($engine->stepOfUser($round, $players[0], 1)->isReady());
 
-        $this->assertTrue($play->submitTelephoneStep($players[0], null, null, true));
         $this->assertTrue($play->submitTelephoneStep($players[1], null, UploadedFile::fake()->create('d2.webp', 10, 'image/webp'), true));
         $this->assertSame(1, $play->fresh()->currentTelephoneRound()->current_step);
 
@@ -124,6 +125,12 @@ class TelephoneGamePlayTest extends TestCase
         $round = $play->fresh()->currentTelephoneRound();
         $this->assertSame(2, $round->current_step);
         $this->assertSame(GameTelephoneStepKind::Describe, $round->currentStepKind());
+
+        // Description steps are also locked once ready.
+        $this->assertTrue($play->submitTelephoneStep($players[0], 'First draft', null, true));
+        $this->assertFalse($play->unreadyTelephoneStep($players[0]));
+        $this->assertFalse($play->submitTelephoneStep($players[0], 'Second draft', null, true));
+        $this->assertTrue($engine->stepOfUser($play->fresh()->currentTelephoneRound(), $players[0], 2)->isReady());
     }
 
     public function test_deadline_advances_draw_after_grace_and_describe_immediately(): void
@@ -204,8 +211,13 @@ class TelephoneGamePlayTest extends TestCase
         $shiftedEnd = $play->fresh()->currentTelephoneRound()->step_ends_at;
         $this->assertGreaterThanOrEqual($originalEnd->getTimestamp() + 24, $shiftedEnd->getTimestamp());
 
-        // Jump straight to revealing with organizer absent.
+        // Jump straight to revealing with organizer absent; populate step 1 so it is not skipped as empty.
         $round = $play->fresh()->currentTelephoneRound();
+        $firstStep = $round->chains()->where('position', 0)->firstOrFail()->steps()->where('step_number', 1)->firstOrFail();
+        $firstPath = 'game-drawings/'.$play->game_id."/telephone-{$firstStep->id}.webp";
+        Storage::disk('local')->put($firstPath, 'fake-webp');
+        $firstStep->update(['drawing_path' => $firstPath]);
+
         $round->update([
             'status' => GameTelephoneRoundStatus::Revealing,
             'step_ends_at' => null,
@@ -216,7 +228,7 @@ class TelephoneGamePlayTest extends TestCase
         $play->progress();
 
         $this->assertNotNull($play->fresh()->currentTelephoneRound()->reveal_advances_at);
-        $this->travel(GamePlay::TELEPHONE_AUTO_REVEAL_SECONDS + 1)->seconds();
+        $this->travel(GamePlay::TELEPHONE_REVEAL_VOTE_SECONDS + 1)->seconds();
         $play->progress();
         $this->assertSame(1, $play->fresh()->currentTelephoneRound()->reveal_step_number);
     }
@@ -258,5 +270,88 @@ class TelephoneGamePlayTest extends TestCase
         $play->finish(GamePlayEndReason::Organizer);
         $this->assertSame(GameTelephoneRoundStatus::Ended, $round2->fresh()->status);
         $this->assertSame(GameMode::Telephone, $play->fresh()->mode);
+    }
+
+    public function test_reveal_voting_updates_scores_and_auto_advances_when_everyone_votes(): void
+    {
+        [, $play, $players] = $this->openTelephoneRoom(playerCount: 3, maxChainSteps: 3);
+        $play->launchByOrganizer();
+        $round = $play->fresh()->currentTelephoneRound();
+
+        // Populate every step so no slide is skipped.
+        foreach ($round->chains()->with('steps')->get() as $chain) {
+            foreach ($chain->steps as $step) {
+                if ($step->kind->value === 'draw') {
+                    $path = 'game-drawings/'.$play->game_id."/telephone-{$step->id}.webp";
+                    Storage::disk('local')->put($path, 'fake-webp');
+                    $step->update(['drawing_path' => $path, 'ready_at' => now()]);
+                } else {
+                    $step->update(['description' => 'Funny sketch', 'ready_at' => now()]);
+                }
+            }
+        }
+
+        // Advance into reveal: starts directly on chain 0, step 1 with fallback deadline set.
+        $round->update(['current_step' => 3]);
+        $play->progress();
+        $round = $play->fresh()->currentTelephoneRound();
+        $this->assertSame(GameTelephoneRoundStatus::Revealing, $round->status);
+        $this->assertSame(0, $round->reveal_chain_index);
+        $this->assertSame(1, $round->reveal_step_number);
+        $this->assertNotNull($round->reveal_advances_at);
+
+        $step1 = $round->chains()->where('position', 0)->firstOrFail()->steps()->where('step_number', 1)->firstOrFail();
+        $author = User::query()->findOrFail($step1->author_id);
+        $voters = array_values(array_filter($players, fn (User $p): bool => $p->id !== $author->id));
+
+        // Author cannot vote on their own step.
+        $this->assertFalse($play->voteTelephoneStep($author, $step1, GameTelephoneVoteValue::Up));
+
+        // Voter 0 gives thumbs up; score stays hidden (0) until everyone has voted.
+        $this->assertTrue($play->voteTelephoneStep($voters[0], $step1, GameTelephoneVoteValue::Up));
+        $this->assertSame(0, (int) $play->fresh()->participants()->where('user_id', $author->id)->first()->participation->score);
+
+        // Voter 0 switches to thumbs down; still waiting for voter 1 so score stays 0.
+        $this->assertTrue($play->voteTelephoneStep($voters[0], $step1, GameTelephoneVoteValue::Down));
+        $this->assertSame(0, (int) $play->fresh()->participants()->where('user_id', $author->id)->first()->participation->score);
+
+        // Voter 1 gives thumbs up (+50 - 25 = +25 net) -> everyone voted, score applies once and deadline shortens to ~1.5s.
+        $this->assertTrue($play->voteTelephoneStep($voters[1], $step1, GameTelephoneVoteValue::Up));
+        $this->assertSame(25, (int) $play->fresh()->participants()->where('user_id', $author->id)->first()->participation->score);
+        $this->assertNotNull($step1->fresh()->votes_scored_at);
+        $this->assertFalse($play->voteTelephoneStep($voters[0], $step1, GameTelephoneVoteValue::Up));
+        $this->assertLessThanOrEqual(2, now()->diffInSeconds($play->fresh()->currentTelephoneRound()->reveal_advances_at, false));
+
+        // After the short pause, reveal moves automatically to step 2.
+        $this->travel(2)->seconds();
+        $play->progress();
+        $this->assertSame(2, $play->fresh()->currentTelephoneRound()->reveal_step_number);
+    }
+
+    public function test_reveal_fallback_timer_advances_without_all_votes(): void
+    {
+        [, $play] = $this->openTelephoneRoom(playerCount: 3, maxChainSteps: 3);
+        $play->launchByOrganizer();
+        $round = $play->fresh()->currentTelephoneRound();
+
+        foreach ($round->chains()->with('steps')->get() as $chain) {
+            foreach ($chain->steps as $step) {
+                if ($step->kind->value === 'draw') {
+                    $path = 'game-drawings/'.$play->game_id."/telephone-{$step->id}.webp";
+                    Storage::disk('local')->put($path, 'fake-webp');
+                    $step->update(['drawing_path' => $path, 'ready_at' => now()]);
+                } else {
+                    $step->update(['description' => 'Funny sketch', 'ready_at' => now()]);
+                }
+            }
+        }
+
+        $round->update(['current_step' => 3]);
+        $play->progress();
+        $this->assertSame(1, $play->fresh()->currentTelephoneRound()->reveal_step_number);
+
+        $this->travel(GamePlay::TELEPHONE_REVEAL_VOTE_SECONDS + 1)->seconds();
+        $play->progress();
+        $this->assertSame(2, $play->fresh()->currentTelephoneRound()->reveal_step_number);
     }
 }

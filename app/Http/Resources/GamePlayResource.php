@@ -3,12 +3,14 @@
 namespace App\Http\Resources;
 
 use App\Enums\GameMode;
+use App\Enums\GameTelephoneVoteValue;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorStroke;
 use App\Models\GameImpostorVote;
 use App\Models\GamePlay;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneStep;
+use App\Models\GameTelephoneStepVote;
 use App\Models\User;
 use App\Services\GamePlays\TelephoneEngine;
 use Illuminate\Http\Request;
@@ -209,6 +211,20 @@ class GamePlayResource extends JsonResource
             ->values()
             ->all();
 
+        $previousStepNumber = $round->isRevealing()
+            ? $round->total_steps
+            : ($round->isPlaying() && $round->current_step > 1 ? $round->current_step - 1 : null);
+        $previousReadyUserIds = $previousStepNumber !== null
+            ? GameTelephoneStep::query()
+                ->whereHas('chain', fn ($query) => $query->where('game_telephone_round_id', $round->getKey()))
+                ->where('step_number', $previousStepNumber)
+                ->whereIn('author_id', $activeIds)
+                ->whereNotNull('ready_at')
+                ->pluck('author_id')
+                ->values()
+                ->all()
+            : [];
+
         $myStep = null;
         if (! $this->isForRoom && ! $this->isForSpectator && $viewer !== null && $round->isPlaying()) {
             $step = $engine->stepOfUser($round, $viewer, $round->current_step);
@@ -235,10 +251,12 @@ class GamePlayResource extends JsonResource
                     ->all()
                 : [];
 
-            $chainsQuery = $round->chains()->with('steps');
+            $chainsQuery = $round->chains()->with('steps.votes');
             if ($round->isRevealing()) {
                 $chainsQuery->where('position', '<=', $round->reveal_chain_index);
             }
+
+            $showViewerVote = ! $this->isForRoom && ! $this->isForSpectator && $viewer !== null;
 
             $chains = $chainsQuery->get()
                 ->map(fn (GameTelephoneChain $chain): array => [
@@ -258,8 +276,14 @@ class GamePlayResource extends JsonResource
                             'description' => $step->description,
                             'has_drawing' => $step->drawing_path !== null && ! $step->is_hidden,
                             'is_hidden' => $step->is_hidden,
+                            'votes_up' => $step->votes_scored_at !== null ? $step->votes->where('value', GameTelephoneVoteValue::Up)->count() : 0,
+                            'votes_down' => $step->votes_scored_at !== null ? $step->votes->where('value', GameTelephoneVoteValue::Down)->count() : 0,
+                            'my_vote' => $this->when(
+                                $showViewerVote,
+                                fn (): ?string => $step->votes->firstWhere('user_id', $viewer?->getKey())?->value?->value,
+                            ),
                             'reported_by_me' => $this->when(
-                                ! $this->isForRoom && ! $this->isForSpectator && $viewer !== null,
+                                $showViewerVote,
                                 fn (): bool => in_array($step->id, $reportedIds, true),
                             ),
                         ])
@@ -267,6 +291,19 @@ class GamePlayResource extends JsonResource
                 ])
                 ->all();
         }
+
+        $activeStep = $round->isRevealing() ? $engine->activeRevealStep($round) : null;
+        $eligibleVoterIds = $activeStep !== null && $activeStep->hasContent()
+            ? $engine->eligibleVoterIds($this->resource, $round, $activeStep)
+            : [];
+        $activeVoterIds = $activeStep !== null && $eligibleVoterIds !== []
+            ? GameTelephoneStepVote::query()
+                ->where('game_telephone_step_id', $activeStep->getKey())
+                ->whereIn('user_id', $eligibleVoterIds)
+                ->pluck('user_id')
+                ->values()
+                ->all()
+            : [];
 
         return [
             'round' => [
@@ -281,12 +318,16 @@ class GamePlayResource extends JsonResource
                 'ready_count' => count($readyUserIds),
                 'active_count' => count($activeIds),
                 'ready_user_ids' => $readyUserIds,
+                'previous_ready_user_ids' => $previousReadyUserIds,
                 'player_order' => $round->player_order ?? [],
                 'chains_count' => $chainsCount,
                 'reveal_chain_index' => $round->reveal_chain_index,
                 'reveal_step_number' => $round->reveal_step_number,
                 'reveal_advances_at' => $round->reveal_advances_at?->toIso8601String(),
                 'is_reveal_complete' => $round->isRevealComplete($chainsCount),
+                'active_vote_count' => count($activeVoterIds),
+                'active_voter_ids' => $activeVoterIds,
+                'eligible_voters_count' => count($eligibleVoterIds),
             ],
             'my_step' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?array => $myStep),
             'chains' => $chains,

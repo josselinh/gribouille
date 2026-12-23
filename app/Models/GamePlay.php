@@ -7,6 +7,7 @@ use App\Enums\GameGuessingTurnStatus;
 use App\Enums\GameMode;
 use App\Enums\GamePlayEndReason;
 use App\Enums\GamePlayStatus;
+use App\Enums\GameTelephoneVoteValue;
 use App\Enums\GuessOutcome;
 use App\Events\GameChatMessageSent;
 use App\Events\GamePlayUpdated;
@@ -149,6 +150,18 @@ class GamePlay extends Model
 
     /** Seconds between automatic reveal steps when the organizer is absent in Telephone mode. */
     public const int TELEPHONE_AUTO_REVEAL_SECONDS = 6;
+
+    /** Fallback seconds allowed to vote on a Telephone reveal slide before advancing automatically. */
+    public const int TELEPHONE_REVEAL_VOTE_SECONDS = 20;
+
+    /** Delay in milliseconds after every eligible voter voted before moving to the next reveal slide. */
+    public const int TELEPHONE_REVEAL_ADVANCE_DELAY_MS = 1500;
+
+    /** Points awarded to a step's author for a thumbs-up vote during Telephone reveal. */
+    public const int TELEPHONE_REVEAL_VOTE_UP_POINTS = 50;
+
+    /** Points applied to a step's author for a thumbs-down vote during Telephone reveal. */
+    public const int TELEPHONE_REVEAL_VOTE_DOWN_POINTS = -25;
 
     public const int IMPOSTOR_MIN_TURN_SECONDS = 10;
 
@@ -846,6 +859,11 @@ class GamePlay extends Model
     public function reportTelephoneStep(User $user, GameTelephoneStep $step): bool
     {
         return $this->withLock(fn (): bool => app(TelephoneEngine::class)->reportStep($this, $user, $step));
+    }
+
+    public function voteTelephoneStep(User $user, GameTelephoneStep $step, GameTelephoneVoteValue $value): bool
+    {
+        return $this->withLock(fn (): bool => app(TelephoneEngine::class)->voteStep($this, $user, $step, $value));
     }
 
     /**
