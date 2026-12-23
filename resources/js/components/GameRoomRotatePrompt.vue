@@ -9,6 +9,25 @@ import AppIcon from '@/components/AppIcon.vue';
  */
 const isPhoneLandscape = ref(false);
 
+/**
+ * Smart TVs, game consoles and casting sticks often report a scaled viewport (e.g. 960×540 on a 1080p TV at 2× DPR)
+ * and a landscape screen orientation. Never treat them as phones.
+ */
+const TV_USER_AGENT_PATTERN = /\bTV\b|SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|BRAVIA|AppleTV|GoogleTV|AFT[ABMNT]|Roku|PlayStation|Xbox|Nintendo|CrKey|HbbTV/i;
+
+function isPhoneDevice(): boolean {
+    if (TV_USER_AGENT_PATTERN.test(navigator.userAgent)) {
+        return false;
+    }
+
+    const shortSide = Math.min(window.screen.width, window.screen.height);
+    if (shortSide > 500) {
+        return false;
+    }
+
+    return window.matchMedia('(pointer: coarse) and (hover: none)').matches;
+}
+
 function isTextFieldFocused(): boolean {
     const active = document.activeElement;
 
@@ -16,8 +35,7 @@ function isTextFieldFocused(): boolean {
 }
 
 function updateOrientation(): void {
-    const isPhone = Math.min(window.screen.width, window.screen.height) <= 600;
-    if (!isPhone) {
+    if (!isPhoneDevice()) {
         isPhoneLandscape.value = false;
 
         return;
