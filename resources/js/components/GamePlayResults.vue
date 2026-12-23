@@ -60,6 +60,12 @@ const gallery = computed<GameGalleryItem[]>(() => {
     return props.results.gallery;
 });
 
+const enlargedImpostorRound = computed(() =>
+    isImpostor.value && enlarged.value
+        ? (impostorRounds.value.find((round) => round.id === enlarged.value?.id) ?? null)
+        : null,
+);
+
 /** Resolves the image URL for Guessing turns, Telephone steps, or Impostor rounds. */
 function drawingUrl(itemId: string): string {
     if (isTelephone.value) {
@@ -242,6 +248,19 @@ const isEnlarged = computed({
                             {{ $t(`room.impostor.outcomes.${round.outcome}`) }}
                             <template v-if="round.impostor"> · {{ round.impostor.name }}</template>
                         </p>
+                        <div v-if="round.players && round.players.length > 0" class="flex flex-wrap gap-1 pt-1">
+                            <span
+                                v-for="player in round.players"
+                                :key="player.id"
+                                class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-300"
+                            >
+                                <span class="size-2 shrink-0 rounded-full border border-black/15" :style="{ backgroundColor: player.color }" />
+                                <span>{{ player.name }}</span>
+                                <span v-if="player.is_impostor" class="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                                    ({{ $t('room.impostor.impostorBadge') }})
+                                </span>
+                            </span>
+                        </div>
                     </div>
                 </li>
             </ul>
@@ -287,8 +306,21 @@ const isEnlarged = computed({
                         </div>
                     </div>
                 </div>
-                <div v-if="enlarged.drawer || drawings.length > 1" class="mt-3 flex items-center justify-between gap-3">
-                    <div v-if="enlarged.drawer" class="flex min-w-0 items-center gap-2">
+                <div v-if="enlargedImpostorRound?.players?.length || enlarged.drawer || drawings.length > 1" class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <div v-if="enlargedImpostorRound?.players?.length" class="flex flex-wrap gap-1.5">
+                        <span
+                            v-for="player in enlargedImpostorRound.players"
+                            :key="player.id"
+                            class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-300"
+                        >
+                            <span class="size-2 shrink-0 rounded-full border border-black/15" :style="{ backgroundColor: player.color }" />
+                            <span>{{ player.name }}</span>
+                            <span v-if="player.is_impostor" class="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                                ({{ $t('room.impostor.impostorBadge') }})
+                            </span>
+                        </span>
+                    </div>
+                    <div v-else-if="enlarged.drawer" class="flex min-w-0 items-center gap-2">
                         <UserAvatar :user="enlarged.drawer" size="sm" />
                         <p class="min-w-0 truncate">{{ $t('room.results.drawnBy', { name: enlarged.drawer.name }) }}</p>
                     </div>

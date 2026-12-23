@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { impostorRoundDrawingUrl, uploadImpostorDrawing } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
@@ -60,10 +60,58 @@ const highlightedAuthorId = ref<string | null>(null);
 const guessInput = ref('');
 const isBusy = ref(false);
 const isRankingOpen = ref(false);
-const isTyping = ref(false);
+const isChatOpen = ref(false);
 const isGuessTyping = ref(false);
-const isAnyTyping = computed(() => isTyping.value || isGuessTyping.value);
+const focusChatInput = ref(false);
+const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 const uploadedRoundId = ref<string | null>(null);
+let ignoreFocusUntil = 0;
+
+const isPortrait = ref(false);
+function updateIsPortrait(): void {
+    const orientationType = window.screen.orientation?.type;
+    isPortrait.value = orientationType ? orientationType.startsWith('portrait') : window.innerHeight >= window.innerWidth;
+}
+onMounted(() => {
+    updateIsPortrait();
+    window.screen.orientation?.addEventListener('change', updateIsPortrait);
+    window.addEventListener('resize', updateIsPortrait);
+});
+onUnmounted(() => {
+    window.screen.orientation?.removeEventListener('change', updateIsPortrait);
+    window.removeEventListener('resize', updateIsPortrait);
+});
+
+const isChatReadOnly = computed(() => Boolean(props.readOnly || props.watching));
+
+function openChat(withInputFocus: boolean): void {
+    if (isChatReadOnly.value || isChatOpen.value || Date.now() < ignoreFocusUntil) {
+        return;
+    }
+    if (withInputFocus && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+    }
+    focusChatInput.value = withInputFocus;
+    isChatOpen.value = true;
+    if (withInputFocus) {
+        void nextTick().then(() => {
+            if (isChatOpen.value && focusChatInput.value) {
+                modalChatRef.value?.focusInput();
+                window.setTimeout(() => {
+                    if (isChatOpen.value && focusChatInput.value) {
+                        modalChatRef.value?.focusInput();
+                    }
+                }, 50);
+            }
+        });
+    }
+}
+
+function closeChat(): void {
+    ignoreFocusUntil = Date.now() + 250;
+    isChatOpen.value = false;
+    focusChatInput.value = false;
+}
 
 const timer = computed(() => {
     if (props.secondsLeft === null || !props.round || props.round.status === 'revealing') {
@@ -156,7 +204,7 @@ async function handleReport(): Promise<void> {
 </script>
 
 <template>
-    <main class="relative mx-auto flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3" :class="readOnly ? 'max-w-7xl' : 'max-w-6xl'">
+    <main class="relative flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3">
         <!-- Compact top bar -->
         <div class="flex min-h-9 shrink-0 items-center justify-between gap-2">
             <div class="flex min-w-0 flex-1 items-center gap-2" aria-live="polite">
@@ -165,7 +213,7 @@ async function handleReport(): Promise<void> {
                     class="inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
                 >
                     <AppIcon name="eye" class="size-3.5!" />
-                    <span class="sr-only sm:not-sr-only">{{ readOnly ? $t('room.watch.tvBadge') : $t('room.watch.badge') }}</span>
+                    <span class="sr-only sm:not-sr-only">{{ $t('room.watch.badge') }}</span>
                 </span>
                 <span v-if="isPaused" class="truncate text-sm font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
                 <button
@@ -211,23 +259,40 @@ async function handleReport(): Promise<void> {
             </div>
         </div>
 
-        <!-- Pause: exact same full-screen centered chat -->
-        <div v-if="isPaused" class="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+        <!-- Pause: full-height chat + players sidebar on right (sm:landscape) -->
+        <div v-if="isPaused" class="flex min-h-0 w-full flex-1 gap-2">
             <GameRoomChat
                 :lines="lines"
                 :participants="participants"
                 :my-id="myId"
                 :field-label="chatFieldLabel"
                 :send="send"
-                :read-only="readOnly"
+                :read-only="isChatReadOnly"
             />
+            <aside class="hidden w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex xl:w-[28rem] dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="shrink-0 border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.ranking') }}</h2>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                    <GameRoomRanking
+                        :participants="participants"
+                        :turn="null"
+                        :my-id="myId"
+                        :only-organizer-draws="false"
+                        :can-moderate="!watching"
+                        :is-organizer="isOrganizer"
+                        :my-votes="myVotes"
+                        @moderate="(p) => emit('moderate', p)"
+                    />
+                </div>
+            </aside>
         </div>
 
         <!-- Active round -->
-        <div v-else-if="round" class="flex min-h-0 flex-1 flex-col gap-2" :class="!isAnyTyping && 'landscape:flex-row'">
+        <div v-else-if="round" class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:flex-row">
             <div
-                class="flex min-w-0 flex-col gap-1.5 overflow-hidden"
-                :class="isAnyTyping ? 'min-h-0 flex-1' : 'portrait:shrink-0 landscape:min-h-0 landscape:flex-1'"
+                class="flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden"
+                :class="isGuessTyping && isPortrait ? 'flex-1' : 'portrait:shrink-0 landscape:flex-1'"
             >
                 <!-- Role / outcome strip -->
                 <div class="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-900">
@@ -258,8 +323,30 @@ async function handleReport(): Promise<void> {
                     </span>
                 </div>
 
+                <!-- Clear turn instruction banner during drawing -->
+                <div
+                    v-if="round.status === 'drawing'"
+                    class="flex shrink-0 items-center justify-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold sm:text-sm"
+                    :class="
+                        canDraw
+                            ? 'bg-brand-600 text-white dark:bg-brand-500'
+                            : 'border border-brand-200 bg-brand-50/70 text-brand-800 dark:border-brand-900 dark:bg-brand-950/40 dark:text-brand-200'
+                    "
+                    role="status"
+                    aria-live="polite"
+                >
+                    <AppIcon name="brush" class="size-4! shrink-0" />
+                    <span class="truncate">
+                        {{
+                            canDraw
+                                ? $t('room.impostor.yourTurnDraw')
+                                : $t('room.impostor.playerTurnDraw', { name: participantName(round.current_drawer_id) })
+                        }}
+                    </span>
+                </div>
+
                 <!-- Scrollable horizontal player color strip -->
-                <div class="flex shrink-0 gap-1.5 overflow-x-auto pb-0.5">
+                <div class="flex shrink-0 gap-1.5 overflow-x-auto p-0.5">
                     <button
                         v-for="entry in round.players"
                         :key="entry.user_id"
@@ -270,12 +357,17 @@ async function handleReport(): Promise<void> {
                             highlightedAuthorId === entry.user_id
                                 ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
                                 : round.status === 'drawing' && round.current_drawer_id === entry.user_id
-                                  ? 'border-brand-500 bg-brand-50 text-brand-800 dark:border-brand-400 dark:bg-brand-950/60 dark:text-brand-200'
+                                  ? 'border-brand-500 bg-brand-50 font-semibold text-brand-800 ring-2 ring-brand-500/30 dark:border-brand-400 dark:bg-brand-950/60 dark:text-brand-200'
                                   : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800',
                         ]"
                         @click="toggleHighlight(entry.user_id)"
                     >
                         <span class="size-2.5 shrink-0 rounded-full border border-black/15" :style="{ backgroundColor: entry.color }" />
+                        <AppIcon
+                            v-if="round.status === 'drawing' && round.current_drawer_id === entry.user_id"
+                            name="brush"
+                            class="size-3.5! shrink-0 text-brand-600 dark:text-brand-300"
+                        />
                         <span class="max-w-24 truncate">{{ participantName(entry.user_id) }}</span>
                         <AppIcon v-if="round.status === 'voting' && round.voted_user_ids.includes(entry.user_id)" name="check" class="size-3.5! text-emerald-600 dark:text-emerald-400" />
                         <span v-else-if="round.status === 'revealing' && entry.user_id === round.impostor_id" class="text-[10px] font-semibold text-rose-600 dark:text-rose-400">
@@ -358,6 +450,8 @@ async function handleReport(): Promise<void> {
                             :maxlength="IMPOSTOR_GUESS_MAX_LENGTH"
                             :placeholder="$t('room.impostor.guessPlaceholder')"
                             autocomplete="off"
+                            inputmode="text"
+                            enterkeyhint="send"
                             class="h-9 min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                             @focus="isGuessTyping = true"
                             @blur="isGuessTyping = false"
@@ -372,28 +466,71 @@ async function handleReport(): Promise<void> {
                 </div>
             </div>
 
-            <!-- Chat: hidden while typing the last-chance guess so only one input bar sits above the keyboard -->
+            <!-- Right column: players (landscape, non-draw) + chat -->
             <div
-                v-if="!isGuessTyping"
-                class="flex min-h-0 flex-col"
-                :class="
-                    isTyping
-                        ? 'mx-auto w-full max-w-3xl shrink-0'
-                        : 'min-h-0 flex-1 landscape:w-64 landscape:flex-none sm:landscape:w-80'
-                "
+                v-if="!(isGuessTyping && isPortrait)"
+                class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:ml-auto sm:landscape:min-w-72 sm:landscape:max-w-md sm:landscape:flex-1"
             >
+                <aside
+                    class="hidden max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                    <div class="shrink-0 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+                        <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.ranking') }}</h2>
+                    </div>
+                    <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                        <GameRoomRanking
+                            :participants="participants"
+                            :turn="null"
+                            :my-id="myId"
+                            :only-organizer-draws="false"
+                            :can-moderate="!watching"
+                            :is-organizer="isOrganizer"
+                            :my-votes="myVotes"
+                            @moderate="(p) => emit('moderate', p)"
+                        />
+                    </div>
+                </aside>
+
                 <GameRoomChat
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
                     :field-label="chatFieldLabel"
                     :send="send"
-                    :read-only="readOnly"
-                    :hide-lines="isTyping"
-                    @typing-change="isTyping = $event"
+                    :read-only="isChatReadOnly"
+                    @focus-content="() => { if (isPortrait) { openChat(false); } }"
+                    @focus-input="() => { if (isPortrait) { openChat(true); } }"
                 />
             </div>
         </div>
+
+        <!-- Mobile chat modal -->
+        <ModalDialog v-if="!isChatReadOnly" :open="isChatOpen" :title="$t('room.chat.title')" is-large :is-dialog-focused="!focusChatInput" @update:open="(open) => (open ? (isChatOpen = true) : closeChat())">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    @click="closeChat"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <div class="-mb-[max(1.25rem,env(safe-area-inset-bottom))] flex h-[calc(min(var(--room-height,100dvh),90dvh)-3.75rem)] min-h-0 flex-col pb-[env(safe-area-inset-bottom)] sm:-mb-6 sm:h-[calc(min(var(--room-height,100dvh),90dvh)-4rem)] sm:pb-0">
+                <GameRoomChat
+                    ref="modalChatRef"
+                    :lines="lines"
+                    :participants="participants"
+                    :my-id="myId"
+                    :field-label="chatFieldLabel"
+                    :send="send"
+                    :read-only="isChatReadOnly"
+                    :autofocus="focusChatInput"
+                    is-borderless
+                />
+            </div>
+        </ModalDialog>
 
         <!-- Ranking modal -->
         <ModalDialog v-model:open="isRankingOpen" :title="$t('room.players.ranking')">

@@ -36,6 +36,42 @@ const reportingId = ref<string | null>(null);
 const activeChain = computed(
     () => props.chains.find((chain) => chain.position === props.round.reveal_chain_index) ?? props.chains.at(-1) ?? null,
 );
+const visiblePair = computed(() => {
+    const chain = activeChain.value;
+    if (!chain) {
+        return null;
+    }
+    const steps = chain.steps;
+    let lastDrawIndex = -1;
+    for (let index = steps.length - 1; index >= 0; index--) {
+        if (steps[index]?.kind === 'draw') {
+            lastDrawIndex = index;
+            break;
+        }
+    }
+    if (lastDrawIndex === -1) {
+        return {
+            promptLabel: t('room.telephone.startingWord'),
+            promptText: chain.word,
+            steps,
+        };
+    }
+    const previousStep = lastDrawIndex > 0 ? steps[lastDrawIndex - 1] : null;
+    const promptLabel =
+        previousStep && previousStep.kind === 'describe'
+            ? t('room.telephone.stepDescribed', { name: participantName(previousStep.author_id) })
+            : t('room.telephone.startingWord');
+    const promptText =
+        previousStep && previousStep.kind === 'describe'
+            ? (previousStep.description ? `“${previousStep.description}”` : t('room.telephone.noDescription'))
+            : chain.word;
+
+    return {
+        promptLabel,
+        promptText,
+        steps: steps.slice(lastDrawIndex, lastDrawIndex + 2),
+    };
+});
 const canGoPrevious = computed(() => props.round.reveal_chain_index > 0 || props.round.reveal_step_number > 0);
 const canGoNextAlbum = computed(() => props.round.reveal_chain_index + 1 < props.round.chains_count);
 
@@ -102,43 +138,52 @@ async function handleReport(stepId: string): Promise<void> {
             </div>
         </div>
 
-        <div ref="feedEl" class="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-4">
-            <template v-if="activeChain">
-                <div class="mx-auto rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 text-center dark:border-brand-900 dark:bg-brand-950/40" :class="readOnly ? 'max-w-3xl' : 'max-w-lg'">
-                    <p class="text-[11px] font-medium text-brand-700 dark:text-brand-300">{{ $t('room.telephone.startingWord') }}</p>
-                    <p class="mt-0.5 text-xl font-bold text-zinc-900 sm:text-2xl dark:text-zinc-100">{{ activeChain.word }}</p>
+        <div ref="feedEl" class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:p-4">
+            <template v-if="activeChain && visiblePair">
+                <div class="mx-auto w-full shrink-0 rounded-lg border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-center dark:border-brand-900 dark:bg-brand-950/40">
+                    <p class="text-[11px] font-medium text-brand-700 dark:text-brand-300">{{ visiblePair.promptLabel }}</p>
+                    <p class="text-base font-bold text-zinc-900 sm:text-lg dark:text-zinc-100">{{ visiblePair.promptText }}</p>
                 </div>
 
-                <div :class="readOnly ? 'mx-auto grid max-w-4xl grid-cols-1 gap-3 xl:grid-cols-2' : 'space-y-3'">
-                    <div v-for="step in activeChain.steps" :key="step.id" :class="readOnly ? 'w-full' : 'mx-auto max-w-lg'">
-                        <div class="mb-1 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                            <span class="font-medium">{{ participantName(step.author_id) }}</span>
-                            <span>{{ $t(step.kind === 'draw' ? 'room.telephone.kindDraw' : 'room.telephone.kindDescribe') }}</span>
-                        </div>
+                <div class="flex min-h-0 flex-1 flex-col gap-3">
+                    <div
+                        v-for="step in visiblePair.steps"
+                        :key="step.id"
+                        class="flex w-full flex-col"
+                        :class="step.kind === 'draw' ? 'min-h-0 flex-1' : 'shrink-0'"
+                    >
+                        <p class="mb-1 shrink-0 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                            {{ $t(step.kind === 'draw' ? 'room.telephone.stepDrew' : 'room.telephone.stepDescribed', { name: participantName(step.author_id) }) }}
+                        </p>
 
-                        <div v-if="step.kind === 'draw'" class="relative overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700">
-                            <img
-                                v-if="step.has_drawing"
-                                :src="telephoneStepDrawingUrl(gameId, step.id)"
-                                :alt="activeChain.word"
-                                class="aspect-[4/3] w-full bg-white object-contain"
-                            />
-                            <div v-else class="flex aspect-[4/3] items-center justify-center bg-zinc-50 p-4 text-center text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
-                                {{ step.is_hidden ? $t('room.telephone.drawingHidden') : $t('room.results.noDrawing') }}
+                        <div
+                            v-if="step.kind === 'draw'"
+                            class="relative flex min-h-0 flex-1 items-center justify-center [container-type:size]"
+                        >
+                            <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700">
+                                <img
+                                    v-if="step.has_drawing"
+                                    :src="telephoneStepDrawingUrl(gameId, step.id)"
+                                    :alt="activeChain.word"
+                                    class="size-full bg-white object-contain"
+                                />
+                                <div v-else class="flex size-full items-center justify-center bg-zinc-50 p-4 text-center text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+                                    {{ step.is_hidden ? $t('room.telephone.drawingHidden') : $t('room.results.noDrawing') }}
+                                </div>
+                                <button
+                                    v-if="step.has_drawing && myId && step.author_id !== myId"
+                                    type="button"
+                                    class="absolute top-2 right-2 flex size-8 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/85 text-zinc-500 backdrop-blur-xs hover:text-red-700 disabled:opacity-60 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-400"
+                                    :class="[focusRingClass, { 'text-red-700 dark:text-red-400': step.reported_by_me }]"
+                                    :disabled="step.reported_by_me || reportingId === step.id"
+                                    @click="handleReport(step.id)"
+                                >
+                                    <AppIcon name="flag" class="size-4!" />
+                                </button>
                             </div>
-                            <button
-                                v-if="step.has_drawing && myId && step.author_id !== myId"
-                                type="button"
-                                class="absolute top-2 right-2 flex size-8 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/85 text-zinc-500 backdrop-blur-xs hover:text-red-700 disabled:opacity-60 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-400"
-                                :class="[focusRingClass, { 'text-red-700 dark:text-red-400': step.reported_by_me }]"
-                                :disabled="step.reported_by_me || reportingId === step.id"
-                                @click="handleReport(step.id)"
-                            >
-                                <AppIcon name="flag" class="size-4!" />
-                            </button>
                         </div>
 
-                        <div v-else class="rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm sm:text-base dark:border-zinc-700 dark:bg-zinc-800/70">
+                        <div v-else class="shrink-0 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm sm:text-base dark:border-zinc-700 dark:bg-zinc-800/70">
                             <p v-if="step.description" class="font-medium text-zinc-900 dark:text-zinc-100">“{{ step.description }}”</p>
                             <p v-else class="text-sm text-zinc-500 italic dark:text-zinc-400">{{ $t('room.telephone.noDescription') }}</p>
                         </div>

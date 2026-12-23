@@ -37,7 +37,7 @@ const loginLocation = computed<RouteLocationRaw>(() =>
 <template>
     <header class="app-header sticky top-0 z-40 border-t-4 border-b border-t-brand-600 border-b-zinc-200 dark:border-b-zinc-800 bg-white dark:bg-zinc-900">
         <!-- On phones the middle column takes the room left by the icons, too few to keep the sides even. -->
-        <div class="mx-auto grid max-w-5xl grid-cols-[auto_1fr_auto] items-center gap-x-2 px-4 py-2.5 sm:grid-cols-[1fr_auto_1fr] sm:gap-x-3">
+        <div class="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-2 px-4 py-2.5 sm:grid-cols-[1fr_auto_1fr] sm:gap-x-3 sm:px-6 lg:px-8">
             <nav class="flex items-center" :aria-label="$t('layout.header.mainNavigation')">
                 <NavigationMenu />
                 <!-- From `lg`, the two ways in of the home page beside the burger menu, which keeps every link. -->

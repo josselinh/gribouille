@@ -132,14 +132,14 @@ class GamePlayController extends Controller
     }
 
     /**
-     * The spectator's screen tells the room they watch it, on arrival and then every few seconds.
+     * The spectator's screen tells the room they watch it (read-only), on arrival and then every few seconds.
      */
     public function watch(Request $request, Game $game): GamePlayResource
     {
         Gate::authorize('watch', $game);
 
         $play = $this->openPlayOf($game);
-        $play->markWatching($request->user(), $request->boolean('read_only'));
+        $play->markWatching($request->user());
 
         return GamePlayResource::forSpectator($play);
     }
@@ -162,7 +162,6 @@ class GamePlayController extends Controller
     public function comment(SendGameCommentRequest $request, Game $game): JsonResponse
     {
         $play = $this->openPlayOf($game);
-        abort_if($play->isReadOnlySpectator($request->user()), 403, __('games.play.read_only_spectator'));
         $result = $play->comment($request->user(), $request->validated('text'));
 
         return response()->json([

@@ -10,9 +10,6 @@ export type Locale = 'en' | 'fr' | 'de';
 /** A language of the interface (and of the emails), chosen independently of the content's: neither includes the other. */
 export type InterfaceLocale = 'en' | 'fr' | 'de' | 'zh';
 
-/** Side where the drawing tools stand beside the canvas. */
-export type DrawingToolsPosition = 'right' | 'left' | 'split';
-
 /** Kinds of emails the user chooses to receive or not (account emails are always sent). */
 export type EmailNotification =
     | 'word_group_access_requested'
@@ -56,8 +53,6 @@ export interface User {
     style: Style;
     /** Language of the interface and of the emails. */
     locale: InterfaceLocale;
-    /** Side where the drawing tools stand beside the canvas. */
-    drawing_tools_position: DrawingToolsPosition;
     /** Whether each kind of email is sent to the user. */
     email_notifications: Record<EmailNotification, boolean>;
     created_at: string | null;
@@ -658,12 +653,10 @@ export interface GameChatMessage {
     sent_at: string;
 }
 
-/** A spectator watching a room: never one of its players. */
+/** A spectator watching a room (read-only): never one of its players. */
 export interface GamePlaySpectator {
     id: string;
     name: string;
-    /** Watching from the read-only address: cannot comment. */
-    is_read_only: boolean;
 }
 
 export interface GameGalleryItem {
@@ -727,6 +720,7 @@ export interface GameImpostorRound {
     votes_count: number;
     voted_user_ids: string[];
     votes: GameImpostorVote[];
+    strokes_count?: number;
     strokes: GameImpostorStroke[];
     reported_by_me?: boolean;
 }
@@ -746,6 +740,12 @@ export interface GameImpostorResultRound {
     impostor_guess: string | null;
     outcome: GameImpostorOutcome | null;
     has_drawing: boolean;
+    players?: {
+        id: string;
+        name: string;
+        color: string;
+        is_impostor: boolean;
+    }[];
 }
 
 export type GameTelephoneRoundStatus = 'playing' | 'revealing' | 'ended';
@@ -850,6 +850,8 @@ export interface GamePlay {
     end_reason: GamePlayEndReason | null;
     /** When the organizer paused the play, its time standing still since; null while it goes on. */
     paused_at: string | null;
+    /** When the timer was frozen via CLI without blocking play; null while it goes on. */
+    frozen_at: string | null;
     /** When the waiting room launches its play by itself (its organizer absent, two players there); null otherwise. */
     launches_at: string | null;
     participants: GamePlayParticipant[];

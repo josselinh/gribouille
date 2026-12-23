@@ -82,6 +82,7 @@ use Illuminate\Support\Str;
  * @property ?GamePlayEndReason $end_reason
  * @property ?Carbon $deserted_since
  * @property ?Carbon $paused_at
+ * @property ?Carbon $frozen_at
  */
 #[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'])]
 #[UseEloquentBuilder(GamePlayBuilder::class)]
@@ -237,6 +238,7 @@ class GamePlay extends Model
             'end_reason' => GamePlayEndReason::class,
             'deserted_since' => 'datetime',
             'paused_at' => 'datetime',
+            'frozen_at' => 'datetime',
         ];
     }
 
@@ -263,7 +265,7 @@ class GamePlay extends Model
     }
 
     /**
-     * The users who watched the room, connected while recent, with when they were excluded from it.
+     * The users who watched the room (read-only), connected while recent, with when they were excluded from it.
      *
      * @return BelongsToMany<User, $this, GamePlaySpectator, 'spectating'>
      */
@@ -399,146 +401,6 @@ class GamePlay extends Model
     }
 
     /**
-     * Tells the room the spectator watches it (their screen does every few seconds); the room learns it when they arrive,
-     * unless they are one of its players (watching on another screen), who are never listed among its spectators.
-     */
-    public function markWatching(User $user, bool $isReadOnly = false): void
-    {
-        $this->withLock(function () use ($user, $isReadOnly): void {
-            $spectating = $this->spectators()->whereKey($user->getKey())->first()?->spectating;
-            if ($spectating === null) {
-                $this->spectators()->attach($user->getKey(), ['last_seen_at' => now(), 'is_read_only' => $isReadOnly]);
-            } else {
-                $this->spectators()->updateExistingPivot($user->getKey(), ['last_seen_at' => now(), 'is_read_only' => $isReadOnly]);
-            }
-            $modeChanged = $spectating !== null && $spectating->is_read_only !== $isReadOnly;
-            if ((! $this->isWatching($spectating) || $modeChanged) && $this->participationOf($user) === null) {
-                GamePlayUpdated::dispatch($this);
-            }
-        });
-    }
-
-    /**
-     * The spectator stopped watching (closed or reloaded their page): they stay listed for a few more seconds, in which
-     * a reloaded page comes back, then the room is told.
-     */
-    public function stopWatching(User $user): void
-    {
-        $this->withLock(function () use ($user): void {
-            $spectating = $this->spectators()->whereKey($user->getKey())->first()?->spectating;
-            if (! $this->isWatching($spectating)) {
-                return;
-            }
-            $leavesAt = now()->subSeconds(self::CONNECTED_SECONDS - self::LEAVING_GRACE_SECONDS);
-            if ($spectating->last_seen_at->gt($leavesAt)) {
-                $this->spectators()->updateExistingPivot($user->getKey(), ['last_seen_at' => $leavesAt]);
-            }
-            AdvanceGamePlay::dispatch($this, announcesPresence: true)->delay(now()->addSeconds(self::LEAVING_GRACE_SECONDS + 1));
-        });
-    }
-
-    /**
-     * The spectators watching now, in order of arrival: neither excluded nor players of the room.
-     *
-     * @return EloquentCollection<int, User>
-     */
-    public function watchingSpectators(): EloquentCollection
-    {
-        return $this->spectators()
-            ->wherePivot('last_seen_at', '>=', now()->subSeconds(self::CONNECTED_SECONDS))
-            ->wherePivotNull('excluded_at')
-            ->whereNotIn('users.id', $this->participants()->allRelatedIds())
-            ->orderByPivot('created_at')
-            ->get();
-    }
-
-    /**
-     * The organizer excludes a spectator from the room at once: they never watch it again, but still play it when
-     * registered. Never once the play is over, nor a user who is not watching it as a spectator: returns false then.
-     */
-    public function excludeSpectatorBy(User $user, User $target): bool
-    {
-        return $this->withLock(function () use ($user, $target): bool {
-            $spectating = $this->spectators()->whereKey($target->getKey())->first()?->spectating;
-            if ($this->isEnded() || ! $this->game->isOrganizedBy($user) || $spectating === null || $spectating->excluded_at !== null
-                || $this->participationOf($target) !== null) {
-                return false;
-            }
-            $this->spectators()->updateExistingPivot($target->getKey(), ['excluded_at' => now(), 'last_seen_at' => null]);
-            GamePlayUpdated::dispatch($this);
-
-            return true;
-        });
-    }
-
-    public function hasExcludedSpectator(User $user): bool
-    {
-        return $this->spectators()->whereKey($user->getKey())->wherePivotNotNull('excluded_at')->exists();
-    }
-
-    /**
-     * Whether the user watches the room read-only (from `/games/{id}/tv`): their comments are refused.
-     */
-    public function isReadOnlySpectator(User $user): bool
-    {
-        return $this->spectators()->whereKey($user->getKey())->wherePivot('is_read_only', true)->exists();
-    }
-
-    /**
-     * A comment of a spectator: in the chat of everyone while the room waits for its play or the play is paused,
-     * otherwise for the other spectators only (`GameSpectatorCommentSent`). While the play is paused, a comment that
-     * would be a guess (the word, or one letter off), as a player could write from a screen watching the room, is only
-     * shown to its author, as if sent, so that the players do not see it.
-     *
-     * @return array{outcome: GuessOutcome}
-     */
-    public function comment(User $user, string $text): array
-    {
-        return $this->withLock(function () use ($user, $text): array {
-            if ($this->status === GamePlayStatus::Lobby) {
-                $this->postMessage($user, $text, isSpectator: true);
-
-                return ['outcome' => GuessOutcome::Sent];
-            }
-            if ($this->mode === GameMode::Telephone && $this->currentTelephoneRound()?->isRevealing() === true) {
-                $this->postMessage($user, $text, isSpectator: true);
-
-                return ['outcome' => GuessOutcome::Sent];
-            }
-            if ($this->mode === GameMode::Impostor && $this->currentImpostorRound()?->isRevealing() === true) {
-                $this->postMessage($user, $text, isSpectator: true);
-
-                return ['outcome' => GuessOutcome::Sent];
-            }
-            if ($this->isPaused()) {
-                if ($this->mode === GameMode::Impostor) {
-                    $round = $this->currentImpostorRound();
-                    if ($round !== null && ! $round->isRevealing() && ! $round->isEnded() && str_contains(self::normalize($text), self::normalize($round->word))) {
-                        return ['outcome' => GuessOutcome::Hidden];
-                    }
-                }
-                $turn = $this->currentTurn();
-                if ($turn !== null && $turn->isDrawing()) {
-                    $guess = self::normalize($text);
-                    $word = self::normalize((string) $turn->word);
-                    if (str_contains($guess, $word) || (mb_strlen($word) >= 3 && levenshtein($guess, $word) === 1)) {
-                        return ['outcome' => GuessOutcome::Hidden];
-                    }
-                }
-                $this->postMessage($user, $text, isSpectator: true);
-
-                return ['outcome' => GuessOutcome::Sent];
-            }
-            $comment = $this->messageOf($user, $text, isSpectator: true);
-            $comments = [...Cache::get($this->commentsKey(), []), $comment];
-            Cache::put($this->commentsKey(), array_slice($comments, -self::KEPT_MESSAGES), now()->addHours(self::CACHED_MESSAGES_HOURS));
-            GameSpectatorCommentSent::dispatch($this, $comment);
-
-            return ['outcome' => GuessOutcome::Sent];
-        });
-    }
-
-    /**
      * Applies whatever is due: launching or ending the play, ending a turn, picking the word of a drawer who did not,
      * revealing a letter, starting the next turn. Called by the jobs waiting for a deadline, by the devices of the
      * players when they see one pass, and by the scheduler; does nothing when nothing is due, unless it `announces`
@@ -645,6 +507,51 @@ class GamePlay extends Model
     }
 
     /**
+     * Freezes the timer of the play without blocking player actions (drawing, choosing, guessing, voting).
+     * Returns false when not being played or already frozen.
+     */
+    public function freeze(): bool
+    {
+        return $this->withLock(function (): bool {
+            if ($this->isEnded() || $this->isFrozen()) {
+                return false;
+            }
+            $this->forceFill(['frozen_at' => now()])->save();
+            GamePlayUpdated::dispatch($this);
+
+            return true;
+        });
+    }
+
+    /**
+     * Unfreezes a frozen play, shifting the current phase deadlines by the elapsed frozen duration.
+     * Returns false when it was not frozen.
+     */
+    public function unfreeze(): bool
+    {
+        return $this->withLock(function (): bool {
+            if (! $this->isFrozen()) {
+                return false;
+            }
+            $since = $this->frozen_at;
+            $frozenFor = (int) $since->diffInMilliseconds(now(), absolute: true);
+            $this->refreshPausedParticipants($since);
+            $this->forceFill(['frozen_at' => null])->save();
+            if (! $this->isPaused()) {
+                $this->shiftDeadlines($frozenFor);
+            }
+            GamePlayUpdated::dispatch($this);
+
+            return true;
+        });
+    }
+
+    public function isFrozen(): bool
+    {
+        return $this->frozen_at !== null;
+    }
+
+    /**
      * The drawer picks the word of their turn among those offered; returns false when they cannot (any more).
      */
     public function choose(User $user, string $wordId): bool
@@ -681,8 +588,27 @@ class GamePlay extends Model
             }
             if ($this->mode === GameMode::Impostor) {
                 $round = $this->status === GamePlayStatus::Playing ? $this->currentImpostorRound() : null;
-                if ($round !== null && ! $round->isRevealing() && ! $round->isEnded() && str_contains(self::normalize($text), self::normalize($round->word))) {
-                    return ['outcome' => GuessOutcome::Withheld];
+                if ($round !== null && ! $round->isRevealing() && ! $round->isEnded()) {
+                    $normalizedWord = self::normalize($round->word);
+                    $normalizedGuess = self::normalize($text);
+                    $isImpostorGuessing = ! $this->isPaused() && $round->isGuessing() && $round->impostor_id === $user->getKey();
+                    if ($isImpostorGuessing) {
+                        if ($normalizedGuess === $normalizedWord) {
+                            app(ImpostorEngine::class)->recordCorrectGuess($this, $round, $text);
+
+                            return ['outcome' => GuessOutcome::Correct, 'points' => self::IMPOSTOR_WIN_POINTS, 'word' => (string) $round->word];
+                        }
+                        $round->update(['impostor_guess' => mb_substr(trim($text), 0, self::IMPOSTOR_GUESS_MAX_LENGTH)]);
+                        $this->postMessage($user, $text);
+                        if (mb_strlen($normalizedWord) >= 3 && levenshtein($normalizedGuess, $normalizedWord) === 1) {
+                            return ['outcome' => GuessOutcome::Close];
+                        }
+
+                        return ['outcome' => GuessOutcome::Sent];
+                    }
+                    if (str_contains($normalizedGuess, $normalizedWord)) {
+                        return ['outcome' => GuessOutcome::Withheld];
+                    }
                 }
                 $this->postMessage($user, $text);
 
@@ -875,8 +801,7 @@ class GamePlay extends Model
     }
 
     /**
-     * The last messages of the chat, oldest first, with the last comments the spectators wrote for each other when
-     * asked (for a spectator).
+     * The last messages of the chat, oldest first.
      *
      * @return list<array{id: string, user_id: string, user_name?: string, is_spectator?: bool, text: string, sent_at: string}>
      */
@@ -973,15 +898,6 @@ class GamePlay extends Model
             ->get();
     }
 
-    /**
-     * Whether a spectator watches the room now.
-     */
-    public function isWatching(?GamePlaySpectator $spectating): bool
-    {
-        return $spectating !== null && $spectating->excluded_at === null && $spectating->last_seen_at !== null
-            && $spectating->last_seen_at->gte(now()->subSeconds(self::CONNECTED_SECONDS));
-    }
-
     public function isConnected(GamePlayParticipant $participation): bool
     {
         return $participation->excluded_at === null && $participation->last_seen_at !== null
@@ -1033,7 +949,7 @@ class GamePlay extends Model
      */
     private function applyRules(): bool
     {
-        if ($this->isEnded()) {
+        if ($this->isEnded() || $this->isFrozen()) {
             return false;
         }
         $hasChanged = $this->applyLifecycle();
@@ -1161,6 +1077,45 @@ class GamePlay extends Model
         $pausedFor = (int) $since->diffInMilliseconds(now(), absolute: true);
         $this->refreshPausedParticipants($since);
         $this->forceFill(['paused_at' => null])->save();
+        if (! $this->isFrozen()) {
+            $this->shiftDeadlines($pausedFor);
+        }
+    }
+
+    /**
+     * Adds time (in seconds) to the current turn, phase, or lobby launch countdown and notifies the room.
+     */
+    public function addTime(int $seconds): bool
+    {
+        return $this->withLock(function () use ($seconds): bool {
+            if ($this->isEnded() || $seconds <= 0) {
+                return false;
+            }
+            $this->shiftDeadlines($seconds * 1000);
+            GamePlayUpdated::dispatch($this);
+
+            return true;
+        });
+    }
+
+    private function shiftDeadlines(int $pausedFor): void
+    {
+        if ($this->status === GamePlayStatus::Lobby) {
+            if ($this->launches_at !== null) {
+                $launchesAt = $this->launches_at->copy()->addMilliseconds($pausedFor);
+                $game = $this->game;
+                $game->forceFill([
+                    'scheduled_at' => $game->scheduled_at->copy()->addMilliseconds($pausedFor),
+                    'ends_at' => $game->ends_at->copy()->addMilliseconds($pausedFor),
+                ])->save();
+                $this->forceFill(['launches_at' => $launchesAt])->save();
+                if ($launchesAt->isFuture()) {
+                    AdvanceGamePlay::dispatch($this)->delay($launchesAt);
+                }
+            }
+
+            return;
+        }
         if ($this->mode === GameMode::Telephone) {
             app(TelephoneEngine::class)->unpause($this, $pausedFor);
 
@@ -1211,11 +1166,19 @@ class GamePlay extends Model
      */
     private function syncPausedTimestamp(): void
     {
-        if ($this->paused_at === null) {
-            return;
+        $now = now();
+        $updates = [];
+        if ($this->paused_at !== null) {
+            $this->refreshPausedParticipants($this->paused_at);
+            $updates['paused_at'] = $now;
         }
-        $this->refreshPausedParticipants($this->paused_at);
-        $this->forceFill(['paused_at' => now()])->save();
+        if ($this->frozen_at !== null) {
+            $this->refreshPausedParticipants($this->frozen_at);
+            $updates['frozen_at'] = $now;
+        }
+        if ($updates !== []) {
+            $this->forceFill($updates)->save();
+        }
     }
 
     public function isOrganizerAbsent(): bool
@@ -1475,6 +1438,7 @@ class GamePlay extends Model
             'deserted_since' => null,
             'launches_at' => null,
             'paused_at' => null,
+            'frozen_at' => null,
         ])->save();
         $game = $this->game;
         if ($game->ended_at === null) {
@@ -1485,6 +1449,145 @@ class GamePlay extends Model
         }
         $this->words()->delete();
         Cache::forget($this->messagesKey());
+    }
+
+    /**
+     * Tells the room the spectator watches it (read-only, every few seconds); the room learns it when they arrive,
+     * unless they are one of its players (watching on another screen), who are never listed among its spectators.
+     */
+    public function markWatching(User $user): void
+    {
+        $this->withLock(function () use ($user): void {
+            $spectating = $this->spectators()->whereKey($user->getKey())->first()?->spectating;
+            if ($spectating === null) {
+                $this->spectators()->attach($user->getKey(), ['last_seen_at' => now(), 'is_read_only' => false]);
+            } else {
+                $this->spectators()->updateExistingPivot($user->getKey(), ['last_seen_at' => now(), 'is_read_only' => false]);
+            }
+            if (! $this->isWatching($spectating) && $this->participationOf($user) === null) {
+                GamePlayUpdated::dispatch($this);
+            }
+        });
+    }
+
+    /**
+     * The spectator stopped watching (closed or reloaded their page): they stay listed for a few more seconds, in which
+     * a reloaded page comes back, then the room is told.
+     */
+    public function stopWatching(User $user): void
+    {
+        $this->withLock(function () use ($user): void {
+            $spectating = $this->spectators()->whereKey($user->getKey())->first()?->spectating;
+            if (! $this->isWatching($spectating)) {
+                return;
+            }
+            $leavesAt = now()->subSeconds(self::CONNECTED_SECONDS - self::LEAVING_GRACE_SECONDS);
+            if ($spectating->last_seen_at->gt($leavesAt)) {
+                $this->spectators()->updateExistingPivot($user->getKey(), ['last_seen_at' => $leavesAt]);
+            }
+            AdvanceGamePlay::dispatch($this, announcesPresence: true)->delay(now()->addSeconds(self::LEAVING_GRACE_SECONDS + 1));
+        });
+    }
+
+    /**
+     * The spectators watching now, in order of arrival: neither excluded nor players of the room.
+     *
+     * @return EloquentCollection<int, User>
+     */
+    public function watchingSpectators(): EloquentCollection
+    {
+        return $this->spectators()
+            ->wherePivot('last_seen_at', '>=', now()->subSeconds(self::CONNECTED_SECONDS))
+            ->wherePivotNull('excluded_at')
+            ->whereNotIn('users.id', $this->participants()->allRelatedIds())
+            ->orderByPivot('created_at')
+            ->get();
+    }
+
+    /**
+     * The organizer excludes a spectator from the room at once: they never watch it again, but still play it when
+     * registered. Never once the play is over, nor a user who is not watching it as a spectator: returns false then.
+     */
+    public function excludeSpectatorBy(User $user, User $target): bool
+    {
+        return $this->withLock(function () use ($user, $target): bool {
+            $spectating = $this->spectators()->whereKey($target->getKey())->first()?->spectating;
+            if ($this->isEnded() || ! $this->game->isOrganizedBy($user) || $spectating === null || $spectating->excluded_at !== null
+                || $this->participationOf($target) !== null) {
+                return false;
+            }
+            $this->spectators()->updateExistingPivot($target->getKey(), ['excluded_at' => now(), 'last_seen_at' => null]);
+            GamePlayUpdated::dispatch($this);
+
+            return true;
+        });
+    }
+
+    public function hasExcludedSpectator(User $user): bool
+    {
+        return $this->spectators()->whereKey($user->getKey())->wherePivotNotNull('excluded_at')->exists();
+    }
+
+    /**
+     * A comment of a spectator: in the chat of everyone while the room waits for its play or the play is paused,
+     * otherwise for the other spectators only (`GameSpectatorCommentSent`). While the play is paused, a comment that
+     * would be a guess (the word, or one letter off), as a player could write from a screen watching the room, is only
+     * shown to its author, as if sent, so that the players do not see it.
+     *
+     * @return array{outcome: GuessOutcome}
+     */
+    public function comment(User $user, string $text): array
+    {
+        return $this->withLock(function () use ($user, $text): array {
+            if ($this->status === GamePlayStatus::Lobby) {
+                $this->postMessage($user, $text, isSpectator: true);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
+            if ($this->mode === GameMode::Telephone && $this->currentTelephoneRound()?->isRevealing() === true) {
+                $this->postMessage($user, $text, isSpectator: true);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
+            if ($this->mode === GameMode::Impostor && $this->currentImpostorRound()?->isRevealing() === true) {
+                $this->postMessage($user, $text, isSpectator: true);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
+            if ($this->isPaused()) {
+                if ($this->mode === GameMode::Impostor) {
+                    $round = $this->currentImpostorRound();
+                    if ($round !== null && ! $round->isRevealing() && ! $round->isEnded() && str_contains(self::normalize($text), self::normalize($round->word))) {
+                        return ['outcome' => GuessOutcome::Hidden];
+                    }
+                }
+                $turn = $this->currentTurn();
+                if ($turn !== null && $turn->isDrawing()) {
+                    $guess = self::normalize($text);
+                    $word = self::normalize((string) $turn->word);
+                    if (str_contains($guess, $word) || (mb_strlen($word) >= 3 && levenshtein($guess, $word) === 1)) {
+                        return ['outcome' => GuessOutcome::Hidden];
+                    }
+                }
+                $this->postMessage($user, $text, isSpectator: true);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
+            $comment = $this->messageOf($user, $text, isSpectator: true);
+            $comments = [...Cache::get($this->commentsKey(), []), $comment];
+            Cache::put($this->commentsKey(), array_slice($comments, -self::KEPT_MESSAGES), now()->addHours(self::CACHED_MESSAGES_HOURS));
+            GameSpectatorCommentSent::dispatch($this, $comment);
+
+            return ['outcome' => GuessOutcome::Sent];
+        });
+    }
+
+    private function isWatching(?GamePlaySpectator $spectating): bool
+    {
+        return $spectating !== null
+            && $spectating->excluded_at === null
+            && $spectating->last_seen_at !== null
+            && $spectating->last_seen_at->gte(now()->subSeconds(self::CONNECTED_SECONDS));
     }
 
     private function addPoints(string $userId, int $points): void
@@ -1523,14 +1626,14 @@ class GamePlay extends Model
         ];
     }
 
+    private function commentsKey(): string
+    {
+        return "game-plays.{$this->getKey()}.comments";
+    }
+
     private function messagesKey(): string
     {
         return "game-plays.{$this->getKey()}.messages";
-    }
-
-    private function commentsKey(): string
-    {
-        return "game-plays.{$this->getKey()}.spectator-comments";
     }
 
     /**

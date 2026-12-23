@@ -108,18 +108,10 @@ export const router = createRouter({
                     meta: { requiresVerified: true },
                 },
                 {
-                    /* The room of a game played on Gribouille, watched by a spectator (a player too, on another screen). */
+                    /* The room of a game played on Gribouille, watched read-only by a spectator. */
                     path: 'games/:id/watch',
                     name: 'games.watch',
                     component: () => import('@/pages/games/GameWatchPage.vue'),
-                    meta: { requiresVerified: true },
-                },
-                {
-                    /* The same room, watched read-only (a TV): without the field of the chat. */
-                    path: 'games/:id/tv',
-                    name: 'games.tv',
-                    component: () => import('@/pages/games/GameWatchPage.vue'),
-                    props: { readOnly: true },
                     meta: { requiresVerified: true },
                 },
                 {
@@ -268,6 +260,16 @@ export const router = createRouter({
                     component: () => import('@/pages/auth/VerifyEmailPage.vue'),
                     meta: { requiresAuth: true },
                 },
+                ...(import.meta.env.DEV
+                    ? [
+                          {
+                              path: 'dev/:screen?/:variant?/:mode?',
+                              name: 'dev.screens',
+                              component: () => import('@/pages/dev/DevGameScreensPage.vue'),
+                              meta: { isPublic: true },
+                          },
+                      ]
+                    : []),
                 {
                     path: ':pathMatch(.*)*',
                     name: 'not-found',

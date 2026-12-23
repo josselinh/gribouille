@@ -1,12 +1,11 @@
 import { isAxiosError } from 'axios';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import { applyDrawingToolsPosition } from '@/lib/drawingToolsPosition';
 import { ensureCsrfCookie, http } from '@/lib/http';
 import { setLocale } from '@/lib/i18n';
 import type { MessageResponse, ResourceResponse } from '@/types/api';
 import { applyStyle, applyTheme } from '@/lib/theme';
-import type { DrawingToolsPosition, EmailNotification, InterfaceLocale, Locale, Style, Theme, User } from '@/types/models';
+import type { EmailNotification, InterfaceLocale, Locale, Style, Theme, User } from '@/types/models';
 
 export interface LoginPayload {
     email: string;
@@ -37,7 +36,6 @@ export interface PreferencesPayload {
     theme?: Theme;
     style?: Style;
     locale?: InterfaceLocale;
-    drawing_tools_position?: DrawingToolsPosition;
     email_notifications?: Partial<Record<EmailNotification, boolean>>;
 }
 
@@ -68,7 +66,6 @@ export const useAuthStore = defineStore('auth', () => {
         applyTheme(newUser.theme);
         applyStyle(newUser.style);
         setLocale(newUser.locale);
-        applyDrawingToolsPosition(newUser.drawing_tools_position);
     }
 
     async function fetchUser(): Promise<User | null> {

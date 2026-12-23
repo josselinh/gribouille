@@ -53,7 +53,7 @@ class GamePlayResource extends JsonResource
     }
 
     /**
-     * The state of the room as a spectator sees it: nothing only some players may know.
+     * The state of the room as a watch-only spectator sees it: nothing only some players may know.
      */
     public static function forSpectator(GamePlay $gamePlay): self
     {
@@ -102,6 +102,7 @@ class GamePlayResource extends JsonResource
             'ended_at' => $this->ended_at?->toIso8601String(),
             'end_reason' => $this->end_reason?->value,
             'paused_at' => $this->paused_at?->toIso8601String(),
+            'frozen_at' => $this->frozen_at?->toIso8601String(),
             'participants' => $this->participants()->orderByPivot('turn_order')->get()
                 ->map(fn (User $participant): array => [
                     'id' => $participant->id,
@@ -115,10 +116,13 @@ class GamePlayResource extends JsonResource
                     'exclusion_votes_needed' => $this->exclusionVotesNeeded($participant->id, $connectedIds),
                 ])
                 ->all(),
-            'spectators' => $this->isEnded() ? [] : $this->watchingSpectators()
-                ->map(fn (User $spectator): array => ['id' => $spectator->id, 'name' => $spectator->name, 'is_read_only' => $spectator->spectating->is_read_only])
+            'spectators' => $this->watchingSpectators()
+                ->map(fn (User $spectator): array => [
+                    'id' => $spectator->id,
+                    'name' => $spectator->name,
+                ])
                 ->all(),
-            'my_exclusion_votes' => $this->when(! $this->isForRoom && $viewer !== null && ! $this->isEnded(), fn (): array => $this->exclusionVotesOf($viewer)),
+            'my_exclusion_votes' => $this->when(! $this->isForRoom && ! $this->isForSpectator && $viewer !== null && ! $this->isEnded(), fn (): array => $this->exclusionVotesOf($viewer)),
             'turn' => $this->mode === GameMode::Guessing && $turn !== null ? $this->turnState($turn, $viewer) : null,
             'choices' => $this->when(! $this->isForRoom, fn (): array => $this->mode === GameMode::Guessing ? $this->choicesFor($turn, $viewer) : []),
             'telephone' => $this->when($this->mode === GameMode::Telephone, fn (): array => $this->telephoneState($viewer)),
@@ -346,17 +350,21 @@ class GamePlayResource extends JsonResource
                         'accused_id' => $vote->accused_id,
                     ])
                     ->all(),
-                'strokes' => $strokes
-                    ->map(fn (GameImpostorStroke $stroke): array => [
-                        'id' => $stroke->id,
-                        'lap' => $stroke->lap,
-                        'turn_index' => $stroke->turn_index,
-                        'author_id' => $stroke->author_id,
-                        'color' => $stroke->color,
-                        'size' => $stroke->size,
-                        'points' => $stroke->points,
-                    ])
-                    ->all(),
+                'strokes_count' => $strokes->count(),
+                'strokes' => $this->when(
+                    ! $this->isForRoom,
+                    fn (): array => $strokes
+                        ->map(fn (GameImpostorStroke $stroke): array => [
+                            'id' => $stroke->id,
+                            'lap' => $stroke->lap,
+                            'turn_index' => $stroke->turn_index,
+                            'author_id' => $stroke->author_id,
+                            'color' => $stroke->color,
+                            'size' => $stroke->size,
+                            'points' => $stroke->points,
+                        ])
+                        ->all(),
+                ),
                 'reported_by_me' => $this->when(
                     $isPrivateViewer,
                     fn (): bool => $round->reports()->where('reporter_id', $viewer->getKey())->exists(),

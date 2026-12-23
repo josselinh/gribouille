@@ -3,19 +3,17 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import AccountNav from '@/components/AccountNav.vue';
-import AppIcon, { type IconName } from '@/components/AppIcon.vue';
+import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import FormField from '@/components/FormField.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import SavedIndicator from '@/components/SavedIndicator.vue';
-import { DRAWING_TOOLS_POSITIONS, useDrawingToolsPosition } from '@/composables/useDrawingToolsPosition';
 import { useForm } from '@/composables/useForm';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useSavedFeedback } from '@/composables/useSavedFeedback';
 import { primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { listPanelClass } from '@/lib/sections';
 import { useAuthStore } from '@/stores/auth';
-import type { DrawingToolsPosition } from '@/types/models';
 
 
 const auth = useAuthStore();
@@ -23,13 +21,6 @@ const router = useRouter();
 const { t } = useI18n();
 const { isSaved: isProfileSaved, showSaved: showProfileSaved } = useSavedFeedback();
 usePageTitle(() => t('profile.title'));
-const { toolsPosition, changeToolsPosition } = useDrawingToolsPosition();
-
-const TOOLS_POSITION_ICONS: Record<DrawingToolsPosition, IconName> = {
-    right: 'tools-right',
-    left: 'tools-left',
-    split: 'tools-split',
-};
 
 const profileForm = useForm({ name: auth.user?.name ?? '', email: auth.user?.email ?? '' });
 
@@ -117,34 +108,6 @@ const sectionClass = `mt-6 ${listPanelClass}`;
                         <button type="submit" :disabled="profileForm.isProcessing.value" :class="primaryButtonClass">{{ $t('common.save') }}</button>
                     </div>
                 </form>
-            </section>
-
-            <section :class="sectionClass" aria-labelledby="drawing-preferences-title">
-                <h2 id="drawing-preferences-title" class="text-lg font-semibold">{{ $t('profile.preferences.drawingToolsPosition.title') }}</h2>
-                <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                    {{ $t('profile.preferences.drawingToolsPosition.description') }}
-                </p>
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <span id="drawing-tools-position-label" class="text-sm font-medium">{{ $t('profile.preferences.drawingToolsPosition.label') }}</span>
-                    <div
-                        role="radiogroup"
-                        aria-labelledby="drawing-tools-position-label"
-                        class="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800"
-                    >
-                        <button
-                            v-for="choice in DRAWING_TOOLS_POSITIONS"
-                            :key="choice"
-                            type="button"
-                            role="radio"
-                            :aria-checked="toolsPosition === choice"
-                            class="inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors aria-checked:bg-white aria-checked:text-zinc-900 aria-checked:shadow-xs dark:aria-checked:bg-zinc-700 dark:aria-checked:text-zinc-100 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                            @click="changeToolsPosition(choice)"
-                        >
-                            <AppIcon :name="TOOLS_POSITION_ICONS[choice]" />
-                            {{ $t(`profile.preferences.drawingToolsPosition.${choice}`) }}
-                        </button>
-                    </div>
-                </div>
             </section>
 
             <section :class="sectionClass" aria-labelledby="delete-account-title">

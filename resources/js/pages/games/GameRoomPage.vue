@@ -8,6 +8,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomLobby from '@/components/GameRoomLobby.vue';
+import GameRoomRotatePrompt from '@/components/GameRoomRotatePrompt.vue';
 import GameRoomTelephone from '@/components/GameRoomTelephone.vue';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -186,7 +187,14 @@ watch(
     },
 );
 
+const isConfirmingLeave = ref(false);
+
 function leave(): void {
+    isConfirmingLeave.value = true;
+}
+
+function confirmLeave(): void {
+    isConfirmingLeave.value = false;
     void router.push({ name: 'games.show', params: { id: gameId } });
 }
 </script>
@@ -366,5 +374,15 @@ function leave(): void {
             :error="actionError"
             @confirm="confirmEnd"
         />
+
+        <ConfirmDialog
+            v-model:open="isConfirmingLeave"
+            :title="$t('room.leave.title')"
+            :message="$t('room.leave.message')"
+            :confirm-label="$t('room.leave.confirm')"
+            @confirm="confirmLeave"
+        />
+
+        <GameRoomRotatePrompt />
     </div>
 </template>

@@ -14,7 +14,7 @@ import SiteVersionSuggestion from '@/components/SiteVersionSuggestion.vue';
     <div class="flex min-h-screen flex-col">
         <AppHeader />
         <SiteVersionSuggestion />
-        <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+        <main class="w-full flex-1 px-4 py-8 sm:px-6 lg:px-8">
             <AppBreadcrumb class="-mt-6 mb-2" />
             <slot />
         </main>

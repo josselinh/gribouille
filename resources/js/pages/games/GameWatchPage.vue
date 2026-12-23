@@ -3,9 +3,11 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomLobby from '@/components/GameRoomLobby.vue';
+import GameRoomRotatePrompt from '@/components/GameRoomRotatePrompt.vue';
 import GameRoomTelephone from '@/components/GameRoomTelephone.vue';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -15,10 +17,6 @@ import { secondaryButtonClass } from '@/lib/buttons';
 import { unlockRoomSounds } from '@/lib/roomSounds';
 import type { Game } from '@/types/models';
 
-const props = defineProps<{
-    readOnly?: boolean;
-}>();
-
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
@@ -26,7 +24,7 @@ const { showToast } = useToasts();
 
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
-const room = useGameRoom(gameId, { watching: true, readOnly: props.readOnly });
+const room = useGameRoom(gameId, { watching: true });
 const { play, mode, telephone, telephoneRound, impostorRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
 useRoomDevice();
 
@@ -46,7 +44,14 @@ watch(
     },
 );
 
+const isConfirmingLeave = ref(false);
+
 function leave(): void {
+    isConfirmingLeave.value = true;
+}
+
+function confirmLeave(): void {
+    isConfirmingLeave.value = false;
     void router.push({ name: 'games.show', params: { id: gameId } });
 }
 </script>
@@ -58,7 +63,7 @@ function leave(): void {
         @pointerdown.once="unlockRoomSounds"
         @keydown.once="unlockRoomSounds"
     >
-        <h1 class="sr-only">{{ game?.title ?? $t('room.title') }} — {{ readOnly ? $t('room.watch.tvBadge') : $t('room.watch.badge') }}</h1>
+        <h1 class="sr-only">{{ game?.title ?? $t('room.title') }} — {{ $t('room.watch.badge') }}</h1>
 
         <p
             v-if="connectionStatus === 'reconnecting' || connectionStatus === 'disconnected'"
@@ -90,7 +95,7 @@ function leave(): void {
             :seconds-left="secondsLeft"
             :send="room.say"
             watching
-            :read-only="readOnly"
+            read-only
             @leave="leave"
         />
 
@@ -111,7 +116,7 @@ function leave(): void {
             :is-paused="isPaused"
             :seconds-left="secondsLeft"
             watching
-            :read-only="readOnly"
+            read-only
             :send="room.say"
             :choose="async () => undefined"
             @leave="leave"
@@ -133,7 +138,7 @@ function leave(): void {
             :is-paused="isPaused"
             :seconds-left="secondsLeft"
             watching
-            :read-only="readOnly"
+            read-only
             :send="room.say"
             :submit-step="room.submitStep"
             :unready-step="room.unreadyStep"
@@ -161,7 +166,7 @@ function leave(): void {
             :is-paused="isPaused"
             :seconds-left="secondsLeft"
             watching
-            :read-only="readOnly"
+            read-only
             :send="room.say"
             :submit-stroke="room.drawImpostorStroke"
             :vote="room.castImpostorVote"
@@ -172,7 +177,17 @@ function leave(): void {
         />
 
         <main v-else class="flex flex-1 items-center justify-center p-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
-            <p>Vue {{ readOnly ? 'TV' : 'spectateur' }} ({{ mode }}) à construire.</p>
+            <p>Vue spectateur ({{ mode }}) à construire.</p>
         </main>
+
+        <ConfirmDialog
+            v-model:open="isConfirmingLeave"
+            :title="$t('room.leave.title')"
+            :message="$t('room.leave.message')"
+            :confirm-label="$t('room.leave.confirm')"
+            @confirm="confirmLeave"
+        />
+
+        <GameRoomRotatePrompt />
     </div>
 </template>

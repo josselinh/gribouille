@@ -36,14 +36,6 @@
     "preferences": {
         "saved": "Your preferences have been saved.",
         "failed": "Your preferences could not be saved. Try again.",
-        "drawingToolsPosition": {
-            "title": "Drawing",
-            "label": "Drawing tools position",
-            "description": "Choose which side of the canvas the drawing tools appear on when your screen is wide enough.",
-            "right": "Right",
-            "left": "Left",
-            "split": "Both sides"
-        },
         "theme": {
             "title": "Theme",
             "system": "System",

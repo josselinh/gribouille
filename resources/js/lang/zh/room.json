@@ -2,6 +2,11 @@
     "title": "房间",
     "loading": "正在进入房间…",
     "backToGame": "返回游戏",
+    "leave": {
+        "title": "离开房间？",
+        "message": "只要游戏仍在进行中，你都可以随时返回。",
+        "confirm": "离开"
+    },
     "reactions": {
         "label": "快捷表情",
         "clap": "鼓掌",
@@ -56,9 +61,6 @@
     },
     "tools": {
         "label": "绘图工具",
-        "moveLeft": "将绘图工具移至左侧",
-        "moveRight": "将绘图工具移至右侧",
-        "splitSides": "将绘图工具分布到两侧",
         "brush": "画笔",
         "eraser": "橡皮擦",
         "fill": "填充",
@@ -110,6 +112,7 @@
         "expand": "展开聊天",
         "minimize": "收起聊天",
         "open": "聊天",
+        "collapse": "关闭聊天",
         "guess": "你的猜测",
         "message": "消息",
         "send": "发送",
@@ -234,6 +237,8 @@
         "albumProgress": "相册 {current} / {total}",
         "albumOf": "{name} 的相册",
         "startingWord": "起始词语",
+        "stepDrew": "{name} 画了：",
+        "stepDescribed": "{name} 描述道：",
         "drawingHidden": "这幅画因被举报而已隐藏。",
         "downloadDrawing": "下载画作",
         "noDescription": "未提交描述。",
@@ -262,6 +267,8 @@
         "lap": "第 {current} / {total} 圈",
         "votesProgress": "{voted} / {total} 已投票",
         "oneStrokeHint": "一笔完成",
+        "yourTurnDraw": "轮到你了——一笔连续画出！",
+        "playerTurnDraw": "{name} 正在画（一笔）",
         "votePrompt": "谁是卧底？",
         "impostorBadge": "卧底",
         "lastChancePrompt": "被抓住了！猜出词语即可逆转获胜：",
@@ -271,5 +278,9 @@
         "revealTitle": "揭晓",
         "revealDetails": "词语是“{word}” · 卧底：{name}",
         "guessedWord": "猜测：“{guess}”"
+    },
+    "rotate": {
+        "title": "请旋转手机",
+        "message": "请将设备竖屏放置以继续游戏。"
     }
 }

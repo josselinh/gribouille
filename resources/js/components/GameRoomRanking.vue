@@ -80,7 +80,7 @@ const guessPointsByUserId = computed(() => new Map((props.turn?.guesses ?? []).m
         <li
             v-for="(participant, index) in ranked"
             :key="participant.id"
-            class="-mx-1.5 flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors duration-300"
+            class="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors duration-300"
             :class="{
                 'opacity-60': (showsPresence && !participant.is_connected) || participant.is_excluded,
                 'font-medium': participant.id === myId,

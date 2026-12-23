@@ -25,9 +25,6 @@ class PreferencesController extends Controller
         if (array_key_exists('locale', $validated)) {
             $user->locale = $validated['locale'];
         }
-        if (array_key_exists('drawing_tools_position', $validated)) {
-            $user->drawing_tools_position = $validated['drawing_tools_position'];
-        }
         if (array_key_exists('email_notifications', $validated)) {
             $user->email_notifications = [
                 ...$user->email_notifications ?? [],

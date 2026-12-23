@@ -2,6 +2,11 @@
     "title": "Salon",
     "loading": "Entrée dans le salon…",
     "backToGame": "Retour à la partie",
+    "leave": {
+        "title": "Quitter la salle ?",
+        "message": "Vous pourrez revenir tant que la partie est en cours.",
+        "confirm": "Quitter"
+    },
     "reactions": {
         "label": "Réactions rapides",
         "clap": "Applaudir",
@@ -56,9 +61,6 @@
     },
     "tools": {
         "label": "Outils de dessin",
-        "moveLeft": "Placer les outils de dessin à gauche",
-        "moveRight": "Placer les outils de dessin à droite",
-        "splitSides": "Répartir les outils de dessin des deux côtés",
         "brush": "Pinceau",
         "eraser": "Gomme",
         "fill": "Remplissage",
@@ -110,6 +112,7 @@
         "expand": "Agrandir le chat",
         "minimize": "Réduire le chat",
         "open": "Chat",
+        "collapse": "Fermer le chat",
         "guess": "Votre proposition",
         "message": "Message",
         "send": "Envoyer",
@@ -234,6 +237,8 @@
         "albumProgress": "Album {current} / {total}",
         "albumOf": "Album de {name}",
         "startingWord": "Mot de départ",
+        "stepDrew": "{name} a dessiné :",
+        "stepDescribed": "{name} a décrit :",
         "drawingHidden": "Ce dessin a été masqué suite à un signalement.",
         "downloadDrawing": "Télécharger le dessin",
         "noDescription": "Aucune description envoyée.",
@@ -262,6 +267,8 @@
         "lap": "Tour {current} / {total}",
         "votesProgress": "{voted} / {total} votes",
         "oneStrokeHint": "Un seul trait continu",
+        "yourTurnDraw": "À vous — tracez un seul trait continu !",
+        "playerTurnDraw": "{name} dessine (1 trait)",
         "votePrompt": "Qui est l’imposteur ?",
         "impostorBadge": "imposteur",
         "lastChancePrompt": "Démasqué ! Devinez le mot pour voler la victoire :",
@@ -271,5 +278,9 @@
         "revealTitle": "Révélation",
         "revealDetails": "Le mot était « {word} » · Imposteur : {name}",
         "guessedWord": "Proposition : « {guess} »"
+    },
+    "rotate": {
+        "title": "Tournez votre téléphone",
+        "message": "Passez votre appareil en mode portrait pour jouer."
     }
 }

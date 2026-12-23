@@ -20,7 +20,6 @@ import GamePlayResults from '@/components/GamePlayResults.vue';
 import GameStatusBadge from '@/components/GameStatusBadge.vue';
 import ItemHeaderSkeleton from '@/components/ItemHeaderSkeleton.vue';
 import LoadError from '@/components/LoadError.vue';
-import MenuBackdrop from '@/components/MenuBackdrop.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import ScrollingRow from '@/components/ScrollingRow.vue';
 import SignInCallout from '@/components/SignInCallout.vue';
@@ -28,7 +27,6 @@ import UserAvatar from '@/components/UserAvatar.vue';
 import UserLink from '@/components/UserLink.vue';
 import VisibilityBadge from '@/components/VisibilityBadge.vue';
 import WordGroupCard from '@/components/WordGroupCard.vue';
-import { useDropdownMenu } from '@/composables/useDropdownMenu';
 import { useNow } from '@/composables/useNow';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
@@ -55,7 +53,6 @@ const auth = useAuthStore();
 const { showToast } = useToasts();
 const { t } = useI18n();
 const now = useNow();
-const watchMenu = useDropdownMenu();
 
 const gameId = computed(() => String(route.params.id));
 const game = ref<Game | null>(null);
@@ -497,46 +494,14 @@ const hasActions = computed(
                         <AppIcon name="check" />
                         {{ $t('games.registration.register') }}
                     </button>
-                    <div v-if="canWatchRoom" class="relative" @focusout="watchMenu.onFocusOut" @keydown="watchMenu.onKeydown">
-                        <MenuBackdrop :is-shown="watchMenu.isOpen.value" @close="watchMenu.close" />
-                        <button
-                            type="button"
-                            :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass"
-                            aria-haspopup="menu"
-                            :aria-expanded="watchMenu.isOpen.value"
-                            aria-controls="game-watch-menu"
-                            @click="watchMenu.toggle"
-                        >
-                            <AppIcon name="eye" />
-                            {{ $t('room.join.watch') }}
-                            <AppIcon name="chevron-down" class="size-4! opacity-70" />
-                        </button>
-                        <div
-                            v-if="watchMenu.isOpen.value"
-                            id="game-watch-menu"
-                            role="menu"
-                            class="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
-                        >
-                            <RouterLink
-                                role="menuitem"
-                                :to="{ name: 'games.watch', params: { id: game.id } }"
-                                class="flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                                @click="watchMenu.close"
-                            >
-                                <AppIcon name="eye" class="size-4! text-zinc-500 dark:text-zinc-400" />
-                                {{ $t('room.join.watch') }}
-                            </RouterLink>
-                            <RouterLink
-                                role="menuitem"
-                                :to="{ name: 'games.tv', params: { id: game.id } }"
-                                class="flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                                @click="watchMenu.close"
-                            >
-                                <AppIcon name="eye" class="size-4! text-zinc-500 dark:text-zinc-400" />
-                                {{ $t('room.join.watchTv') }}
-                            </RouterLink>
-                        </div>
-                    </div>
+                    <RouterLink
+                        v-if="canWatchRoom"
+                        :to="{ name: 'games.watch', params: { id: game.id } }"
+                        :class="canEnterRoom ? secondaryButtonClass : primaryButtonClass"
+                    >
+                        <AppIcon name="eye" />
+                        {{ $t('room.join.watch') }}
+                    </RouterLink>
                     <RouterLink v-if="canEnterRoom" :to="{ name: 'games.play', params: { id: game.id } }" :class="primaryButtonClass">
                         <AppIcon name="play" />
                         {{ $t('room.join.enter') }}

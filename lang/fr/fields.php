@@ -11,7 +11,6 @@ return [
     'style' => 'style',
     'language' => 'langue',
     'locale' => 'langue',
-    'drawing_tools_position' => 'position des outils de dessin',
     'email_notifications' => 'notifications par e-mail',
     'visibility' => 'visibilité',
     'accepts_contributions' => 'ouvert aux contributions',
