@@ -45,53 +45,84 @@ const screen = computed<ScreenKey>(() => {
     return 'index';
 });
 
-const INDEX_SECTIONS: Array<{ title: string; links: Array<{ label: string; screen: ScreenKey; variant?: string; mode?: string }> }> = [
+type DevLink = { label: string; screen: ScreenKey; variant?: string; mode?: string };
+
+const INDEX_SECTIONS: Array<{ title: string; rows: DevLink[][] }> = [
     {
         title: 'Lobby',
-        links: [
-            { label: 'Waiting room', screen: 'lobby' },
-            { label: 'Waiting room (watch)', screen: 'lobby', variant: 'watch' },
+        rows: [
+            [
+                { label: 'Waiting room', screen: 'lobby' },
+                { label: 'Waiting room (watch)', screen: 'lobby', variant: 'watch' },
+            ],
         ],
     },
     {
         title: 'Guess & Draw',
-        links: [
-            { label: 'Guesser', screen: 'guessing', variant: 'guesser' },
-            { label: 'Guesser (watch)', screen: 'guessing', variant: 'guesser', mode: 'watch' },
-            { label: 'Drawer', screen: 'guessing', variant: 'drawer' },
-            { label: 'Drawer (watch)', screen: 'guessing', variant: 'drawer', mode: 'watch' },
-            { label: 'Choosing word', screen: 'guessing', variant: 'choosing' },
-            { label: 'Choosing word (watch)', screen: 'guessing', variant: 'choosing', mode: 'watch' },
-            { label: 'Paused', screen: 'guessing', variant: 'paused' },
-            { label: 'Paused (watch)', screen: 'guessing', variant: 'paused', mode: 'watch' },
+        rows: [
+            [
+                { label: 'Guesser', screen: 'guessing', variant: 'guesser' },
+                { label: 'Guesser (watch)', screen: 'guessing', variant: 'guesser', mode: 'watch' },
+            ],
+            [
+                { label: 'Drawer', screen: 'guessing', variant: 'drawer' },
+                { label: 'Drawer (watch)', screen: 'guessing', variant: 'drawer', mode: 'watch' },
+            ],
+            [
+                { label: 'Choosing word', screen: 'guessing', variant: 'choosing' },
+                { label: 'Choosing word (watch)', screen: 'guessing', variant: 'choosing', mode: 'watch' },
+            ],
+            [
+                { label: 'Paused', screen: 'guessing', variant: 'paused' },
+                { label: 'Paused (watch)', screen: 'guessing', variant: 'paused', mode: 'watch' },
+            ],
         ],
     },
     {
         title: 'Telephone',
-        links: [
-            { label: 'Draw', screen: 'telephone', variant: 'draw' },
-            { label: 'Draw (watch)', screen: 'telephone', variant: 'draw', mode: 'watch' },
-            { label: 'Describe', screen: 'telephone', variant: 'describe' },
-            { label: 'Describe (watch)', screen: 'telephone', variant: 'describe', mode: 'watch' },
-            { label: 'Reveal', screen: 'telephone', variant: 'reveal' },
-            { label: 'Reveal (watch)', screen: 'telephone', variant: 'reveal', mode: 'watch' },
-            { label: 'Paused', screen: 'telephone', variant: 'paused' },
-            { label: 'Paused (watch)', screen: 'telephone', variant: 'paused', mode: 'watch' },
+        rows: [
+            [
+                { label: 'Draw', screen: 'telephone', variant: 'draw' },
+                { label: 'Draw (watch)', screen: 'telephone', variant: 'draw', mode: 'watch' },
+            ],
+            [
+                { label: 'Describe', screen: 'telephone', variant: 'describe' },
+                { label: 'Describe (watch)', screen: 'telephone', variant: 'describe', mode: 'watch' },
+            ],
+            [
+                { label: 'Reveal', screen: 'telephone', variant: 'reveal' },
+                { label: 'Reveal (watch)', screen: 'telephone', variant: 'reveal', mode: 'watch' },
+            ],
+            [
+                { label: 'Paused', screen: 'telephone', variant: 'paused' },
+                { label: 'Paused (watch)', screen: 'telephone', variant: 'paused', mode: 'watch' },
+            ],
         ],
     },
     {
         title: 'Impostor',
-        links: [
-            { label: 'Draw', screen: 'impostor', variant: 'draw' },
-            { label: 'Draw (watch)', screen: 'impostor', variant: 'draw', mode: 'watch' },
-            { label: 'Vote', screen: 'impostor', variant: 'vote' },
-            { label: 'Vote (watch)', screen: 'impostor', variant: 'vote', mode: 'watch' },
-            { label: 'Guess', screen: 'impostor', variant: 'guess' },
-            { label: 'Guess (watch)', screen: 'impostor', variant: 'guess', mode: 'watch' },
-            { label: 'Reveal', screen: 'impostor', variant: 'reveal' },
-            { label: 'Reveal (watch)', screen: 'impostor', variant: 'reveal', mode: 'watch' },
-            { label: 'Paused', screen: 'impostor', variant: 'paused' },
-            { label: 'Paused (watch)', screen: 'impostor', variant: 'paused', mode: 'watch' },
+        rows: [
+            [
+                { label: 'Draw', screen: 'impostor', variant: 'draw' },
+                { label: 'Draw (impostor)', screen: 'impostor', variant: 'draw', mode: 'impostor' },
+                { label: 'Draw (watch)', screen: 'impostor', variant: 'draw', mode: 'watch' },
+            ],
+            [
+                { label: 'Vote', screen: 'impostor', variant: 'vote' },
+                { label: 'Vote (watch)', screen: 'impostor', variant: 'vote', mode: 'watch' },
+            ],
+            [
+                { label: 'Guess', screen: 'impostor', variant: 'guess' },
+                { label: 'Guess (watch)', screen: 'impostor', variant: 'guess', mode: 'watch' },
+            ],
+            [
+                { label: 'Reveal', screen: 'impostor', variant: 'reveal' },
+                { label: 'Reveal (watch)', screen: 'impostor', variant: 'reveal', mode: 'watch' },
+            ],
+            [
+                { label: 'Paused', screen: 'impostor', variant: 'paused' },
+                { label: 'Paused (watch)', screen: 'impostor', variant: 'paused', mode: 'watch' },
+            ],
         ],
     },
 ];
@@ -101,6 +132,7 @@ const TELEPHONE_VARIANTS: TelephoneVariant[] = ['draw', 'describe', 'reveal', 'p
 const IMPOSTOR_VARIANTS: ImpostorVariant[] = ['draw', 'vote', 'guess', 'reveal', 'paused'];
 
 const isWatch = computed(() => route.params.variant === 'watch' || route.params.mode === 'watch');
+const isImpostorMode = computed(() => screen.value === 'impostor' && route.params.mode === 'impostor');
 
 const guessingVariant = computed<GuessingVariant>(() => {
     const raw = String(route.params.variant ?? 'guesser');
@@ -291,9 +323,9 @@ const impostorRound = computed<GameImpostorRound>(() => {
         current_drawer_id: ME,
         phase_started_at: new Date(Date.now() - 8_000).toISOString(),
         phase_ends_at: status === 'revealing' ? null : new Date(Date.now() + 42_000).toISOString(),
-        word: status === 'revealing' || !isWatch.value ? 'phare' : null,
+        word: status === 'revealing' || (!isWatch.value && !isImpostorMode.value) ? 'phare' : null,
         word_group_name: 'Mer',
-        impostor_id: status === 'revealing' ? BOB : impostorVariant.value === 'guess' && !isWatch.value ? ME : null,
+        impostor_id: status === 'revealing' ? BOB : (impostorVariant.value === 'guess' || isImpostorMode.value) && !isWatch.value ? ME : null,
         impostor_guess: status === 'revealing' ? 'tour' : null,
         outcome: status === 'revealing' ? 'artists_won' : null,
         has_drawing: false,
@@ -369,27 +401,33 @@ watch(
         class="fixed inset-x-0 flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
         style="top: var(--room-top, 0); height: var(--room-height, 100dvh)"
     >
-        <main v-if="screen === 'index'" class="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6">
+        <main v-if="screen === 'index'" class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6">
             <h1 class="text-xl font-semibold">Dev game screens</h1>
             <section v-for="section in INDEX_SECTIONS" :key="section.title" class="space-y-2">
                 <h2 class="text-sm font-semibold text-zinc-500 uppercase tracking-wide dark:text-zinc-400">{{ section.title }}</h2>
-                <div class="grid gap-2 sm:grid-cols-2">
-                    <RouterLink
-                        v-for="link in section.links"
-                        :key="`${link.screen}-${link.variant ?? ''}-${link.mode ?? ''}`"
-                        :to="{
-                            name: 'dev.screens',
-                            params: link.mode
-                                ? { screen: link.screen, variant: link.variant, mode: link.mode }
-                                : link.variant
-                                  ? { screen: link.screen, variant: link.variant }
-                                  : { screen: link.screen },
-                        }"
-                        class="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-700 dark:hover:bg-brand-950/40"
+                <div class="space-y-2">
+                    <div
+                        v-for="(row, rowIndex) in section.rows"
+                        :key="rowIndex"
+                        class="grid gap-2 sm:grid-cols-3"
                     >
-                        <span>{{ link.label }}</span>
-                        <span class="font-mono text-xs text-zinc-400">/dev/{{ link.screen }}{{ link.variant ? `/${link.variant}` : '' }}{{ link.mode ? `/${link.mode}` : '' }}</span>
-                    </RouterLink>
+                        <RouterLink
+                            v-for="link in row"
+                            :key="`${link.screen}-${link.variant ?? ''}-${link.mode ?? ''}`"
+                            :to="{
+                                name: 'dev.screens',
+                                params: link.mode
+                                    ? { screen: link.screen, variant: link.variant, mode: link.mode }
+                                    : link.variant
+                                      ? { screen: link.screen, variant: link.variant }
+                                      : { screen: link.screen },
+                            }"
+                            class="flex flex-col gap-0.5 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-700 dark:hover:bg-brand-950/40"
+                        >
+                            <span>{{ link.label }}</span>
+                            <span class="font-mono text-xs font-normal text-zinc-400">/dev/{{ link.screen }}{{ link.variant ? `/${link.variant}` : '' }}{{ link.mode ? `/${link.mode}` : '' }}</span>
+                        </RouterLink>
+                    </div>
                 </div>
             </section>
         </main>
@@ -478,7 +516,7 @@ watch(
             v-else
             game-id="dev-game-1"
             :round="impostorRound"
-            :my-role="isWatch ? null : (impostorVariant === 'guess' ? 'impostor' : 'artist')"
+            :my-role="isWatch ? null : (impostorVariant === 'guess' || isImpostorMode ? 'impostor' : 'artist')"
             :my-vote="null"
             :my-id="isWatch ? '' : ME"
             :my-votes="[]"

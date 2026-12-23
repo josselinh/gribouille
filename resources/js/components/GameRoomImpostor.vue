@@ -296,12 +296,12 @@ async function handleReport(): Promise<void> {
             >
                 <!-- Role / outcome strip -->
                 <div class="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-900">
-                    <div class="min-w-0 flex-1 truncate text-xs sm:text-sm">
+                    <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0 text-xs sm:text-sm">
                         <template v-if="round.status === 'revealing'">
                             <span class="font-semibold text-brand-700 dark:text-brand-300">
                                 {{ round.outcome ? $t(`room.impostor.outcomes.${round.outcome}`) : $t('room.impostor.revealTitle') }}
                             </span>
-                            <span class="ml-1.5 text-zinc-600 dark:text-zinc-400">
+                            <span class="text-zinc-600 dark:text-zinc-400">
                                 {{ $t('room.impostor.revealDetails', { word: round.word ?? '', name: participantName(round.impostor_id) }) }}
                             </span>
                         </template>
@@ -313,6 +313,9 @@ async function handleReport(): Promise<void> {
                         </span>
                         <span v-else class="font-medium text-zinc-600 dark:text-zinc-400">
                             {{ $t('room.impostor.watchingRound', { n: round.number }) }}
+                        </span>
+                        <span v-if="round.word_group_name" class="min-w-0 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ $t('room.turn.category', { name: round.word_group_name }) }}
                         </span>
                     </div>
                     <span v-if="round.status === 'drawing'" class="shrink-0 rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-medium text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
@@ -384,7 +387,7 @@ async function handleReport(): Promise<void> {
                     ref="canvasRef"
                     :round-id="round.id"
                     :channel="channel"
-                    :strokes="round.strokes"
+                    :strokes="round.strokes ?? []"
                     :can-draw="canDraw"
                     :my-color="myColor"
                     :current-drawer-id="round.current_drawer_id"

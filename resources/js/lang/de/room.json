@@ -128,7 +128,11 @@
         "resumed": "Das Spiel geht weiter",
         "spectator": "Zuschauer",
         "toEveryone": "Nachricht an alle",
-        "toSpectators": "Kommentar für die Zuschauer"
+        "toSpectators": "Kommentar für die Zuschauer",
+        "impostorGuess": "{name} hat das Wort {word} versucht",
+        "impostorVoting": "Die Spieler stimmen ab…",
+        "impostorVoted": "{name} hat abgestimmt",
+        "telephoneReady": "{name} ist bereit"
     },
     "spectators": {
         "title": "Zuschauer ({count})",

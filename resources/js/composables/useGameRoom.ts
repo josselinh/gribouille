@@ -33,7 +33,7 @@ import {
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
-import type { GameChatMessage, GameImpostorRound, GameImpostorState, GameMode, GamePlay, GamePlayParticipant, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
+import type { GameChatMessage, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameMode, GamePlay, GamePlayParticipant, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
 
 /** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
 export const ROOM_PRESENCE_INTERVAL_MS = 15000;
@@ -71,7 +71,16 @@ export type RoomLine =
     | { id: string; kind: 'vote'; userId: string; votes: number; needed: number }
     | { id: string; kind: 'excluded'; userId: string }
     | { id: string; kind: 'paused' }
-    | { id: string; kind: 'resumed' };
+    | { id: string; kind: 'resumed' }
+    | { id: string; kind: 'impostorGuess'; userId: string; word: string }
+    | { id: string; kind: 'impostorVoting' }
+    | { id: string; kind: 'impostorVoted'; userId: string }
+    | { id: string; kind: 'impostorUnmasked'; userId: string }
+    | { id: string; kind: 'impostorReveal'; outcome: GameImpostorOutcome | null; word: string | null; impostorId: string | null }
+    | { id: string; kind: 'telephoneDrawing' }
+    | { id: string; kind: 'telephoneDescribing' }
+    | { id: string; kind: 'telephoneReady'; userId: string }
+    | { id: string; kind: 'telephoneRevealing' };
 
 /**
  * The lines added to the chat since it held `previous`: those after the latest line it held then. The chat keeping its
@@ -301,6 +310,9 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
             if (state.mode === 'impostor' && state.impostor) {
                 const prevRound = previous?.impostor?.round ?? null;
                 const nextRound = state.impostor.round;
+                if (nextRound !== null && nextRound.strokes === undefined) {
+                    nextRound.strokes = prevRound !== null && prevRound.id === nextRound.id ? (prevRound.strokes ?? []) : [];
+                }
                 if (prevRound !== null && nextRound !== null && prevRound.id === nextRound.id) {
                     if (nextRound.word === null && prevRound.word !== null) {
                         nextRound.word = prevRound.word;
@@ -314,9 +326,6 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
                     if (nextRound.reported_by_me === undefined) {
                         nextRound.reported_by_me = prevRound.reported_by_me;
                     }
-                    if (nextRound.strokes === undefined) {
-                        nextRound.strokes = prevRound.strokes;
-                    }
                     state.impostor.my_role = previous?.impostor?.my_role ?? null;
                     state.impostor.my_vote = previous?.impostor?.my_vote ?? null;
                 }
@@ -328,6 +337,12 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
             state.messages.forEach(addMessage);
         }
         announceChanges(previousTurn, nextTurn, isSameTurn);
+        if (state.mode === 'telephone') {
+            announceTelephoneStep(previous?.telephone?.round ?? null, state.telephone?.round ?? null);
+        }
+        if (state.mode === 'impostor') {
+            announceImpostor(previous?.impostor?.round ?? null, state.impostor?.round ?? null);
+        }
         if (previous !== null) {
             announceModeration(previous.participants, state.participants);
             if ((previous.paused_at === null) !== (state.paused_at === null) && state.status === 'playing') {
@@ -335,6 +350,78 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
             }
         }
         play.value = state;
+    }
+
+    /** Announces Telephone step transitions, reveal start, and players becoming ready in the chat. */
+    function announceTelephoneStep(previousRound: GameTelephoneRound | null, nextRound: GameTelephoneRound | null): void {
+        if (nextRound === null) {
+            return;
+        }
+        const isSameRound = previousRound !== null && previousRound.id === nextRound.id;
+        if (nextRound.status === 'revealing') {
+            if (!isSameRound || previousRound.status !== 'revealing') {
+                addLine({ kind: 'telephoneRevealing' });
+            }
+
+            return;
+        }
+        if (nextRound.status !== 'playing') {
+            return;
+        }
+        const isSameStep =
+            isSameRound &&
+            previousRound.status === 'playing' &&
+            previousRound.current_step === nextRound.current_step;
+        if (!isSameStep) {
+            addLine({ kind: nextRound.step_kind === 'draw' ? 'telephoneDrawing' : 'telephoneDescribing' });
+
+            return;
+        }
+        for (const userId of nextRound.ready_user_ids) {
+            if (!previousRound.ready_user_ids.includes(userId)) {
+                addLine({ kind: 'telephoneReady', userId });
+            }
+        }
+    }
+
+    /** Announces every live Impostor action in the chat: drawer turns, voting, unmasking, guesses, and reveal. */
+    function announceImpostor(previousRound: GameImpostorRound | null, nextRound: GameImpostorRound | null): void {
+        if (nextRound === null) {
+            return;
+        }
+        const isSameRound = previousRound !== null && previousRound.id === nextRound.id;
+        if (
+            nextRound.status === 'drawing' &&
+            nextRound.current_drawer_id !== null &&
+            (!isSameRound || previousRound.status !== 'drawing' || previousRound.current_drawer_id !== nextRound.current_drawer_id)
+        ) {
+            addLine({ kind: 'drawing', drawerId: nextRound.current_drawer_id });
+        }
+        if (nextRound.status === 'voting') {
+            if (!isSameRound || previousRound.status !== 'voting') {
+                addLine({ kind: 'impostorVoting' });
+            } else {
+                for (const userId of nextRound.voted_user_ids) {
+                    if (!previousRound.voted_user_ids.includes(userId)) {
+                        addLine({ kind: 'impostorVoted', userId });
+                    }
+                }
+            }
+        }
+        if (nextRound.status === 'guessing' && nextRound.impostor_id !== null && (!isSameRound || previousRound.status !== 'guessing')) {
+            addLine({ kind: 'impostorUnmasked', userId: nextRound.impostor_id });
+        }
+        if (
+            isSameRound &&
+            nextRound.impostor_guess !== null &&
+            nextRound.impostor_guess !== previousRound.impostor_guess &&
+            nextRound.impostor_id !== null
+        ) {
+            addLine({ kind: 'impostorGuess', userId: nextRound.impostor_id, word: nextRound.impostor_guess });
+        }
+        if (nextRound.status === 'revealing' && (!isSameRound || previousRound.status !== 'revealing')) {
+            addLine({ kind: 'impostorReveal', outcome: nextRound.outcome, word: nextRound.word, impostorId: nextRound.impostor_id });
+        }
     }
 
     /** Tells the chat of the votes to exclude a player (not who votes) and of the players excluded. */

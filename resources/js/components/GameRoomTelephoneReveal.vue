@@ -53,22 +53,25 @@ const visiblePair = computed(() => {
         return {
             promptLabel: t('room.telephone.startingWord'),
             promptText: chain.word,
+            wordGroupName: chain.word_group_name,
             steps,
         };
     }
     const previousStep = lastDrawIndex > 0 ? steps[lastDrawIndex - 1] : null;
-    const promptLabel =
-        previousStep && previousStep.kind === 'describe'
-            ? t('room.telephone.stepDescribed', { name: participantName(previousStep.author_id) })
-            : t('room.telephone.startingWord');
-    const promptText =
-        previousStep && previousStep.kind === 'describe'
-            ? (previousStep.description ? `“${previousStep.description}”` : t('room.telephone.noDescription'))
-            : chain.word;
+    const isStartingWord = !(previousStep && previousStep.kind === 'describe');
+    const promptLabel = isStartingWord
+        ? t('room.telephone.startingWord')
+        : t('room.telephone.stepDescribed', { name: participantName(previousStep.author_id) });
+    const promptText = isStartingWord
+        ? chain.word
+        : previousStep.description
+          ? `“${previousStep.description}”`
+          : t('room.telephone.noDescription');
 
     return {
         promptLabel,
         promptText,
+        wordGroupName: isStartingWord ? chain.word_group_name : null,
         steps: steps.slice(lastDrawIndex, lastDrawIndex + 2),
     };
 });
@@ -142,7 +145,12 @@ async function handleReport(stepId: string): Promise<void> {
             <template v-if="activeChain && visiblePair">
                 <div class="mx-auto w-full shrink-0 rounded-lg border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-center dark:border-brand-900 dark:bg-brand-950/40">
                     <p class="text-[11px] font-medium text-brand-700 dark:text-brand-300">{{ visiblePair.promptLabel }}</p>
-                    <p class="text-base font-bold text-zinc-900 sm:text-lg dark:text-zinc-100">{{ visiblePair.promptText }}</p>
+                    <p class="text-base font-bold text-zinc-900 sm:text-lg dark:text-zinc-100">
+                        {{ visiblePair.promptText }}
+                        <span v-if="visiblePair.wordGroupName" class="ml-1 text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                            ({{ visiblePair.wordGroupName }})
+                        </span>
+                    </p>
                 </div>
 
                 <div class="flex min-h-0 flex-1 flex-col gap-3">

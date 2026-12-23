@@ -128,7 +128,11 @@
         "resumed": "游戏继续",
         "spectator": "观众",
         "toEveryone": "发给所有人的消息",
-        "toSpectators": "给观众的评论"
+        "toSpectators": "给观众的评论",
+        "impostorGuess": "{name} 尝试了词语 {word}",
+        "impostorVoting": "玩家正在投票…",
+        "impostorVoted": "{name} 已投票",
+        "telephoneReady": "{name} 已准备好"
     },
     "spectators": {
         "title": "观众（{count}）",

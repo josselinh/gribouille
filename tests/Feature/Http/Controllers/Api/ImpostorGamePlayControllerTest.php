@@ -176,6 +176,15 @@ class ImpostorGamePlayControllerTest extends TestCase
         // Non-impostor cannot submit last-chance guess.
         $this->actingAs($artists[0])->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'compass'])->assertUnprocessable();
 
+        // Wrong guess is exposed during guessing so every client can show it in the chat.
+        $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'anchor'])
+            ->assertOk()
+            ->assertJsonPath('data.impostor.round.status', GameImpostorRoundStatus::Guessing->value)
+            ->assertJsonPath('data.impostor.round.impostor_guess', 'anchor');
+        $this->actingAs($artists[0])->getJson("/api/games/{$game->id}/play")
+            ->assertOk()
+            ->assertJsonPath('data.impostor.round.impostor_guess', 'anchor');
+
         // Impostor guesses right and steals victory!
         $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'compass'])
             ->assertOk()

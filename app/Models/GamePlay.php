@@ -599,7 +599,7 @@ class GamePlay extends Model
                             return ['outcome' => GuessOutcome::Correct, 'points' => self::IMPOSTOR_WIN_POINTS, 'word' => (string) $round->word];
                         }
                         $round->update(['impostor_guess' => mb_substr(trim($text), 0, self::IMPOSTOR_GUESS_MAX_LENGTH)]);
-                        $this->postMessage($user, $text);
+                        GamePlayUpdated::dispatch($this);
                         if (mb_strlen($normalizedWord) >= 3 && levenshtein($normalizedGuess, $normalizedWord) === 1) {
                             return ['outcome' => GuessOutcome::Close];
                         }
