@@ -241,7 +241,12 @@ const isEnlarged = computed({
                     </div>
                     <div class="space-y-0.5 px-2.5 py-2 text-sm">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="truncate font-medium">{{ round.word }}</span>
+                            <span class="truncate font-medium">
+                                {{ round.word }}
+                                <span v-if="round.word_group_name" class="ml-1 text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                                    ({{ round.word_group_name }})
+                                </span>
+                            </span>
                             <span class="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.telephone.round', { n: round.number }) }}</span>
                         </div>
                         <p v-if="round.outcome" class="text-xs text-zinc-500 dark:text-zinc-400">

@@ -226,6 +226,63 @@ defineExpose({
                 >
                     {{ $t('room.chat.resumed') }}
                 </p>
+                <p
+                    v-else-if="line.kind === 'impostorGuess'"
+                    class="text-center text-xs font-medium text-amber-700 dark:text-amber-400"
+                >
+                    {{ $t('room.chat.impostorGuess', { name: nameOf(line.userId), word: line.word }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'impostorVoting'"
+                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                    {{ $t('room.chat.impostorVoting') }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'impostorVoted'"
+                    class="text-center text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                >
+                    {{ $t('room.chat.impostorVoted', { name: nameOf(line.userId) }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'impostorUnmasked'"
+                    class="text-center text-xs font-medium text-amber-700 dark:text-amber-400"
+                >
+                    {{ $t('room.impostor.waitingForGuess', { name: nameOf(line.userId) }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'impostorReveal'"
+                    class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+                >
+                    {{ line.outcome ? $t(`room.impostor.outcomes.${line.outcome}`) : $t('room.impostor.revealTitle') }}
+                    <template v-if="line.word && line.impostorId">
+                        · {{ $t('room.impostor.revealDetails', { word: line.word, name: nameOf(line.impostorId) }) }}
+                    </template>
+                </p>
+                <p
+                    v-else-if="line.kind === 'telephoneDrawing'"
+                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                    {{ $t('room.telephone.waitingDraw') }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'telephoneDescribing'"
+                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                    {{ $t('room.telephone.waitingDescribe') }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'telephoneReady'"
+                    class="text-center text-xs font-medium text-emerald-700 dark:text-emerald-400"
+                >
+                    {{ $t('room.chat.telephoneReady', { name: nameOf(line.userId) }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'telephoneRevealing'"
+                    class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+                >
+                    {{ $t('room.telephone.revealTitle') }}
+                </p>
             </li>
         </ol>
 

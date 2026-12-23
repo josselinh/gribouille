@@ -193,13 +193,19 @@ defineExpose({ leavesMoreRoomBelow });
         <!-- Draw step: exact /draw layout with compact prompt + Ready -->
         <template v-else-if="myStep.kind === 'draw'">
             <div class="flex w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 sm:px-3 sm:landscape:mx-auto sm:landscape:max-w-[calc((var(--room-height,100dvh)-17rem)*4/3)] dark:border-zinc-800 dark:bg-zinc-900">
-                <div class="flex min-w-0 flex-1 items-baseline gap-2">
+                <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0">
                     <span class="hidden shrink-0 text-xs font-medium text-zinc-500 sm:inline dark:text-zinc-400">
                         {{ prompt?.kind === 'word' ? $t('room.telephone.drawWord') : $t('room.telephone.drawDescription') }}
                     </span>
-                    <p class="truncate text-sm font-semibold sm:text-base">
+                    <p class="min-w-0 truncate text-sm font-semibold sm:text-base">
                         <template v-if="prompt?.kind === 'word' || prompt?.kind === 'description'">{{ prompt.text }}</template>
                     </p>
+                    <span
+                        v-if="prompt?.kind === 'word' && prompt.word_group_name"
+                        class="min-w-0 truncate text-xs text-zinc-500 dark:text-zinc-400"
+                    >
+                        {{ $t('room.turn.category', { name: prompt.word_group_name }) }}
+                    </span>
                 </div>
                 <div class="flex shrink-0 items-center gap-1.5">
                     <span class="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">

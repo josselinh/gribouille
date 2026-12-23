@@ -338,7 +338,7 @@ class GamePlayResource extends JsonResource
                 'word' => $isWordPublic || $isArtist ? $round->word : null,
                 'word_group_name' => $this->shows_word_group && ($isWordPublic || $isArtist || $isImpostor) ? $round->word_group_name : null,
                 'impostor_id' => $isImpostorPublic || $isImpostor ? $round->impostor_id : null,
-                'impostor_guess' => $isWordPublic ? $round->impostor_guess : null,
+                'impostor_guess' => $isWordPublic || $round->isGuessing() ? $round->impostor_guess : null,
                 'outcome' => $round->outcome?->value,
                 'has_drawing' => $round->drawing_path !== null && ! $round->is_hidden,
                 'is_hidden' => $round->is_hidden,
