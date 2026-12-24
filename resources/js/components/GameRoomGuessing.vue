@@ -52,7 +52,15 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout();
+const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout({
+    compactRowHeight: 82,
+});
+
+const wideLandscapeQuery = window.matchMedia('(min-width: 640px) and (orientation: landscape) and (min-height: 501px)');
+const isWideLandscape = ref(wideLandscapeQuery.matches);
+const onWideLandscapeChange = (event: MediaQueryListEvent): void => {
+    isWideLandscape.value = event.matches;
+};
 
 const isPortrait = ref(false);
 function updateIsPortrait(): void {
@@ -61,10 +69,12 @@ function updateIsPortrait(): void {
 }
 onMounted(() => {
     updateIsPortrait();
+    wideLandscapeQuery.addEventListener('change', onWideLandscapeChange);
     window.screen.orientation?.addEventListener('change', updateIsPortrait);
     window.addEventListener('resize', updateIsPortrait);
 });
 onUnmounted(() => {
+    wideLandscapeQuery.removeEventListener('change', onWideLandscapeChange);
     window.screen.orientation?.removeEventListener('change', updateIsPortrait);
     window.removeEventListener('resize', updateIsPortrait);
 });
@@ -244,29 +254,45 @@ async function onReportClick(): Promise<void> {
                     :field-label="chatFieldLabel"
                     :send="send"
                     :read-only="isChatReadOnly"
-                    @focus-content="() => { if (isPortrait) { openChat(false); } }"
+                    :expandable="!isChatReadOnly"
+                    @expand="openChat(false)"
                     @focus-input="() => { if (isPortrait) { openChat(true); } }"
                 />
             </div>
         </div>
 
-        <!-- Drawer: drawing (canvas + tools below, chat on right in landscape and below opening modal in portrait) -->
+        <!-- Drawer: drawing (canvas + adaptive tools on desktop/wide-landscape, chat on right; untouched on mobile) -->
         <div
             v-else-if="isDrawerOfTurn && !isPaused"
             class="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden sm:landscape:flex-row"
         >
-            <div
-                ref="canvasArea"
-                class="relative flex min-h-0 min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2 sm:landscape:h-full sm:landscape:flex-1 sm:landscape:overflow-hidden dark:border-zinc-800 dark:bg-zinc-900"
-            >
+            <div class="relative flex min-h-0 min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2 sm:landscape:h-full sm:landscape:flex-1 sm:landscape:overflow-hidden dark:border-zinc-800 dark:bg-zinc-900">
                 <div class="flex shrink-0 flex-wrap items-baseline justify-center gap-x-2.5 gap-y-0.5 px-1 py-0.5" aria-live="polite">
                     <span class="truncate font-semibold">{{ $t('room.turn.draw', { word: turn?.word }) }}</span>
                     <span v-if="turn?.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">
                         {{ $t('room.turn.category', { name: turn.word_group_name }) }}
                     </span>
                 </div>
-                <div class="w-full sm:landscape:flex sm:landscape:min-h-0 sm:landscape:flex-1 sm:landscape:items-center sm:landscape:justify-center">
-                    <div class="w-full sm:landscape:w-[min(100%,calc((var(--room-height,100dvh)-16.5rem)*4/3))]">
+                <div
+                    ref="canvasArea"
+                    class="w-full"
+                    :class="
+                        isWideLandscape
+                            ? [
+                                  'min-h-0 flex-1 [container-type:size]',
+                                  leavesMoreRoomBelow
+                                      ? '[--canvas-width:min(100cqw,calc((100cqh-var(--tools-row))*4/3))]'
+                                      : '[--canvas-width:min(calc(100cqw-var(--tools-column)),calc(100cqh*4/3))]',
+                              ]
+                            : 'sm:landscape:flex sm:landscape:min-h-0 sm:landscape:flex-1 sm:landscape:items-center sm:landscape:justify-center'
+                    "
+                    :style="
+                        isWideLandscape
+                            ? { '--tools-row': `${toolsRowHeight}px`, '--tools-column': `${columnReservedWidth(toolsLayout)}px` }
+                            : undefined
+                    "
+                >
+                    <div :class="isWideLandscape ? 'h-full w-full' : 'w-full sm:landscape:w-[min(100%,calc((var(--room-height,100dvh)-16.5rem)*4/3))]'">
                         <GameRoomCanvas
                             ref="canvasRef"
                             :game-id="gameId"
@@ -274,7 +300,9 @@ async function onReportClick(): Promise<void> {
                             :turn="turn"
                             :my-id="myId"
                             :is-paused="isPaused"
-                            tools-below
+                            :fitted="isWideLandscape"
+                            :tools-below="!isWideLandscape || leavesMoreRoomBelow"
+                            compact-tools-below
                             :tools-layout="toolsLayout"
                         />
                     </div>
@@ -331,7 +359,8 @@ async function onReportClick(): Promise<void> {
                     :field-label="chatFieldLabel"
                     :send="send"
                     :read-only="isChatReadOnly"
-                    @focus-content="() => { if (isPortrait) { openChat(false); } }"
+                    :expandable="!isChatReadOnly"
+                    @expand="openChat(false)"
                     @focus-input="() => { if (isPortrait) { openChat(true); } }"
                 />
             </div>
@@ -465,7 +494,8 @@ async function onReportClick(): Promise<void> {
                     :field-label="chatFieldLabel"
                     :send="send"
                     :read-only="isChatReadOnly"
-                    @focus-content="() => { if (isPortrait && !showsFullChat) { openChat(false); } }"
+                    :expandable="!isChatReadOnly && !showsFullChat"
+                    @expand="openChat(false)"
                     @focus-input="() => { if (isPortrait && !showsFullChat) { openChat(true); } }"
                 />
             </div>

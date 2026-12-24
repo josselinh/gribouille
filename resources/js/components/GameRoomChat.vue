@@ -23,12 +23,14 @@ const props = defineProps<{
     autofocus?: boolean;
     /** Omit the outer rounded border (e.g. when already framed inside a modal). */
     isBorderless?: boolean;
+    /** Show a subtle expand button in the top-right corner on wide-landscape to open the chat modal. */
+    expandable?: boolean;
 }>();
 
 const emit = defineEmits<{
     typingChange: [isTyping: boolean];
-    focusContent: [];
     focusInput: [];
+    expand: [];
 }>();
 
 const fieldId = useId();
@@ -123,19 +125,29 @@ defineExpose({
 
 <template>
     <div
-        class="flex flex-col overflow-hidden"
+        class="relative flex flex-col overflow-hidden"
         :class="[
             hideLines ? 'shrink-0' : 'min-h-0 flex-1',
             isBorderless ? 'bg-transparent' : 'rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900',
         ]"
     >
+        <button
+            v-if="expandable && !hideLines"
+            type="button"
+            class="absolute top-2 right-2 z-10 flex size-7 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/85 text-zinc-500 backdrop-blur-xs transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            :class="focusRingClass"
+            :aria-label="$t('room.chat.title')"
+            :title="$t('room.chat.title')"
+            @click="emit('expand')"
+        >
+            <AppIcon name="fullscreen" class="size-3.5!" />
+        </button>
         <ol
             ref="listEl"
             class="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3 text-sm sm:px-4"
             :class="hideLines && 'hidden'"
             aria-live="polite"
             @scroll.passive="updateIsAtBottom"
-            @click="emit('focusContent')"
         >
             <li v-for="line in lines" :key="line.id">
                 <!-- Regular player / spectator message -->

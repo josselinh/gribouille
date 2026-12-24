@@ -56,6 +56,8 @@ const props = withDefaults(
         fitted?: boolean;
         /** Once fitted, the tools stand under the canvas (where they leave it more room) rather than in a column. */
         toolsBelow?: boolean;
+        /** When `fitted` and `toolsBelow`, uses a compact 2-row horizontal toolbar (desktop/wide-landscape). */
+        compactToolsBelow?: boolean;
         /** In a column beside a fitted canvas, its adaptive button/swatch sizes and gaps. */
         toolsLayout?: ToolsColumnLayout;
     }>(),
@@ -81,6 +83,7 @@ const DEFAULT_TOOLS_LAYOUT: ToolsColumnLayout = {
 
 const layout = computed(() => props.toolsLayout ?? DEFAULT_TOOLS_LAYOUT);
 const isColumn = computed(() => props.fitted && !props.toolsBelow);
+const isCompactBelow = computed(() => Boolean(props.fitted && props.toolsBelow && props.compactToolsBelow));
 const isNineColumn = computed(() => isColumn.value && layout.value.columns === 9);
 const columnInnerWidth = computed(() => layout.value.columns * layout.value.buttonPx + (layout.value.columns - 1) * layout.value.gapPx);
 const isSpaciousIcons = computed(() => isColumn.value && layout.value.buttonPx >= 44);
@@ -687,7 +690,7 @@ onUnmounted(() => {
 const toolButtonClass = (isActive: boolean): string =>
     [
         'flex shrink-0 items-center justify-center rounded-lg border text-zinc-700 transition-colors duration-150 disabled:opacity-40 dark:text-zinc-200',
-        isColumn.value ? 'w-full' : 'size-7 min-[360px]:size-8 min-[400px]:size-9 sm:size-10',
+        isColumn.value ? 'w-full' : isCompactBelow.value ? 'size-9' : 'size-7 min-[360px]:size-8 min-[400px]:size-9 sm:size-10',
         isActive
             ? 'border-brand-600 bg-brand-50 dark:border-brand-400 dark:bg-brand-950'
             : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900',
@@ -769,7 +772,8 @@ const SHADE_ICONS: Record<ColorShade, IconName> = {
         >
             <Teleport v-if="canDraw" :to="toolsTarget" :disabled="!toolsTarget || !isPhoneLandscape || fitted" defer>
                 <div
-                    class="flex flex-col gap-2"
+                    class="flex flex-col"
+                    :class="isCompactBelow ? 'gap-1.5' : 'gap-2'"
                     :style="isColumn ? { gap: `${layout.groupGapPx}px` } : undefined"
                     :aria-label="$t('room.tools.label')"
                     role="toolbar"
@@ -1056,6 +1060,63 @@ const SHADE_ICONS: Record<ColorShade, IconName> = {
                             />
                         </div>
                     </div>
+
+                    <!-- Compact 2-row desktop/wide-landscape toolbar: shade switcher joins the tools row above the palette. -->
+                    <template v-else-if="isCompactBelow">
+                        <div class="flex w-full items-center gap-2" role="radiogroup" :aria-label="$t('room.tools.colors')">
+                            <div
+                                role="radiogroup"
+                                :aria-label="$t('room.tools.shades')"
+                                class="grid h-8 shrink-0 grid-cols-3 gap-0.5 rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5 dark:border-zinc-700 dark:bg-zinc-800/80"
+                            >
+                                <button
+                                    v-for="option in COLOR_SHADES"
+                                    :key="option"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="shade === option"
+                                    :aria-label="$t(`room.tools.shadeNames.${option}`)"
+                                    :title="$t(`room.tools.shadeNames.${option}`)"
+                                    class="h-full w-8"
+                                    :class="shadeButtonClass(shade === option)"
+                                    @click="selectShade(option)"
+                                >
+                                    <AppIcon :name="SHADE_ICONS[option]" class="size-3.5!" />
+                                    <span class="sr-only">{{ $t(`room.tools.shadeNames.${option}`) }}</span>
+                                </button>
+                            </div>
+                            <div class="grid flex-2 grid-cols-2 gap-1">
+                                <button
+                                    v-for="swatch in FIXED_DRAWING_COLORS"
+                                    :key="swatch.hex"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="color === swatch.hex"
+                                    :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    class="h-8"
+                                    :class="swatchClass(swatch.hex)"
+                                    :style="{ backgroundColor: swatch.hex }"
+                                    @click="selectColor(swatch.hex)"
+                                />
+                            </div>
+                            <div class="grid flex-9 grid-cols-9 gap-1">
+                                <button
+                                    v-for="swatch in visibleShadedColors"
+                                    :key="swatch.hex"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="color === swatch.hex"
+                                    :aria-label="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    :title="$t(`room.tools.colorNames.${swatch.key}`)"
+                                    class="h-8"
+                                    :class="swatchClass(swatch.hex)"
+                                    :style="{ backgroundColor: swatch.hex }"
+                                    @click="selectColor(swatch.hex)"
+                                />
+                            </div>
+                        </div>
+                    </template>
 
                     <!-- Mobile / horizontal row palette: full-width shade switcher, then one fluid row of 2 fixed + 9 shaded swatches. -->
                     <template v-else>

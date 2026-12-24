@@ -326,30 +326,9 @@ async function handleReport(): Promise<void> {
                     </span>
                 </div>
 
-                <!-- Clear turn instruction banner during drawing -->
-                <div
-                    v-if="round.status === 'drawing'"
-                    class="flex shrink-0 items-center justify-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold sm:text-sm"
-                    :class="
-                        canDraw
-                            ? 'bg-brand-600 text-white dark:bg-brand-500'
-                            : 'border border-brand-200 bg-brand-50/70 text-brand-800 dark:border-brand-900 dark:bg-brand-950/40 dark:text-brand-200'
-                    "
-                    role="status"
-                    aria-live="polite"
-                >
-                    <AppIcon name="brush" class="size-4! shrink-0" />
-                    <span class="truncate">
-                        {{
-                            canDraw
-                                ? $t('room.impostor.yourTurnDraw')
-                                : $t('room.impostor.playerTurnDraw', { name: participantName(round.current_drawer_id) })
-                        }}
-                    </span>
-                </div>
-
                 <!-- Scrollable horizontal player color strip -->
-                <div class="flex shrink-0 gap-1.5 overflow-x-auto p-0.5">
+                <div class="shrink-0 overflow-x-auto p-0.5">
+                    <div class="mx-auto flex w-max gap-1.5">
                     <button
                         v-for="entry in round.players"
                         :key="entry.user_id"
@@ -380,6 +359,7 @@ async function handleReport(): Promise<void> {
                             {{ votesFor(entry.user_id) }}
                         </span>
                     </button>
+                    </div>
                 </div>
 
                 <!-- Always-visible 4:3 canvas aligned top -->
@@ -395,6 +375,15 @@ async function handleReport(): Promise<void> {
                     @submit-stroke="(points, s) => run(() => submitStroke(points, s))"
                 >
                     <template #overlay>
+                        <div
+                            v-if="myRole === 'impostor' && round.status !== 'revealing' && !round.is_hidden"
+                            aria-hidden="true"
+                            class="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none"
+                        >
+                            <span class="-rotate-12 text-center text-3xl font-black tracking-widest text-rose-500/12 uppercase sm:text-5xl dark:text-rose-400/15">
+                                {{ $t('room.impostor.impostorBadge') }}
+                            </span>
+                        </div>
                         <div
                             v-if="round.is_hidden"
                             class="absolute inset-0 flex items-center justify-center rounded-lg bg-zinc-100 p-4 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
@@ -495,7 +484,8 @@ async function handleReport(): Promise<void> {
                     :field-label="chatFieldLabel"
                     :send="send"
                     :read-only="isChatReadOnly"
-                    @focus-content="() => { if (isPortrait) { openChat(false); } }"
+                    :expandable="!isChatReadOnly"
+                    @expand="openChat(false)"
                     @focus-input="() => { if (isPortrait) { openChat(true); } }"
                 />
             </div>
