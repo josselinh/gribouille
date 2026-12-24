@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter, RouterLink, type LocationQueryRaw } from 'vue-router';
 import { createGameAlert } from '@/api/gameAlerts';
 import { fetchGames, type GameFilters } from '@/api/games';
+import { fetchUser } from '@/api/users';
 import { fetchWordGroupsByIds } from '@/api/wordGroups';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
@@ -107,18 +108,40 @@ const shownStatuses = computed<GameStatus[]>(() => {
     return selectedStatus.value === 'active' ? ACTIVE_STATUSES : [selectedStatus.value];
 });
 type Involvement = 'registered' | 'organized';
+const organizerId = computed(() => (isMember.value ? queryText('organizer_id') : ''));
+const playerId = computed(() => (isMember.value ? queryText('player') : ''));
+/** Whether the filter targets the current user as organizer or player (mapped to the "Mine" pills). */
+const isOwnOrganizer = computed(() => Boolean(isMember.value && auth.user?.id && organizerId.value === auth.user.id));
+const isOwnPlayer = computed(() => Boolean(isMember.value && auth.user?.id && playerId.value === auth.user.id));
 const involvement = computed<Involvement | undefined>(() => (isMember.value ? queryList<Involvement>('involvement', ['registered', 'organized'])[0] : undefined));
-const notRegistered = computed(() => isMember.value && !involvement.value && queryText('new') === '1');
-/** The user's part in the games, one choice at most: joined, organized, or not joined yet. */
-type MineChoice = Involvement | 'new';
-const mineChoice = computed<MineChoice | undefined>(() => involvement.value ?? (notRegistered.value ? 'new' : undefined));
-const MINE_CHOICES: MineChoice[] = ['registered', 'organized', 'new'];
+const notRegistered = computed(() => isMember.value && !involvement.value && !isOwnOrganizer.value && !isOwnPlayer.value && queryText('new') === '1');
+/** The user's part in the games, one choice at most: registered, played, organized, or not joined yet. */
+type MineChoice = Involvement | 'played' | 'new';
+const mineChoice = computed<MineChoice | undefined>(() => {
+    if (isOwnOrganizer.value) {
+        return 'organized';
+    }
+    if (isOwnPlayer.value) {
+        return 'played';
+    }
+
+    return involvement.value ?? (notRegistered.value ? 'new' : undefined);
+});
+const MINE_CHOICES: MineChoice[] = ['registered', 'played', 'organized', 'new'];
+
+function mineQueryChanges(choice: MineChoice | undefined): LocationQueryRaw {
+    const myId = auth.user?.id;
+
+    return {
+        involvement: choice === 'registered' ? 'registered' : undefined,
+        organizer_id: choice === 'organized' && myId ? myId : isOwnOrganizer.value ? undefined : route.query.organizer_id,
+        player: choice === 'played' && myId ? myId : isOwnPlayer.value ? undefined : route.query.player,
+        new: choice === 'new' ? '1' : undefined,
+    };
+}
 
 function chooseMine(choice: MineChoice, isChecked: boolean): void {
-    replaceQuery({
-        involvement: isChecked && choice !== 'new' ? choice : undefined,
-        new: isChecked && choice === 'new' ? '1' : undefined,
-    });
+    replaceQuery(mineQueryChanges(isChecked ? choice : undefined));
 }
 const timeSlots = computed(() => queryList('slots', TIME_SLOTS));
 const weekdays = computed(() => queryList('days', WEEKDAYS));
@@ -130,6 +153,26 @@ function chooseDrawers(choice: GameDrawers, isChecked: boolean): void {
     replaceQuery({ drawers: isChecked ? choice : undefined });
 }
 const organizer = computed(() => (isMember.value ? queryText('organizer') : ''));
+const userNames = ref<Record<string, string>>({});
+watch(
+    [organizerId, playerId, isMember],
+    async ([orgId, plId, member]) => {
+        if (!member) {
+            return;
+        }
+        for (const id of [orgId, plId]) {
+            if (id && !userNames.value[id]) {
+                try {
+                    const profile = await fetchUser(id);
+                    userNames.value = { ...userNames.value, [id]: profile.name };
+                } catch {
+                    // Keep the filter active even if the user's name cannot be loaded.
+                }
+            }
+        }
+    },
+    { immediate: true },
+);
 const availableSorts = computed<GameSort[]>(() => (canFilterSeats.value ? SORTS : SORTS.filter((value) => value !== 'seats_left')));
 const sort = computed<GameSort>(() => queryList('sort', availableSorts.value)[0] ?? 'date');
 const defaultDirections = computed<Record<GameSort, SortDirection>>(() => ({
@@ -164,6 +207,8 @@ const filters = computed<GameFilters>(() => ({
     modes: modes.value,
     drawers: drawers.value,
     organizer: organizer.value,
+    organizerId: organizerId.value || undefined,
+    playerId: playerId.value || undefined,
 }));
 
 /**
@@ -172,7 +217,6 @@ const filters = computed<GameFilters>(() => ({
  */
 const areFiltersOpen = ref(false);
 const draft = reactive({
-    mineChoice: undefined as MineChoice | undefined,
     wordGroupIds: [] as string[],
     wordGroupsMatch: 'any' as WordGroupsMatch,
     fromDay: '',
@@ -186,7 +230,6 @@ const draft = reactive({
 });
 
 function openFilters(): void {
-    draft.mineChoice = mineChoice.value;
     draft.wordGroupIds = [...wordGroupIds.value];
     draft.wordGroupsMatch = wordGroupsMatch.value;
     draft.fromDay = fromDay.value;
@@ -204,8 +247,6 @@ function keepFilters(): void {
     const trimmedOrganizer = draft.organizer.trim();
     const groups = draft.wordGroupIds.slice(0, GAME_MAX_WORD_GROUPS);
     replaceQuery({
-        involvement: draft.mineChoice && draft.mineChoice !== 'new' ? draft.mineChoice : undefined,
-        new: draft.mineChoice === 'new' ? '1' : undefined,
         groups: groups.length ? groups.join(',') : undefined,
         match: groups.length > 1 && draft.wordGroupsMatch === 'all' ? 'all' : undefined,
         from: draft.fromDay || undefined,
@@ -226,7 +267,6 @@ function toggleDraftList<T extends string | number>(list: T[], value: T, isCheck
 
 const draftDialogFiltersCount = computed(
     () =>
-        (draft.mineChoice ? 1 : 0) +
         draft.wordGroupIds.length +
         (draft.fromDay ? 1 : 0) +
         (draft.toDay ? 1 : 0) +
@@ -239,7 +279,6 @@ const draftDialogFiltersCount = computed(
 );
 const dialogFiltersCount = computed(
     () =>
-        (mineChoice.value ? 1 : 0) +
         wordGroupIds.value.length +
         (fromDay.value ? 1 : 0) +
         (toDay.value ? 1 : 0) +
@@ -248,15 +287,16 @@ const dialogFiltersCount = computed(
         sizes.value.length +
         lengths.value.length +
         (drawers.value ? 1 : 0) +
-        (organizer.value ? 1 : 0),
+        (organizer.value ? 1 : 0) +
+        (organizerId.value && !isOwnOrganizer.value ? 1 : 0) +
+        (playerId.value && !isOwnPlayer.value ? 1 : 0),
 );
 const hasFilters = computed(
-    () => Boolean(q.value || seatsLeft.value || modes.value.length || dialogFiltersCount.value || selectedStatus.value !== 'active'),
+    () => Boolean(q.value || seatsLeft.value || modes.value.length || mineChoice.value || dialogFiltersCount.value || selectedStatus.value !== 'active'),
 );
 
 /** Clears the filters inside the dialog draft without touching the URL yet. */
 function resetDialogFilters(): void {
-    draft.mineChoice = undefined;
     draft.wordGroupIds = [];
     draft.wordGroupsMatch = 'any';
     draft.fromDay = '';
@@ -329,7 +369,6 @@ function formatDay(day: string): string {
 
 /** The filters chosen in the dialog, shown under the quick filters, each with what takes it out. */
 const activeFilters = computed<{ key: string; label: string; remove: () => void }[]>(() => [
-    ...(mineChoice.value ? [{ key: 'mine', label: t(`games.find.filters.mine.${mineChoice.value}`), remove: () => chooseMine(mineChoice.value!, false) }] : []),
     ...chosenWordGroups.value.map((wordGroup) => ({ key: `group-${wordGroup.id}`, label: wordGroup.name, remove: () => toggleWordGroup(wordGroup) })),
     ...(fromDay.value ? [{ key: 'from', label: t('games.find.filters.dates.since', { date: formatDay(fromDay.value) }), remove: () => replaceQuery({ from: undefined }) }] : []),
     ...(toDay.value ? [{ key: 'to', label: t('games.find.filters.dates.until', { date: formatDay(toDay.value) }), remove: () => replaceQuery({ to: undefined }) }] : []),
@@ -347,6 +386,28 @@ const activeFilters = computed<{ key: string; label: string; remove: () => void 
         .map((option) => ({ key: `length-${option.value}`, label: option.label, remove: () => toggleInQuery('lengths', lengths.value, option.value, false) })),
     ...(drawers.value ? [{ key: 'drawers', label: t(`games.find.filters.drawers.${drawers.value}`), remove: () => chooseDrawers(drawers.value!, false) }] : []),
     ...(organizer.value ? [{ key: 'organizer', label: t('games.find.filters.organizerChip', { name: organizer.value }), remove: () => replaceQuery({ organizer: undefined }) }] : []),
+    ...(organizerId.value && !isOwnOrganizer.value
+        ? [
+              {
+                  key: 'organizerId',
+                  label: userNames.value[organizerId.value]
+                      ? t('games.find.filters.organizerIdChip', { name: userNames.value[organizerId.value] })
+                      : t('games.find.filters.organizerIdUnknown'),
+                  remove: () => replaceQuery({ organizer_id: undefined }),
+              },
+          ]
+        : []),
+    ...(playerId.value && !isOwnPlayer.value
+        ? [
+              {
+                  key: 'playerId',
+                  label: userNames.value[playerId.value]
+                      ? t('games.find.filters.playerChip', { name: userNames.value[playerId.value] })
+                      : t('games.find.filters.playerUnknown'),
+                  remove: () => replaceQuery({ player: undefined }),
+              },
+          ]
+        : []),
 ]);
 
 const sortCriteria = computed<SortCriterion<GameSort>[]>(() =>
@@ -630,17 +691,6 @@ async function saveAlert(): Promise<void> {
         <div class="mt-4 flex flex-col gap-3">
             <!-- The quick filters, always shown; the others are in the dialog opened by "Filters". -->
             <fieldset class="flex min-w-0 max-w-full items-center gap-2">
-                <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
-                <span aria-hidden="true" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.status') }}</span>
-                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
-                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatus === option.value)">
-                        <input type="checkbox" class="sr-only" :checked="selectedStatus === option.value" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
-                        {{ option.label }}
-                    </label>
-                </ScrollingRow>
-            </fieldset>
-
-            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
                 <legend class="sr-only">{{ $t('games.find.filters.modes.legend') }}</legend>
                 <span aria-hidden="true" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.modes.legend') }}</span>
                 <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
@@ -657,16 +707,39 @@ async function saveAlert(): Promise<void> {
                 </ScrollingRow>
             </fieldset>
 
-            <div v-if="canFilterSeats" class="flex flex-wrap items-center gap-2">
-                <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.seatsLegend') }}</span>
-                <label :class="explorerPillClass(seatsLeft)">
-                    <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
-                    {{ $t('games.find.filters.seatsLeft') }}
-                </label>
-            </div>
+            <fieldset v-if="isMember" class="flex min-w-0 max-w-full items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.mine.legend') }}</legend>
+                <span aria-hidden="true" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.mine.legend') }}</span>
+                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
+                    <label v-for="choice in MINE_CHOICES" :key="choice" :class="explorerPillClass(mineChoice === choice)">
+                        <input
+                            type="checkbox"
+                            class="sr-only"
+                            :checked="mineChoice === choice"
+                            @change="chooseMine(choice, ($event.target as HTMLInputElement).checked)"
+                        />
+                        {{ $t(`games.find.filters.mine.${choice}`) }}
+                    </label>
+                </ScrollingRow>
+            </fieldset>
+
+            <fieldset class="flex min-w-0 max-w-full items-center gap-2">
+                <legend class="sr-only">{{ $t('games.find.filters.status') }}</legend>
+                <span aria-hidden="true" class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.status') }}</span>
+                <ScrollingRow class="gap-2 pointer-coarse:-my-2 pointer-coarse:py-2">
+                    <label v-for="option in statusOptions" :key="option.value" :class="explorerPillClass(selectedStatus === option.value)">
+                        <input type="checkbox" class="sr-only" :checked="selectedStatus === option.value" @change="toggleStatus(option.value, ($event.target as HTMLInputElement).checked)" />
+                        {{ option.label }}
+                    </label>
+                </ScrollingRow>
+            </fieldset>
 
             <div class="flex flex-wrap items-center gap-2">
                 <span class="shrink-0 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.find.filters.moreLegend') }}</span>
+                <label v-if="canFilterSeats" :class="explorerPillClass(seatsLeft)">
+                    <input type="checkbox" class="sr-only" :checked="seatsLeft" @change="replaceQuery({ seats: ($event.target as HTMLInputElement).checked ? '1' : undefined })" />
+                    {{ $t('games.find.filters.seatsLeft') }}
+                </label>
                 <button type="button" :class="explorerPillClass(false)" aria-haspopup="dialog" @click="openFilters">
                     <AppIcon name="filters" />
                     {{ $t('games.find.filters.button') }}
@@ -717,16 +790,6 @@ async function saveAlert(): Promise<void> {
                 </button>
             </template>
             <div class="flex flex-col gap-5 text-zinc-900 dark:text-zinc-100">
-                <fieldset v-if="isMember">
-                    <legend :class="dialogLegendClass">{{ $t('games.find.filters.mine.legend') }}</legend>
-                    <div class="flex flex-wrap gap-2">
-                        <label v-for="choice in MINE_CHOICES" :key="choice" :class="explorerPillClass(draft.mineChoice === choice)">
-                            <input type="checkbox" class="sr-only" :checked="draft.mineChoice === choice" @change="draft.mineChoice = ($event.target as HTMLInputElement).checked ? choice : undefined" />
-                            {{ $t(`games.find.filters.mine.${choice}`) }}
-                        </label>
-                    </div>
-                </fieldset>
-
                 <fieldset>
                     <legend :class="dialogLegendClass">{{ $t('games.find.filters.groups.legend') }}</legend>
                     <div class="flex flex-wrap items-center gap-2">

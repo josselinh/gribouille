@@ -7,6 +7,10 @@
         "type": "类型",
         "typePrefix": "类型：",
         "sort": "排序方式",
+        "active": "已选筛选条件",
+        "creatorChip": "作者：{name}",
+        "creatorUnknown": "已按用户筛选",
+        "removeCreator": "移除用户筛选",
         "owner": {
             "legend": "显示",
             "prefix": "显示：",

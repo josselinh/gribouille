@@ -1,16 +1,13 @@
 {
     "notFound": "未找到用户",
     "loadFailed": "无法加载该用户。",
+    "memberSince": "注册于 {date}",
     "stats": {
         "wordGroups": "词组",
         "groupCollections": "合集",
+        "words": "已添加词语",
+        "upcomingGames": "即将开始的游戏",
         "playedGames": "已玩游戏",
         "organizedGames": "已组织游戏"
-    },
-    "wordGroups": {
-        "empty": "没有可见的词组。"
-    },
-    "groupCollections": {
-        "empty": "没有可见的合集。"
     }
 }

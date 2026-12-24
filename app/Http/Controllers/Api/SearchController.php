@@ -23,6 +23,7 @@ class SearchController extends Controller
     {
         $wordGroups = WordGroup::visibleTo($request->user())
             ->inSearchScope($request->ownerScope(), $request->user())
+            ->createdById($request->creatorId())
             ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($request->user()))
             ->inLanguages($request->languages())
             ->nameContains($request->search())
@@ -41,6 +42,7 @@ class SearchController extends Controller
     {
         $groupCollections = GroupCollection::visibleTo($request->user())
             ->inSearchScope($request->ownerScope(), $request->user())
+            ->createdById($request->creatorId())
             ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($request->user()))
             ->inLanguages($request->languages())
             ->nameContains($request->search())

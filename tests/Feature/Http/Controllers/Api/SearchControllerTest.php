@@ -357,4 +357,30 @@ class SearchControllerTest extends TestCase
         $this->assertEqualsCanonicalizing([$french->id, $german->id], $response->json('data.*.id'));
         $this->getJson('/api/search/word-groups?language[]=fr&language[]=xx')->assertJsonValidationErrors(['language.1']);
     }
+
+    public function test_filters_by_creator_respecting_visibility(): void
+    {
+        $alice = User::factory()->create();
+        $viewer = User::factory()->create();
+        $alicePublicGroup = WordGroup::factory()->public()->createdBy($alice)->create();
+        WordGroup::factory()->private()->createdBy($alice)->create();
+        WordGroup::factory()->public()->create();
+        $alicePublicCollection = GroupCollection::factory()->public()->createdBy($alice)->hasAttached($alicePublicGroup)->create();
+        GroupCollection::factory()->private()->createdBy($alice)->hasAttached($alicePublicGroup)->create();
+        GroupCollection::factory()->public()->create();
+
+        $this->actingAs($viewer)
+            ->getJson("/api/search/word-groups?creator={$alice->id}")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$alicePublicGroup->id]);
+        $this->actingAs($viewer)
+            ->getJson("/api/search/group-collections?creator={$alice->id}")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$alicePublicCollection->id]);
+
+        $this->actingAs($alice)
+            ->getJson("/api/search/word-groups?creator={$alice->id}")
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+    }
 }

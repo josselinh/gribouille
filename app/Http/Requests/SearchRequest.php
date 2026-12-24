@@ -48,6 +48,7 @@ class SearchRequest extends FormRequest
                 ? Rule::enum(SearchScope::class)->only([SearchScope::All, SearchScope::Others, SearchScope::Mine, SearchScope::Shared])
                 : Rule::enum(SearchScope::class)->only(SearchScope::All)],
             'favorites' => ['nullable', 'boolean', ...($this->user() ? [] : [Rule::in([false, 0, '0', 'false'])])],
+            'creator' => ['nullable', 'uuid'],
             'sort' => ['nullable', Rule::enum(SearchSort::class)->only($this->requestedSortScope()->sorts())],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
@@ -118,6 +119,11 @@ class SearchRequest extends FormRequest
     /**
      * Whether only the user's favorites are kept: `favorites`, or the view of the favorites.
      */
+    public function creatorId(): ?string
+    {
+        return $this->validated('creator');
+    }
+
     public function onlyFavorites(): bool
     {
         return $this->boolean('favorites') || $this->scope() === SearchScope::Favorites;

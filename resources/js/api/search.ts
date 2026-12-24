@@ -10,6 +10,8 @@ export interface SearchParams {
     owner?: Exclude<SearchScope, 'favorites'>;
     /** The Explorer's sections: only the user's favorites, combined with `owner`. */
     favorites?: boolean;
+    /** Only items created by this user ID. */
+    creator?: string;
     /** Language of the content; every language when null. */
     language: Locale | null;
     /** Several languages of the content (sent as `language[]`), replacing `language` when not empty. */
@@ -23,12 +25,13 @@ export interface SearchParams {
     perPage?: number;
 }
 
-function toQuery({ q, show, owner, favorites, language, languages, sort, direction, page, perPage }: SearchParams) {
+function toQuery({ q, show, owner, favorites, creator, language, languages, sort, direction, page, perPage }: SearchParams) {
     return {
         q: q || undefined,
         show,
         owner,
         favorites: favorites ? 1 : undefined,
+        creator: creator || undefined,
         language: languages?.length ? languages : (language ?? undefined),
         sort,
         direction,

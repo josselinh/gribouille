@@ -266,10 +266,11 @@
             "seatsLegend": "Places :",
             "moreLegend": "Plus :",
             "mine": {
-                "legend": "Les miennes :",
-                "registered": "Parties où je suis inscrit",
-                "organized": "Parties que j’ai organisées",
-                "new": "Pas encore inscrit"
+                "legend": "Mes parties :",
+                "registered": "Inscrit",
+                "played": "Jouées",
+                "organized": "Organisées",
+                "new": "Non inscrit"
             },
             "groups": {
                 "legend": "Groupes :",
@@ -328,7 +329,11 @@
             "active": "Filtres choisis",
             "showGames": "Voir les parties",
             "resetDialog": "Effacer ces filtres",
-            "organizerChip": "Organisateur : {name}"
+            "organizerChip": "Organisateur : {name}",
+            "organizerIdChip": "Organisée par {name}",
+            "organizerIdUnknown": "Filtré par organisateur",
+            "playerChip": "Jouée par {name}",
+            "playerUnknown": "Filtré par joueur"
         },
         "sort": {
             "legend": "Trier les parties par",

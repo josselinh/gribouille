@@ -111,11 +111,9 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('group-collections/{group_collection_access_request}/refuse', 'refuseGroupCollection')->name('group-collections.refuse');
         });
 
-        // Another user's page: their groups and collections visible to the current user.
+        // A user's page: their public identity and visible stats.
         Route::controller(UserProfileController::class)->prefix('users/{user}')->name('users.')->group(function () {
             Route::get('/', 'show')->name('show');
-            Route::get('word-groups', 'wordGroups')->name('word-groups');
-            Route::get('group-collections', 'groupCollections')->name('group-collections');
         });
 
         Route::post('word-groups/{word_group}/duplicate', DuplicateWordGroupController::class)->name('word-groups.duplicate');

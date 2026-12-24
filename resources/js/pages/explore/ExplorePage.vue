@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { fetchGroupCollectionSearchResults, fetchWordGroupSearchResults } from '@/api/search';
+import { fetchUser } from '@/api/users';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import GroupCollectionCard from '@/components/GroupCollectionCard.vue';
@@ -97,12 +98,63 @@ function withoutStaleSort(query: LocationQueryRaw): LocationQueryRaw {
 }
 
 
+/** Optional creator filter by user ID (used by shortcuts from a user's page and for the "Mine" pill). */
+const creator = computed(() => (typeof route.query.creator === 'string' && route.query.creator ? route.query.creator : ''));
+/** Whether the "Mine" pill is checked: either `creator=<current user>` or legacy `owner=mine`. */
+const isOwnCreator = computed(() => Boolean(isMember.value && auth.user?.id && creator.value === auth.user.id));
+/** Whether the creator filter targets someone else (shown as a removable chip). */
+const isOtherCreator = computed(() => Boolean(creator.value && !isOwnCreator.value));
 /** Whose items are shown, members only; `all` (no pill checked) stays out of the URL. */
-const owner = computed<OwnerFilter>(() => (isMember.value ? queryValue<OwnerFilter>('owner', SEARCH_OWNER_FILTERS, 'all') : 'all'));
+const owner = computed<OwnerFilter>(() => {
+    if (!isMember.value) {
+        return 'all';
+    }
+    if (isOwnCreator.value) {
+        return 'mine';
+    }
+
+    return queryValue<OwnerFilter>('owner', SEARCH_OWNER_FILTERS, 'all');
+});
+const creatorName = ref<string | null>(null);
+watch(
+    [creator, isOwnCreator],
+    async ([id, isOwn]) => {
+        creatorName.value = null;
+        if (!id || !isMember.value || isOwn) {
+            return;
+        }
+        try {
+            creatorName.value = (await fetchUser(id)).name;
+        } catch {
+            // Keep the filter active even if the user's name cannot be loaded.
+        }
+    },
+    { immediate: true },
+);
 
 /** Checks a pill of the owner filter, or unchecks it, which shows every item; leaves out the sort it no longer offers. */
 function toggleOwner(value: OwnerFilter, isChecked: boolean): void {
-    void router.push({ query: withoutStaleSort({ ...route.query, owner: isChecked ? value : undefined, page: undefined }) });
+    if (value === 'mine' && auth.user?.id) {
+        void router.push({
+            query: withoutStaleSort({
+                ...route.query,
+                owner: undefined,
+                creator: isChecked ? auth.user.id : undefined,
+                page: undefined,
+            }),
+        });
+
+        return;
+    }
+
+    void router.push({
+        query: withoutStaleSort({
+            ...route.query,
+            owner: isChecked ? value : undefined,
+            creator: isChecked && creator.value === auth.user?.id ? undefined : route.query.creator,
+            page: undefined,
+        }),
+    });
 }
 
 /** The sorts offered, the first being the default, and the one chosen, in the URL except the default one. */
@@ -151,13 +203,14 @@ const wordGroups = useLoadMoreList(
                   show: 'all',
                   owner: isMember.value && owner.value !== 'favorites' ? owner.value : undefined,
                   favorites: owner.value === 'favorites',
+                  creator: creator.value || undefined,
                   language: language.value,
                   sort: sort.value,
                   direction: direction.value,
                   ...pageOf(page),
               })
             : Promise.resolve(null),
-    [q, types, language, owner, sort, direction],
+    [q, types, language, owner, creator, sort, direction],
 );
 
 const groupCollections = useLoadMoreList(
@@ -168,13 +221,14 @@ const groupCollections = useLoadMoreList(
                   show: 'all',
                   owner: isMember.value && owner.value !== 'favorites' ? owner.value : undefined,
                   favorites: owner.value === 'favorites',
+                  creator: creator.value || undefined,
                   language: language.value,
                   sort: sort.value,
                   direction: direction.value,
                   ...pageOf(page),
               })
             : Promise.resolve(null),
-    [q, types, language, owner, sort, direction],
+    [q, types, language, owner, creator, sort, direction],
 );
 
 /** In preview mode (several types), link to the full list of one type when there are more results. */
@@ -249,6 +303,19 @@ function seeAll(listType: TypeName, total: number | undefined, label: string) {
                     </label>
                 </ScrollingRow>
             </fieldset>
+            <ul v-if="isOtherCreator" class="flex flex-wrap items-center gap-2" :aria-label="$t('search.filters.active')">
+                <li class="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-950 py-1 pr-1 pl-3 text-sm text-brand-800 dark:text-brand-200">
+                    {{ creatorName ? $t('search.filters.creatorChip', { name: creatorName }) : $t('search.filters.creatorUnknown') }}
+                    <button
+                        type="button"
+                        class="touch-target rounded-full p-0.5 hover:bg-brand-100 dark:hover:bg-brand-900"
+                        :aria-label="$t('search.filters.removeCreator')"
+                        @click="pushQuery({ creator: undefined })"
+                    >
+                        <AppIcon name="close" class="size-3.5!" />
+                    </button>
+                </li>
+            </ul>
             <SortControl
                 :criteria="sortCriteria"
                 :sort="sort"

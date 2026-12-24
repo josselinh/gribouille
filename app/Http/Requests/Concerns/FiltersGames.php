@@ -65,6 +65,12 @@ trait FiltersGames
             'organizer' => $this->user()
                 ? ['nullable', 'string', 'max:'.self::FILTER_TEXT_MAX_LENGTH]
                 : ['prohibited'],
+            'organizer_id' => $this->user()
+                ? ['nullable', 'uuid']
+                : ['prohibited'],
+            'player' => $this->user()
+                ? ['nullable', 'uuid']
+                : ['prohibited'],
         ];
     }
 
@@ -78,6 +84,8 @@ trait FiltersGames
         return $this->user() ? [] : [
             'involvement.enum' => __('search.login_required.show'),
             'organizer.prohibited' => __('search.login_required.show'),
+            'organizer_id.prohibited' => __('search.login_required.show'),
+            'player.prohibited' => __('search.login_required.show'),
         ];
     }
 
@@ -101,7 +109,9 @@ trait FiltersGames
             ->ofLengths($this->enumFilter('lengths', GameLength::class))
             ->withModes($this->enumFilter('modes', GameMode::class))
             ->withDrawers(GameDrawers::tryFrom((string) $this->validated('drawers')))
-            ->organizerNameContains($this->validated('organizer'));
+            ->organizerNameContains($this->validated('organizer'))
+            ->organizedById($this->validated('organizer_id'))
+            ->playedById($this->validated('player'));
     }
 
     /**

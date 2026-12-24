@@ -1,16 +1,13 @@
 {
     "notFound": "Utilisateur introuvable",
     "loadFailed": "Impossible de charger cet utilisateur.",
+    "memberSince": "Membre depuis {date}",
     "stats": {
         "wordGroups": "Groupes",
         "groupCollections": "Collections",
+        "words": "Mots ajoutés",
+        "upcomingGames": "Parties à venir",
         "playedGames": "Parties jouées",
         "organizedGames": "Parties organisées"
-    },
-    "wordGroups": {
-        "empty": "Aucun groupe visible."
-    },
-    "groupCollections": {
-        "empty": "Aucune collection visible."
     }
 }

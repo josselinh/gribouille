@@ -1132,4 +1132,39 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.1.is_organizer', false)
             ->assertJsonPath('data.1.is_registered', true);
     }
+
+    public function test_filters_games_by_organizer_id_and_player_for_members_only(): void
+    {
+        $alice = User::factory()->create();
+        $viewer = User::factory()->create();
+
+        $organized = Game::factory()->organizedBy($alice)->startingAt(now()->addDay())->create();
+        Game::factory()->startingAt(now()->addDay())->create();
+
+        $playedGame = Game::factory()->past()->create();
+        $play = GamePlay::factory()->for($playedGame)->create();
+        $play->participants()->attach($alice->id, ['score' => 100, 'turn_order' => 1]);
+
+        $excludedGame = Game::factory()->past()->create();
+        $excludedPlay = GamePlay::factory()->for($excludedGame)->create();
+        $excludedPlay->participants()->attach($alice->id, ['score' => 0, 'turn_order' => 1, 'excluded_at' => now()]);
+
+        $this->actingAs($viewer)
+            ->getJson("/api/games?organizer_id={$alice->id}")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$organized->id]);
+
+        $this->actingAs($viewer)
+            ->getJson("/api/games?player={$alice->id}&status=past")
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$playedGame->id]);
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/games?organizer_id={$alice->id}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['organizer_id']);
+        $this->getJson("/api/games?player={$alice->id}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['player']);
+    }
 }
