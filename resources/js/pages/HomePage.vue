@@ -16,7 +16,6 @@ import { GAME_MAX_CAPACITY, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { currentSiteVersion } from '@/lib/siteVersion';
 import { WORD_MAX_LENGTH } from '@/lib/words';
-import { useAuthStore } from '@/stores/auth';
 import type { PaginatedResponse } from '@/types/api';
 import type { GroupCollection, WordGroup } from '@/types/models';
 
@@ -43,17 +42,15 @@ const MODES = ['guessing', 'telephone', 'impostor'] as const;
 const QUESTIONS = ['customWords', 'playing', 'games', 'alerts', 'spectators', 'account', 'together', 'limits', 'languages', 'free'] as const;
 
 const { t } = useI18n();
-const auth = useAuthStore();
 usePageTitle(null);
 
 /** Reloaded for another version of the site (footer), whose language the lists are in. */
 const language = computed(() => currentSiteVersion());
-/** What others share, as in the Explorer's catalogue: a logged-in user's own groups, private ones included, are left out. */
-const show = computed(() => (auth.isVerified ? 'others' : 'all'));
-/** The latest items of one kind shared in the language of the version of the site, as the Explorer's catalogue would list them. */
+/** The latest public items of one kind in the language of the version of the site, regardless of their author. */
 const latestParams = (): SearchParams => ({
     q: '',
-    show: show.value,
+    show: 'all',
+    visibility: 'public',
     language: language.value,
     sort: 'recent',
     page: 1,
@@ -88,7 +85,7 @@ async function fetchLatestItems(): Promise<PaginatedResponse<LatestItem>> {
     return { ...wordGroups, data: latest, meta: { ...wordGroups.meta, total: groupCollections.meta.total + wordGroups.meta.total } };
 }
 
-const latestItems = usePaginatedList(fetchLatestItems, 'page', [language, show]);
+const latestItems = usePaginatedList(fetchLatestItems, 'page', [language]);
 
 /** A link to the Explorer listing every kind, when there are more items than the preview shows. */
 const seeAllItems = computed(() => {

@@ -22,6 +22,7 @@ class SearchController extends Controller
     public function wordGroups(SearchRequest $request): AnonymousResourceCollection
     {
         $wordGroups = WordGroup::visibleTo($request->user())
+            ->withVisibility($request->visibility())
             ->inSearchScope($request->ownerScope(), $request->user())
             ->createdById($request->creatorId())
             ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($request->user()))
@@ -41,6 +42,7 @@ class SearchController extends Controller
     public function groupCollections(SearchRequest $request): AnonymousResourceCollection
     {
         $groupCollections = GroupCollection::visibleTo($request->user())
+            ->withVisibility($request->visibility())
             ->inSearchScope($request->ownerScope(), $request->user())
             ->createdById($request->creatorId())
             ->when($request->onlyFavorites(), fn ($query) => $query->whereFavoritedBy($request->user()))

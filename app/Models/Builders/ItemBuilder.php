@@ -45,6 +45,14 @@ abstract class ItemBuilder extends Builder
     }
 
     /**
+     * Keeps only the items with the given visibility, when specified.
+     */
+    public function withVisibility(?Visibility $visibility): static
+    {
+        return $this->when($visibility, fn (self $query, Visibility $visibility) => $query->where($this->qualifyColumn('visibility'), $visibility));
+    }
+
+    /**
      * Keeps the items the user can add content to, as `acceptsContributionFrom()` decides: their own items, and the
      * items open to contributions that are public and open to everyone, or of which they are a member whose type of
      * sharing allows contributing (private, or public and open to its members only).

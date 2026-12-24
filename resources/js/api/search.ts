@@ -1,6 +1,6 @@
 import { http } from '@/lib/http';
 import type { PaginatedResponse } from '@/types/api';
-import type { GroupCollection, Locale, SearchScope, SearchSort, SortDirection, WordGroup } from '@/types/models';
+import type { GroupCollection, Locale, SearchScope, SearchSort, SortDirection, Visibility, WordGroup } from '@/types/models';
 
 export interface SearchParams {
     /** Searched in names only; empty lists everything visible. */
@@ -10,6 +10,8 @@ export interface SearchParams {
     owner?: Exclude<SearchScope, 'favorites'>;
     /** The Explorer's sections: only the user's favorites, combined with `owner`. */
     favorites?: boolean;
+    /** Only public items (e.g. home page). */
+    visibility?: Extract<Visibility, 'public'>;
     /** Only items created by this user ID. */
     creator?: string;
     /** Language of the content; every language when null. */
@@ -25,12 +27,13 @@ export interface SearchParams {
     perPage?: number;
 }
 
-function toQuery({ q, show, owner, favorites, creator, language, languages, sort, direction, page, perPage }: SearchParams) {
+function toQuery({ q, show, owner, favorites, visibility, creator, language, languages, sort, direction, page, perPage }: SearchParams) {
     return {
         q: q || undefined,
         show,
         owner,
         favorites: favorites ? 1 : undefined,
+        visibility,
         creator: creator || undefined,
         language: languages?.length ? languages : (language ?? undefined),
         sort,
