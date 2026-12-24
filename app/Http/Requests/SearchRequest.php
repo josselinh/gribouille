@@ -6,6 +6,7 @@ use App\Enums\Locale;
 use App\Enums\SearchScope;
 use App\Enums\SearchSort;
 use App\Enums\SortDirection;
+use App\Enums\Visibility;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -48,6 +49,7 @@ class SearchRequest extends FormRequest
                 ? Rule::enum(SearchScope::class)->only([SearchScope::All, SearchScope::Others, SearchScope::Mine, SearchScope::Shared])
                 : Rule::enum(SearchScope::class)->only(SearchScope::All)],
             'favorites' => ['nullable', 'boolean', ...($this->user() ? [] : [Rule::in([false, 0, '0', 'false'])])],
+            'visibility' => ['nullable', Rule::enum(Visibility::class)->only(Visibility::Public)],
             'creator' => ['nullable', 'uuid'],
             'sort' => ['nullable', Rule::enum(SearchSort::class)->only($this->requestedSortScope()->sorts())],
             'direction' => ['nullable', Rule::enum(SortDirection::class)],
@@ -122,6 +124,11 @@ class SearchRequest extends FormRequest
     public function creatorId(): ?string
     {
         return $this->validated('creator');
+    }
+
+    public function visibility(): ?Visibility
+    {
+        return Visibility::tryFrom((string) $this->validated('visibility'));
     }
 
     public function onlyFavorites(): bool

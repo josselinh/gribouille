@@ -383,4 +383,35 @@ class SearchControllerTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'data');
     }
+
+    public function test_visibility_public_returns_only_public_items_regardless_of_author(): void
+    {
+        $user = User::factory()->create();
+        $ownPublicGroup = WordGroup::factory()->public()->createdBy($user)->create();
+        $otherPublicGroup = WordGroup::factory()->public()->create();
+        WordGroup::factory()->private()->createdBy($user)->create();
+        $sharedPrivateGroup = WordGroup::factory()->private()->create();
+        $sharedPrivateGroup->members()->attach($user);
+
+        $ownPublicCollection = GroupCollection::factory()->public()->createdBy($user)->create();
+        $otherPublicCollection = GroupCollection::factory()->public()->create();
+        GroupCollection::factory()->private()->createdBy($user)->create();
+        $sharedPrivateCollection = GroupCollection::factory()->private()->create();
+        $sharedPrivateCollection->members()->attach($user);
+
+        $groupsResponse = $this->actingAs($user)
+            ->getJson('/api/search/word-groups?show=all&visibility=public')
+            ->assertOk();
+        $this->assertEqualsCanonicalizing([$ownPublicGroup->id, $otherPublicGroup->id], $groupsResponse->json('data.*.id'));
+
+        $collectionsResponse = $this->actingAs($user)
+            ->getJson('/api/search/group-collections?show=all&visibility=public')
+            ->assertOk();
+        $this->assertEqualsCanonicalizing([$ownPublicCollection->id, $otherPublicCollection->id], $collectionsResponse->json('data.*.id'));
+
+        $this->actingAs($user)
+            ->getJson('/api/search/word-groups?visibility=private')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['visibility']);
+    }
 }
