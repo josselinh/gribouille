@@ -50,7 +50,12 @@
         "skipped": "{name} 的回合已跳过",
         "waiting": "正在等待玩家…",
         "waitingForOrganizer": "等待组织者作画…",
-        "reported": "{name} 的回合已取消：其画作被举报"
+        "reported": "{name} 的回合已取消：其画作被举报",
+        "phases": {
+            "choosing": "选词",
+            "drawing": "作画",
+            "ended": "回合结束"
+        }
     },
     "choice": {
         "title": "选择一个词",

@@ -47,8 +47,9 @@ const screen = computed<ScreenKey>(() => {
 
 type DevLink = { label: string; screen: ScreenKey; variant?: string; mode?: string };
 
-const INDEX_SECTIONS: Array<{ title: string; rows: DevLink[][] }> = [
+const INDEX_SECTIONS: Array<{ key: ScreenKey; title: string; rows: DevLink[][] }> = [
     {
+        key: 'lobby',
         title: 'Lobby',
         rows: [
             [
@@ -58,6 +59,7 @@ const INDEX_SECTIONS: Array<{ title: string; rows: DevLink[][] }> = [
         ],
     },
     {
+        key: 'guessing',
         title: 'Guess & Draw',
         rows: [
             [
@@ -79,6 +81,7 @@ const INDEX_SECTIONS: Array<{ title: string; rows: DevLink[][] }> = [
         ],
     },
     {
+        key: 'telephone',
         title: 'Telephone',
         rows: [
             [
@@ -100,6 +103,7 @@ const INDEX_SECTIONS: Array<{ title: string; rows: DevLink[][] }> = [
         ],
     },
     {
+        key: 'impostor',
         title: 'Impostor',
         rows: [
             [
@@ -126,6 +130,13 @@ const INDEX_SECTIONS: Array<{ title: string; rows: DevLink[][] }> = [
         ],
     },
 ];
+
+const isSectionIndex = computed(
+    () => (screen.value === 'guessing' || screen.value === 'telephone' || screen.value === 'impostor') && !route.params.variant,
+);
+const visibleSections = computed(() =>
+    isSectionIndex.value ? INDEX_SECTIONS.filter((section) => section.key === screen.value) : INDEX_SECTIONS,
+);
 
 const GUESSING_VARIANTS: GuessingVariant[] = ['guesser', 'drawer', 'choosing', 'paused'];
 const TELEPHONE_VARIANTS: TelephoneVariant[] = ['draw', 'describe', 'reveal', 'paused'];
@@ -404,10 +415,31 @@ watch(
         class="fixed inset-x-0 flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
         style="top: var(--room-top, 0); height: var(--room-height, 100dvh)"
     >
-        <main v-if="screen === 'index'" class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6">
-            <h1 class="text-xl font-semibold">Dev game screens</h1>
-            <section v-for="section in INDEX_SECTIONS" :key="section.title" class="space-y-2">
-                <h2 class="text-sm font-semibold text-zinc-500 uppercase tracking-wide dark:text-zinc-400">{{ section.title }}</h2>
+        <main v-if="screen === 'index' || isSectionIndex" class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h1 class="text-xl font-semibold">
+                    {{ isSectionIndex ? visibleSections[0]?.title : 'Dev game screens' }}
+                </h1>
+                <RouterLink
+                    v-if="isSectionIndex"
+                    :to="{ name: 'dev.screens', params: { screen: 'index' } }"
+                    class="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-700 dark:hover:bg-brand-950/40"
+                >
+                    ← All screens
+                </RouterLink>
+            </div>
+            <div v-if="!isSectionIndex" class="grid gap-2 sm:grid-cols-3">
+                <RouterLink
+                    v-for="section in INDEX_SECTIONS.filter((s) => s.key !== 'lobby')"
+                    :key="section.key"
+                    :to="{ name: 'dev.screens', params: { screen: section.key } }"
+                    class="flex flex-col gap-0.5 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-700 dark:hover:bg-brand-950/40"
+                >
+                    <span>{{ section.title }}</span>
+                    <span class="font-mono text-xs font-normal text-zinc-400">/dev/{{ section.key }}</span>
+                </RouterLink>
+            </div>
+            <section v-for="section in visibleSections" v-else :key="section.key" class="space-y-2">
                 <div class="space-y-2">
                     <div
                         v-for="(row, rowIndex) in section.rows"

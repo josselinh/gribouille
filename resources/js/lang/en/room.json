@@ -50,7 +50,12 @@
         "skipped": "{name}'s turn was skipped",
         "waiting": "Waiting for players…",
         "waitingForOrganizer": "Waiting for the organizer to draw…",
-        "reported": "The turn of {name} is cancelled: its drawing was reported"
+        "reported": "The turn of {name} is cancelled: its drawing was reported",
+        "phases": {
+            "choosing": "Word choice",
+            "drawing": "Drawing",
+            "ended": "Round ended"
+        }
     },
     "choice": {
         "title": "Choose a word",

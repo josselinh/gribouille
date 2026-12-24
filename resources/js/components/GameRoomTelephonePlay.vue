@@ -169,61 +169,63 @@ defineExpose({ leavesMoreRoomBelow });
             </div>
         </div>
 
-        <!-- Draw step: exact /draw layout with compact prompt + Ready -->
+        <!-- Draw step: prompt bar + canvas + tools inside one white panel -->
         <template v-else-if="myStep.kind === 'draw'">
-            <div class="flex w-full shrink-0 items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 sm:px-3 sm:landscape:mx-auto sm:landscape:max-w-[calc((var(--room-height,100dvh)-17rem)*4/3)] dark:border-zinc-800 dark:bg-zinc-900">
-                <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0">
-                    <span class="hidden shrink-0 text-xs font-medium text-zinc-500 sm:inline dark:text-zinc-400">
-                        {{ prompt?.kind === 'word' ? $t('room.telephone.drawWord') : $t('room.telephone.drawDescription') }}
-                    </span>
-                    <p class="min-w-0 truncate text-sm font-semibold sm:text-base">
-                        <template v-if="prompt?.kind === 'word' || prompt?.kind === 'description'">{{ prompt.text }}</template>
-                    </p>
-                    <span
-                        v-if="prompt?.kind === 'word' && prompt.word_group_name"
-                        class="min-w-0 truncate text-xs text-zinc-500 dark:text-zinc-400"
-                    >
-                        {{ $t('room.turn.category', { name: prompt.word_group_name }) }}
-                    </span>
+            <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="flex w-full shrink-0 items-center justify-between gap-2 px-0.5 py-0.5 sm:px-1">
+                    <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0">
+                        <span class="hidden shrink-0 text-xs font-medium text-zinc-500 sm:inline dark:text-zinc-400">
+                            {{ prompt?.kind === 'word' ? $t('room.telephone.drawWord') : $t('room.telephone.drawDescription') }}
+                        </span>
+                        <p class="min-w-0 truncate text-sm font-semibold sm:text-base">
+                            <template v-if="prompt?.kind === 'word' || prompt?.kind === 'description'">{{ prompt.text }}</template>
+                        </p>
+                        <span
+                            v-if="prompt?.kind === 'word' && prompt.word_group_name"
+                            class="min-w-0 truncate text-xs text-zinc-500 dark:text-zinc-400"
+                        >
+                            {{ $t('room.turn.category', { name: prompt.word_group_name }) }}
+                        </span>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                        <span class="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
+                            {{ round.ready_count }}/{{ round.active_count }}
+                        </span>
+                        <button
+                            type="button"
+                            :class="[isReady ? secondaryButtonClass : primaryButtonClass, 'h-9 shrink-0 px-3! py-0! text-xs! sm:text-sm!']"
+                            :disabled="isBusy || isPaused || isReady"
+                            @click="toggleReady"
+                        >
+                            <AppIcon v-if="isReady" name="check" class="size-4!" />
+                            <span>{{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}</span>
+                        </button>
+                    </div>
                 </div>
-                <div class="flex shrink-0 items-center gap-1.5">
-                    <span class="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
-                        {{ round.ready_count }}/{{ round.active_count }}
-                    </span>
-                    <button
-                        type="button"
-                        :class="[isReady ? secondaryButtonClass : primaryButtonClass, 'h-9 shrink-0 px-3! py-0! text-xs! sm:text-sm!']"
-                        :disabled="isBusy || isPaused || isReady"
-                        @click="toggleReady"
-                    >
-                        <AppIcon v-if="isReady" name="check" class="size-4!" />
-                        <span>{{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}</span>
-                    </button>
-                </div>
-            </div>
-            <p v-if="error" class="shrink-0 text-center text-xs text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
+                <p v-if="error" class="shrink-0 text-center text-xs text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
 
-            <div
-                ref="canvasArea"
-                class="relative min-h-0 shrink-0 landscape:flex landscape:flex-1 landscape:flex-col landscape:justify-start landscape:overflow-hidden"
-            >
-                <div class="landscape:mx-auto landscape:w-full landscape:max-w-[calc((var(--room-height,100dvh)-17rem)*4/3)]">
-                    <GameRoomCanvas
-                        ref="canvasRef"
-                        sandbox
-                        :is-paused="isPaused || isReady"
-                        tools-below
-                        :tools-layout="toolsLayout"
-                    />
+                <div
+                    ref="canvasArea"
+                    class="relative min-h-0 shrink-0 landscape:flex landscape:flex-1 landscape:flex-col landscape:justify-center landscape:overflow-hidden"
+                >
+                    <div class="landscape:mx-auto landscape:w-full landscape:max-w-[calc((var(--room-height,100dvh)-17rem)*4/3)]">
+                        <GameRoomCanvas
+                            ref="canvasRef"
+                            sandbox
+                            :is-paused="isPaused || isReady"
+                            tools-below
+                            :tools-layout="toolsLayout"
+                        />
+                    </div>
                 </div>
             </div>
         </template>
 
-        <!-- Describe step: full visible 4:3 drawing aligned top + compact description bar right below (same pattern as guessing/guesser) -->
+        <!-- Describe step: full visible 4:3 drawing + description bar inside one white panel -->
         <template v-else>
-            <div class="flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden">
-                <div class="relative flex min-h-0 w-full items-start justify-center [container-type:size] portrait:aspect-[4/3] portrait:shrink-0 landscape:flex-1">
-                    <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700">
+            <div class="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="relative flex min-h-0 w-full items-center justify-center overflow-hidden [container-type:size] portrait:aspect-[4/3] portrait:shrink-0 landscape:flex-1">
+                    <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-300 bg-white shadow-xs dark:border-zinc-600">
                         <img
                             v-if="prompt?.kind === 'drawing'"
                             :src="telephoneStepDrawingUrl(gameId, prompt.drawing_step_id)"
@@ -247,7 +249,7 @@ defineExpose({ leavesMoreRoomBelow });
                     </div>
                 </div>
 
-                <form class="flex w-full shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white p-2 sm:landscape:mx-auto sm:landscape:max-w-[calc((var(--room-height,100dvh)-7.5rem)*4/3)] dark:border-zinc-800 dark:bg-zinc-900" @submit.prevent="toggleReady">
+                <form class="flex w-full shrink-0 items-center gap-1.5" @submit.prevent="toggleReady">
                     <label for="telephone-description" class="sr-only">{{ $t('room.telephone.describeLabel') }}</label>
                     <input
                         id="telephone-description"
