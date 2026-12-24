@@ -286,7 +286,8 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                     :field-label="chatFieldLabel"
                     :send="send"
                     :read-only="isChatReadOnly"
-                    @focus-content="() => { if (isPortrait) { openChat(false); } }"
+                    :expandable="!isChatReadOnly"
+                    @expand="openChat(false)"
                     @focus-input="() => { if (isPortrait) { openChat(true); } }"
                 />
             </div>

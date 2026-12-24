@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { RoomChannel } from '@/composables/useGameRoom';
 import { BRUSH_SIZES, CANVAS_HEIGHT, CANVAS_WIDTH, clearCanvas, exportDrawing } from '@/lib/drawing';
 import type { GameImpostorStroke } from '@/types/models';
@@ -23,7 +23,22 @@ const emit = defineEmits<{
 }>();
 
 const canvas = ref<HTMLCanvasElement | null>(null);
+const canvasArea = ref<HTMLElement | null>(null);
 const size = ref<number>(BRUSH_SIZES[1]);
+const leavesMoreRoomBelow = ref(false);
+const wideLandscapeQuery = window.matchMedia('(min-width: 640px) and (orientation: landscape) and (min-height: 501px)');
+const isWideLandscape = ref(wideLandscapeQuery.matches);
+const isColumn = computed(() => props.canDraw && isWideLandscape.value && !leavesMoreRoomBelow.value);
+const isBelowCompact = computed(() => props.canDraw && isWideLandscape.value && leavesMoreRoomBelow.value);
+
+const TOOLS_ROW_HEIGHT_PX = 40;
+const TOOLS_COLUMN_WIDTH_PX = 44;
+
+const onWideLandscapeChange = (event: MediaQueryListEvent): void => {
+    isWideLandscape.value = event.matches;
+};
+
+let canvasAreaObserver: ResizeObserver | null = null;
 let context: CanvasRenderingContext2D | null = null;
 let localPoints: number[] | null = null;
 let liveStroke: { authorId: string; color: string; size: number; points: number[] } | null = null;
@@ -198,10 +213,25 @@ onMounted(() => {
     if (props.channel) {
         listen(props.channel);
     }
+    wideLandscapeQuery.addEventListener('change', onWideLandscapeChange);
+    canvasAreaObserver = new ResizeObserver(([entry]) => {
+        if (!entry || entry.contentRect.width === 0 || entry.contentRect.height === 0) {
+            return;
+        }
+        const { width, height } = entry.contentRect;
+        leavesMoreRoomBelow.value =
+            Math.min(width, ((height - TOOLS_ROW_HEIGHT_PX) * 4) / 3) >
+            Math.min(width - TOOLS_COLUMN_WIDTH_PX, (height * 4) / 3);
+    });
+    if (canvasArea.value) {
+        canvasAreaObserver.observe(canvasArea.value);
+    }
     render();
 });
 
 onUnmounted(() => {
+    wideLandscapeQuery.removeEventListener('change', onWideLandscapeChange);
+    canvasAreaObserver?.disconnect();
     if (props.channel) {
         stopListening(props.channel);
     }
@@ -210,42 +240,92 @@ onUnmounted(() => {
 
 <template>
     <div class="flex min-h-0 w-full flex-col gap-2 landscape:flex-1">
-        <div class="flex min-h-0 w-full items-center justify-center [container-type:size] portrait:aspect-[4/3] landscape:flex-1">
-            <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-300 bg-white shadow-xs dark:border-zinc-600">
-                <canvas
-                    ref="canvas"
-                    :width="CANVAS_WIDTH"
-                    :height="CANVAS_HEIGHT"
-                    class="block size-full touch-none select-none"
-                    :class="{ 'cursor-crosshair': canDraw }"
-                    :aria-label="$t('room.canvas.label')"
-                    role="img"
-                    @pointerdown="onPointerDown"
-                    @pointermove="onPointerMove"
-                    @pointerup="onPointerUp"
-                    @pointercancel="onPointerUp"
-                    @lostpointercapture="onPointerUp"
-                />
-                <slot name="overlay" />
-            </div>
-        </div>
-
-        <div v-if="canDraw" class="flex shrink-0 items-center justify-center gap-2">
-            <span class="size-3.5 shrink-0 rounded-full border border-zinc-300 dark:border-zinc-600" :style="{ backgroundColor: myColor }" />
-            <span class="truncate text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ $t('room.impostor.oneStrokeHint') }}</span>
-            <div class="flex shrink-0 items-center gap-1">
-                <button
-                    v-for="brushSize in BRUSH_SIZES"
-                    :key="brushSize"
-                    type="button"
-                    class="flex size-8 items-center justify-center rounded-lg border transition-colors phone-landscape:size-7"
-                    :class="size === brushSize ? 'border-brand-600 bg-brand-50 dark:border-brand-400 dark:bg-brand-950' : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900'"
-                    :aria-pressed="size === brushSize"
-                    :title="$t('room.tools.size', { size: brushSize })"
-                    @click="size = brushSize"
+        <div
+            ref="canvasArea"
+            class="flex min-h-0 w-full gap-2 landscape:flex-1"
+            :class="[
+                isColumn ? 'flex-row items-start justify-center' : 'flex-col',
+                isWideLandscape && canDraw ? '[container-type:size]' : '',
+            ]"
+            :style="
+                isWideLandscape && canDraw
+                    ? {
+                          '--canvas-width': isColumn
+                              ? `min(calc(100cqw - ${TOOLS_COLUMN_WIDTH_PX}px), calc(100cqh * 4 / 3))`
+                              : `min(100cqw, calc((100cqh - ${TOOLS_ROW_HEIGHT_PX}px) * 4 / 3))`,
+                      }
+                    : undefined
+            "
+        >
+            <div
+                class="flex min-h-0 items-center justify-center"
+                :class="
+                    isWideLandscape && canDraw
+                        ? isColumn
+                            ? 'h-full w-(--canvas-width) shrink-0'
+                            : 'w-full'
+                        : 'w-full [container-type:size] portrait:aspect-[4/3] landscape:flex-1'
+                "
+            >
+                <div
+                    class="relative aspect-[4/3] overflow-hidden rounded-lg border border-zinc-300 bg-white shadow-xs dark:border-zinc-600"
+                    :class="isWideLandscape && canDraw ? 'w-(--canvas-width)' : 'w-[min(100cqw,calc(100cqh*4/3))]'"
                 >
-                    <span class="rounded-full bg-zinc-800 dark:bg-zinc-100" :style="{ width: `${Math.max(4, brushSize / 2)}px`, height: `${Math.max(4, brushSize / 2)}px` }" />
-                </button>
+                    <canvas
+                        ref="canvas"
+                        :width="CANVAS_WIDTH"
+                        :height="CANVAS_HEIGHT"
+                        class="block size-full touch-none select-none"
+                        :class="{ 'cursor-crosshair': canDraw }"
+                        :aria-label="$t('room.canvas.label')"
+                        role="img"
+                        @pointerdown="onPointerDown"
+                        @pointermove="onPointerMove"
+                        @pointerup="onPointerUp"
+                        @pointercancel="onPointerUp"
+                        @lostpointercapture="onPointerUp"
+                    />
+                    <slot name="overlay" />
+                </div>
+            </div>
+
+            <div
+                v-if="canDraw"
+                class="flex shrink-0 items-center justify-center gap-2"
+                :class="isColumn ? 'w-9 flex-col pt-0.5' : isBelowCompact ? 'w-full' : ''"
+                :aria-label="$t('room.tools.label')"
+                role="toolbar"
+            >
+                <span
+                    class="size-3.5 shrink-0 rounded-full border border-zinc-300 dark:border-zinc-600"
+                    :style="{ backgroundColor: myColor }"
+                    :title="$t('room.impostor.oneStrokeHint')"
+                />
+                <span v-if="!isColumn" class="truncate text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                    {{ $t('room.impostor.oneStrokeHint') }}
+                </span>
+                <div class="flex shrink-0 items-center gap-1" :class="isColumn ? 'flex-col' : ''">
+                    <button
+                        v-for="brushSize in BRUSH_SIZES"
+                        :key="brushSize"
+                        type="button"
+                        class="flex items-center justify-center rounded-lg border transition-colors phone-landscape:size-7"
+                        :class="[
+                            isColumn ? 'size-9' : 'size-8',
+                            size === brushSize
+                                ? 'border-brand-600 bg-brand-50 dark:border-brand-400 dark:bg-brand-950'
+                                : 'border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900',
+                        ]"
+                        :aria-pressed="size === brushSize"
+                        :title="$t('room.tools.size', { size: brushSize })"
+                        @click="size = brushSize"
+                    >
+                        <span
+                            class="rounded-full bg-zinc-800 dark:bg-zinc-100"
+                            :style="{ width: `${Math.max(4, brushSize / 2)}px`, height: `${Math.max(4, brushSize / 2)}px` }"
+                        />
+                    </button>
+                </div>
             </div>
         </div>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { telephoneStepDrawingUrl } from '@/api/gamePlays';
 import AppIcon from '@/components/AppIcon.vue';
@@ -33,7 +33,21 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { showToast } = useToasts();
-const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout();
+const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout({
+    compactRowHeight: 82,
+});
+
+const wideLandscapeQuery = window.matchMedia('(min-width: 640px) and (orientation: landscape) and (min-height: 501px)');
+const isWideLandscape = ref(wideLandscapeQuery.matches);
+const onWideLandscapeChange = (event: MediaQueryListEvent): void => {
+    isWideLandscape.value = event.matches;
+};
+onMounted(() => {
+    wideLandscapeQuery.addEventListener('change', onWideLandscapeChange);
+});
+onUnmounted(() => {
+    wideLandscapeQuery.removeEventListener('change', onWideLandscapeChange);
+});
 
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
 const description = ref('');
@@ -206,14 +220,31 @@ defineExpose({ leavesMoreRoomBelow });
 
                 <div
                     ref="canvasArea"
-                    class="relative min-h-0 shrink-0 landscape:flex landscape:flex-1 landscape:flex-col landscape:justify-center landscape:overflow-hidden"
+                    class="relative min-h-0 shrink-0"
+                    :class="
+                        isWideLandscape
+                            ? [
+                                  'flex-1 [container-type:size]',
+                                  leavesMoreRoomBelow
+                                      ? '[--canvas-width:min(100cqw,calc((100cqh-var(--tools-row))*4/3))]'
+                                      : '[--canvas-width:min(calc(100cqw-var(--tools-column)),calc(100cqh*4/3))]',
+                              ]
+                            : 'landscape:flex landscape:flex-1 landscape:flex-col landscape:justify-center landscape:overflow-hidden'
+                    "
+                    :style="
+                        isWideLandscape
+                            ? { '--tools-row': `${toolsRowHeight}px`, '--tools-column': `${columnReservedWidth(toolsLayout)}px` }
+                            : undefined
+                    "
                 >
-                    <div class="landscape:mx-auto landscape:w-full landscape:max-w-[calc((var(--room-height,100dvh)-17rem)*4/3)]">
+                    <div :class="isWideLandscape ? 'h-full w-full' : 'landscape:mx-auto landscape:w-full landscape:max-w-[calc((var(--room-height,100dvh)-17rem)*4/3)]'">
                         <GameRoomCanvas
                             ref="canvasRef"
                             sandbox
                             :is-paused="isPaused || isReady"
-                            tools-below
+                            :fitted="isWideLandscape"
+                            :tools-below="!isWideLandscape || leavesMoreRoomBelow"
+                            compact-tools-below
                             :tools-layout="toolsLayout"
                         />
                     </div>

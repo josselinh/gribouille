@@ -61,7 +61,7 @@ function splitColumnHeight(layout: ToolsColumnLayout): number {
  * Measures the canvas area (`canvasArea`) and chooses whether the drawer's tools stand in a column beside the canvas
  * (expanding buttons and gaps when spare horizontal room allows, without shrinking the canvas) or under it.
  */
-export function useFittedCanvasLayout(options?: { isSplit?: MaybeRefOrGetter<boolean> }) {
+export function useFittedCanvasLayout(options?: { isSplit?: MaybeRefOrGetter<boolean>; compactRowHeight?: number }) {
     const canvasArea = ref<HTMLElement | null>(null);
     const leavesMoreRoomBelow = ref(false);
     const toolsRowHeight = ref(0);
@@ -75,9 +75,13 @@ export function useFittedCanvasLayout(options?: { isSplit?: MaybeRefOrGetter<boo
     }
 
     function recompute(width: number, height: number): void {
-        const rowToolPx = width < 360 ? 28 : width < 400 ? 32 : width < 640 ? 36 : 40;
-        const rowSwatchPx = width < 360 ? 32 : 36;
-        toolsRowHeight.value = rowToolPx + 8 + 34 + 8 + rowSwatchPx + 8 + BUTTON_HEIGHT_PX + 10;
+        if (options?.compactRowHeight !== undefined) {
+            toolsRowHeight.value = options.compactRowHeight;
+        } else {
+            const rowToolPx = width < 360 ? 28 : width < 400 ? 32 : width < 640 ? 36 : 40;
+            const rowSwatchPx = width < 360 ? 32 : 36;
+            toolsRowHeight.value = rowToolPx + 8 + 34 + 8 + rowSwatchPx + 8 + BUTTON_HEIGHT_PX + 10;
+        }
 
         const isSplit = Boolean(toValue(options?.isSplit));
         const freeWidth = Math.max(0, width - (height * 4) / 3);
