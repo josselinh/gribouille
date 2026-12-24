@@ -142,9 +142,9 @@ async function onReportClick(): Promise<void> {
 
 <template>
     <main class="relative flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3">
-        <!-- Compact single/two-row top bar: word/hints left, controls + close right -->
-        <div class="flex min-h-9 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
-            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-0.5 max-sm:basis-full" aria-live="polite">
+        <!-- Compact top bar -->
+        <div class="flex min-h-9 shrink-0 items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-1 items-center gap-2" aria-live="polite">
                 <span
                     v-if="watching"
                     class="inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
@@ -153,36 +153,17 @@ async function onReportClick(): Promise<void> {
                     <span class="sr-only sm:not-sr-only">{{ $t('room.watch.badge') }}</span>
                 </span>
 
-                <span v-if="isPaused" class="font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
-                <template v-else-if="turn?.status === 'choosing'">
-                    <span v-if="isDrawer" class="font-medium">{{ $t('room.turn.yourChoice') }}</span>
-                    <span v-else class="truncate text-sm text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.choosing', { name: drawerName }) }}</span>
-                </template>
-                <template v-else-if="turn?.status === 'drawing'">
-                    <span v-if="isDrawer" class="truncate font-semibold">{{ $t('room.turn.draw', { word: turn.word }) }}</span>
-                    <span v-else-if="hasGuessed" class="truncate font-semibold text-emerald-700 dark:text-emerald-400">
-                        {{ $t('room.turn.found', { word: turn.word }) }}
-                    </span>
-                    <template v-else>
-                        <span class="font-mono text-lg font-semibold tracking-[0.22em] sm:text-xl" :aria-label="$t('room.turn.letters', lettersCount)">
-                            <span v-for="(character, index) in turn.hint ?? []" :key="index">{{ character ?? '_' }}</span>
-                        </span>
-                        <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.letters', lettersCount) }}</span>
-                    </template>
-                    <span v-if="turn.word_group_name" class="hidden text-xs text-zinc-500 sm:inline dark:text-zinc-400">
-                        {{ $t('room.turn.category', { name: turn.word_group_name }) }}
+                <span v-if="isPaused" class="truncate text-sm font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
+                <template v-else-if="turn">
+                    <span class="shrink-0 text-sm font-semibold">{{ $t('room.telephone.round', { n: turn.number }) }}</span>
+                    <span class="truncate text-xs text-zinc-500 sm:text-sm dark:text-zinc-400">
+                        {{ $t(`room.turn.phases.${turn.status}`) }}
                     </span>
                 </template>
-                <span v-else-if="turn?.status === 'ended' && turn.end_reason === 'reported'" class="truncate text-sm font-medium text-red-700 dark:text-red-400">
-                    {{ $t('room.turn.reported', { name: drawerName }) }}
-                </span>
-                <span v-else-if="turn?.status === 'ended'" class="truncate font-medium text-brand-700 dark:text-brand-300">
-                    {{ turn.word ? $t('room.chat.word', { word: turn.word }) : $t('room.turn.skipped', { name: drawerName }) }}
-                </span>
                 <span v-else class="text-sm text-zinc-600 dark:text-zinc-400">{{ $t('room.turn.waiting') }}</span>
             </div>
 
-            <div class="flex shrink-0 items-center gap-1 max-sm:ml-auto">
+            <div class="flex shrink-0 items-center gap-1">
                 <GameRoomControls
                     :timer="timer"
                     :is-last-seconds="isLastSeconds"
@@ -276,21 +257,31 @@ async function onReportClick(): Promise<void> {
         >
             <div
                 ref="canvasArea"
-                class="relative min-h-0 shrink-0 sm:landscape:w-[min(calc(100%-20rem),calc((var(--room-height,100dvh)-14rem)*4/3))] sm:landscape:shrink-0"
+                class="relative flex min-h-0 min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2 sm:landscape:h-full sm:landscape:flex-1 sm:landscape:overflow-hidden dark:border-zinc-800 dark:bg-zinc-900"
             >
-                <GameRoomCanvas
-                    ref="canvasRef"
-                    :game-id="gameId"
-                    :channel="channel"
-                    :turn="turn"
-                    :my-id="myId"
-                    :is-paused="isPaused"
-                    tools-below
-                    :tools-layout="toolsLayout"
-                />
+                <div class="flex shrink-0 flex-wrap items-baseline justify-center gap-x-2.5 gap-y-0.5 px-1 py-0.5" aria-live="polite">
+                    <span class="truncate font-semibold">{{ $t('room.turn.draw', { word: turn?.word }) }}</span>
+                    <span v-if="turn?.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">
+                        {{ $t('room.turn.category', { name: turn.word_group_name }) }}
+                    </span>
+                </div>
+                <div class="w-full sm:landscape:flex sm:landscape:min-h-0 sm:landscape:flex-1 sm:landscape:items-center sm:landscape:justify-center">
+                    <div class="w-full sm:landscape:w-[min(100%,calc((var(--room-height,100dvh)-16.5rem)*4/3))]">
+                        <GameRoomCanvas
+                            ref="canvasRef"
+                            :game-id="gameId"
+                            :channel="channel"
+                            :turn="turn"
+                            :my-id="myId"
+                            :is-paused="isPaused"
+                            tools-below
+                            :tools-layout="toolsLayout"
+                        />
+                    </div>
+                </div>
             </div>
 
-            <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 sm:landscape:ml-auto sm:landscape:min-w-72 sm:landscape:max-w-md sm:landscape:flex-1">
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]">
                 <aside class="hidden max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex dark:border-zinc-800 dark:bg-zinc-900">
                     <div class="shrink-0 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
                         <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.ranking') }}</h2>
@@ -353,10 +344,33 @@ async function onReportClick(): Promise<void> {
         >
             <!-- Canvas kept mounted (hidden when full chat) so strokes received during pause stay intact -->
             <div
-                class="relative flex min-h-0 items-start justify-center [container-type:size] portrait:aspect-[4/3] portrait:w-full portrait:shrink-0 landscape:aspect-[4/3] landscape:h-full landscape:w-auto landscape:max-w-[calc(100%-20rem)] landscape:shrink-0"
+                class="relative flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 portrait:shrink-0 landscape:h-full landscape:flex-1 dark:border-zinc-800 dark:bg-zinc-900"
                 :class="showsFullChat && 'hidden'"
             >
-                <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden">
+                <div class="flex shrink-0 flex-wrap items-baseline justify-center gap-x-2.5 gap-y-0.5 px-1 py-0.5" aria-live="polite">
+                    <template v-if="turn?.status === 'drawing'">
+                        <span v-if="hasGuessed" class="truncate font-semibold text-emerald-700 dark:text-emerald-400">
+                            {{ $t('room.turn.found', { word: turn.word }) }}
+                        </span>
+                        <template v-else>
+                            <span class="font-mono text-lg font-semibold tracking-[0.22em] sm:text-xl" :aria-label="$t('room.turn.letters', lettersCount)">
+                                <span v-for="(character, index) in turn.hint ?? []" :key="index">{{ character ?? '_' }}</span>
+                            </span>
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $t('room.turn.letters', lettersCount) }}</span>
+                        </template>
+                        <span v-if="turn.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ $t('room.turn.category', { name: turn.word_group_name }) }}
+                        </span>
+                    </template>
+                    <span v-else-if="turn?.status === 'ended' && turn.end_reason === 'reported'" class="truncate text-sm font-medium text-red-700 dark:text-red-400">
+                        {{ $t('room.turn.reported', { name: drawerName }) }}
+                    </span>
+                    <span v-else-if="turn?.status === 'ended'" class="truncate font-medium text-brand-700 dark:text-brand-300">
+                        {{ turn.word ? $t('room.chat.word', { word: turn.word }) : $t('room.turn.skipped', { name: drawerName }) }}
+                    </span>
+                </div>
+                <div class="relative flex min-h-0 w-full items-center justify-center overflow-hidden [container-type:size] portrait:aspect-[4/3] portrait:shrink-0 landscape:flex-1">
+                    <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden">
                     <GameRoomCanvas
                         ref="canvasRef"
                         :game-id="gameId"
@@ -386,6 +400,7 @@ async function onReportClick(): Promise<void> {
                             </div>
                         </template>
                     </GameRoomCanvas>
+                    </div>
                 </div>
             </div>
 
@@ -395,7 +410,7 @@ async function onReportClick(): Promise<void> {
                 :class="
                     showsFullChat
                         ? 'w-full flex-1 flex-row'
-                        : 'flex-1 flex-col landscape:ml-auto landscape:min-w-80 landscape:max-w-md landscape:flex-1'
+                        : 'flex-1 flex-col landscape:w-80 landscape:flex-none landscape:shrink-0 xl:landscape:w-[28rem]'
                 "
             >
                 <aside

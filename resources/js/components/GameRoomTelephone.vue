@@ -156,9 +156,12 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                     <AppIcon name="play" class="size-4!" />
                     <span>{{ $t('room.telephone.newRound') }}</span>
                 </button>
-                <span v-else-if="round?.status === 'revealing'" class="truncate text-sm font-semibold text-brand-700 dark:text-brand-300">
-                    {{ $t('room.telephone.revealTitle') }}
-                </span>
+                <template v-else-if="round?.status === 'revealing'">
+                    <span class="shrink-0 text-sm font-semibold">{{ $t('room.telephone.round', { n: round.number }) }}</span>
+                    <span class="truncate text-xs text-zinc-500 sm:text-sm dark:text-zinc-400">
+                        {{ $t('room.telephone.revealTitle') }}
+                    </span>
+                </template>
             </div>
 
             <div class="flex shrink-0 items-center gap-1">
@@ -249,7 +252,7 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
 
             <div
                 v-if="showsChat && !(isDescribeTyping && isPortrait)"
-                class="flex min-h-0 flex-col gap-2 sm:landscape:ml-auto sm:landscape:min-w-72 sm:landscape:max-w-md sm:landscape:flex-1"
+                class="flex min-h-0 flex-col gap-2 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]"
                 :class="
                     round?.status === 'revealing'
                         ? isChatReadOnly

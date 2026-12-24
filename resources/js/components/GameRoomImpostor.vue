@@ -291,11 +291,11 @@ async function handleReport(): Promise<void> {
         <!-- Active round -->
         <div v-else-if="round" class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:flex-row">
             <div
-                class="flex min-h-0 min-w-0 flex-col gap-1.5 overflow-hidden"
+                class="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900"
                 :class="isGuessTyping && isPortrait ? 'flex-1' : 'portrait:shrink-0 landscape:flex-1'"
             >
                 <!-- Role / outcome strip -->
-                <div class="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="flex shrink-0 items-center justify-between gap-2 px-0.5 py-0.5 sm:px-1">
                     <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0 text-xs sm:text-sm">
                         <template v-if="round.status === 'revealing'">
                             <span class="font-semibold text-brand-700 dark:text-brand-300">
@@ -424,55 +424,49 @@ async function handleReport(): Promise<void> {
                             </button>
                         </div>
                     </template>
+                    <template v-if="canVote || round.status === 'guessing'" #footer>
+                        <div v-if="canVote" class="flex shrink-0 flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                            <span class="mr-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ $t('room.impostor.votePrompt') }}</span>
+                            <button
+                                v-for="entry in round.players.filter((p) => p.user_id !== myId)"
+                                :key="entry.user_id"
+                                type="button"
+                                :class="[myVote === entry.user_id ? primaryButtonClass : secondaryButtonClass, 'h-8 px-2.5! py-0! text-xs!']"
+                                :disabled="isBusy"
+                                @click="run(() => vote(entry.user_id))"
+                            >
+                                <span class="size-2 shrink-0 rounded-full border border-black/15" :style="{ backgroundColor: entry.color }" />
+                                {{ participantName(entry.user_id) }}
+                            </button>
+                        </div>
+                        <form v-else-if="canGuess" class="flex w-full shrink-0 items-center gap-1.5" @submit.prevent="run(() => submitGuess(guessInput))">
+                            <input
+                                v-model="guessInput"
+                                type="text"
+                                :maxlength="IMPOSTOR_GUESS_MAX_LENGTH"
+                                :placeholder="$t('room.impostor.guessPlaceholder')"
+                                autocomplete="off"
+                                inputmode="text"
+                                enterkeyhint="send"
+                                class="h-10 min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                                @focus="isGuessTyping = true"
+                                @blur="isGuessTyping = false"
+                            />
+                            <button type="submit" :class="[primaryButtonClass, 'h-10 shrink-0 px-3! py-0! text-xs! sm:text-sm!']" :disabled="isBusy || guessInput.trim() === ''" @pointerdown.prevent>
+                                {{ $t('room.impostor.guessSubmit') }}
+                            </button>
+                        </form>
+                        <p v-else class="shrink-0 py-1 text-center text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                            {{ $t('room.impostor.waitingForGuess', { name: participantName(round.impostor_id) }) }}
+                        </p>
+                    </template>
                 </GameRoomImpostorCanvas>
-
-                <!-- Voting panel -->
-                <div v-if="canVote" class="shrink-0 rounded-lg border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="mr-1 text-xs font-medium text-zinc-600 dark:text-zinc-400">{{ $t('room.impostor.votePrompt') }}</span>
-                        <button
-                            v-for="entry in round.players.filter((p) => p.user_id !== myId)"
-                            :key="entry.user_id"
-                            type="button"
-                            :class="[myVote === entry.user_id ? primaryButtonClass : secondaryButtonClass, 'h-8 px-2.5! py-0! text-xs!']"
-                            :disabled="isBusy"
-                            @click="run(() => vote(entry.user_id))"
-                        >
-                            <span class="size-2 shrink-0 rounded-full border border-black/15" :style="{ backgroundColor: entry.color }" />
-                            {{ participantName(entry.user_id) }}
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Last-chance guess panel -->
-                <div v-if="round.status === 'guessing'" class="shrink-0 rounded-lg border border-amber-200 bg-amber-50/70 p-2 dark:border-amber-900 dark:bg-amber-950/40">
-                    <form v-if="canGuess" class="flex items-center gap-1.5" @submit.prevent="run(() => submitGuess(guessInput))">
-                        <input
-                            v-model="guessInput"
-                            type="text"
-                            :maxlength="IMPOSTOR_GUESS_MAX_LENGTH"
-                            :placeholder="$t('room.impostor.guessPlaceholder')"
-                            autocomplete="off"
-                            inputmode="text"
-                            enterkeyhint="send"
-                            class="h-9 min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3 text-sm text-zinc-900 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-                            @focus="isGuessTyping = true"
-                            @blur="isGuessTyping = false"
-                        />
-                        <button type="submit" :class="[primaryButtonClass, 'h-9 shrink-0 px-3! py-0! text-xs!']" :disabled="isBusy || guessInput.trim() === ''" @pointerdown.prevent>
-                            {{ $t('room.impostor.guessSubmit') }}
-                        </button>
-                    </form>
-                    <p v-else class="text-center text-xs font-medium text-amber-900 dark:text-amber-200">
-                        {{ $t('room.impostor.waitingForGuess', { name: participantName(round.impostor_id) }) }}
-                    </p>
-                </div>
             </div>
 
             <!-- Right column: players (landscape, non-draw) + chat -->
             <div
                 v-if="!(isGuessTyping && isPortrait)"
-                class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:ml-auto sm:landscape:min-w-72 sm:landscape:max-w-md sm:landscape:flex-1"
+                class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]"
             >
                 <aside
                     class="hidden max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex dark:border-zinc-800 dark:bg-zinc-900"

@@ -50,7 +50,12 @@
         "skipped": "Le tour de {name} est passé",
         "waiting": "En attente de joueurs…",
         "waitingForOrganizer": "En attente de l’organisateur pour dessiner…",
-        "reported": "Le tour de {name} est annulé : son dessin a été signalé"
+        "reported": "Le tour de {name} est annulé : son dessin a été signalé",
+        "phases": {
+            "choosing": "Choix du mot",
+            "drawing": "Dessin",
+            "ended": "Fin de manche"
+        }
     },
     "choice": {
         "title": "Choisissez un mot",

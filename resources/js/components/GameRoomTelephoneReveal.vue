@@ -187,7 +187,7 @@ async function handleReport(stepId: string): Promise<void> {
                             v-if="step.kind === 'draw'"
                             class="relative flex min-h-0 flex-1 items-center justify-center [container-type:size]"
                         >
-                            <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700">
+                            <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-300 bg-white shadow-xs dark:border-zinc-600">
                                 <img
                                     v-if="step.has_drawing"
                                     :src="telephoneStepDrawingUrl(gameId, step.id)"

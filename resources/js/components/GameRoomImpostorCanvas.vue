@@ -209,9 +209,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <div class="flex min-h-0 w-full flex-col gap-1.5 landscape:flex-1">
-        <div class="flex min-h-0 w-full items-start justify-center [container-type:size] portrait:aspect-[4/3] landscape:flex-1">
-            <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700">
+    <div class="flex min-h-0 w-full flex-col gap-2 landscape:flex-1">
+        <div class="flex min-h-0 w-full items-center justify-center [container-type:size] portrait:aspect-[4/3] landscape:flex-1">
+            <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-300 bg-white shadow-xs dark:border-zinc-600">
                 <canvas
                     ref="canvas"
                     :width="CANVAS_WIDTH"
@@ -248,5 +248,7 @@ onUnmounted(() => {
                 </button>
             </div>
         </div>
+
+        <slot name="footer" />
     </div>
 </template>
