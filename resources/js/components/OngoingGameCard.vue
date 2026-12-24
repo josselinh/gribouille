@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import GameModeIcon from '@/components/GameModeIcon.vue';
 import RelativeTime from '@/components/RelativeTime.vue';
+import UserLink from '@/components/UserLink.vue';
 import { formatDuration } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import type { Game } from '@/types/models';
@@ -53,6 +54,12 @@ const seatsLeft = computed(() => Math.max(0, props.game.capacity - props.game.pl
             </i18n-t>
             · {{ $t('games.find.ongoing.until', { time: endTime }) }}
             <span class="whitespace-nowrap text-zinc-500 dark:text-zinc-400"> ({{ formatDuration(game.duration_minutes) }})</span>
+        </p>
+
+        <p v-if="game.organizer" class="text-xs text-zinc-500 dark:text-zinc-400">
+            <i18n-t keypath="games.find.filters.organizerIdChip" scope="global">
+                <template #name><UserLink :user="game.organizer" class="relative z-10 font-medium text-zinc-700 dark:text-zinc-300" /></template>
+            </i18n-t>
         </p>
 
         <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
