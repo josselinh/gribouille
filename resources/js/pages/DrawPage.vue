@@ -6,7 +6,6 @@ import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
 import { useCanvasDownload } from '@/composables/useCanvasDownload';
 import { useFittedCanvasLayout } from '@/composables/useFittedCanvasLayout';
-import { useFullscreen } from '@/composables/useFullscreen';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useRoomDevice } from '@/composables/useRoomDevice';
 
@@ -18,7 +17,6 @@ const { t } = useI18n();
 usePageTitle(() => t('draw.title'));
 useRoomDevice();
 
-const { isFullscreen, isSupported: isFullscreenSupported, toggleFullscreen } = useFullscreen();
 const { canvasArea, leavesMoreRoomBelow, toolsRowHeight, toolsLayout, columnReservedWidth } = useFittedCanvasLayout();
 
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
@@ -30,7 +28,7 @@ const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
         class="fixed inset-x-0 flex flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100"
         style="top: var(--room-top, 0); height: var(--room-height, 100dvh)"
     >
-        <AppHeader v-if="!isFullscreen" class="shrink-0" />
+        <AppHeader class="shrink-0" />
         <h1 class="sr-only">{{ $t('draw.title') }}</h1>
 
         <main class="relative mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-1 overflow-y-auto px-2 pt-1 pb-2 sm:px-4 sm:pb-3">
@@ -43,10 +41,7 @@ const { isDownloading, isBlank, download } = useCanvasDownload(canvasRef);
                     :shows-sounds="false"
                     shows-download
                     :can-download="!isBlank && !isDownloading"
-                    :shows-fullscreen="isFullscreenSupported"
-                    :is-fullscreen="isFullscreen"
                     @download="download"
-                    @toggle-fullscreen="toggleFullscreen"
                 />
             </div>
 
