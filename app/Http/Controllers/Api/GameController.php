@@ -42,6 +42,7 @@ class GameController extends Controller
             ->withStatuses($request->statuses())
             ->inLanguage($request->language())
             ->tap(fn (GameBuilder $query) => $request->filterGames($query))
+            ->when($user !== null, fn (GameBuilder $query) => $query->with('organizer'))
             ->withPlayersCount()
             ->withIsRegistered($user)
             ->sortedBy($request->sort(), $request->direction())

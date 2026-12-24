@@ -91,12 +91,13 @@ const sections = computed<MenuSection[]>(() => {
             title: 'layout.navigationMenu.sections.myContents',
             links: [
                 { to: { name: 'users.show', params: { id: auth.user.id } }, label: 'layout.navigationMenu.publicPage', icon: 'profile' },
-                { to: { name: 'explore', query: { type: 'group-collections', owner: 'mine' } }, label: 'layout.navigationMenu.myGroupCollections', icon: 'group-collections' },
-                { to: { name: 'explore', query: { type: 'word-groups', owner: 'mine' } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
+                { to: { name: 'explore', query: { type: 'group-collections', creator: auth.user.id } }, label: 'layout.navigationMenu.myGroupCollections', icon: 'group-collections' },
+                { to: { name: 'explore', query: { type: 'word-groups', creator: auth.user.id } }, label: 'layout.navigationMenu.myWordGroups', icon: 'word-groups' },
                 { to: { name: 'explore', query: { owner: 'favorites' } }, label: 'layout.navigationMenu.favorites', icon: 'favorites' },
                 { to: { name: 'explore', query: { owner: 'shared' } }, label: 'layout.navigationMenu.shared', icon: 'shared' },
                 { to: { name: 'games.find', query: { involvement: 'registered', status: 'all', direction: 'desc' } }, label: 'layout.navigationMenu.registeredGames', icon: 'check' },
-                { to: { name: 'games.find', query: { involvement: 'organized', status: 'all', direction: 'desc' } }, label: 'layout.navigationMenu.organizedGames', icon: 'manage' },
+                { to: { name: 'games.find', query: { player: auth.user.id, status: 'past', direction: 'desc' } }, label: 'layout.navigationMenu.playedGames', icon: 'play' },
+                { to: { name: 'games.find', query: { organizer_id: auth.user.id, status: 'all', direction: 'desc' } }, label: 'layout.navigationMenu.organizedGames', icon: 'manage' },
             ],
         },
     ];

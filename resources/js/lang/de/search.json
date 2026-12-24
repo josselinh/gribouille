@@ -7,6 +7,10 @@
         "type": "Typ",
         "typePrefix": "Typ:",
         "sort": "Sortieren nach",
+        "active": "Ausgewählte Filter",
+        "creatorChip": "Von {name}",
+        "creatorUnknown": "Nach Nutzer gefiltert",
+        "removeCreator": "Nutzerfilter entfernen",
         "owner": {
             "legend": "Anzeigen",
             "prefix": "Anzeigen:",

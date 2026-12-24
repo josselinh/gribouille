@@ -90,6 +90,11 @@ abstract class ItemBuilder extends Builder
         return $this->where($this->qualifyColumn('created_by'), $user->getKey());
     }
 
+    public function createdById(?string $userId): static
+    {
+        return $this->when($userId !== null, fn (self $query) => $query->where($this->qualifyColumn('created_by'), $userId));
+    }
+
     /**
      * Puts the user's own items first.
      */

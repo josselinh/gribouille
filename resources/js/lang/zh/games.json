@@ -267,9 +267,10 @@
             "moreLegend": "更多：",
             "mine": {
                 "legend": "我的：",
-                "registered": "我报名的游戏",
-                "organized": "我组织的游戏",
-                "new": "尚未报名"
+                "registered": "已报名",
+                "played": "已玩过",
+                "organized": "已组织",
+                "new": "未报名"
             },
             "groups": {
                 "legend": "词组：",
@@ -328,7 +329,11 @@
             "active": "已选筛选",
             "showGames": "查看游戏",
             "resetDialog": "清除这些筛选",
-            "organizerChip": "组织者：{name}"
+            "organizerChip": "组织者：{name}",
+            "organizerIdChip": "组织者：{name}",
+            "organizerIdUnknown": "已按组织者筛选",
+            "playerChip": "参与者：{name}",
+            "playerUnknown": "已按玩家筛选"
         },
         "sort": {
             "legend": "游戏排序方式",

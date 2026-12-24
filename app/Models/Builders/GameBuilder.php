@@ -130,6 +130,24 @@ class GameBuilder extends Builder
         return $this->where($this->qualifyColumn('organizer_id'), $user->getKey());
     }
 
+    public function organizedById(?string $userId): static
+    {
+        return $this->when($userId !== null, fn (self $query) => $query->where($this->qualifyColumn('organizer_id'), $userId));
+    }
+
+    /**
+     * Keeps the games in which this user participated without being excluded.
+     */
+    public function playedById(?string $userId): static
+    {
+        return $this->when($userId !== null, fn (self $query) => $query->whereHas(
+            'play.participants',
+            fn (Builder $query) => $query
+                ->where('users.id', $userId)
+                ->whereNull('game_play_participants.excluded_at'),
+        ));
+    }
+
     /**
      * Keeps the games in one of these states, as `Game::status()` decides.
      *

@@ -1,16 +1,13 @@
 {
     "notFound": "Nutzer nicht gefunden",
     "loadFailed": "Dieser Nutzer konnte nicht geladen werden.",
+    "memberSince": "Mitglied seit {date}",
     "stats": {
         "wordGroups": "Gruppen",
         "groupCollections": "Sammlungen",
+        "words": "Hinzugefügte Wörter",
+        "upcomingGames": "Anstehende Spiele",
         "playedGames": "Gespielte Spiele",
         "organizedGames": "Organisierte Spiele"
-    },
-    "wordGroups": {
-        "empty": "Keine sichtbare Gruppe."
-    },
-    "groupCollections": {
-        "empty": "Keine sichtbare Sammlung."
     }
 }

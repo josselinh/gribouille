@@ -267,9 +267,10 @@
             "moreLegend": "Mehr:",
             "mine": {
                 "legend": "Meine:",
-                "registered": "Spiele, für die ich angemeldet bin",
-                "organized": "Spiele, die ich organisiert habe",
-                "new": "Noch nicht angemeldet"
+                "registered": "Angemeldet",
+                "played": "Gespielt",
+                "organized": "Organisiert",
+                "new": "Nicht angemeldet"
             },
             "groups": {
                 "legend": "Gruppen:",
@@ -328,7 +329,11 @@
             "active": "Gewählte Filter",
             "showGames": "Spiele anzeigen",
             "resetDialog": "Diese Filter löschen",
-            "organizerChip": "Organisator: {name}"
+            "organizerChip": "Organisator: {name}",
+            "organizerIdChip": "Organisiert von {name}",
+            "organizerIdUnknown": "Nach Organisator gefiltert",
+            "playerChip": "Gespielt von {name}",
+            "playerUnknown": "Nach Spieler gefiltert"
         },
         "sort": {
             "legend": "Spiele sortieren nach",

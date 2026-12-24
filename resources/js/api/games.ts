@@ -50,6 +50,10 @@ export interface GameFilters {
     drawers?: GameDrawers;
     /** In the organizer's name (members). */
     organizer?: string;
+    /** Organizer user ID (members). */
+    organizerId?: string;
+    /** Participant user ID (members). */
+    playerId?: string;
 }
 
 /** The filters as the API takes them, the parts of the day and days of the week on the device's clock. */
@@ -78,6 +82,8 @@ function gameFilterParams(filters: GameFilters | undefined): Record<string, unkn
         modes: filters.modes?.length ? filters.modes : undefined,
         drawers: filters.drawers,
         organizer: filters.organizer || undefined,
+        organizer_id: filters.organizerId || undefined,
+        player: filters.playerId || undefined,
     };
 }
 
