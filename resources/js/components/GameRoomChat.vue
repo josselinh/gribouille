@@ -48,30 +48,29 @@ function nameOf(userId: string, fallback?: string): string {
 }
 
 function updateIsAtBottom(): void {
-    if (!listEl.value) {
+    if (!listEl.value || listEl.value.clientHeight === 0) {
         return;
     }
-    isAtBottom = listEl.value.scrollHeight - listEl.value.scrollTop - listEl.value.clientHeight < 16;
+    isAtBottom = listEl.value.scrollHeight - listEl.value.scrollTop - listEl.value.clientHeight < 48;
 }
 
-async function scrollToBottom(): Promise<void> {
-    await nextTick();
+function scrollToBottomNow(): void {
     if (listEl.value) {
         listEl.value.scrollTop = listEl.value.scrollHeight;
         isAtBottom = true;
     }
 }
 
+async function scrollToBottom(): Promise<void> {
+    await nextTick();
+    scrollToBottomNow();
+}
+
 function onInputFocus(): void {
     emit('focusInput');
     emit('typingChange', true);
     void scrollToBottom();
-    window.setTimeout(() => {
-        if (listEl.value) {
-            listEl.value.scrollTop = listEl.value.scrollHeight;
-            isAtBottom = true;
-        }
-    }, 150);
+    window.setTimeout(scrollToBottomNow, 150);
 }
 
 const resizeObserver = new ResizeObserver(() => {
@@ -92,12 +91,13 @@ onMounted(() => {
 onUnmounted(() => resizeObserver.disconnect());
 
 watch(
-    () => props.lines.length,
+    () => props.lines.at(-1)?.id,
     () => {
         if (isAtBottom) {
-            void scrollToBottom();
+            scrollToBottomNow();
         }
     },
+    { flush: 'post' },
 );
 
 async function submit(): Promise<void> {
