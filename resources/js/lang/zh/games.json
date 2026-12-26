@@ -58,8 +58,7 @@
             "thresholdLabel": "评分阈值",
             "lowerThreshold": "降低阈值",
             "raiseThreshold": "提高阈值",
-            "threshold": "{threshold} 或更低",
-            "deduplicate": "去除重复"
+            "threshold": "{threshold} 或更低"
         },
         "sections": {
             "details": "介绍",
@@ -99,15 +98,15 @@
             "minPlayers": "{n}+ 人",
             "descriptionSeconds": "描述时间",
             "maxChainSteps": "每轮最多步数",
-            "maxChainStepsHint": "最多每人一步。设为偶数时，接力链会以描述结束。",
+            "maxChainStepsHint": "每轮交替进行绘画和描述。此项限制每条接力链的长度（不超过玩家人数）；设为偶数时以描述结束。",
+            "maxChainStepsExample": "例如：最多 4 步且有 6 名玩家时，每条接力链在第 4 步停止（画 → 描述 → 画 → 描述）；有 3 名玩家时，在第 3 步停止（画 → 描述 → 画）。",
             "maxChainStepsAll": "每人一步",
             "steps": "{n} 步",
-            "showsWordGroupTelephoneHint": "显示在每条接力链的起始词语上，即使玩家看不到该词组。",
-            "impostorTurnSeconds": "每笔时间",
-            "impostorLaps": "每轮绘画圈数",
-            "laps": "{n} 圈",
-            "votingSeconds": "投票时间",
-            "guessingSeconds": "最后猜词时间",
+            "impostorTurnSeconds": "画一笔的时间",
+            "impostorLaps": "每位玩家的笔画数",
+            "laps": "{n} 笔",
+            "votingSeconds": "投票选出卧底的时间",
+            "guessingSeconds": "卧底猜词的时间",
             "showsWordGroupImpostor": "向卧底提示类别名称",
             "showsWordGroupImpostorHint": "卧底在伪装时可以看到词语所属的词组名称。",
             "preview": {
@@ -119,7 +118,7 @@
                 "everyoneDraws": "所有人轮流画",
                 "onlyOrganizerDraws": "仅你作画"
             },
-            "turnSeconds": "每轮时长",
+            "turnSeconds": "绘画时间",
             "choosingSeconds": "选词时间",
             "seconds": "{n} 秒",
             "wordChoices": "提供给画手的词数",
@@ -400,7 +399,6 @@
     "rules": {
         "title": "游戏规则",
         "lowScored": "排除评分为 {threshold} 或更低的词语",
-        "deduplicated": "已去除重复词语",
         "none": "词组中的所有词语都会被使用。",
         "turnSeconds": "每轮 {n} 秒",
         "choosingSeconds": "{n} 秒选词时间",

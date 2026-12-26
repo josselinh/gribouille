@@ -212,7 +212,7 @@ class GamePlay extends Model
         'turn_seconds' => 80,
         'choosing_seconds' => 15,
         'word_choices' => 3,
-        'revealed_letters' => 2,
+        'revealed_letters' => 0,
         'shows_first_letter' => false,
         'shows_word_group' => false,
         'only_organizer_draws' => false,
@@ -1669,9 +1669,7 @@ class GamePlay extends Model
             ->when($game->score_threshold !== null, fn (EloquentCollection $words) => $words->filter(fn (Word $word): bool => $word->score > $game->score_threshold))
             ->map(fn (Word $word): array => ['name' => $word->name, 'word_group_name' => $wordGroups[$word->word_group_id]->name])
             ->values();
-        if ($game->removes_duplicates) {
-            $words = $words->unique(fn (array $word): string => mb_strtolower($word['name']))->values();
-        }
+        $words = $words->unique(fn (array $word): string => mb_strtolower($word['name']))->values();
 
         return collect($words->all());
     }

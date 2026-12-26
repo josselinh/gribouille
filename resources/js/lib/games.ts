@@ -45,9 +45,9 @@ export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = {
     turn_seconds: 80,
     choosing_seconds: 15,
     word_choices: 3,
-    revealed_letters: 2,
-    shows_first_letter: true,
-    shows_word_group: true,
+    revealed_letters: 0,
+    shows_first_letter: false,
+    shows_word_group: false,
     only_organizer_draws: false,
     description_seconds: 30,
     max_chain_steps: 6,
@@ -134,7 +134,6 @@ export function formatDuration(minutes: number): string {
 export interface GamePlaceSettings extends GameRoomSettings {
     excludes_low_scored: boolean;
     score_threshold: number;
-    removes_duplicates: boolean;
     random_word: boolean;
 }
 
@@ -149,7 +148,6 @@ export function placeSettingsOf(game?: Game): GamePlaceSettings {
     return {
         excludes_low_scored: wordSettings ? wordSettings.score_threshold !== null : true,
         score_threshold: wordSettings?.score_threshold ?? SCORE_THRESHOLD_MAX,
-        removes_duplicates: wordSettings?.removes_duplicates ?? true,
         ...room,
         random_word: room.word_choices === 0,
         word_choices: room.word_choices === 0 ? DEFAULT_ROOM_SETTINGS.word_choices : room.word_choices,
@@ -160,7 +158,6 @@ export function placeSettingsOf(game?: Game): GamePlaceSettings {
 export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
     return {
         score_threshold: settings.excludes_low_scored ? settings.score_threshold : null,
-        removes_duplicates: settings.removes_duplicates,
         mode: settings.mode,
         turn_seconds: settings.turn_seconds,
         choosing_seconds: settings.choosing_seconds,

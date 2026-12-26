@@ -154,6 +154,7 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                                 <fieldset>
                                     <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.maxChainSteps') }}</legend>
                                     <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.maxChainStepsHint') }}</p>
+                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.maxChainStepsExample') }}</p>
                                     <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.max_chain_steps ? true : undefined">
                                         <label v-for="option in ROOM_CHAIN_STEPS_OPTIONS" :key="option ?? 'all'" :class="chipClass">
                                             <input v-model="settings.max_chain_steps" type="radio" name="game-max-chain-steps" :value="option" class="sr-only" />
@@ -168,7 +169,7 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                                 <input v-model="settings.shows_word_group" type="checkbox" :class="[checkboxClass, 'mt-0.5']" />
                                 <span>
                                     <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.showsWordGroup') }}</span>
-                                    <span class="mt-1 block text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.showsWordGroupTelephoneHint') }}</span>
+                                    <span class="mt-1 block text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.showsWordGroupHint') }}</span>
                                 </span>
                             </label>
                         </div>
@@ -396,11 +397,6 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                         </div>
                         <p v-if="errors.score_threshold" :class="errorClass">{{ errors.score_threshold }}</p>
                     </div>
-
-                    <label :class="checkboxRowClass">
-                        <input v-model="settings.removes_duplicates" type="checkbox" :class="[checkboxClass, 'mt-0.5']" />
-                        <span class="font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.words.deduplicate') }}</span>
-                    </label>
                 </div>
             </div>
                 </template>

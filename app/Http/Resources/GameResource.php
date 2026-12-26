@@ -53,7 +53,6 @@ class GameResource extends JsonResource
             'language' => $this->language->value,
             'word_settings' => [
                 'score_threshold' => $this->score_threshold,
-                'removes_duplicates' => $this->removes_duplicates,
             ],
             'room' => [
                 ...$this->only(Game::ROOM_SETTINGS),

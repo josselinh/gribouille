@@ -55,7 +55,6 @@ class GameControllerTest extends TestCase
             'shows_first_letter' => true,
             'shows_word_group' => true,
             'only_organizer_draws' => false,
-            'removes_duplicates' => true,
             'score_threshold' => -1,
             ...$overrides,
         ];
@@ -104,7 +103,6 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.can.share', true)
             ->assertJsonPath('data.word_settings', [
                 'score_threshold' => -1,
-                'removes_duplicates' => true,
             ])
             ->assertJsonPath('data.room.mode', 'guessing')
             ->assertJsonPath('data.room.turn_seconds', 80);
@@ -204,7 +202,6 @@ class GameControllerTest extends TestCase
             'shows_word_group',
             'only_organizer_draws',
             'score_threshold',
-            'removes_duplicates',
         ]);
         $this->actingAs(User::factory()->create())->postJson('/api/games', $this->planPayload([WordGroup::factory()->public()->create()], [
             'scheduled_at' => now()->addMonths(Game::MAX_MONTHS_AHEAD)->addDay()->toIso8601String(),
@@ -467,7 +464,7 @@ class GameControllerTest extends TestCase
         ]))
             ->assertCreated()
             ->assertJsonPath('data.room', ['mode' => 'guessing', 'turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true, 'shows_word_group' => true, 'only_organizer_draws' => true, 'description_seconds' => 30, 'max_chain_steps' => 6, 'impostor_laps' => 2, 'voting_seconds' => 60, 'guessing_seconds' => 20])
-            ->assertJsonPath('data.word_settings', ['score_threshold' => -1, 'removes_duplicates' => true]);
+            ->assertJsonPath('data.word_settings', ['score_threshold' => -1]);
     }
 
     public function test_the_rules_of_a_game_no_longer_change_once_its_room_is_open(): void
@@ -705,7 +702,7 @@ class GameControllerTest extends TestCase
     public function test_the_organizer_changes_the_rules_of_a_game_before_it_starts(): void
     {
         Notification::fake();
-        $game = Game::factory()->startingAt(now()->addDay())->create(['turn_seconds' => 80, 'removes_duplicates' => true]);
+        $game = Game::factory()->startingAt(now()->addDay())->create(['turn_seconds' => 80]);
         $game->players()->attach(User::factory()->create());
         $details = ['title' => $game->title, 'visibility' => 'public', 'capacity' => 8];
 
@@ -713,7 +710,6 @@ class GameControllerTest extends TestCase
             ...$details,
             ...$this->placePayload([
                 'turn_seconds' => 120,
-                'removes_duplicates' => false,
                 'score_threshold' => -2,
             ]),
         ])
@@ -721,7 +717,6 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.room.turn_seconds', 120)
             ->assertJsonPath('data.word_settings', [
                 'score_threshold' => -2,
-                'removes_duplicates' => false,
             ]);
         Notification::assertNothingSent();
     }
@@ -812,7 +807,7 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.visibility', 'private')
             ->assertJsonPath('data.word_groups.*.id', $game->wordGroups()->pluck('word_groups.id')->all())
             ->assertJsonPath('data.players_count', 1)
-            ->assertJsonPath('data.word_settings', ['score_threshold' => -1, 'removes_duplicates' => true]);
+            ->assertJsonPath('data.word_settings', ['score_threshold' => -1]);
         $this->assertNotNull($game->fresh()->cancelled_at);
         $this->assertSame($response->json('data.id'), $game->fresh()->rescheduled_to_id);
         $this->actingAs($player)->getJson('/api/games/'.$response->json('data.id'))

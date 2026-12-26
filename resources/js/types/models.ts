@@ -486,7 +486,6 @@ export type GameDrawers = 'everyone' | 'organizer';
 export interface GameWordSettings {
     /** Words scored at or below it are left out, when set. */
     score_threshold: number | null;
-    removes_duplicates: boolean;
 }
 
 /** The game mode played in a Gribouille room (`App\Enums\GameMode`). */

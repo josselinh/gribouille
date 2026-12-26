@@ -50,7 +50,6 @@ class ImpostorGamePlayControllerTest extends TestCase
             'capacity' => 6,
             'timezone' => 'Europe/Paris',
             'mode' => GameMode::Impostor->value,
-            'removes_duplicates' => true,
             'turn_seconds' => 20,
             'impostor_laps' => 2,
             'voting_seconds' => 60,

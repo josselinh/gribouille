@@ -58,8 +58,7 @@
             "thresholdLabel": "Score threshold",
             "lowerThreshold": "Lower the threshold",
             "raiseThreshold": "Raise the threshold",
-            "threshold": "{threshold} or less",
-            "deduplicate": "Remove duplicates"
+            "threshold": "{threshold} or less"
         },
         "sections": {
             "details": "Presentation",
@@ -95,19 +94,19 @@
                     "description": "Everyone draws one stroke per turn on a shared canvas while one impostor bluffs."
                 }
             },
-            "drawSeconds": "Drawing time",
+            "drawSeconds": "Time to draw",
             "minPlayers": "{n}+ players",
-            "descriptionSeconds": "Description time",
+            "descriptionSeconds": "Time to describe",
             "maxChainSteps": "Max steps per round",
-            "maxChainStepsHint": "Up to one step per player. Capping at an even number ends chains with a description.",
+            "maxChainStepsHint": "Each round alternates between drawing and describing. This caps the length of every chain (up to the number of players); an even number ends it with a description.",
+            "maxChainStepsExample": "E.g. with 4 max steps and 6 players, each chain stops at 4 steps (draw → describe → draw → describe); with 3 players, it stops at 3 steps (draw → describe → draw).",
             "maxChainStepsAll": "One per player",
             "steps": "{n} steps",
-            "showsWordGroupTelephoneHint": "Shown on the starting word of each chain, even to players who cannot see the group.",
-            "impostorTurnSeconds": "Time per stroke",
-            "impostorLaps": "Drawing laps per round",
-            "laps": "{n} lap | {n} laps",
-            "votingSeconds": "Voting time",
-            "guessingSeconds": "Last-chance guess time",
+            "impostorTurnSeconds": "Time to draw a stroke",
+            "impostorLaps": "Strokes per player",
+            "laps": "{n} stroke | {n} strokes",
+            "votingSeconds": "Time to vote who the impostor is",
+            "guessingSeconds": "Time for the impostor to guess the word",
             "showsWordGroupImpostor": "Give the category hint to the impostor",
             "showsWordGroupImpostorHint": "The impostor sees the name of the word's group while bluffing.",
             "preview": {
@@ -119,7 +118,7 @@
                 "everyoneDraws": "Everyone draws",
                 "onlyOrganizerDraws": "Only you draw"
             },
-            "turnSeconds": "Duration of a turn",
+            "turnSeconds": "Time to draw",
             "choosingSeconds": "Time to choose the word",
             "seconds": "{n} s",
             "wordChoices": "Words offered to the drawer",
@@ -400,7 +399,6 @@
     "rules": {
         "title": "Rules of the game",
         "lowScored": "Words scored {threshold} or less left out",
-        "deduplicated": "Duplicates removed",
         "none": "Every word of the groups is played.",
         "turnSeconds": "{n} seconds per turn",
         "choosingSeconds": "{n} seconds to choose the word",
