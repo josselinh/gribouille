@@ -6,6 +6,7 @@ import { fetchGame } from '@/api/games';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
+import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
 import GameRoomLobby from '@/components/GameRoomLobby.vue';
 import GameRoomRotatePrompt from '@/components/GameRoomRotatePrompt.vue';
 import GameRoomTelephone from '@/components/GameRoomTelephone.vue';
@@ -25,7 +26,7 @@ const { showToast } = useToasts();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true });
-const { play, mode, telephone, telephoneRound, impostorRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
+const { play, mode, telephone, telephoneRound, impostorRound, intercept, interceptRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -174,6 +175,42 @@ function confirmLeave(): void {
             :submit-guess="room.guessImpostorWord"
             :next-round="room.nextImpostorRound"
             :report-round="room.reportImpostor"
+            @leave="leave"
+        />
+
+        <GameRoomIntercept
+            v-else-if="mode === 'intercept'"
+            :round="interceptRound"
+            :settings="play.settings"
+            :team-a-score="intercept?.team_a_score ?? 0"
+            :team-b-score="intercept?.team_b_score ?? 0"
+            :total-rounds="intercept?.total_rounds ?? play.settings.intercept_rounds * 2"
+            my-id=""
+            :my-role="null"
+            :my-team="null"
+            :my-chat-scope="null"
+            :messages="[]"
+            :lines="lines"
+            :participants="play.participants"
+            :is-organizer="false"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            watching
+            read-only
+            :send-global="room.say"
+            :send-team-message="room.sayInterceptMessage"
+            :vote-word="room.pickInterceptWord"
+            :add-clue="room.createInterceptClue"
+            :delete-clue="room.removeInterceptClue"
+            :toggle-clue-vote="room.voteOnInterceptClue"
+            :reorder-clues="room.orderInterceptClues"
+            :toggle-ready="room.readyIntercept"
+            :propose-match="room.proposeClueMatch"
+            :vote-match="room.voteClueMatch"
+            :submit-guess="room.sendInterceptGuess"
+            :vote-guess="room.voteOnInterceptGuess"
+            :validate-guess="room.validateClueGuess"
+            :next-round="room.nextInterceptRound"
             @leave="leave"
         />
 

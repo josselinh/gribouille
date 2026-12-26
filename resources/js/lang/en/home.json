@@ -25,7 +25,7 @@
         }
     },
     "modes": {
-        "title": "Three ways to play",
+        "title": "Four ways to play",
         "guessing": {
             "title": "Draw & guess",
             "description": "Players take turns drawing a word while the others guess it in the chat. Choose the turn length, word choices and hints shown."
@@ -37,6 +37,10 @@
         "impostor": {
             "title": "Impostor",
             "description": "Draw one stroke per turn on a shared canvas while one impostor bluffs. Vote them out — and watch out for their last-chance guess!"
+        },
+        "intercept": {
+            "title": "Intercept",
+            "description": "Two teams duel with word clues: guide your guessers with clever hints while the other team tries to predict the exact clues you picked."
         }
     },
     "latest": {

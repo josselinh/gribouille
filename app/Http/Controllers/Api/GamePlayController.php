@@ -3,21 +3,33 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\GamePlayEndReason;
+use App\Enums\GameTeam;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AddInterceptClueRequest;
 use App\Http\Requests\ChooseGameWordRequest;
+use App\Http\Requests\ChooseInterceptTeamRequest;
 use App\Http\Requests\JumpTelephoneRevealRequest;
+use App\Http\Requests\ProposeInterceptMatchRequest;
+use App\Http\Requests\ReorderInterceptCluesRequest;
 use App\Http\Requests\ReportGameDrawingRequest;
 use App\Http\Requests\SendGameCommentRequest;
 use App\Http\Requests\SendGameMessageRequest;
 use App\Http\Requests\SubmitImpostorGuessRequest;
 use App\Http\Requests\SubmitImpostorStrokeRequest;
 use App\Http\Requests\SubmitImpostorVoteRequest;
+use App\Http\Requests\SubmitInterceptGuessRequest;
 use App\Http\Requests\SubmitTelephoneStepRequest;
+use App\Http\Requests\ValidateInterceptGuessRequest;
+use App\Http\Requests\VoteInterceptMatchRequest;
+use App\Http\Requests\VoteInterceptWordRequest;
 use App\Http\Requests\VoteTelephoneStepRequest;
 use App\Http\Resources\GamePlayResource;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorRound;
+use App\Models\GameInterceptClue;
+use App\Models\GameInterceptGuess;
+use App\Models\GameInterceptMatchProposal;
 use App\Models\GamePlay;
 use App\Models\GameTelephoneStep;
 use App\Models\User;
@@ -442,6 +454,170 @@ class GamePlayController extends Controller
         $play = $this->openPlayOf($game);
         if (! $play->reportImpostorRound($request->user(), $round, $request->file('drawing'))) {
             throw ValidationException::withMessages(['drawing' => __('games.play.cannot_report')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function chooseInterceptTeam(ChooseInterceptTeamRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        $rawTeam = $request->validated('team');
+        $team = is_string($rawTeam) ? GameTeam::from($rawTeam) : null;
+        if (! $play->chooseInterceptTeam($request->user(), $team)) {
+            throw ValidationException::withMessages(['team' => __('games.play.cannot_choose_team')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function randomizeInterceptTeams(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->randomizeInterceptTeams()) {
+            throw ValidationException::withMessages(['team' => __('games.play.cannot_randomize_teams')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function voteInterceptWord(VoteInterceptWordRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->voteInterceptWord($request->user(), $request->validated('word_id'))) {
+            throw ValidationException::withMessages(['word_id' => __('games.play.cannot_choose_word')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function addInterceptClue(AddInterceptClueRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if ($play->addInterceptClue($request->user(), $request->validated('text')) === null) {
+            throw ValidationException::withMessages(['text' => __('games.play.cannot_add_clue')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function deleteInterceptClue(Request $request, Game $game, GameInterceptClue $clue): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->deleteInterceptClue($request->user(), $clue)) {
+            throw ValidationException::withMessages(['clue' => __('games.play.cannot_delete_clue')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function toggleInterceptClueVote(Request $request, Game $game, GameInterceptClue $clue): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->toggleInterceptClueVote($request->user(), $clue)) {
+            throw ValidationException::withMessages(['clue' => __('games.play.cannot_vote_clue')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function reorderInterceptClues(ReorderInterceptCluesRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->reorderInterceptClues($request->user(), $request->validated('clue_ids'))) {
+            throw ValidationException::withMessages(['clue_ids' => __('games.play.cannot_reorder_clues')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function toggleInterceptReady(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->toggleInterceptReady($request->user())) {
+            throw ValidationException::withMessages(['ready' => __('games.play.cannot_ready')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function proposeInterceptMatch(ProposeInterceptMatchRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if ($play->proposeInterceptMatch($request->user(), $request->validated('attacking_clue_id'), $request->validated('defending_clue_id')) === null) {
+            throw ValidationException::withMessages(['match' => __('games.play.cannot_propose_match')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function voteInterceptMatch(VoteInterceptMatchRequest $request, Game $game, GameInterceptMatchProposal $proposal): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->voteInterceptMatch($request->user(), $proposal, $request->boolean('accept'))) {
+            throw ValidationException::withMessages(['accept' => __('games.play.cannot_vote_match')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function submitInterceptGuess(SubmitInterceptGuessRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if ($play->submitInterceptGuess($request->user(), $request->validated('text')) === null) {
+            throw ValidationException::withMessages(['text' => __('games.play.cannot_submit_intercept_guess')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function voteInterceptGuess(Request $request, Game $game, GameInterceptGuess $guess): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->voteInterceptGuess($request->user(), $guess)) {
+            throw ValidationException::withMessages(['guess' => __('games.play.cannot_vote_intercept_guess')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function validateInterceptGuess(ValidateInterceptGuessRequest $request, Game $game, GameInterceptGuess $guess): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->validateInterceptGuess($request->user(), $guess, $request->boolean('accept'))) {
+            throw ValidationException::withMessages(['accept' => __('games.play.cannot_validate_intercept_guess')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function sendInterceptMessage(SendGameMessageRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if ($play->sendInterceptMessage($request->user(), $request->validated('text')) === null) {
+            throw ValidationException::withMessages(['text' => __('games.play.cannot_send_intercept_message')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function startNextInterceptRound(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->startNextInterceptRound()) {
+            throw ValidationException::withMessages(['intercept' => __('games.play.cannot_start_intercept_round')]);
         }
 
         return new GamePlayResource($play);

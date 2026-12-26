@@ -489,7 +489,17 @@ export interface GameWordSettings {
 }
 
 /** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
-export type GameMode = 'guessing' | 'telephone' | 'impostor';
+export type GameMode = 'guessing' | 'telephone' | 'impostor' | 'intercept';
+
+export type GameTeam = 'a' | 'b';
+
+export type GameInterceptClueRevealMode = 'all' | 'one_by_one';
+
+export type GameInterceptRoundStatus = 'choosing_word' | 'writing_clues' | 'comparing_clues' | 'guessing' | 'round_summary' | 'ended';
+
+export type GameInterceptGuessStatus = 'proposed' | 'validating' | 'accepted' | 'rejected';
+
+export type GameInterceptChatScope = 'attacking_givers' | 'defending' | 'guessers';
 
 /** The settings of the room of a game played on Gribouille, chosen with its rules. */
 export interface GameRoomSettings {
@@ -515,6 +525,24 @@ export interface GameRoomSettings {
     voting_seconds: number;
     /** Last-chance guess duration in Impostor mode. */
     guessing_seconds: number;
+    /** Number of full turns (A attacks then B attacks) in Intercept mode. */
+    intercept_rounds: number;
+    /** Number of clues selected per team in Intercept mode (2..5). */
+    intercept_clues_count: number;
+    /** Number of attempts allowed to guessers in Intercept mode. */
+    intercept_max_guesses: number;
+    /** Whether selected clues are revealed all at once or one by one. */
+    intercept_clue_reveal_mode: GameInterceptClueRevealMode;
+    /** Number of guessers per team in Intercept mode. */
+    intercept_guessers_per_team: number;
+    /** Optional word choice timer in seconds (null = unlimited). */
+    intercept_choosing_seconds: number | null;
+    /** Optional clue writing/voting timer in seconds (null = unlimited). */
+    intercept_writing_seconds: number | null;
+    /** Optional clue confrontation timer in seconds (null = unlimited). */
+    intercept_comparing_seconds: number | null;
+    /** Optional guessing timer in seconds (null = unlimited). */
+    intercept_guessing_seconds: number | null;
 }
 
 export interface Game {
@@ -608,6 +636,8 @@ export interface GameResultParticipant {
     score: number;
     /** Order of arrival, which is the order of the turns. */
     turn_order: number;
+    /** Team assignment in Intercept mode. */
+    team?: GameTeam | null;
     is_organizer: boolean;
     /** Excluded from the room, by its organizer or a vote: still ranked, never back. */
     is_excluded: boolean;
@@ -674,6 +704,115 @@ export interface GameResults {
     gallery: GameGalleryItem[];
     telephone_rounds?: GameTelephoneResultRound[];
     impostor_rounds?: GameImpostorResultRound[];
+    intercept_rounds?: GameInterceptResultRound[];
+    team_a_score?: number;
+    team_b_score?: number;
+}
+
+export interface GameInterceptClue {
+    id: string;
+    author_id: string | null;
+    text: string;
+    is_selected: boolean;
+    reveal_order: number | null;
+    is_matched: boolean;
+    votes_count: number;
+    voter_ids: string[];
+    voted_by_me: boolean;
+}
+
+export interface GameInterceptMatchProposal {
+    id: string;
+    attacking_clue_id: string;
+    defending_clue_id: string;
+    proposer_id: string | null;
+    is_accepted: boolean | null;
+    accepts_count: number;
+    rejects_count: number;
+    my_vote: boolean | null;
+}
+
+export interface GameInterceptGuess {
+    id: string;
+    attempt_number: number;
+    author_id: string | null;
+    text: string;
+    status: GameInterceptGuessStatus;
+    votes_count: number;
+    voted_by_me: boolean;
+    accepts_count: number;
+    rejects_count: number;
+    my_validation: boolean | null;
+}
+
+export interface GameInterceptMessage {
+    id: string;
+    scope: GameInterceptChatScope;
+    user_id: string | null;
+    user_name: string;
+    text: string;
+    sent_at: string;
+}
+
+export interface GameInterceptRound {
+    id: string;
+    number: number;
+    turn_number: number;
+    attacking_team: GameTeam;
+    status: GameInterceptRoundStatus;
+    clue_giver_ids: string[];
+    guesser_ids: string[];
+    defender_ids: string[];
+    ready_user_ids: string[];
+    attacking_clues_locked: boolean;
+    defending_clues_locked: boolean;
+    revealed_clues_count: number;
+    attempts_used: number;
+    word: string | null;
+    word_group_name: string | null;
+    word_choices: { id: string; name: string; word_group_name: string | null }[];
+    word_choice_votes: Record<string, string>;
+    word_found: boolean;
+    clean_sweep: boolean;
+    attacking_points: number;
+    defending_points: number;
+    phase_started_at: string | null;
+    phase_ends_at: string | null;
+    attacking_clues: GameInterceptClue[];
+    defending_clues: GameInterceptClue[];
+    match_proposals: GameInterceptMatchProposal[];
+    guesses: GameInterceptGuess[];
+    has_word_tie: boolean;
+    has_clue_tie: boolean;
+    has_match_tie: boolean;
+    has_guess_tie: boolean;
+}
+
+export interface GameInterceptState {
+    team_a_score: number;
+    team_b_score: number;
+    total_rounds: number;
+    round: GameInterceptRound | null;
+    my_role?: 'clue_giver' | 'guesser' | 'defender' | null;
+    my_team?: GameTeam | null;
+    my_chat_scope?: GameInterceptChatScope | null;
+    messages?: GameInterceptMessage[];
+}
+
+export interface GameInterceptResultRound {
+    id: string;
+    number: number;
+    turn_number: number;
+    attacking_team: GameTeam;
+    word: string | null;
+    word_group_name: string | null;
+    word_found: boolean;
+    clean_sweep: boolean;
+    attacking_points: number;
+    defending_points: number;
+    attacking_clues: { id: string; text: string; is_matched: boolean; reveal_order: number | null }[];
+    defending_clues: { id: string; text: string }[];
+    guesses: { id: string; attempt_number: number; text: string; status: GameInterceptGuessStatus }[];
 }
 
 export type GameImpostorRoundStatus = 'drawing' | 'voting' | 'guessing' | 'revealing' | 'ended';
@@ -876,6 +1015,8 @@ export interface GamePlay {
     telephone?: GameTelephoneState;
     /** Present in Impostor mode. */
     impostor?: GameImpostorState;
+    /** Present in Intercept mode. */
+    intercept?: GameInterceptState;
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
     server_time: string;

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\GameInterceptClueRevealMode;
 use App\Enums\GameMode;
 use App\Enums\Locale;
 use App\Enums\Visibility;
@@ -73,6 +74,26 @@ class GameFactory extends Factory
             'mode' => GameMode::Impostor,
             'turn_seconds' => 20,
             'shows_word_group' => true,
+        ]);
+    }
+
+    /**
+     * Played on Gribouille in Intercept mode.
+     */
+    public function intercept(): static
+    {
+        return $this->state(fn (): array => [
+            'mode' => GameMode::Intercept,
+            'capacity' => 6,
+            'intercept_rounds' => 3,
+            'intercept_clues_count' => 3,
+            'intercept_max_guesses' => 3,
+            'intercept_clue_reveal_mode' => GameInterceptClueRevealMode::OneByOne,
+            'intercept_guessers_per_team' => 1,
+            'intercept_choosing_seconds' => 30,
+            'intercept_writing_seconds' => 120,
+            'intercept_comparing_seconds' => 60,
+            'intercept_guessing_seconds' => 60,
         ]);
     }
 

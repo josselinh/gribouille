@@ -76,7 +76,7 @@ defineProps<{
             </svg>
 
             <!-- Impostor: shared canvas stroke with one suspicious color inspected by a magnifying glass. -->
-            <svg v-else viewBox="0 0 512 512" class="size-full">
+            <svg v-else-if="mode === 'impostor'" viewBox="0 0 512 512" class="size-full">
                 <!-- Shared canvas -->
                 <rect x="76" y="102" width="330" height="270" rx="32" fill="#ffffff" />
                 <!-- Normal continuous stroke -->
@@ -102,6 +102,33 @@ defineProps<{
                 <circle cx="300" cy="252" r="76" fill="#fef3c7" fill-opacity="0.32" stroke="#fde68a" stroke-width="26" />
                 <circle cx="300" cy="252" r="56" fill="none" stroke="#ffffff" stroke-opacity="0.65" stroke-width="8" />
                 <path d="M356 312l72 72" fill="none" stroke="#fde68a" stroke-width="32" stroke-linecap="round" />
+            </svg>
+
+            <!-- Intercept: two opposing clue cards connected by an intercept target ring. -->
+            <svg v-else viewBox="0 0 512 512" class="size-full">
+                <!-- Left clue card -->
+                <rect x="64" y="106" width="176" height="260" rx="28" fill="#ffffff" />
+                <path
+                    d="M100 176h104M100 228h88M100 280h96"
+                    fill="none"
+                    stroke="var(--color-brand-600)"
+                    stroke-width="22"
+                    stroke-linecap="round"
+                />
+
+                <!-- Right clue card -->
+                <rect x="272" y="146" width="176" height="260" rx="28" fill="#ffffff" />
+                <path
+                    d="M308 216h104M308 268h78M308 320h92"
+                    fill="none"
+                    stroke="var(--color-brand-600)"
+                    stroke-width="22"
+                    stroke-linecap="round"
+                />
+
+                <!-- Intercept radar/target emblem in center -->
+                <circle cx="256" cy="256" r="68" fill="#fef3c7" fill-opacity="0.45" stroke="#fde68a" stroke-width="22" />
+                <path d="M226 256l20 20 40-44" fill="none" stroke="#b45309" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
         </span>
     </span>

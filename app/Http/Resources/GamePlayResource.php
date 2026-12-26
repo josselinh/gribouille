@@ -2,16 +2,22 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\GameInterceptGuessStatus;
 use App\Enums\GameMode;
 use App\Enums\GameTelephoneVoteValue;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorStroke;
 use App\Models\GameImpostorVote;
+use App\Models\GameInterceptClue;
+use App\Models\GameInterceptGuess;
+use App\Models\GameInterceptMatchProposal;
+use App\Models\GameInterceptMessage;
 use App\Models\GamePlay;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneStep;
 use App\Models\GameTelephoneStepVote;
 use App\Models\User;
+use App\Services\GamePlays\InterceptEngine;
 use App\Services\GamePlays\TelephoneEngine;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -98,6 +104,15 @@ class GamePlayResource extends JsonResource
                 'impostor_laps' => $this->impostor_laps,
                 'voting_seconds' => $this->voting_seconds,
                 'guessing_seconds' => $this->guessing_seconds,
+                'intercept_rounds' => $this->intercept_rounds,
+                'intercept_clues_count' => $this->intercept_clues_count,
+                'intercept_max_guesses' => $this->intercept_max_guesses,
+                'intercept_clue_reveal_mode' => $this->intercept_clue_reveal_mode->value,
+                'intercept_guessers_per_team' => $this->intercept_guessers_per_team,
+                'intercept_choosing_seconds' => $this->intercept_choosing_seconds,
+                'intercept_writing_seconds' => $this->intercept_writing_seconds,
+                'intercept_comparing_seconds' => $this->intercept_comparing_seconds,
+                'intercept_guessing_seconds' => $this->intercept_guessing_seconds,
             ],
             'launches_at' => $this->launches_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
@@ -111,6 +126,7 @@ class GamePlayResource extends JsonResource
                     'name' => $participant->name,
                     'score' => $participant->participation->score,
                     'turn_order' => $participant->participation->turn_order,
+                    'team' => $participant->participation->team?->value,
                     'is_connected' => in_array($participant->id, $connectedIds, true),
                     'is_organizer' => $game->isOrganizedBy($participant),
                     'is_excluded' => $participant->participation->excluded_at !== null,
@@ -129,6 +145,7 @@ class GamePlayResource extends JsonResource
             'choices' => $this->when(! $this->isForRoom, fn (): array => $this->mode === GameMode::Guessing ? $this->choicesFor($turn, $viewer) : []),
             'telephone' => $this->when($this->mode === GameMode::Telephone, fn (): array => $this->telephoneState($viewer)),
             'impostor' => $this->when($this->mode === GameMode::Impostor, fn (): array => $this->impostorState($viewer)),
+            'intercept' => $this->when($this->mode === GameMode::Intercept, fn (): array => $this->interceptState($viewer)),
             'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages(withSpectatorComments: $this->isForSpectator)),
             'server_time' => now()->toIso8601String(),
         ];
@@ -417,6 +434,247 @@ class GamePlayResource extends JsonResource
                 default => null,
             }),
             'my_vote' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?string => $myVote),
+        ];
+    }
+
+    /**
+     * Intercept mode state with strict role-based secrecy: guessers, spectators, and room broadcasts
+     * never receive the secret word, word choices, unrevealed clues, defending clues, match proposals,
+     * or other teams' private messages before `round_summary` / `ended`.
+     *
+     * @return array<string, mixed>
+     */
+    private function interceptState(?User $viewer): array
+    {
+        $round = $this->currentInterceptRound();
+        $isPrivateViewer = $viewer !== null && ! $this->isForRoom && ! $this->isForSpectator;
+        $myTeam = $isPrivateViewer
+            ? $this->participationOf($viewer)?->team?->value
+            : null;
+
+        if ($round === null) {
+            return [
+                'team_a_score' => $this->team_a_score,
+                'team_b_score' => $this->team_b_score,
+                'total_rounds' => $this->intercept_rounds * 2,
+                'round' => null,
+                'my_role' => $this->when($isPrivateViewer, fn (): ?string => null),
+                'my_team' => $this->when($isPrivateViewer, fn (): ?string => $myTeam),
+                'my_chat_scope' => $this->when($isPrivateViewer, fn (): ?string => null),
+                'messages' => $this->when($isPrivateViewer, fn (): array => []),
+            ];
+        }
+
+        $engine = app(InterceptEngine::class);
+        $myRole = $isPrivateViewer ? $round->roleFor($viewer->getKey()) : null;
+        $myChatScope = $isPrivateViewer ? $round->chatScopeFor($viewer->getKey()) : null;
+        $isClueGiver = $myRole === 'clue_giver';
+        $isDefender = $myRole === 'defender';
+        $isGuesser = $myRole === 'guesser';
+        $isSummaryOrEnded = $round->isRoundSummary() || $round->isEnded();
+        $canSeeSecretWord = $isSummaryOrEnded || $isClueGiver || $isDefender;
+        $canSeeWordChoices = $isClueGiver && $round->isChoosingWord();
+        $canSeeAttackingAll = $isSummaryOrEnded || $isClueGiver || ($isDefender && ! $round->isWritingClues());
+        $canSeeDefendingAll = $isSummaryOrEnded || $isDefender || ($isClueGiver && ! $round->isWritingClues());
+        $canSeeProposals = $isSummaryOrEnded || (($isClueGiver || $isDefender) && ($round->isComparingClues() || $round->isGuessing()));
+
+        $clues = $round->clues()->with('votes')->get();
+        $attackingClues = [];
+        if ($canSeeAttackingAll) {
+            $attackingClues = $clues
+                ->where('team', $round->attacking_team)
+                ->sortBy([
+                    fn (GameInterceptClue $a, GameInterceptClue $b): int => ($a->reveal_order ?? PHP_INT_MAX) <=> ($b->reveal_order ?? PHP_INT_MAX),
+                    fn (GameInterceptClue $a, GameInterceptClue $b): int => strcmp((string) $a->created_at, (string) $b->created_at),
+                ])
+                ->values()
+                ->filter(fn (GameInterceptClue $clue): bool => $isSummaryOrEnded || $isClueGiver || $clue->is_selected)
+                ->values()
+                ->map(fn (GameInterceptClue $clue): array => [
+                    'id' => $clue->id,
+                    'author_id' => $clue->author_id,
+                    'text' => $clue->text,
+                    'is_selected' => $clue->is_selected,
+                    'reveal_order' => $clue->reveal_order,
+                    'is_matched' => $clue->is_matched,
+                    'votes_count' => $clue->votes->count(),
+                    'voter_ids' => $isClueGiver ? $clue->votes->pluck('voter_id')->values()->all() : [],
+                    'voted_by_me' => $isPrivateViewer && $clue->votes->contains('voter_id', $viewer->getKey()),
+                ])
+                ->all();
+        } elseif ($round->isGuessing()) {
+            // Guessers, spectators, and room broadcasts only see the revealed subset of selected attacking clues.
+            $attackingClues = $clues
+                ->where('team', $round->attacking_team)
+                ->where('is_selected', true)
+                ->sortBy([
+                    fn (GameInterceptClue $a, GameInterceptClue $b): int => ($a->reveal_order ?? PHP_INT_MAX) <=> ($b->reveal_order ?? PHP_INT_MAX),
+                    fn (GameInterceptClue $a, GameInterceptClue $b): int => strcmp((string) $a->created_at, (string) $b->created_at),
+                ])
+                ->values()
+                ->take($round->revealed_clues_count)
+                ->values()
+                ->map(fn (GameInterceptClue $clue): array => [
+                    'id' => $clue->id,
+                    'author_id' => null,
+                    'text' => $clue->text,
+                    'is_selected' => true,
+                    'reveal_order' => $clue->reveal_order,
+                    'is_matched' => false,
+                    'votes_count' => 0,
+                    'voter_ids' => [],
+                    'voted_by_me' => false,
+                ])
+                ->all();
+        }
+
+        $defendingClues = [];
+        if ($canSeeDefendingAll) {
+            $defendingClues = $clues
+                ->where('team', $round->defendingTeam())
+                ->values()
+                ->filter(fn (GameInterceptClue $clue): bool => $isSummaryOrEnded || $isDefender || $clue->is_selected)
+                ->values()
+                ->map(fn (GameInterceptClue $clue): array => [
+                    'id' => $clue->id,
+                    'author_id' => $clue->author_id,
+                    'text' => $clue->text,
+                    'is_selected' => $clue->is_selected,
+                    'reveal_order' => $clue->reveal_order,
+                    'is_matched' => $clue->is_matched,
+                    'votes_count' => $clue->votes->count(),
+                    'voter_ids' => $isDefender ? $clue->votes->pluck('voter_id')->values()->all() : [],
+                    'voted_by_me' => $isPrivateViewer && $clue->votes->contains('voter_id', $viewer->getKey()),
+                ])
+                ->all();
+        }
+
+        $matchProposals = [];
+        if ($canSeeProposals) {
+            $matchProposals = $round->matchProposals()
+                ->with('votes')
+                ->get()
+                ->map(fn (GameInterceptMatchProposal $proposal): array => [
+                    'id' => $proposal->id,
+                    'attacking_clue_id' => $proposal->attacking_clue_id,
+                    'defending_clue_id' => $proposal->defending_clue_id,
+                    'proposer_id' => $proposal->proposer_id,
+                    'is_accepted' => $proposal->is_accepted,
+                    'accepts_count' => $proposal->votes->where('accept', true)->count(),
+                    'rejects_count' => $proposal->votes->where('accept', false)->count(),
+                    'my_vote' => $isPrivateViewer
+                        ? $proposal->votes->firstWhere('voter_id', $viewer->getKey())?->accept
+                        : null,
+                ])
+                ->all();
+        }
+
+        $guesses = $round->guesses()
+            ->with(['votes', 'validations'])
+            ->get()
+            ->filter(function (GameInterceptGuess $guess) use ($isSummaryOrEnded, $isGuesser): bool {
+                if ($isSummaryOrEnded || $isGuesser) {
+                    return true;
+                }
+
+                return $guess->status !== GameInterceptGuessStatus::Proposed;
+            })
+            ->values()
+            ->map(fn (GameInterceptGuess $guess): array => [
+                'id' => $guess->id,
+                'attempt_number' => $guess->attempt_number,
+                'author_id' => $guess->author_id,
+                'text' => $guess->text,
+                'status' => $guess->status->value,
+                'votes_count' => $guess->votes->count(),
+                'voted_by_me' => $isPrivateViewer && $guess->votes->contains('voter_id', $viewer->getKey()),
+                'accepts_count' => $guess->validations->where('accept', true)->count(),
+                'rejects_count' => $guess->validations->where('accept', false)->count(),
+                'my_validation' => $isPrivateViewer
+                    ? $guess->validations->firstWhere('voter_id', $viewer->getKey())?->accept
+                    : null,
+            ])
+            ->all();
+
+        $wordChoices = [];
+        if ($canSeeWordChoices) {
+            $wordChoices = $this->words()
+                ->whereKey($round->word_choices ?? [])
+                ->orderBy('name')
+                ->get()
+                ->map(fn ($word): array => [
+                    'id' => $word->id,
+                    'name' => $word->name,
+                    'word_group_name' => $this->shows_word_group ? $word->word_group_name : null,
+                ])
+                ->all();
+        }
+
+        $messages = [];
+        if ($myChatScope !== null) {
+            $messages = $round->messages()
+                ->where('scope', $myChatScope)
+                ->orderByDesc('created_at')
+                ->limit(InterceptEngine::KEPT_MESSAGES)
+                ->get()
+                ->reverse()
+                ->values()
+                ->map(fn (GameInterceptMessage $msg): array => [
+                    'id' => $msg->id,
+                    'scope' => $msg->scope->value,
+                    'user_id' => $msg->user_id,
+                    'user_name' => $msg->user_name,
+                    'text' => $msg->text,
+                    'sent_at' => $msg->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                ])
+                ->all();
+        }
+
+        return [
+            'team_a_score' => $this->team_a_score,
+            'team_b_score' => $this->team_b_score,
+            'total_rounds' => $this->intercept_rounds * 2,
+            'round' => [
+                'id' => $round->id,
+                'number' => $round->number,
+                'turn_number' => $round->turn_number,
+                'attacking_team' => $round->attacking_team->value,
+                'status' => $round->status->value,
+                'clue_giver_ids' => $round->clue_giver_ids ?? [],
+                'guesser_ids' => $round->guesser_ids ?? [],
+                'defender_ids' => $round->defender_ids ?? [],
+                'ready_user_ids' => $round->ready_user_ids ?? [],
+                'attacking_clues_locked' => $round->attacking_clues_locked_at !== null,
+                'defending_clues_locked' => $round->defending_clues_locked_at !== null,
+                'revealed_clues_count' => $round->revealed_clues_count,
+                'attempts_used' => $round->attempts_used,
+                'word' => $canSeeSecretWord ? $round->word : null,
+                'word_group_name' => $this->shows_word_group && $canSeeSecretWord ? $round->word_group_name : null,
+                'word_choices' => $wordChoices,
+                'word_choice_votes' => $canSeeWordChoices ? ($round->word_choice_votes ?? []) : [],
+                'word_found' => $round->word_found,
+                'clean_sweep' => $round->clean_sweep,
+                'attacking_points' => $round->attacking_points,
+                'defending_points' => $round->defending_points,
+                'phase_started_at' => $round->phase_started_at?->toIso8601String(),
+                'phase_ends_at' => $round->phase_ends_at?->toIso8601String(),
+                'attacking_clues' => $attackingClues,
+                'defending_clues' => $defendingClues,
+                'match_proposals' => $matchProposals,
+                'guesses' => $guesses,
+                'has_word_tie' => $engine->hasWordTie($this->resource, $round),
+                'has_clue_tie' => $isPrivateViewer && $isClueGiver
+                    ? $engine->hasClueCutoffTie($this->resource, $round, $round->attacking_team)
+                    : ($isPrivateViewer && $isDefender
+                        ? $engine->hasClueCutoffTie($this->resource, $round, $round->defendingTeam())
+                        : false),
+                'has_match_tie' => ($isClueGiver || $isDefender) ? $engine->hasMatchTie($round) : false,
+                'has_guess_tie' => $isGuesser ? $engine->hasGuessTie($this->resource, $round) : false,
+            ],
+            'my_role' => $this->when($isPrivateViewer, fn (): ?string => $myRole),
+            'my_team' => $this->when($isPrivateViewer, fn (): ?string => $myTeam),
+            'my_chat_scope' => $this->when($isPrivateViewer, fn (): ?string => $myChatScope?->value),
+            'messages' => $this->when($isPrivateViewer, fn (): array => $messages),
         ];
     }
 }

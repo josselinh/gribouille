@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\GameInterceptClueRevealMode;
 use App\Enums\GameMode;
 use App\Enums\GamePlayEndReason;
 use App\Enums\GameReminderTime;
@@ -78,12 +79,21 @@ use Illuminate\Support\Str;
  * @property int $impostor_laps
  * @property int $voting_seconds
  * @property int $guessing_seconds
+ * @property int $intercept_rounds
+ * @property int $intercept_clues_count
+ * @property int $intercept_max_guesses
+ * @property GameInterceptClueRevealMode $intercept_clue_reveal_mode
+ * @property int $intercept_guessers_per_team
+ * @property ?int $intercept_choosing_seconds
+ * @property ?int $intercept_writing_seconds
+ * @property ?int $intercept_comparing_seconds
+ * @property ?int $intercept_guessing_seconds
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -105,7 +115,7 @@ class Game extends Model
     public const array WORD_SETTINGS = ['score_threshold'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'];
+    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -161,6 +171,15 @@ class Game extends Model
         'impostor_laps' => 2,
         'voting_seconds' => 60,
         'guessing_seconds' => 20,
+        'intercept_rounds' => 3,
+        'intercept_clues_count' => 3,
+        'intercept_max_guesses' => 3,
+        'intercept_clue_reveal_mode' => 'one_by_one',
+        'intercept_guessers_per_team' => 1,
+        'intercept_choosing_seconds' => 30,
+        'intercept_writing_seconds' => 120,
+        'intercept_comparing_seconds' => 60,
+        'intercept_guessing_seconds' => 60,
     ];
 
     /**
@@ -191,6 +210,15 @@ class Game extends Model
             'impostor_laps' => 'integer',
             'voting_seconds' => 'integer',
             'guessing_seconds' => 'integer',
+            'intercept_rounds' => 'integer',
+            'intercept_clues_count' => 'integer',
+            'intercept_max_guesses' => 'integer',
+            'intercept_clue_reveal_mode' => GameInterceptClueRevealMode::class,
+            'intercept_guessers_per_team' => 'integer',
+            'intercept_choosing_seconds' => 'integer',
+            'intercept_writing_seconds' => 'integer',
+            'intercept_comparing_seconds' => 'integer',
+            'intercept_guessing_seconds' => 'integer',
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',
         ];

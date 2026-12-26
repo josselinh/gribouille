@@ -16,12 +16,16 @@ enum GameMode: string
     /** Everyone draws one stroke per turn on a shared canvas while one impostor bluffs. */
     case Impostor = 'impostor';
 
+    /** Two teams compete: clue-givers guide guessers while opponents try to intercept the clues. */
+    case Intercept = 'intercept';
+
     public function minPlayers(): int
     {
         return match ($this) {
             self::Guessing => 2,
             self::Telephone => 3,
             self::Impostor => 3,
+            self::Intercept => 4,
         };
     }
 

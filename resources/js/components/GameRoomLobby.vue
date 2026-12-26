@@ -8,7 +8,7 @@ import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass, primaryButtonClass } from '@/lib/buttons';
-import type { Game, GamePlay, GamePlayParticipant, GamePlaySpectator } from '@/types/models';
+import type { Game, GamePlay, GamePlayParticipant, GamePlaySpectator, GameTeam } from '@/types/models';
 
 /**
  * Mobile-first waiting room centered on the chat: compact top bar (title, mode, players button, controls),
@@ -37,6 +37,8 @@ const emit = defineEmits<{
     moderate: [participant: GamePlayParticipant];
     excludeSpectator: [spectator: GamePlaySpectator];
     leave: [];
+    chooseTeam: [team: GameTeam | null];
+    randomizeTeams: [];
 }>();
 
 const { t } = useI18n();
@@ -83,7 +85,25 @@ const lobbyWait = computed(() => {
 });
 
 const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone') : t('room.chat.message')));
-const canStart = computed(() => !props.isActing && props.connectedCount >= props.minPlayers && props.hasConnectedDrawer);
+const isIntercept = computed(() => props.play.mode === 'intercept');
+const connectedParticipants = computed(() => participants.value.filter((p) => p.is_connected && !p.is_excluded));
+const interceptTeamA = computed(() => connectedParticipants.value.filter((p) => p.team === 'a'));
+const interceptTeamB = computed(() => connectedParticipants.value.filter((p) => p.team === 'b'));
+const interceptUnassigned = computed(() => connectedParticipants.value.filter((p) => !p.team));
+const myInterceptTeam = computed(() => participants.value.find((p) => p.id === props.myId)?.team ?? null);
+const hasBalancedTeams = computed(() => {
+    if (!isIntercept.value) {
+        return true;
+    }
+
+    return (
+        interceptTeamA.value.length + interceptUnassigned.value.length >= 2 &&
+        interceptTeamB.value.length + interceptUnassigned.value.length >= 2
+    );
+});
+const canStart = computed(
+    () => !props.isActing && props.connectedCount >= props.minPlayers && props.hasConnectedDrawer && hasBalancedTeams.value,
+);
 </script>
 
 <template>
@@ -163,6 +183,58 @@ const canStart = computed(() => !props.isActing && props.connectedCount >= props
             </div>
 
             <p v-if="actionError" class="mt-1.5 text-xs text-red-600 dark:text-red-400" role="alert">{{ actionError }}</p>
+        </div>
+
+        <!-- Intercept team selection bar -->
+        <div
+            v-if="isIntercept"
+            class="shrink-0 rounded-xl border border-zinc-200 bg-white p-2.5 sm:px-3 dark:border-zinc-800 dark:bg-zinc-900"
+        >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="rounded-md bg-blue-50 px-2 py-1 font-medium text-blue-800 dark:bg-blue-950/50 dark:text-blue-200">
+                        {{ $t('room.intercept.teamA') }}: {{ interceptTeamA.length }}
+                    </span>
+                    <span class="rounded-md bg-rose-50 px-2 py-1 font-medium text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
+                        {{ $t('room.intercept.teamB') }}: {{ interceptTeamB.length }}
+                    </span>
+                    <span v-if="interceptUnassigned.length > 0" class="rounded-md bg-zinc-100 px-2 py-1 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                        {{ $t('room.intercept.unassigned') }}: {{ interceptUnassigned.length }}
+                    </span>
+                </div>
+                <div v-if="!watching && !readOnly" class="flex flex-wrap items-center gap-1.5">
+                    <button
+                        type="button"
+                        :disabled="isActing"
+                        class="rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                        :class="myInterceptTeam === 'a' ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200'"
+                        @click="emit('chooseTeam', myInterceptTeam === 'a' ? null : 'a')"
+                    >
+                        {{ $t('room.intercept.joinTeam', { team: $t('room.intercept.teamA') }) }}
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="isActing"
+                        class="rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                        :class="myInterceptTeam === 'b' ? 'border-rose-600 bg-rose-600 text-white' : 'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200'"
+                        @click="emit('chooseTeam', myInterceptTeam === 'b' ? null : 'b')"
+                    >
+                        {{ $t('room.intercept.joinTeam', { team: $t('room.intercept.teamB') }) }}
+                    </button>
+                    <button
+                        v-if="isOrganizer"
+                        type="button"
+                        :disabled="isActing || connectedCount === 0"
+                        class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                        @click="emit('randomizeTeams')"
+                    >
+                        {{ $t('room.intercept.randomizeTeams') }}
+                    </button>
+                </div>
+            </div>
+            <p v-if="!hasBalancedTeams || connectedCount < minPlayers" class="mt-1.5 text-xs text-amber-700 dark:text-amber-300">
+                {{ $t('room.intercept.needTeams') }}
+            </p>
         </div>
 
         <!-- Content: central chat, players sidebar on right (sm:landscape) -->

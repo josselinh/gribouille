@@ -7,6 +7,7 @@ import { fetchGame } from '@/api/games';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
+import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
 import GameRoomLobby from '@/components/GameRoomLobby.vue';
 import GameRoomRotatePrompt from '@/components/GameRoomRotatePrompt.vue';
 import GameRoomTelephone from '@/components/GameRoomTelephone.vue';
@@ -35,6 +36,12 @@ const {
     impostorRound,
     impostorMyRole,
     impostorMyVote,
+    intercept,
+    interceptRound,
+    interceptMyRole,
+    interceptMyTeam,
+    interceptMyChatScope,
+    interceptMessages,
     turn,
     lines,
     channel,
@@ -242,6 +249,8 @@ function confirmLeave(): void {
             @start="act(room.start)"
             @moderate="moderate"
             @exclude-spectator="askSpectatorExclusion"
+            @choose-team="(team) => act(() => room.pickInterceptTeam(team))"
+            @randomize-teams="act(room.shuffleInterceptTeams)"
             @leave="leave"
         />
 
@@ -329,6 +338,42 @@ function confirmLeave(): void {
             @request-end="isConfirmingEnd = true"
             @moderate="moderate"
             @exclude-spectator="askSpectatorExclusion"
+            @leave="leave"
+        />
+
+        <GameRoomIntercept
+            v-else-if="mode === 'intercept'"
+            :round="interceptRound"
+            :settings="play.settings"
+            :team-a-score="intercept?.team_a_score ?? 0"
+            :team-b-score="intercept?.team_b_score ?? 0"
+            :total-rounds="intercept?.total_rounds ?? play.settings.intercept_rounds * 2"
+            :my-id="myId"
+            :my-role="interceptMyRole"
+            :my-team="interceptMyTeam"
+            :my-chat-scope="interceptMyChatScope"
+            :messages="interceptMessages"
+            :lines="lines"
+            :participants="play.participants"
+            :is-organizer="isOrganizer"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            :send-global="room.say"
+            :send-team-message="room.sayInterceptMessage"
+            :vote-word="room.pickInterceptWord"
+            :add-clue="room.createInterceptClue"
+            :delete-clue="room.removeInterceptClue"
+            :toggle-clue-vote="room.voteOnInterceptClue"
+            :reorder-clues="room.orderInterceptClues"
+            :toggle-ready="room.readyIntercept"
+            :propose-match="room.proposeClueMatch"
+            :vote-match="room.voteClueMatch"
+            :submit-guess="room.sendInterceptGuess"
+            :vote-guess="room.voteOnInterceptGuess"
+            :validate-guess="room.validateClueGuess"
+            :next-round="room.nextInterceptRound"
+            @toggle-pause="togglePause"
+            @request-end="isConfirmingEnd = true"
             @leave="leave"
         />
 

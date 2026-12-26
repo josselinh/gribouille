@@ -28,6 +28,19 @@ Broadcast::channel('games.{game}.play', function (User $user, Game $game): array
 Broadcast::channel('games.{game}.spectators', fn (User $user, Game $game): bool => $user->can('watch', $game));
 
 /*
+ * Private team/role chat channels for Intercept rounds: clue-givers, defenders, and guessers each stay isolated.
+ */
+Broadcast::channel('games.{game}.intercept.{scope}', function (User $user, Game $game, string $scope): bool {
+    if ($user->cannot('play', $game)) {
+        return false;
+    }
+
+    $round = $game->play?->currentInterceptRound();
+
+    return $round !== null && $round->chatScopeFor($user->getKey())?->value === $scope;
+});
+
+/*
  * The notifications of the app of a user: their devices are told when one is stored (`AppNotificationStored`).
  */
 Broadcast::channel('users.{userId}.notifications', fn (User $user, string $userId): bool => $user->getKey() === $userId);

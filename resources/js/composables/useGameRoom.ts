@@ -2,8 +2,11 @@ import { echo, useConnectionStatus } from '@laravel/echo-vue';
 import { isAxiosError } from 'axios';
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import {
+    addInterceptClue,
     advanceTelephoneReveal,
     chooseGameWord,
+    chooseInterceptTeam,
+    deleteInterceptClue,
     endGamePlay,
     excludeFromGamePlay,
     excludeGameSpectator,
@@ -13,28 +16,40 @@ import {
     markPresentInGamePlay,
     pauseGamePlay,
     progressGamePlay,
+    proposeInterceptMatch,
+    randomizeInterceptTeams,
+    reorderInterceptClues,
     reportGameDrawing,
     reportImpostorRound,
     reportTelephoneStep,
     resumeGamePlay,
     sendGameComment,
     sendGameMessage,
+    sendInterceptMessage,
     startGamePlay,
     startNextImpostorRound,
+    startNextInterceptRound,
     startNextTelephoneRound,
     stopWatchingGamePlay,
     submitImpostorGuess,
     submitImpostorStroke,
+    submitInterceptGuess,
     submitTelephoneStep,
+    toggleInterceptClueVote,
+    toggleInterceptReady,
     unreadyTelephoneStep,
+    validateInterceptGuess,
     voteImpostor,
+    voteInterceptGuess,
+    voteInterceptMatch,
+    voteInterceptWord,
     voteTelephoneStep,
     watchGamePlay,
     withdrawGameExclusionVote,
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
-import type { GameChatMessage, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameMode, GamePlay, GamePlayParticipant, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
+import type { GameChatMessage, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameInterceptChatScope, GameInterceptMessage, GameInterceptRound, GameInterceptState, GameMode, GamePlay, GamePlayParticipant, GameTeam, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
 
 /** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
 export const ROOM_PRESENCE_INTERVAL_MS = 15000;
@@ -152,7 +167,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     }
 
     const mode = computed<GameMode>(() => play.value?.mode ?? 'guessing');
-    const minPlayers = computed(() => (mode.value === 'guessing' ? 2 : 3));
+    const minPlayers = computed(() => (mode.value === 'guessing' ? 2 : mode.value === 'intercept' ? 4 : 3));
     const telephone = computed<GameTelephoneState | null>(() => play.value?.telephone ?? null);
     const telephoneRound = computed<GameTelephoneRound | null>(() => telephone.value?.round ?? null);
     const telephoneMyStep = computed<GameTelephoneMyStep | null>(() => telephone.value?.my_step ?? null);
@@ -160,6 +175,12 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     const impostorRound = computed<GameImpostorRound | null>(() => impostor.value?.round ?? null);
     const impostorMyRole = computed<'impostor' | 'artist' | null>(() => impostor.value?.my_role ?? null);
     const impostorMyVote = computed<string | null>(() => impostor.value?.my_vote ?? null);
+    const intercept = computed<GameInterceptState | null>(() => play.value?.intercept ?? null);
+    const interceptRound = computed<GameInterceptRound | null>(() => intercept.value?.round ?? null);
+    const interceptMyRole = computed<'clue_giver' | 'guesser' | 'defender' | null>(() => intercept.value?.my_role ?? null);
+    const interceptMyTeam = computed<GameTeam | null>(() => intercept.value?.my_team ?? null);
+    const interceptMyChatScope = computed<GameInterceptChatScope | null>(() => intercept.value?.my_chat_scope ?? null);
+    const interceptMessages = ref<GameInterceptMessage[]>([]);
     const turn = computed<GameTurn | null>(() => play.value?.turn ?? null);
     const isDrawer = computed(() => turn.value !== null && turn.value.drawer_id === myId.value && turn.value.status !== 'ended');
     const hasGuessed = computed(() => turn.value?.guesses.some((guess) => guess.user_id === myId.value) ?? false);
@@ -203,6 +224,22 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
                 return null;
             }
             if (round.status === 'drawing' || round.status === 'voting' || round.status === 'guessing') {
+                return Date.parse(round.phase_ends_at);
+            }
+
+            return null;
+        }
+        if (mode.value === 'intercept') {
+            const round = interceptRound.value;
+            if (round === null || !round.phase_ends_at) {
+                return null;
+            }
+            if (
+                round.status === 'choosing_word' ||
+                round.status === 'writing_clues' ||
+                round.status === 'comparing_clues' ||
+                round.status === 'guessing'
+            ) {
                 return Date.parse(round.phase_ends_at);
             }
 
@@ -534,14 +571,16 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
             (nextImpostorRound?.id !== previousImpostorRound?.id ||
                 nextImpostorRound?.status !== previousImpostorRound?.status ||
                 nextImpostorRound?.strokes_count !== previousImpostorRound?.strokes_count);
+        const needsInterceptState = state.mode === 'intercept';
         const needsOwnState =
             state.status === 'ended' ||
             needsTelephoneState ||
             needsImpostorState ||
+            needsInterceptState ||
             (next !== null && (next.id !== previousTurn?.id || next.status !== previousTurn.status) && (next.drawer_id === myId.value || hasGuessed.value));
         if (needsOwnState) {
             if (watching) {
-                if (needsImpostorState) {
+                if (needsImpostorState || needsInterceptState) {
                     void markPresent();
                 }
             } else {
@@ -715,6 +754,110 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         apply(await reportImpostorRound(gameId, roundId, drawing), true);
     }
 
+    async function pickInterceptTeam(team: GameTeam | null): Promise<void> {
+        apply(await chooseInterceptTeam(gameId, team), true);
+    }
+
+    async function shuffleInterceptTeams(): Promise<void> {
+        apply(await randomizeInterceptTeams(gameId), true);
+    }
+
+    async function pickInterceptWord(wordId: string): Promise<void> {
+        apply(await voteInterceptWord(gameId, wordId), true);
+    }
+
+    async function createInterceptClue(text: string): Promise<void> {
+        apply(await addInterceptClue(gameId, text), true);
+    }
+
+    async function removeInterceptClue(clueId: string): Promise<void> {
+        apply(await deleteInterceptClue(gameId, clueId), true);
+    }
+
+    async function voteOnInterceptClue(clueId: string): Promise<void> {
+        apply(await toggleInterceptClueVote(gameId, clueId), true);
+    }
+
+    async function orderInterceptClues(clueIds: string[]): Promise<void> {
+        apply(await reorderInterceptClues(gameId, clueIds), true);
+    }
+
+    async function readyIntercept(): Promise<void> {
+        apply(await toggleInterceptReady(gameId), true);
+    }
+
+    async function proposeClueMatch(attackingClueId: string, defendingClueId: string): Promise<void> {
+        apply(await proposeInterceptMatch(gameId, attackingClueId, defendingClueId), true);
+    }
+
+    async function voteClueMatch(proposalId: string, accept: boolean): Promise<void> {
+        apply(await voteInterceptMatch(gameId, proposalId, accept), true);
+    }
+
+    async function sendInterceptGuess(text: string): Promise<void> {
+        apply(await submitInterceptGuess(gameId, text), true);
+    }
+
+    async function voteOnInterceptGuess(guessId: string): Promise<void> {
+        apply(await voteInterceptGuess(gameId, guessId), true);
+    }
+
+    async function validateClueGuess(guessId: string, accept: boolean): Promise<void> {
+        apply(await validateInterceptGuess(gameId, guessId, accept), true);
+    }
+
+    async function sayInterceptMessage(text: string): Promise<void> {
+        const next = await sendInterceptMessage(gameId, text);
+        apply(next, true);
+    }
+
+    async function nextInterceptRound(): Promise<void> {
+        apply(await startNextInterceptRound(gameId), true);
+    }
+
+    /* Keep local private team chat synced from server payloads. */
+    watch(
+        () => play.value?.intercept?.messages,
+        (next) => {
+            if (Array.isArray(next)) {
+                interceptMessages.value = next;
+            }
+        },
+        { immediate: true },
+    );
+
+    let activeInterceptChannel: string | null = null;
+    function leaveInterceptChannel(): void {
+        if (activeInterceptChannel !== null) {
+            echo().leave(activeInterceptChannel);
+            activeInterceptChannel = null;
+        }
+    }
+
+    watch(
+        [mode, interceptMyChatScope, () => play.value?.status],
+        ([currentMode, scope, status]) => {
+            if (watching || currentMode !== 'intercept' || status !== 'playing' || !scope) {
+                leaveInterceptChannel();
+
+                return;
+            }
+            const nextChannel = `games.${gameId}.intercept.${scope}`;
+            if (activeInterceptChannel === nextChannel) {
+                return;
+            }
+            leaveInterceptChannel();
+            activeInterceptChannel = nextChannel;
+            echo()
+                .private(nextChannel)
+                .listen('.intercept.message', (message: GameInterceptMessage) => {
+                    if (!interceptMessages.value.some((m) => m.id === message.id)) {
+                        interceptMessages.value = [...interceptMessages.value, message].slice(-50);
+                    }
+                });
+        },
+    );
+
     function leave(): void {
         if (watching) {
             stopWatchingGamePlay(gameId);
@@ -771,9 +914,8 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         if (watching) {
             echo().leave(spectatorsChannelName);
         }
+        leaveInterceptChannel();
     }
-
-    /* A spectator no longer listed may have been excluded: their screen asks at once (410 then). */
     watch(
         () => play.value?.spectators.some((spectator) => spectator.id === auth.user?.id) ?? false,
         (isListed, wasListed) => {
@@ -804,6 +946,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         if (watching) {
             echo().leave(spectatorsChannelName);
         }
+        leaveInterceptChannel();
     });
 
     return {
@@ -825,6 +968,12 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         impostorRound,
         impostorMyRole,
         impostorMyVote,
+        intercept,
+        interceptRound,
+        interceptMyRole,
+        interceptMyTeam,
+        interceptMyChatScope,
+        interceptMessages,
         turn,
         isDrawer,
         hasGuessed,
@@ -859,5 +1008,20 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         guessImpostorWord,
         nextImpostorRound,
         reportImpostor,
+        pickInterceptTeam,
+        shuffleInterceptTeams,
+        pickInterceptWord,
+        createInterceptClue,
+        removeInterceptClue,
+        voteOnInterceptClue,
+        orderInterceptClues,
+        readyIntercept,
+        proposeClueMatch,
+        voteClueMatch,
+        sendInterceptGuess,
+        voteOnInterceptGuess,
+        validateClueGuess,
+        sayInterceptMessage,
+        nextInterceptRound,
     };
 }

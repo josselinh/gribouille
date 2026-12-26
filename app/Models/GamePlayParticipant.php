@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\GameTeam;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 
@@ -13,6 +14,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $score
  * @property int $turn_order
+ * @property ?GameTeam $team
  * @property ?Carbon $last_seen_at
  * @property ?Carbon $excluded_at
  */
@@ -30,6 +32,7 @@ class GamePlayParticipant extends Pivot
         return [
             'score' => 'integer',
             'turn_order' => 'integer',
+            'team' => GameTeam::class,
             'last_seen_at' => 'datetime',
             'excluded_at' => 'datetime',
         ];

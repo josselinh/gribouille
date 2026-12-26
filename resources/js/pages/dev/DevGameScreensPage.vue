@@ -191,6 +191,15 @@ const baseSettings = {
     impostor_laps: 2,
     voting_seconds: 60,
     guessing_seconds: 20,
+    intercept_rounds: 3,
+    intercept_clues_count: 3,
+    intercept_max_guesses: 3,
+    intercept_clue_reveal_mode: 'one_by_one' as const,
+    intercept_guessers_per_team: 1,
+    intercept_choosing_seconds: 30,
+    intercept_writing_seconds: 120,
+    intercept_comparing_seconds: 60,
+    intercept_guessing_seconds: 60,
 };
 
 const mockGame = computed<Game>(

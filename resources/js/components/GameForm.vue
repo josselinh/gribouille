@@ -17,6 +17,7 @@ import {
     GAME_DESCRIPTION_MAX_LENGTH,
     GAME_DURATIONS_MINUTES,
     GAME_IMPOSTOR_MIN_CAPACITY,
+    GAME_INTERCEPT_MIN_CAPACITY,
     GAME_MAX_CAPACITY,
     GAME_MAX_MONTHS_AHEAD,
     GAME_MIN_CAPACITY,
@@ -186,6 +187,9 @@ watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: 
 
 /** A game edited keeps a seat for each player registered; Telephone requires 3+, Impostor requires 4+. */
 const modeMinCapacity = computed(() => {
+    if (place.mode === 'intercept') {
+        return GAME_INTERCEPT_MIN_CAPACITY;
+    }
     if (place.mode === 'impostor') {
         return GAME_IMPOSTOR_MIN_CAPACITY;
     }
@@ -290,7 +294,7 @@ function firstErrorStep(errors: Partial<Record<string, string>>): 1 | 2 | 3 | 4 
     if (errors.mode) {
         return 1;
     }
-    if (errors.capacity || errors.turn_seconds || errors.description_seconds || errors.max_chain_steps || errors.impostor_laps || errors.voting_seconds || errors.guessing_seconds || errors.word_choices || errors.choosing_seconds || errors.revealed_letters || errors.score_threshold) {
+    if (errors.capacity || errors.turn_seconds || errors.description_seconds || errors.max_chain_steps || errors.impostor_laps || errors.voting_seconds || errors.guessing_seconds || errors.intercept_rounds || errors.intercept_clues_count || errors.intercept_max_guesses || errors.intercept_clue_reveal_mode || errors.intercept_guessers_per_team || errors.word_choices || errors.choosing_seconds || errors.revealed_letters || errors.score_threshold) {
         return 2;
     }
     if (errors.word_group_ids) {

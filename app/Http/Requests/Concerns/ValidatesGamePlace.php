@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Concerns;
 
+use App\Enums\GameInterceptClueRevealMode;
 use App\Enums\GameMode;
 use App\Models\Game;
 use App\Models\GamePlay;
@@ -21,14 +22,17 @@ trait ValidatesGamePlace
         $mode = $this->gameMode();
         $isTelephone = $mode === GameMode::Telephone;
         $isImpostor = $mode === GameMode::Impostor;
+        $isIntercept = $mode === GameMode::Intercept;
         $isGuessing = $mode === GameMode::Guessing;
 
         return [
             'mode' => ['required', Rule::enum(GameMode::class)],
             'score_threshold' => ['nullable', 'integer', 'min:-'.Game::MAX_SCORE_THRESHOLD_DISTANCE, 'max:'.Game::MAX_SCORE_THRESHOLD],
-            'turn_seconds' => $isImpostor
-                ? ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_TURN_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_TURN_SECONDS]
-                : ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
+            'turn_seconds' => match (true) {
+                $isImpostor => ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_TURN_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_TURN_SECONDS],
+                $isIntercept => ['nullable', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
+                default => ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
+            },
             'choosing_seconds' => $isGuessing ? ['required', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)] : ['nullable', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)],
             'word_choices' => $isGuessing ? ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES] : ['nullable', 'integer', 'min:0', 'max:'.GamePlay::MAX_WORD_CHOICES],
             'revealed_letters' => $isGuessing ? ['required', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS] : ['nullable', 'integer', 'min:0', 'max:'.GamePlay::MAX_REVEALED_LETTERS],
@@ -48,6 +52,25 @@ trait ValidatesGamePlace
             'guessing_seconds' => $isImpostor
                 ? ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_GUESSING_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_GUESSING_SECONDS]
                 : ['nullable', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_GUESSING_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_GUESSING_SECONDS],
+            'intercept_rounds' => $isIntercept
+                ? ['required', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_ROUNDS, 'max:'.GamePlay::INTERCEPT_MAX_ROUNDS]
+                : ['nullable', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_ROUNDS, 'max:'.GamePlay::INTERCEPT_MAX_ROUNDS],
+            'intercept_clues_count' => $isIntercept
+                ? ['required', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_CLUES, 'max:'.GamePlay::INTERCEPT_MAX_CLUES]
+                : ['nullable', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_CLUES, 'max:'.GamePlay::INTERCEPT_MAX_CLUES],
+            'intercept_max_guesses' => $isIntercept
+                ? ['required', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_GUESSES, 'max:'.GamePlay::INTERCEPT_MAX_GUESSES]
+                : ['nullable', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_GUESSES, 'max:'.GamePlay::INTERCEPT_MAX_GUESSES],
+            'intercept_clue_reveal_mode' => $isIntercept
+                ? ['required', Rule::enum(GameInterceptClueRevealMode::class)]
+                : ['nullable', Rule::enum(GameInterceptClueRevealMode::class)],
+            'intercept_guessers_per_team' => $isIntercept
+                ? ['required', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_GUESSERS_PER_TEAM, 'max:'.GamePlay::INTERCEPT_MAX_GUESSERS_PER_TEAM]
+                : ['nullable', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_GUESSERS_PER_TEAM, 'max:'.GamePlay::INTERCEPT_MAX_GUESSERS_PER_TEAM],
+            'intercept_choosing_seconds' => ['nullable', 'integer', Rule::in(GamePlay::INTERCEPT_CHOOSING_SECONDS)],
+            'intercept_writing_seconds' => ['nullable', 'integer', Rule::in(GamePlay::INTERCEPT_WRITING_SECONDS)],
+            'intercept_comparing_seconds' => ['nullable', 'integer', Rule::in(GamePlay::INTERCEPT_COMPARING_SECONDS)],
+            'intercept_guessing_seconds' => ['nullable', 'integer', Rule::in(GamePlay::INTERCEPT_GUESSING_SECONDS)],
         ];
     }
 
@@ -79,6 +102,15 @@ trait ValidatesGamePlace
             'impostor_laps' => __('fields.impostor_laps'),
             'voting_seconds' => __('fields.voting_seconds'),
             'guessing_seconds' => __('fields.guessing_seconds'),
+            'intercept_rounds' => __('fields.intercept_rounds'),
+            'intercept_clues_count' => __('fields.intercept_clues_count'),
+            'intercept_max_guesses' => __('fields.intercept_max_guesses'),
+            'intercept_clue_reveal_mode' => __('fields.intercept_clue_reveal_mode'),
+            'intercept_guessers_per_team' => __('fields.intercept_guessers_per_team'),
+            'intercept_choosing_seconds' => __('fields.intercept_choosing_seconds'),
+            'intercept_writing_seconds' => __('fields.intercept_writing_seconds'),
+            'intercept_comparing_seconds' => __('fields.intercept_comparing_seconds'),
+            'intercept_guessing_seconds' => __('fields.intercept_guessing_seconds'),
         ];
     }
 
@@ -102,13 +134,14 @@ trait ValidatesGamePlace
         $mode = $this->gameMode();
         $isTelephone = $mode === GameMode::Telephone;
         $isImpostor = $mode === GameMode::Impostor;
+        $isIntercept = $mode === GameMode::Intercept;
         $isGuessing = $mode === GameMode::Guessing;
         $optionalNumber = fn (string $key): ?int => $this->validated($key) === null ? null : (int) $this->validated($key);
 
         return [
             'mode' => $mode,
             'score_threshold' => $optionalNumber('score_threshold'),
-            'turn_seconds' => (int) $this->validated('turn_seconds'),
+            'turn_seconds' => (int) ($this->validated('turn_seconds') ?? 80),
             'choosing_seconds' => (int) ($this->validated('choosing_seconds') ?? 15),
             'word_choices' => (int) ($this->validated('word_choices') ?? 3),
             'revealed_letters' => (int) ($this->validated('revealed_letters') ?? 0),
@@ -120,6 +153,17 @@ trait ValidatesGamePlace
             'impostor_laps' => $isImpostor ? (int) $this->validated('impostor_laps') : 2,
             'voting_seconds' => $isImpostor ? (int) $this->validated('voting_seconds') : 60,
             'guessing_seconds' => $isImpostor ? (int) $this->validated('guessing_seconds') : 20,
+            'intercept_rounds' => $isIntercept ? (int) $this->validated('intercept_rounds') : 3,
+            'intercept_clues_count' => $isIntercept ? (int) $this->validated('intercept_clues_count') : 3,
+            'intercept_max_guesses' => $isIntercept ? (int) $this->validated('intercept_max_guesses') : 3,
+            'intercept_clue_reveal_mode' => $isIntercept
+                ? GameInterceptClueRevealMode::from((string) $this->validated('intercept_clue_reveal_mode'))
+                : GameInterceptClueRevealMode::OneByOne,
+            'intercept_guessers_per_team' => $isIntercept ? (int) $this->validated('intercept_guessers_per_team') : 1,
+            'intercept_choosing_seconds' => $isIntercept ? $optionalNumber('intercept_choosing_seconds') : 30,
+            'intercept_writing_seconds' => $isIntercept ? $optionalNumber('intercept_writing_seconds') : 120,
+            'intercept_comparing_seconds' => $isIntercept ? $optionalNumber('intercept_comparing_seconds') : 60,
+            'intercept_guessing_seconds' => $isIntercept ? $optionalNumber('intercept_guessing_seconds') : 60,
         ];
     }
 

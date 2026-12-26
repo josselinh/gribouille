@@ -279,3 +279,111 @@ export async function reportImpostorRound(gameId: string, roundId: string, drawi
 export function impostorRoundDrawingUrl(gameId: string, roundId: string): string {
     return `/api/games/${gameId}/play/impostor/rounds/${roundId}/drawing`;
 }
+
+/** Picks a team in an Intercept lobby (null clears team assignment). */
+export async function chooseInterceptTeam(gameId: string, team: 'a' | 'b' | null): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/team`, { team });
+
+    return data.data;
+}
+
+/** Organizer randomly assigns connected players evenly across Team A and Team B. */
+export async function randomizeInterceptTeams(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/teams/randomize`);
+
+    return data.data;
+}
+
+/** Casts a clue-giver's vote for one of the offered words. */
+export async function voteInterceptWord(gameId: string, wordId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/word`, { word_id: wordId });
+
+    return data.data;
+}
+
+/** Adds a clue proposal for the user's team. */
+export async function addInterceptClue(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues`, { text });
+
+    return data.data;
+}
+
+/** Deletes a clue proposal for the user's team. */
+export async function deleteInterceptClue(gameId: string, clueId: string): Promise<GamePlay> {
+    const { data } = await http.delete<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues/${clueId}`);
+
+    return data.data;
+}
+
+/** Toggles the user's vote on a clue proposal. */
+export async function toggleInterceptClueVote(gameId: string, clueId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues/${clueId}/vote`);
+
+    return data.data;
+}
+
+/** Sets the attacking team's clue reveal order. */
+export async function reorderInterceptClues(gameId: string, clueIds: string[]): Promise<GamePlay> {
+    const { data } = await http.put<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues/order`, { clue_ids: clueIds });
+
+    return data.data;
+}
+
+/** Toggles the user's ready state during clue writing or confrontation. */
+export async function toggleInterceptReady(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/ready`);
+
+    return data.data;
+}
+
+/** Proposes a match between an attacking clue and a defending clue. */
+export async function proposeInterceptMatch(gameId: string, attackingClueId: string, defendingClueId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/matches`, {
+        attacking_clue_id: attackingClueId,
+        defending_clue_id: defendingClueId,
+    });
+
+    return data.data;
+}
+
+/** Votes accept/reject on a clue match proposal. */
+export async function voteInterceptMatch(gameId: string, proposalId: string, accept: boolean): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/matches/${proposalId}/vote`, { accept });
+
+    return data.data;
+}
+
+/** Submits or updates a guesser's guess proposal. */
+export async function submitInterceptGuess(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/guesses`, { text });
+
+    return data.data;
+}
+
+/** Votes for a proposed guess to submit for validation. */
+export async function voteInterceptGuess(gameId: string, guessId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/guesses/${guessId}/vote`);
+
+    return data.data;
+}
+
+/** Casts a unanimity validation vote on a submitted guess. */
+export async function validateInterceptGuess(gameId: string, guessId: string, accept: boolean): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/guesses/${guessId}/validate`, { accept });
+
+    return data.data;
+}
+
+/** Sends a private message to the user's team/role chat scope. */
+export async function sendInterceptMessage(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/messages`, { text });
+
+    return data.data;
+}
+
+/** Organizer advances from round summary to the next round (or ends the play). */
+export async function startNextInterceptRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/next-round`);
+
+    return data.data;
+}
