@@ -25,7 +25,7 @@
         }
     },
     "modes": {
-        "title": "Trois façons de jouer",
+        "title": "Six façons de jouer",
         "guessing": {
             "title": "Dessiner & deviner",
             "description": "Chacun dessine un mot à tour de rôle pendant que les autres le devinent dans le chat. Choisissez la durée des tours, le choix de mots et les indices."
@@ -37,6 +37,18 @@
         "impostor": {
             "title": "Imposteur",
             "description": "Dessinez un trait par tour sur une toile partagée pendant qu’un imposteur bluffe. Votez pour le démasquer — et méfiez-vous de sa devinette de dernière chance !"
+        },
+        "intercept": {
+            "title": "Interception",
+            "description": "Deux équipes s’affrontent avec des indices : guidez vos devineurs avec finesse pendant que l’autre équipe tente de deviner vos indices."
+        },
+        "chameleon": {
+            "title": "Caméléon",
+            "description": "Démasquez le bluffeur sur une grille de mots partagée ! Chacun donne un seul mot d’indice — ne soyez pas trop évident, ou le caméléon trouvera le mot."
+        },
+        "codenames": {
+            "title": "Codenames",
+            "description": "Deux équipes s’affrontent sur une grille de 25 mots ! Les maîtres-espions donnent un mot et un chiffre pour relier leurs agents — évitez l’assassin."
         }
     },
     "latest": {

@@ -75,6 +75,9 @@
                 "mode": "游戏模式",
                 "telephone": "传话画画设置",
                 "impostor": "绘画卧底设置",
+                "intercept": "截击线索设置",
+                "chameleon": "变色龙设置",
+                "codenames": "行动代号设置",
                 "turn": "你画我猜设置",
                 "hints": "猜词提示",
                 "drawers": "谁来画",
@@ -92,6 +95,18 @@
                 "impostor": {
                     "label": "绘画卧底",
                     "description": "大家轮流在共享画布上画一笔，其中一名卧底在伪装。"
+                },
+                "intercept": {
+                    "label": "截击线索",
+                    "description": "两队用线索展开对决：巧妙引导己方猜词者，同时对手试图截击你们的提示。"
+                },
+                "chameleon": {
+                    "label": "变色龙",
+                    "description": "大家看到相同的词语网格并各给一条提示，其中一名秘密变色龙在伪装。"
+                },
+                "codenames": {
+                    "label": "行动代号",
+                    "description": "两队根据情报头目的单词提示，竞相找出己方的秘密特工。"
                 }
             },
             "drawSeconds": "绘画时间",
@@ -109,6 +124,35 @@
             "guessingSeconds": "卧底猜词的时间",
             "showsWordGroupImpostor": "向卧底提示类别名称",
             "showsWordGroupImpostorHint": "卧底在伪装时可以看到词语所属的词组名称。",
+            "interceptRounds": "完整回合数（每队每回合进攻一次）",
+            "interceptCluesCount": "每队提示词数量",
+            "interceptMaxGuesses": "每轮最多尝试次数",
+            "interceptRevealMode": "提示揭晓方式",
+            "interceptRevealOneByOne": "逐条揭晓（按所选顺序）",
+            "interceptRevealAll": "一次全部揭晓",
+            "interceptGuessersPerTeam": "每队猜词人数",
+            "interceptChoosingSeconds": "选词时间",
+            "interceptWritingSeconds": "编写与投票提示时间",
+            "interceptComparingSeconds": "比对提示时间",
+            "interceptGuessingSeconds": "猜词时间",
+            "unlimited": "不限时",
+            "turns": "{n} 大轮",
+            "clues": "{n} 个提示",
+            "guesses": "{n} 次尝试",
+            "guessers": "{n} 名猜词者",
+            "showsWordGroupIntercept": "显示词组名称作为类别提示",
+            "showsWordGroupInterceptHint": "作为额外提示显示给猜词者与双方队伍。",
+            "chameleonGridSize": "网格大小",
+            "chameleonWords": "{n} 个词",
+            "chameleonClueLaps": "每轮提示圈数",
+            "chameleonClueSeconds": "每条提示时间",
+            "chameleonVotingSeconds": "投票时间",
+            "chameleonGuessingSeconds": "变色龙猜词时间",
+            "chameleonLaps": "{n} 圈",
+            "codenamesGridSize": "棋盘大小",
+            "codenamesCards": "{n} 张卡",
+            "codenamesClueSeconds": "情报头目提示时间",
+            "codenamesGuessingSeconds": "猜卡时间",
             "preview": {
                 "label": "猜词玩家看到的画面",
                 "word": "butterfly",
@@ -418,7 +462,19 @@
         "impostorLaps": "每轮 {n} 圈绘画",
         "votingSeconds": "{n} 秒投票时间",
         "guessingSeconds": "卧底最后猜词 {n} 秒",
-        "showsWordGroupImpostor": "卧底可以看到类别名称作为提示"
+        "showsWordGroupImpostor": "卧底可以看到类别名称作为提示",
+        "modeIntercept": "模式：截击线索（双队线索对决）",
+        "interceptRounds": "{n} 个完整回合",
+        "interceptCluesCount": "每队 {n} 个提示",
+        "interceptMaxGuesses": "每轮 {n} 次尝试",
+        "interceptRevealOneByOne": "提示按所选顺序逐条揭晓",
+        "interceptRevealAll": "所有提示一次全部揭晓",
+        "interceptGuessersPerTeam": "每队 {n} 名猜词者",
+        "modeChameleon": "模式：变色龙（词语网格卧底）",
+        "chameleonGridSize": "{n} 词网格",
+        "chameleonClueLaps": "{n} 圈提示",
+        "modeCodenames": "模式：行动代号（双队特工棋盘）",
+        "codenamesGridSize": "{n} 张卡片棋盘"
     },
     "alerts": {
         "createButton": "创建提醒",

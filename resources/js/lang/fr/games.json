@@ -75,6 +75,9 @@
                 "mode": "Mode de jeu",
                 "telephone": "Réglages Téléphone arabe",
                 "impostor": "Réglages Imposteur",
+                "intercept": "Réglages Interception",
+                "chameleon": "Réglages Caméléon",
+                "codenames": "Réglages Codenames",
                 "turn": "Réglages Dessiner & deviner",
                 "hints": "Indices pour les joueurs",
                 "drawers": "Qui dessine",
@@ -92,6 +95,18 @@
                 "impostor": {
                     "label": "Imposteur",
                     "description": "Tout le monde trace un trait par tour sur une toile partagée pendant qu’un imposteur bluffe."
+                },
+                "intercept": {
+                    "label": "Interception",
+                    "description": "Deux équipes s’affrontent avec des indices : guidez vos devineurs pendant que l’autre équipe tente d’intercepter vos indices."
+                },
+                "chameleon": {
+                    "label": "Caméléon",
+                    "description": "Tout le monde voit une grille de mots et donne un indice pendant qu’un caméléon secret bluffe."
+                },
+                "codenames": {
+                    "label": "Codenames",
+                    "description": "Deux équipes s’affrontent pour trouver leurs agents grâce aux indices en un mot des maîtres-espions."
                 }
             },
             "drawSeconds": "Temps pour dessiner",
@@ -109,6 +124,35 @@
             "guessingSeconds": "Temps laissé à l’imposteur pour deviner le mot",
             "showsWordGroupImpostor": "Donner la catégorie en indice à l’imposteur",
             "showsWordGroupImpostorHint": "L’imposteur voit le nom du groupe du mot pendant qu’il bluffe.",
+            "interceptRounds": "Tours complets (chaque équipe attaque une fois par tour)",
+            "interceptCluesCount": "Indices par équipe",
+            "interceptMaxGuesses": "Essais max par manche",
+            "interceptRevealMode": "Mode de révélation des indices",
+            "interceptRevealOneByOne": "Un par un (ordre choisi)",
+            "interceptRevealAll": "Tous d’un coup",
+            "interceptGuessersPerTeam": "Devineurs par équipe",
+            "interceptChoosingSeconds": "Temps pour choisir le mot",
+            "interceptWritingSeconds": "Temps pour écrire et voter les indices",
+            "interceptComparingSeconds": "Temps pour comparer les indices",
+            "interceptGuessingSeconds": "Temps pour deviner le mot",
+            "unlimited": "Illimité",
+            "turns": "{n} tour | {n} tours",
+            "clues": "{n} indices",
+            "guesses": "{n} essai | {n} essais",
+            "guessers": "{n} devineur | {n} devineurs",
+            "showsWordGroupIntercept": "Afficher le nom du groupe du mot en indice",
+            "showsWordGroupInterceptHint": "Affiché aux devineurs et aux équipes comme indice supplémentaire.",
+            "chameleonGridSize": "Taille de la grille",
+            "chameleonWords": "{n} mots",
+            "chameleonClueLaps": "Tours d’indices par manche",
+            "chameleonClueSeconds": "Temps par indice",
+            "chameleonVotingSeconds": "Temps pour voter",
+            "chameleonGuessingSeconds": "Temps laissé au caméléon pour deviner",
+            "chameleonLaps": "{n} tour | {n} tours",
+            "codenamesGridSize": "Taille du plateau",
+            "codenamesCards": "{n} cartes",
+            "codenamesClueSeconds": "Temps pour l’indice du maître-espion",
+            "codenamesGuessingSeconds": "Temps pour deviner les cartes",
             "preview": {
                 "label": "Ce que voient les joueurs",
                 "word": "papillon",
@@ -418,7 +462,19 @@
         "impostorLaps": "{n} tour de dessin par manche | {n} tours de dessin par manche",
         "votingSeconds": "{n} secondes pour voter",
         "guessingSeconds": "{n} secondes pour la devinette de dernière chance",
-        "showsWordGroupImpostor": "L’imposteur voit le nom de la catégorie en indice"
+        "showsWordGroupImpostor": "L’imposteur voit le nom de la catégorie en indice",
+        "modeIntercept": "Mode : Interception (duel d’indices en équipes)",
+        "interceptRounds": "{n} tour complet | {n} tours complets",
+        "interceptCluesCount": "{n} indices par équipe",
+        "interceptMaxGuesses": "{n} essai par manche | {n} essais par manche",
+        "interceptRevealOneByOne": "Indices révélés un par un dans l’ordre choisi",
+        "interceptRevealAll": "Tous les indices révélés d’un coup",
+        "interceptGuessersPerTeam": "{n} devineur par équipe | {n} devineurs par équipe",
+        "modeChameleon": "Mode : Caméléon (bluff sur grille de mots)",
+        "chameleonGridSize": "Grille de {n} mots",
+        "chameleonClueLaps": "{n} tour d’indices | {n} tours d’indices",
+        "modeCodenames": "Mode : Codenames (grille d’espions en équipes)",
+        "codenamesGridSize": "Plateau de {n} cartes"
     },
     "alerts": {
         "createButton": "Créer une alerte",
