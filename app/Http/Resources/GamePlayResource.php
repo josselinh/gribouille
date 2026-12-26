@@ -5,6 +5,8 @@ namespace App\Http\Resources;
 use App\Enums\GameInterceptGuessStatus;
 use App\Enums\GameMode;
 use App\Enums\GameTelephoneVoteValue;
+use App\Models\GameChameleonClue;
+use App\Models\GameChameleonVote;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorStroke;
 use App\Models\GameImpostorVote;
@@ -113,6 +115,11 @@ class GamePlayResource extends JsonResource
                 'intercept_writing_seconds' => $this->intercept_writing_seconds,
                 'intercept_comparing_seconds' => $this->intercept_comparing_seconds,
                 'intercept_guessing_seconds' => $this->intercept_guessing_seconds,
+                'chameleon_grid_size' => $this->chameleon_grid_size,
+                'chameleon_clue_laps' => $this->chameleon_clue_laps,
+                'chameleon_clue_seconds' => $this->chameleon_clue_seconds,
+                'chameleon_voting_seconds' => $this->chameleon_voting_seconds,
+                'chameleon_guessing_seconds' => $this->chameleon_guessing_seconds,
             ],
             'launches_at' => $this->launches_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
@@ -146,6 +153,7 @@ class GamePlayResource extends JsonResource
             'telephone' => $this->when($this->mode === GameMode::Telephone, fn (): array => $this->telephoneState($viewer)),
             'impostor' => $this->when($this->mode === GameMode::Impostor, fn (): array => $this->impostorState($viewer)),
             'intercept' => $this->when($this->mode === GameMode::Intercept, fn (): array => $this->interceptState($viewer)),
+            'chameleon' => $this->when($this->mode === GameMode::Chameleon, fn (): array => $this->chameleonState($viewer)),
             'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages(withSpectatorComments: $this->isForSpectator)),
             'server_time' => now()->toIso8601String(),
         ];
@@ -675,6 +683,86 @@ class GamePlayResource extends JsonResource
             'my_team' => $this->when($isPrivateViewer, fn (): ?string => $myTeam),
             'my_chat_scope' => $this->when($isPrivateViewer, fn (): ?string => $myChatScope?->value),
             'messages' => $this->when($isPrivateViewer, fn (): array => $messages),
+        ];
+    }
+
+    /**
+     * Chameleon mode state: hides secret_word_index from chameleon/spectators/broadcasts,
+     * hides chameleon identity until guessing/reveal, and keeps votes secret until voting ends.
+     *
+     * @return array<string, mixed>
+     */
+    private function chameleonState(?User $viewer): array
+    {
+        $round = $this->currentChameleonRound();
+        $isPrivateViewer = $viewer !== null && ! $this->isForRoom && ! $this->isForSpectator;
+        if ($round === null) {
+            return [
+                'round' => null,
+                'my_role' => $this->when($isPrivateViewer, fn (): ?string => null),
+                'my_vote' => $this->when($isPrivateViewer, fn (): ?string => null),
+            ];
+        }
+
+        $isParticipantInRound = $isPrivateViewer && $round->hasPlayer($viewer->getKey());
+        $isChameleon = $isParticipantInRound && $round->chameleon_id === $viewer->getKey();
+        $isInsider = $isParticipantInRound && ! $isChameleon;
+        $isWordPublic = $round->isRevealing() || $round->isEnded();
+        $isChameleonPublic = $isWordPublic || $round->isGuessing();
+
+        $votes = $round->votes()->get();
+        $myVote = $isPrivateViewer
+            ? $votes->firstWhere('voter_id', $viewer->getKey())?->accused_id
+            : null;
+        $clues = $round->clues()->get();
+
+        return [
+            'round' => [
+                'id' => $round->id,
+                'number' => $round->number,
+                'status' => $round->status->value,
+                'grid_words' => collect($round->grid_words ?? [])
+                    ->map(fn (array $entry): array => [
+                        'name' => $entry['name'],
+                        'word_group_name' => $this->shows_word_group ? ($entry['word_group_name'] ?? null) : null,
+                    ])
+                    ->all(),
+                'secret_word_index' => ($isWordPublic || $isInsider) ? $round->secret_word_index : null,
+                'secret_word' => ($isWordPublic || $isInsider) ? $round->secretWord() : null,
+                'chameleon_id' => ($isChameleonPublic || $isChameleon) ? $round->chameleon_id : null,
+                'chameleon_guess_index' => ($isWordPublic || $round->isGuessing()) ? $round->chameleon_guess_index : null,
+                'player_ids' => $round->player_ids ?? [],
+                'total_laps' => $round->total_laps,
+                'current_lap' => $round->current_lap,
+                'current_turn_index' => $round->current_turn_index,
+                'current_speaker_id' => $round->isGivingClues() ? $round->currentSpeakerId() : null,
+                'outcome' => $round->outcome?->value,
+                'phase_started_at' => $round->phase_started_at?->toIso8601String(),
+                'phase_ends_at' => $round->phase_ends_at?->toIso8601String(),
+                'clues' => $clues
+                    ->map(fn (GameChameleonClue $clue): array => [
+                        'id' => $clue->id,
+                        'lap' => $clue->lap,
+                        'turn_index' => $clue->turn_index,
+                        'author_id' => $clue->author_id,
+                        'text' => $clue->text,
+                    ])
+                    ->all(),
+                'votes_count' => $votes->count(),
+                'voted_user_ids' => $votes->pluck('voter_id')->values()->all(),
+                'votes' => $round->isVoting() ? [] : $votes
+                    ->map(fn (GameChameleonVote $vote): array => [
+                        'voter_id' => $vote->voter_id,
+                        'accused_id' => $vote->accused_id,
+                    ])
+                    ->all(),
+            ],
+            'my_role' => $this->when($isPrivateViewer, fn (): ?string => match (true) {
+                $isChameleon => 'chameleon',
+                $isInsider => 'insider',
+                default => null,
+            }),
+            'my_vote' => $this->when($isPrivateViewer, fn (): ?string => $myVote),
         ];
     }
 }

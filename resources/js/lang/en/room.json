@@ -225,6 +225,35 @@
         "enter": "Enter fullscreen",
         "exit": "Exit fullscreen"
     },
+    "chameleon": {
+        "round": "Round {n}",
+        "lap": "Lap {current}/{total}",
+        "roles": {
+            "chameleon": "Chameleon",
+            "insider": "Insider"
+        },
+        "roleHintInsider": "Secret word is highlighted. Give a clue without being too obvious!",
+        "roleHintChameleon": "You are the Chameleon! Blend in with a clever clue.",
+        "cluesTitle": "Clues",
+        "waitingClue": "Waiting for {name}'s clue…",
+        "yourTurnClue": "Your turn! Give a one-word clue.",
+        "cluePlaceholder": "One clue word…",
+        "sendClue": "Send clue",
+        "votingPrompt": "Vote for who you think is the Chameleon.",
+        "votesCount": "{count} / {total} voted",
+        "guessingPrompt": "Chameleon, click the secret word on the grid!",
+        "waitingChameleonGuess": "{name} is trying to guess the secret word…",
+        "secretWord": "Secret word",
+        "chameleonWas": "The Chameleon was {name}",
+        "guessedWord": "Guessed: {word}",
+        "nextRound": "Next round",
+        "outcomes": {
+            "insiders_won": "Insiders win! (+2 pts each)",
+            "chameleon_escaped": "The Chameleon escaped! (+2 pts)",
+            "chameleon_guessed": "Caught, but guessed the word! (+1 pt)",
+            "chameleon_left": "The Chameleon left the room."
+        }
+    },
     "intercept": {
         "teamA": "Team A",
         "teamB": "Team B",

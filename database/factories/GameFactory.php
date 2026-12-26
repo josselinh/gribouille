@@ -98,6 +98,22 @@ class GameFactory extends Factory
     }
 
     /**
+     * Played on Gribouille in Chameleon mode.
+     */
+    public function chameleon(): static
+    {
+        return $this->state(fn (): array => [
+            'mode' => GameMode::Chameleon,
+            'capacity' => 6,
+            'chameleon_grid_size' => 16,
+            'chameleon_clue_laps' => 1,
+            'chameleon_clue_seconds' => 45,
+            'chameleon_voting_seconds' => 60,
+            'chameleon_guessing_seconds' => 30,
+        ]);
+    }
+
+    /**
      * Registers the organizer, as planning a game does, and gives the game a public group of the organizer in its
      * language unless `on()` gave it groups.
      */

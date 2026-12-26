@@ -101,6 +101,14 @@ const roomRules = computed(() => {
             room.shows_word_group ? t('games.rules.showsWordGroup') : null,
         ].filter((rule): rule is string => rule !== null);
     }
+    if (room.mode === 'chameleon') {
+        return [
+            t('games.rules.modeChameleon'),
+            t('games.rules.chameleonGridSize', { n: room.chameleon_grid_size }),
+            t('games.rules.chameleonClueLaps', { n: room.chameleon_clue_laps }, room.chameleon_clue_laps),
+            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
     if (room.mode === 'intercept') {
         return [
             t('games.rules.modeIntercept'),

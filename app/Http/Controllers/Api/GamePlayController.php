@@ -14,6 +14,9 @@ use App\Http\Requests\ReorderInterceptCluesRequest;
 use App\Http\Requests\ReportGameDrawingRequest;
 use App\Http\Requests\SendGameCommentRequest;
 use App\Http\Requests\SendGameMessageRequest;
+use App\Http\Requests\SubmitChameleonClueRequest;
+use App\Http\Requests\SubmitChameleonGuessRequest;
+use App\Http\Requests\SubmitChameleonVoteRequest;
 use App\Http\Requests\SubmitImpostorGuessRequest;
 use App\Http\Requests\SubmitImpostorStrokeRequest;
 use App\Http\Requests\SubmitImpostorVoteRequest;
@@ -618,6 +621,49 @@ class GamePlayController extends Controller
         $play = $this->openPlayOf($game);
         if (! $play->startNextInterceptRound()) {
             throw ValidationException::withMessages(['intercept' => __('games.play.cannot_start_intercept_round')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function submitChameleonClue(SubmitChameleonClueRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->submitChameleonClue($request->user(), $request->validated('text'))) {
+            throw ValidationException::withMessages(['text' => __('games.play.cannot_submit_chameleon_clue')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function voteChameleon(SubmitChameleonVoteRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        $accused = User::query()->find($request->validated('accused_id'));
+        if ($accused === null || ! $play->voteChameleon($request->user(), $accused)) {
+            throw ValidationException::withMessages(['chameleon' => __('games.play.cannot_vote')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function submitChameleonGuess(SubmitChameleonGuessRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->submitChameleonGuess($request->user(), (int) $request->validated('word_index'))) {
+            throw ValidationException::withMessages(['word_index' => __('games.play.cannot_guess')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function startNextChameleonRound(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->startNextChameleonRound()) {
+            throw ValidationException::withMessages(['chameleon' => __('games.play.cannot_start_chameleon_round')]);
         }
 
         return new GamePlayResource($play);

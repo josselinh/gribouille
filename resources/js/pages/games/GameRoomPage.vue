@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import GameRoomChameleon from '@/components/GameRoomChameleon.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
@@ -42,6 +43,9 @@ const {
     interceptMyTeam,
     interceptMyChatScope,
     interceptMessages,
+    chameleonRound,
+    chameleonMyRole,
+    chameleonMyVote,
     turn,
     lines,
     channel,
@@ -372,6 +376,28 @@ function confirmLeave(): void {
             :vote-guess="room.voteOnInterceptGuess"
             :validate-guess="room.validateClueGuess"
             :next-round="room.nextInterceptRound"
+            @toggle-pause="togglePause"
+            @request-end="isConfirmingEnd = true"
+            @leave="leave"
+        />
+
+        <GameRoomChameleon
+            v-else-if="mode === 'chameleon'"
+            :round="chameleonRound"
+            :my-role="chameleonMyRole"
+            :my-vote="chameleonMyVote"
+            :my-id="myId"
+            :my-votes="myVotes"
+            :participants="play.participants"
+            :lines="lines"
+            :is-organizer="isOrganizer"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            :send="room.say"
+            :submit-clue="room.sendChameleonClue"
+            :vote="room.castChameleonVote"
+            :submit-guess="room.guessChameleonWord"
+            :next-round="room.nextChameleonRound"
             @toggle-pause="togglePause"
             @request-end="isConfirmingEnd = true"
             @leave="leave"

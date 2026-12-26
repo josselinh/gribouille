@@ -27,10 +27,13 @@ import {
     sendGameMessage,
     sendInterceptMessage,
     startGamePlay,
+    startNextChameleonRound,
     startNextImpostorRound,
     startNextInterceptRound,
     startNextTelephoneRound,
     stopWatchingGamePlay,
+    submitChameleonClue,
+    submitChameleonGuess,
     submitImpostorGuess,
     submitImpostorStroke,
     submitInterceptGuess,
@@ -39,6 +42,7 @@ import {
     toggleInterceptReady,
     unreadyTelephoneStep,
     validateInterceptGuess,
+    voteChameleon,
     voteImpostor,
     voteInterceptGuess,
     voteInterceptMatch,
@@ -49,7 +53,7 @@ import {
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
-import type { GameChatMessage, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameInterceptChatScope, GameInterceptMessage, GameInterceptRound, GameInterceptState, GameMode, GamePlay, GamePlayParticipant, GameTeam, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
+import type { GameChameleonRound, GameChameleonState, GameChatMessage, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameInterceptChatScope, GameInterceptMessage, GameInterceptRound, GameInterceptState, GameMode, GamePlay, GamePlayParticipant, GameTeam, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
 
 /** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
 export const ROOM_PRESENCE_INTERVAL_MS = 15000;
@@ -181,6 +185,10 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     const interceptMyTeam = computed<GameTeam | null>(() => intercept.value?.my_team ?? null);
     const interceptMyChatScope = computed<GameInterceptChatScope | null>(() => intercept.value?.my_chat_scope ?? null);
     const interceptMessages = ref<GameInterceptMessage[]>([]);
+    const chameleon = computed<GameChameleonState | null>(() => play.value?.chameleon ?? null);
+    const chameleonRound = computed<GameChameleonRound | null>(() => chameleon.value?.round ?? null);
+    const chameleonMyRole = computed<'chameleon' | 'insider' | null>(() => chameleon.value?.my_role ?? null);
+    const chameleonMyVote = computed<string | null>(() => chameleon.value?.my_vote ?? null);
     const turn = computed<GameTurn | null>(() => play.value?.turn ?? null);
     const isDrawer = computed(() => turn.value !== null && turn.value.drawer_id === myId.value && turn.value.status !== 'ended');
     const hasGuessed = computed(() => turn.value?.guesses.some((guess) => guess.user_id === myId.value) ?? false);
@@ -240,6 +248,17 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
                 round.status === 'comparing_clues' ||
                 round.status === 'guessing'
             ) {
+                return Date.parse(round.phase_ends_at);
+            }
+
+            return null;
+        }
+        if (mode.value === 'chameleon') {
+            const round = chameleonRound.value;
+            if (round === null || !round.phase_ends_at) {
+                return null;
+            }
+            if (round.status === 'giving_clues' || round.status === 'voting' || round.status === 'guessing') {
                 return Date.parse(round.phase_ends_at);
             }
 
@@ -572,15 +591,17 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
                 nextImpostorRound?.status !== previousImpostorRound?.status ||
                 nextImpostorRound?.strokes_count !== previousImpostorRound?.strokes_count);
         const needsInterceptState = state.mode === 'intercept';
+        const needsChameleonState = state.mode === 'chameleon';
         const needsOwnState =
             state.status === 'ended' ||
             needsTelephoneState ||
             needsImpostorState ||
             needsInterceptState ||
+            needsChameleonState ||
             (next !== null && (next.id !== previousTurn?.id || next.status !== previousTurn.status) && (next.drawer_id === myId.value || hasGuessed.value));
         if (needsOwnState) {
             if (watching) {
-                if (needsImpostorState || needsInterceptState) {
+                if (needsImpostorState || needsInterceptState || needsChameleonState) {
                     void markPresent();
                 }
             } else {
@@ -815,6 +836,22 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         apply(await startNextInterceptRound(gameId), true);
     }
 
+    async function sendChameleonClue(text: string): Promise<void> {
+        apply(await submitChameleonClue(gameId, text), true);
+    }
+
+    async function castChameleonVote(accusedId: string): Promise<void> {
+        apply(await voteChameleon(gameId, accusedId), true);
+    }
+
+    async function guessChameleonWord(wordIndex: number): Promise<void> {
+        apply(await submitChameleonGuess(gameId, wordIndex), true);
+    }
+
+    async function nextChameleonRound(): Promise<void> {
+        apply(await startNextChameleonRound(gameId), true);
+    }
+
     /* Keep local private team chat synced from server payloads. */
     watch(
         () => play.value?.intercept?.messages,
@@ -974,6 +1011,10 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         interceptMyTeam,
         interceptMyChatScope,
         interceptMessages,
+        chameleon,
+        chameleonRound,
+        chameleonMyRole,
+        chameleonMyVote,
         turn,
         isDrawer,
         hasGuessed,
@@ -1023,5 +1064,9 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         validateClueGuess,
         sayInterceptMessage,
         nextInterceptRound,
+        sendChameleonClue,
+        castChameleonVote,
+        guessChameleonWord,
+        nextChameleonRound,
     };
 }

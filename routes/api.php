@@ -190,6 +190,10 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('intercept/guesses/{guess}/validate', 'validateInterceptGuess')->name('intercept.guesses.validate');
             Route::post('intercept/messages', 'sendInterceptMessage')->middleware('throttle:60,1')->name('intercept.messages');
             Route::post('intercept/next-round', 'startNextInterceptRound')->name('intercept.next-round');
+            Route::post('chameleon/clue', 'submitChameleonClue')->name('chameleon.clue');
+            Route::post('chameleon/vote', 'voteChameleon')->name('chameleon.vote');
+            Route::post('chameleon/guess', 'submitChameleonGuess')->name('chameleon.guess');
+            Route::post('chameleon/next-round', 'startNextChameleonRound')->name('chameleon.next-round');
         });
         Route::put('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'store'])->name('games.play.drawing.store');
         Route::put('games/{game}/play/impostor/rounds/{round}/drawing', [GameDrawingController::class, 'storeImpostorRound'])->name('games.play.impostor.drawing.store');

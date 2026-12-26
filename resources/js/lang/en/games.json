@@ -76,6 +76,7 @@
                 "telephone": "Telephone settings",
                 "impostor": "Impostor settings",
                 "intercept": "Intercept settings",
+                "chameleon": "Chameleon settings",
                 "turn": "Draw & guess settings",
                 "hints": "Hints for guessers",
                 "drawers": "Who draws",
@@ -97,6 +98,10 @@
                 "intercept": {
                     "label": "Intercept",
                     "description": "Two teams duel with clues: guide your guessers while opponents try to intercept your hints."
+                },
+                "chameleon": {
+                    "label": "Chameleon",
+                    "description": "Everyone sees a word grid and gives one clue while a secret chameleon bluffs."
                 }
             },
             "drawSeconds": "Time to draw",
@@ -132,6 +137,13 @@
             "guessers": "{n} guesser | {n} guessers",
             "showsWordGroupIntercept": "Show the word's group name as a category hint",
             "showsWordGroupInterceptHint": "Shown to guessers and teams as an extra hint.",
+            "chameleonGridSize": "Grid size",
+            "chameleonWords": "{n} words",
+            "chameleonClueLaps": "Clue laps per round",
+            "chameleonClueSeconds": "Time per clue",
+            "chameleonVotingSeconds": "Time to vote",
+            "chameleonGuessingSeconds": "Time for the chameleon to guess",
+            "chameleonLaps": "{n} lap | {n} laps",
             "preview": {
                 "label": "What guessers see",
                 "word": "butterfly",
@@ -448,7 +460,10 @@
         "interceptMaxGuesses": "{n} attempt per round | {n} attempts per round",
         "interceptRevealOneByOne": "Clues revealed one by one in chosen order",
         "interceptRevealAll": "All clues revealed at once",
-        "interceptGuessersPerTeam": "{n} guesser per team | {n} guessers per team"
+        "interceptGuessersPerTeam": "{n} guesser per team | {n} guessers per team",
+        "modeChameleon": "Mode: Chameleon (word grid bluff)",
+        "chameleonGridSize": "{n}-word grid",
+        "chameleonClueLaps": "{n} clue lap | {n} clue laps"
     },
     "alerts": {
         "createButton": "Create alert",

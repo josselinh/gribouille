@@ -200,6 +200,11 @@ const baseSettings = {
     intercept_writing_seconds: 120,
     intercept_comparing_seconds: 60,
     intercept_guessing_seconds: 60,
+    chameleon_grid_size: 16,
+    chameleon_clue_laps: 1,
+    chameleon_clue_seconds: 45,
+    chameleon_voting_seconds: 60,
+    chameleon_guessing_seconds: 30,
 };
 
 const mockGame = computed<Game>(

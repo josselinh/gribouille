@@ -19,6 +19,9 @@ enum GameMode: string
     /** Two teams compete: clue-givers guide guessers while opponents try to intercept the clues. */
     case Intercept = 'intercept';
 
+    /** Everyone sees a word grid and gives one clue while a secret chameleon bluffs. */
+    case Chameleon = 'chameleon';
+
     public function minPlayers(): int
     {
         return match ($this) {
@@ -26,6 +29,7 @@ enum GameMode: string
             self::Telephone => 3,
             self::Impostor => 3,
             self::Intercept => 4,
+            self::Chameleon => 3,
         };
     }
 

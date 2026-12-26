@@ -489,7 +489,7 @@ export interface GameWordSettings {
 }
 
 /** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
-export type GameMode = 'guessing' | 'telephone' | 'impostor' | 'intercept';
+export type GameMode = 'guessing' | 'telephone' | 'impostor' | 'intercept' | 'chameleon';
 
 export type GameTeam = 'a' | 'b';
 
@@ -543,6 +543,16 @@ export interface GameRoomSettings {
     intercept_comparing_seconds: number | null;
     /** Optional guessing timer in seconds (null = unlimited). */
     intercept_guessing_seconds: number | null;
+    /** Number of words in the Chameleon grid (9, 12, or 16). */
+    chameleon_grid_size: number;
+    /** Number of clue laps per round in Chameleon mode. */
+    chameleon_clue_laps: number;
+    /** Optional clue timer per player in Chameleon mode (null = unlimited). */
+    chameleon_clue_seconds: number | null;
+    /** Optional voting timer in Chameleon mode (null = unlimited). */
+    chameleon_voting_seconds: number | null;
+    /** Optional chameleon guess timer in Chameleon mode (null = unlimited). */
+    chameleon_guessing_seconds: number | null;
 }
 
 export interface Game {
@@ -705,8 +715,66 @@ export interface GameResults {
     telephone_rounds?: GameTelephoneResultRound[];
     impostor_rounds?: GameImpostorResultRound[];
     intercept_rounds?: GameInterceptResultRound[];
+    chameleon_rounds?: GameChameleonResultRound[];
     team_a_score?: number;
     team_b_score?: number;
+}
+
+export type GameChameleonRoundStatus = 'giving_clues' | 'voting' | 'guessing' | 'revealing' | 'ended';
+
+export type GameChameleonOutcome = 'insiders_won' | 'chameleon_escaped' | 'chameleon_guessed' | 'chameleon_left';
+
+export interface GameChameleonClue {
+    id: string;
+    lap: number;
+    turn_index: number;
+    author_id: string | null;
+    text: string;
+}
+
+export interface GameChameleonRound {
+    id: string;
+    number: number;
+    status: GameChameleonRoundStatus;
+    grid_words: { name: string; word_group_name: string | null }[];
+    secret_word_index: number | null;
+    secret_word: string | null;
+    chameleon_id: string | null;
+    chameleon_guess_index: number | null;
+    player_ids: string[];
+    total_laps: number;
+    current_lap: number;
+    current_turn_index: number;
+    current_speaker_id: string | null;
+    outcome: GameChameleonOutcome | null;
+    phase_started_at: string | null;
+    phase_ends_at: string | null;
+    clues: GameChameleonClue[];
+    votes_count: number;
+    voted_user_ids: string[];
+    votes: { voter_id: string; accused_id: string }[];
+}
+
+export interface GameChameleonState {
+    round: GameChameleonRound | null;
+    my_role?: 'chameleon' | 'insider' | null;
+    my_vote?: string | null;
+}
+
+export interface GameChameleonResultRound {
+    id: string;
+    number: number;
+    secret_word: string;
+    secret_word_group_name: string | null;
+    chameleon: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    guessed_word: string | null;
+    outcome: GameChameleonOutcome | null;
+    clues: {
+        id: string;
+        lap: number;
+        author: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+        text: string;
+    }[];
 }
 
 export interface GameInterceptClue {
@@ -1017,6 +1085,8 @@ export interface GamePlay {
     impostor?: GameImpostorState;
     /** Present in Intercept mode. */
     intercept?: GameInterceptState;
+    /** Present in Chameleon mode. */
+    chameleon?: GameChameleonState;
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
     server_time: string;

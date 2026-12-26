@@ -2,12 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\GameChameleonRoundStatus;
 use App\Enums\GameGuessingTurnEndReason;
 use App\Enums\GameImpostorRoundStatus;
 use App\Enums\GameInterceptRoundStatus;
 use App\Enums\GameMode;
 use App\Enums\GameTelephoneRoundStatus;
 use App\Models\Game;
+use App\Models\GameChameleonClue;
+use App\Models\GameChameleonRound;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorRound;
 use App\Models\GameInterceptClue;
@@ -115,7 +118,7 @@ class GameResource extends JsonResource
      * The ranking and gallery of an ended play that was launched, or null when there are no results to show.
      * Guests never receive user ids or names: each player is named after their place in the order of the turns.
      *
-     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>, intercept_rounds?: list<array<string, mixed>>, team_a_score?: int, team_b_score?: int}
+     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>, intercept_rounds?: list<array<string, mixed>>, chameleon_rounds?: list<array<string, mixed>>, team_a_score?: int, team_b_score?: int}
      */
     private function playResults(?User $user): ?array
     {
@@ -304,6 +307,48 @@ class GameResource extends JsonResource
                 'telephone_rounds' => [],
                 'impostor_rounds' => [],
                 'intercept_rounds' => $interceptRounds,
+            ];
+        }
+
+        if ($play->mode === GameMode::Chameleon) {
+            $chameleonRounds = $play->chameleonRounds()
+                ->with(['chameleon', 'clues.author'])
+                ->whereIn('status', [GameChameleonRoundStatus::Revealing, GameChameleonRoundStatus::Ended])
+                ->whereNotNull('outcome')
+                ->orderBy('number')
+                ->get()
+                ->map(fn (GameChameleonRound $round): array => [
+                    'id' => $round->id,
+                    'number' => $round->number,
+                    'secret_word' => $round->secretWord(),
+                    'secret_word_group_name' => $play->shows_word_group ? $round->secretWordGroupName() : null,
+                    'chameleon' => $serializeUser($round->chameleon),
+                    'guessed_word' => $round->chameleon_guess_index !== null
+                        ? ($round->grid_words[$round->chameleon_guess_index]['name'] ?? null)
+                        : null,
+                    'outcome' => $round->outcome?->value,
+                    'clues' => $round->clues
+                        ->map(fn (GameChameleonClue $clue): array => [
+                            'id' => $clue->id,
+                            'lap' => $clue->lap,
+                            'author' => $serializeUser($clue->author),
+                            'text' => $clue->text,
+                        ])
+                        ->all(),
+                ])
+                ->all();
+
+            if ($participants->isEmpty() && $chameleonRounds === []) {
+                return null;
+            }
+
+            return [
+                'mode' => $play->mode->value,
+                'participants' => $serializedParticipants,
+                'gallery' => [],
+                'telephone_rounds' => [],
+                'impostor_rounds' => [],
+                'chameleon_rounds' => $chameleonRounds,
             ];
         }
 

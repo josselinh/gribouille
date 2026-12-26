@@ -26,9 +26,11 @@ const auth = useAuthStore();
 const isTelephone = computed(() => props.results.mode === 'telephone' || (props.results.telephone_rounds?.length ?? 0) > 0);
 const isImpostor = computed(() => props.results.mode === 'impostor' || (props.results.impostor_rounds?.length ?? 0) > 0);
 const isIntercept = computed(() => props.results.mode === 'intercept' || (props.results.intercept_rounds?.length ?? 0) > 0);
+const isChameleon = computed(() => props.results.mode === 'chameleon' || (props.results.chameleon_rounds?.length ?? 0) > 0);
 const telephoneRounds = computed(() => props.results.telephone_rounds ?? []);
 const impostorRounds = computed(() => props.results.impostor_rounds ?? []);
 const interceptRounds = computed(() => props.results.intercept_rounds ?? []);
+const chameleonRounds = computed(() => props.results.chameleon_rounds ?? []);
 const interceptTeamA = computed(() => props.results.participants.filter((p) => p.team === 'a'));
 const interceptTeamB = computed(() => props.results.participants.filter((p) => p.team === 'b'));
 const interceptTeamAScore = computed(() => props.results.team_a_score ?? 0);
@@ -319,6 +321,43 @@ const isEnlarged = computed({
                                 </span>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template v-else-if="isChameleon && chameleonRounds.length > 0">
+            <h3 :class="[hasRankedParticipants ? 'mt-6' : 'mt-4', 'font-semibold']">{{ $t('room.intercept.results.roundsTitle') }}</h3>
+            <div class="mt-2 space-y-3">
+                <div
+                    v-for="round in chameleonRounds"
+                    :key="round.id"
+                    class="rounded-xl border border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
+                                {{ $t('room.chameleon.round', { n: round.number }) }}
+                            </span>
+                            <span class="font-semibold">{{ round.secret_word }}</span>
+                            <span v-if="round.secret_word_group_name" class="text-xs text-zinc-500">({{ round.secret_word_group_name }})</span>
+                        </div>
+                        <span v-if="round.outcome" class="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                            {{ $t(`room.chameleon.outcomes.${round.outcome}`) }}
+                        </span>
+                    </div>
+                    <p v-if="round.chameleon" class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                        {{ $t('room.chameleon.chameleonWas', { name: round.chameleon.name }) }}
+                        <template v-if="round.guessed_word"> · {{ $t('room.chameleon.guessedWord', { word: round.guessed_word }) }}</template>
+                    </p>
+                    <div v-if="round.clues.length > 0" class="mt-2 flex flex-wrap gap-1.5">
+                        <span
+                            v-for="clue in round.clues"
+                            :key="clue.id"
+                            class="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+                        >
+                            <strong>{{ clue.author?.name ?? '?' }}:</strong> {{ clue.text }}
+                        </span>
                     </div>
                 </div>
             </div>

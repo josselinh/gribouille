@@ -16,6 +16,7 @@ import {
     GAME_DEFAULT_DURATION_MINUTES,
     GAME_DESCRIPTION_MAX_LENGTH,
     GAME_DURATIONS_MINUTES,
+    GAME_CHAMELEON_MIN_CAPACITY,
     GAME_IMPOSTOR_MIN_CAPACITY,
     GAME_INTERCEPT_MIN_CAPACITY,
     GAME_MAX_CAPACITY,
@@ -187,6 +188,9 @@ watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: 
 
 /** A game edited keeps a seat for each player registered; Telephone requires 3+, Impostor requires 4+. */
 const modeMinCapacity = computed(() => {
+    if (place.mode === 'chameleon') {
+        return GAME_CHAMELEON_MIN_CAPACITY;
+    }
     if (place.mode === 'intercept') {
         return GAME_INTERCEPT_MIN_CAPACITY;
     }

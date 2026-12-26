@@ -50,6 +50,8 @@ return [
         'cannot_validate_intercept_guess' => 'You cannot validate this guess right now.',
         'cannot_send_intercept_message' => 'You cannot send a team message right now.',
         'cannot_start_intercept_round' => 'The next round cannot be started right now.',
+        'cannot_submit_chameleon_clue' => 'This clue cannot be submitted right now.',
+        'cannot_start_chameleon_round' => 'A new round requires at least three connected players and words in the game.',
     ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',

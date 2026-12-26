@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import GameRoomChameleon from '@/components/GameRoomChameleon.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
@@ -26,7 +27,7 @@ const { showToast } = useToasts();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true });
-const { play, mode, telephone, telephoneRound, impostorRound, intercept, interceptRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
+const { play, mode, telephone, telephoneRound, impostorRound, intercept, interceptRound, chameleonRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -211,6 +212,28 @@ function confirmLeave(): void {
             :vote-guess="room.voteOnInterceptGuess"
             :validate-guess="room.validateClueGuess"
             :next-round="room.nextInterceptRound"
+            @leave="leave"
+        />
+
+        <GameRoomChameleon
+            v-else-if="mode === 'chameleon'"
+            :round="chameleonRound"
+            :my-role="null"
+            :my-vote="null"
+            my-id=""
+            :my-votes="[]"
+            :participants="play.participants"
+            :lines="lines"
+            :is-organizer="false"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            watching
+            read-only
+            :send="room.say"
+            :submit-clue="room.sendChameleonClue"
+            :vote="room.castChameleonVote"
+            :submit-guess="room.guessChameleonWord"
+            :next-round="room.nextChameleonRound"
             @leave="leave"
         />
 

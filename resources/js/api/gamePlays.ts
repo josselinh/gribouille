@@ -387,3 +387,31 @@ export async function startNextInterceptRound(gameId: string): Promise<GamePlay>
 
     return data.data;
 }
+
+/** Submits the current speaker's clue in a Chameleon round. */
+export async function submitChameleonClue(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/chameleon/clue`, { text });
+
+    return data.data;
+}
+
+/** Casts a secret accusation vote during a Chameleon round. */
+export async function voteChameleon(gameId: string, accusedId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/chameleon/vote`, { accused_id: accusedId });
+
+    return data.data;
+}
+
+/** Submits the caught chameleon's click-to-guess index on the word grid. */
+export async function submitChameleonGuess(gameId: string, wordIndex: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/chameleon/guess`, { word_index: wordIndex });
+
+    return data.data;
+}
+
+/** Organizer starts the next Chameleon round after reveal. */
+export async function startNextChameleonRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/chameleon/next-round`);
+
+    return data.data;
+}

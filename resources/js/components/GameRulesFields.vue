@@ -3,10 +3,16 @@ import { computed, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import GameModeIcon from '@/components/GameModeIcon.vue';
 import {
+    GAME_CHAMELEON_MIN_CAPACITY,
     GAME_IMPOSTOR_MIN_CAPACITY,
     GAME_INTERCEPT_MIN_CAPACITY,
     GAME_MIN_CAPACITY,
     GAME_TELEPHONE_MIN_CAPACITY,
+    CHAMELEON_CLUE_SECONDS,
+    CHAMELEON_GRID_SIZES,
+    CHAMELEON_GUESSING_SECONDS,
+    CHAMELEON_LAPS,
+    CHAMELEON_VOTING_SECONDS,
     IMPOSTOR_GUESSING_SECONDS,
     IMPOSTOR_LAPS,
     IMPOSTOR_TURN_SECONDS,
@@ -55,12 +61,14 @@ const threshold = computed(() => numberFormat.value.format(settings.value.score_
 const isTelephone = computed(() => settings.value.mode === 'telephone');
 const isImpostor = computed(() => settings.value.mode === 'impostor');
 const isIntercept = computed(() => settings.value.mode === 'intercept');
+const isChameleon = computed(() => settings.value.mode === 'chameleon');
 
 const MODE_MIN_PLAYERS = {
     guessing: GAME_MIN_CAPACITY,
     telephone: GAME_TELEPHONE_MIN_CAPACITY,
     impostor: GAME_IMPOSTOR_MIN_CAPACITY,
     intercept: GAME_INTERCEPT_MIN_CAPACITY,
+    chameleon: GAME_CHAMELEON_MIN_CAPACITY,
 } as const;
 
 watch(
@@ -109,7 +117,7 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                             <legend class="sr-only">{{ $t('games.form.room.groups.mode') }}</legend>
                             <div class="grid gap-2 sm:grid-cols-2">
                                 <label
-                                    v-for="modeOption in (['guessing', 'telephone', 'impostor', 'intercept'] as const)"
+                                    v-for="modeOption in (['guessing', 'telephone', 'impostor', 'intercept', 'chameleon'] as const)"
                                     :key="modeOption"
                                     class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white p-3 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600 has-checked:border-brand-600 has-checked:bg-brand-50 dark:has-checked:border-brand-400 dark:has-checked:bg-brand-950/50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600 dark:has-focus-visible:outline-brand-400 has-disabled:cursor-default has-disabled:hover:border-zinc-200 dark:has-disabled:hover:border-zinc-700"
                                 >
@@ -382,6 +390,81 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                                 <span>
                                     <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.showsWordGroupIntercept') }}</span>
                                     <span class="mt-1 block text-zinc-500 dark:text-zinc-400">{{ $t('games.form.room.showsWordGroupInterceptHint') }}</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </template>
+
+                <template v-else-if="isChameleon">
+                    <!-- Chameleon mode settings. -->
+                    <div class="space-y-2">
+                        <h3 class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.groups.chameleon') }}</h3>
+                        <div :class="groupCardClass">
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.chameleonGridSize') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        <label v-for="size in CHAMELEON_GRID_SIZES" :key="size" :class="chipClass">
+                                            <input v-model.number="settings.chameleon_grid_size" type="radio" name="game-chameleon-grid-size" :value="size" class="sr-only" />
+                                            {{ $t('games.form.room.chameleonWords', { n: size }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.chameleonClueLaps') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        <label v-for="lap in CHAMELEON_LAPS" :key="lap" :class="chipClass">
+                                            <input v-model.number="settings.chameleon_clue_laps" type="radio" name="game-chameleon-laps" :value="lap" class="sr-only" />
+                                            {{ $t('games.form.room.chameleonLaps', lap) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.chameleonClueSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        <label v-for="seconds in CHAMELEON_CLUE_SECONDS" :key="seconds ?? 'none'" :class="chipClass">
+                                            <input v-model="settings.chameleon_clue_seconds" type="radio" name="game-chameleon-clue-seconds" :value="seconds" class="sr-only" />
+                                            {{ seconds === null ? $t('games.form.room.unlimited') : $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.chameleonVotingSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        <label v-for="seconds in CHAMELEON_VOTING_SECONDS" :key="seconds ?? 'none'" :class="chipClass">
+                                            <input v-model="settings.chameleon_voting_seconds" type="radio" name="game-chameleon-voting-seconds" :value="seconds" class="sr-only" />
+                                            {{ seconds === null ? $t('games.form.room.unlimited') : $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.chameleonGuessingSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        <label v-for="seconds in CHAMELEON_GUESSING_SECONDS" :key="seconds ?? 'none'" :class="chipClass">
+                                            <input v-model="settings.chameleon_guessing_seconds" type="radio" name="game-chameleon-guessing-seconds" :value="seconds" class="sr-only" />
+                                            {{ seconds === null ? $t('games.form.room.unlimited') : $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                            </div>
+
+                            <label :class="checkboxRowClass">
+                                <input v-model="settings.shows_word_group" type="checkbox" :class="[checkboxClass, 'mt-0.5']" />
+                                <span>
+                                    <span class="block font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.showsWordGroup') }}</span>
                                 </span>
                             </label>
                         </div>
