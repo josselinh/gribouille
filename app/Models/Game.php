@@ -66,7 +66,6 @@ use Illuminate\Support\Str;
  * @property ?string $description
  * @property GameMode $mode
  * @property ?int $score_threshold
- * @property bool $removes_duplicates
  * @property int $turn_seconds
  * @property int $choosing_seconds
  * @property int $word_choices
@@ -84,7 +83,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'removes_duplicates', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -103,7 +102,7 @@ class Game extends Model
     public const int MAX_SCORE_THRESHOLD_DISTANCE = 1000;
 
     /** Word filtering settings kept for a game played on Gribouille. */
-    public const array WORD_SETTINGS = ['score_threshold', 'removes_duplicates'];
+    public const array WORD_SETTINGS = ['score_threshold'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
     public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds'];
@@ -150,11 +149,10 @@ class Game extends Model
      */
     protected $attributes = [
         'mode' => 'guessing',
-        'removes_duplicates' => true,
         'turn_seconds' => 80,
         'choosing_seconds' => 15,
         'word_choices' => 3,
-        'revealed_letters' => 2,
+        'revealed_letters' => 0,
         'shows_first_letter' => false,
         'shows_word_group' => false,
         'only_organizer_draws' => false,
@@ -181,7 +179,6 @@ class Game extends Model
             'visibility' => Visibility::class,
             'mode' => GameMode::class,
             'score_threshold' => 'integer',
-            'removes_duplicates' => 'boolean',
             'turn_seconds' => 'integer',
             'choosing_seconds' => 'integer',
             'word_choices' => 'integer',

@@ -50,7 +50,6 @@ class TelephoneGamePlayControllerTest extends TestCase
             'capacity' => 6,
             'timezone' => 'Europe/Paris',
             'mode' => GameMode::Telephone->value,
-            'removes_duplicates' => true,
             'turn_seconds' => 60,
             'description_seconds' => 45,
             'max_chain_steps' => 6,

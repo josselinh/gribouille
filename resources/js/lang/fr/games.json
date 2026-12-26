@@ -58,8 +58,7 @@
             "thresholdLabel": "Seuil de score",
             "lowerThreshold": "Abaisser le seuil",
             "raiseThreshold": "Relever le seuil",
-            "threshold": "{threshold} ou moins",
-            "deduplicate": "Supprimer les doublons"
+            "threshold": "{threshold} ou moins"
         },
         "sections": {
             "details": "Présentation",
@@ -95,19 +94,19 @@
                     "description": "Tout le monde trace un trait par tour sur une toile partagée pendant qu’un imposteur bluffe."
                 }
             },
-            "drawSeconds": "Temps de dessin",
+            "drawSeconds": "Temps pour dessiner",
             "minPlayers": "{n}+ joueurs",
-            "descriptionSeconds": "Temps de description",
+            "descriptionSeconds": "Temps pour décrire",
             "maxChainSteps": "Étapes max par manche",
-            "maxChainStepsHint": "Jusqu’à une étape par joueur. Un nombre pair termine les chaînes par une description.",
+            "maxChainStepsHint": "Chaque manche alterne dessin et description. Ce nombre limite la longueur de chaque chaîne (sans dépasser le nombre de joueurs) ; un nombre pair la termine par une description.",
+            "maxChainStepsExample": "Ex. : avec 4 étapes max et 6 joueurs, chaque chaîne s’arrête à 4 étapes (dessin → description → dessin → description) ; avec 3 joueurs, elle s’arrête à 3 étapes (dessin → description → dessin).",
             "maxChainStepsAll": "Une par joueur",
             "steps": "{n} étapes",
-            "showsWordGroupTelephoneHint": "Affiché sur le mot de départ de chaque chaîne, même aux joueurs qui ne voient pas le groupe.",
-            "impostorTurnSeconds": "Temps par trait",
-            "impostorLaps": "Tours de dessin par manche",
-            "laps": "{n} tour | {n} tours",
-            "votingSeconds": "Temps de vote",
-            "guessingSeconds": "Temps de devinette de dernière chance",
+            "impostorTurnSeconds": "Temps pour dessiner un trait",
+            "impostorLaps": "Nombre de traits par joueur",
+            "laps": "{n} trait | {n} traits",
+            "votingSeconds": "Temps pour voter qui est l’imposteur",
+            "guessingSeconds": "Temps laissé à l’imposteur pour deviner le mot",
             "showsWordGroupImpostor": "Donner la catégorie en indice à l’imposteur",
             "showsWordGroupImpostorHint": "L’imposteur voit le nom du groupe du mot pendant qu’il bluffe.",
             "preview": {
@@ -119,7 +118,7 @@
                 "everyoneDraws": "Tout le monde dessine",
                 "onlyOrganizerDraws": "Vous seul dessinez"
             },
-            "turnSeconds": "Durée d’un tour",
+            "turnSeconds": "Temps pour dessiner",
             "choosingSeconds": "Temps pour choisir le mot",
             "seconds": "{n} s",
             "wordChoices": "Mots proposés au dessinateur",
@@ -400,7 +399,6 @@
     "rules": {
         "title": "Règles de la partie",
         "lowScored": "Mots notés {threshold} ou moins exclus",
-        "deduplicated": "Doublons retirés",
         "none": "Tous les mots des groupes sont joués.",
         "turnSeconds": "{n} secondes par tour",
         "choosingSeconds": "{n} secondes pour choisir le mot",

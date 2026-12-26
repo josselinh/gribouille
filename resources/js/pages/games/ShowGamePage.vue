@@ -82,7 +82,6 @@ const wordRules = computed(() => {
     return [
         /* A true minus sign, as `Intl` writes a hyphen in some languages. */
         settings.score_threshold !== null ? t('games.rules.lowScored', { threshold: format.format(settings.score_threshold).replace('-', '\u2212') }) : null,
-        settings.removes_duplicates ? t('games.rules.deduplicated') : null,
     ].filter((rule): rule is string => rule !== null);
 });
 /** On Gribouille, how its room plays, before what its settings change of the words. */

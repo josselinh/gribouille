@@ -46,7 +46,6 @@ class GameNotificationsTest extends TestCase
             'capacity' => 8,
             'timezone' => 'Europe/Paris',
             'mode' => 'guessing',
-            'removes_duplicates' => true,
             'turn_seconds' => 80,
             'choosing_seconds' => 15,
             'word_choices' => 3,

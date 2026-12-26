@@ -41,7 +41,6 @@ class GameFactory extends Factory
             'capacity' => 8,
             'description' => null,
             'score_threshold' => Game::MAX_SCORE_THRESHOLD,
-            'removes_duplicates' => true,
         ];
     }
 

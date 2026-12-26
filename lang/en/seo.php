@@ -9,10 +9,6 @@ return [
         'title' => 'Explore',
         'description' => 'Browse the word lists shared by the community to play live on Gribouille.',
     ],
-    'draw' => [
-        'title' => 'Free draw',
-        'description' => 'Practice your drawing skills or test the tools freely on Gribouille.',
-    ],
     'privacy' => [
         'title' => 'Privacy policy',
         'description' => 'Which data Gribouille keeps about you, why, and how to delete it.',

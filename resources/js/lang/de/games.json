@@ -58,8 +58,7 @@
             "thresholdLabel": "Bewertungsgrenze",
             "lowerThreshold": "Grenze senken",
             "raiseThreshold": "Grenze erhöhen",
-            "threshold": "{threshold} oder weniger",
-            "deduplicate": "Doppelte entfernen"
+            "threshold": "{threshold} oder weniger"
         },
         "sections": {
             "details": "Vorstellung",
@@ -95,19 +94,19 @@
                     "description": "Alle zeichnen pro Zug einen Strich auf eine gemeinsame Leinwand, während ein Hochstapler blufft."
                 }
             },
-            "drawSeconds": "Zeichenzeit",
+            "drawSeconds": "Zeit zum Zeichnen",
             "minPlayers": "{n}+ Spieler",
-            "descriptionSeconds": "Beschreibungszeit",
+            "descriptionSeconds": "Zeit zum Beschreiben",
             "maxChainSteps": "Max. Schritte pro Runde",
-            "maxChainStepsHint": "Bis zu ein Schritt pro Spieler. Eine gerade Zahl beendet die Ketten mit einer Beschreibung.",
+            "maxChainStepsHint": "Jede Runde wechselt zwischen Zeichnen und Beschreiben. Dies begrenzt die Länge jeder Kette (bis zur Spielerzahl); eine gerade Zahl beendet sie mit einer Beschreibung.",
+            "maxChainStepsExample": "Z. B. bei max. 4 Schritten und 6 Spielern stoppt jede Kette bei 4 Schritten (Zeichnen → Beschreiben → Zeichnen → Beschreiben); bei 3 Spielern stoppt sie bei 3 Schritten (Zeichnen → Beschreiben → Zeichnen).",
             "maxChainStepsAll": "Einer pro Spieler",
             "steps": "{n} Schritte",
-            "showsWordGroupTelephoneHint": "Wird beim Startwort jeder Kette angezeigt, auch für Spieler, die die Gruppe nicht sehen.",
-            "impostorTurnSeconds": "Zeit pro Strich",
-            "impostorLaps": "Zeichenrunden pro Spielrunde",
-            "laps": "{n} Runde | {n} Runden",
-            "votingSeconds": "Abstimmungszeit",
-            "guessingSeconds": "Zeit für den letzten Rateversuch",
+            "impostorTurnSeconds": "Zeit für einen Strich",
+            "impostorLaps": "Striche pro Spieler",
+            "laps": "{n} Strich | {n} Striche",
+            "votingSeconds": "Zeit zum Abstimmen, wer der Hochstapler ist",
+            "guessingSeconds": "Zeit für den Hochstapler, das Wort zu erraten",
             "showsWordGroupImpostor": "Dem Hochstapler die Kategorie als Hinweis zeigen",
             "showsWordGroupImpostorHint": "Der Hochstapler sieht den Namen der Wortgruppe, während er blufft.",
             "preview": {
@@ -119,7 +118,7 @@
                 "everyoneDraws": "Alle zeichnen",
                 "onlyOrganizerDraws": "Nur du zeichnest"
             },
-            "turnSeconds": "Dauer einer Runde",
+            "turnSeconds": "Zeit zum Zeichnen",
             "choosingSeconds": "Zeit zum Wählen des Worts",
             "seconds": "{n} s",
             "wordChoices": "Wörter zur Wahl für den Zeichner",
@@ -400,7 +399,6 @@
     "rules": {
         "title": "Regeln des Spiels",
         "lowScored": "Wörter mit {threshold} oder weniger ausgeschlossen",
-        "deduplicated": "Doppelte Wörter entfernt",
         "none": "Alle Wörter der Gruppen werden gespielt.",
         "turnSeconds": "{n} Sekunden pro Runde",
         "choosingSeconds": "{n} Sekunden, um das Wort zu wählen",

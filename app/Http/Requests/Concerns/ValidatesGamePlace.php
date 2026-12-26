@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The rules of a game played on Gribouille: its mode, its mode-specific room settings, and word filtering
- * (`score_threshold`, `removes_duplicates`), chosen when planned and edited until shortly before the start.
+ * (`score_threshold`), chosen when planned and edited until shortly before the start.
  */
 trait ValidatesGamePlace
 {
@@ -26,7 +26,6 @@ trait ValidatesGamePlace
         return [
             'mode' => ['required', Rule::enum(GameMode::class)],
             'score_threshold' => ['nullable', 'integer', 'min:-'.Game::MAX_SCORE_THRESHOLD_DISTANCE, 'max:'.Game::MAX_SCORE_THRESHOLD],
-            'removes_duplicates' => ['required', 'boolean'],
             'turn_seconds' => $isImpostor
                 ? ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_TURN_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_TURN_SECONDS]
                 : ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
@@ -109,11 +108,10 @@ trait ValidatesGamePlace
         return [
             'mode' => $mode,
             'score_threshold' => $optionalNumber('score_threshold'),
-            'removes_duplicates' => $this->boolean('removes_duplicates'),
             'turn_seconds' => (int) $this->validated('turn_seconds'),
             'choosing_seconds' => (int) ($this->validated('choosing_seconds') ?? 15),
             'word_choices' => (int) ($this->validated('word_choices') ?? 3),
-            'revealed_letters' => (int) ($this->validated('revealed_letters') ?? 2),
+            'revealed_letters' => (int) ($this->validated('revealed_letters') ?? 0),
             'shows_first_letter' => $isGuessing && $this->boolean('shows_first_letter'),
             'shows_word_group' => $this->boolean('shows_word_group'),
             'only_organizer_draws' => $isGuessing && $this->boolean('only_organizer_draws'),

@@ -39,7 +39,6 @@ Route::controller(PhoneLoginController::class)->prefix('login/phone')->name('pho
 $pages = function (string $namePrefix = ''): void {
     Route::get('/', 'home');
     Route::get('/explore', 'explore');
-    Route::get('/draw', 'draw');
     Route::get('/privacy', 'privacy');
     Route::get('/login', 'application')->name("{$namePrefix}login");
     Route::get('/connect', 'application');
