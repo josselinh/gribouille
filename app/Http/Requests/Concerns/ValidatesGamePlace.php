@@ -24,6 +24,7 @@ trait ValidatesGamePlace
         $isImpostor = $mode === GameMode::Impostor;
         $isIntercept = $mode === GameMode::Intercept;
         $isChameleon = $mode === GameMode::Chameleon;
+        $isCodenames = $mode === GameMode::Codenames;
         $isGuessing = $mode === GameMode::Guessing;
 
         return [
@@ -31,7 +32,7 @@ trait ValidatesGamePlace
             'score_threshold' => ['nullable', 'integer', 'min:-'.Game::MAX_SCORE_THRESHOLD_DISTANCE, 'max:'.Game::MAX_SCORE_THRESHOLD],
             'turn_seconds' => match (true) {
                 $isImpostor => ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_TURN_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_TURN_SECONDS],
-                $isIntercept, $isChameleon => ['nullable', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
+                $isIntercept, $isChameleon, $isCodenames => ['nullable', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
                 default => ['required', 'integer', 'min:'.GamePlay::MIN_TURN_SECONDS, 'max:'.GamePlay::MAX_TURN_SECONDS],
             },
             'choosing_seconds' => $isGuessing ? ['required', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)] : ['nullable', 'integer', Rule::in(GamePlay::CHOOSING_SECONDS)],
@@ -81,6 +82,11 @@ trait ValidatesGamePlace
             'chameleon_clue_seconds' => ['nullable', 'integer', Rule::in(GamePlay::CHAMELEON_CLUE_SECONDS)],
             'chameleon_voting_seconds' => ['nullable', 'integer', Rule::in(GamePlay::CHAMELEON_VOTING_SECONDS)],
             'chameleon_guessing_seconds' => ['nullable', 'integer', Rule::in(GamePlay::CHAMELEON_GUESSING_SECONDS)],
+            'codenames_grid_size' => $isCodenames
+                ? ['required', 'integer', Rule::in(GamePlay::CODENAMES_GRID_SIZES)]
+                : ['nullable', 'integer', Rule::in(GamePlay::CODENAMES_GRID_SIZES)],
+            'codenames_clue_seconds' => ['nullable', 'integer', Rule::in(GamePlay::CODENAMES_CLUE_SECONDS)],
+            'codenames_guessing_seconds' => ['nullable', 'integer', Rule::in(GamePlay::CODENAMES_GUESSING_SECONDS)],
         ];
     }
 
@@ -126,6 +132,9 @@ trait ValidatesGamePlace
             'chameleon_clue_seconds' => __('fields.chameleon_clue_seconds'),
             'chameleon_voting_seconds' => __('fields.chameleon_voting_seconds'),
             'chameleon_guessing_seconds' => __('fields.chameleon_guessing_seconds'),
+            'codenames_grid_size' => __('fields.codenames_grid_size'),
+            'codenames_clue_seconds' => __('fields.codenames_clue_seconds'),
+            'codenames_guessing_seconds' => __('fields.codenames_guessing_seconds'),
         ];
     }
 
@@ -151,6 +160,7 @@ trait ValidatesGamePlace
         $isImpostor = $mode === GameMode::Impostor;
         $isIntercept = $mode === GameMode::Intercept;
         $isChameleon = $mode === GameMode::Chameleon;
+        $isCodenames = $mode === GameMode::Codenames;
         $isGuessing = $mode === GameMode::Guessing;
         $optionalNumber = fn (string $key): ?int => $this->validated($key) === null ? null : (int) $this->validated($key);
 
@@ -185,6 +195,9 @@ trait ValidatesGamePlace
             'chameleon_clue_seconds' => $isChameleon ? $optionalNumber('chameleon_clue_seconds') : 45,
             'chameleon_voting_seconds' => $isChameleon ? $optionalNumber('chameleon_voting_seconds') : 60,
             'chameleon_guessing_seconds' => $isChameleon ? $optionalNumber('chameleon_guessing_seconds') : 30,
+            'codenames_grid_size' => $isCodenames ? (int) $this->validated('codenames_grid_size') : 25,
+            'codenames_clue_seconds' => $isCodenames ? $optionalNumber('codenames_clue_seconds') : 90,
+            'codenames_guessing_seconds' => $isCodenames ? $optionalNumber('codenames_guessing_seconds') : 120,
         ];
     }
 

@@ -13,6 +13,8 @@ export const GAME_IMPOSTOR_MIN_CAPACITY = 3;
 export const GAME_INTERCEPT_MIN_CAPACITY = 4;
 /** Minimum players required for Chameleon mode. */
 export const GAME_CHAMELEON_MIN_CAPACITY = 3;
+/** Minimum players required for Codenames mode. */
+export const GAME_CODENAMES_MIN_CAPACITY = 4;
 /** Maximum players in a room. */
 export const GAME_MAX_CAPACITY = 20;
 export const GAME_DEFAULT_CAPACITY = 8;
@@ -61,6 +63,10 @@ export const CHAMELEON_CLUE_SECONDS = [null, 20, 30, 45, 60, 90] as const;
 export const CHAMELEON_VOTING_SECONDS = [null, 30, 45, 60, 90, 120] as const;
 export const CHAMELEON_GUESSING_SECONDS = [null, 15, 20, 30, 45, 60] as const;
 export const CHAMELEON_CLUE_MAX_LENGTH = 60;
+export const CODENAMES_GRID_SIZES = [16, 25] as const;
+export const CODENAMES_CLUE_SECONDS = [null, 45, 60, 90, 120, 180] as const;
+export const CODENAMES_GUESSING_SECONDS = [null, 60, 90, 120, 180, 240] as const;
+export const CODENAMES_CLUE_MAX_LENGTH = 60;
 export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = {
     mode: 'guessing',
     turn_seconds: 80,
@@ -89,6 +95,9 @@ export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = {
     chameleon_clue_seconds: 45,
     chameleon_voting_seconds: 60,
     chameleon_guessing_seconds: 30,
+    codenames_grid_size: 25,
+    codenames_clue_seconds: 90,
+    codenames_guessing_seconds: 120,
 };
 /** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
 export const GAME_MAX_WORD_GROUPS = 50;
@@ -220,5 +229,8 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
         chameleon_clue_seconds: settings.chameleon_clue_seconds,
         chameleon_voting_seconds: settings.chameleon_voting_seconds,
         chameleon_guessing_seconds: settings.chameleon_guessing_seconds,
+        codenames_grid_size: settings.codenames_grid_size,
+        codenames_clue_seconds: settings.codenames_clue_seconds,
+        codenames_guessing_seconds: settings.codenames_guessing_seconds,
     };
 }

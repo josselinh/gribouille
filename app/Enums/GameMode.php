@@ -22,6 +22,9 @@ enum GameMode: string
     /** Everyone sees a word grid and gives one clue while a secret chameleon bluffs. */
     case Chameleon = 'chameleon';
 
+    /** Two teams race to identify their secret agents from one-word spymaster clues. */
+    case Codenames = 'codenames';
+
     public function minPlayers(): int
     {
         return match ($this) {
@@ -30,6 +33,7 @@ enum GameMode: string
             self::Impostor => 3,
             self::Intercept => 4,
             self::Chameleon => 3,
+            self::Codenames => 4,
         };
     }
 

@@ -194,6 +194,10 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('chameleon/vote', 'voteChameleon')->name('chameleon.vote');
             Route::post('chameleon/guess', 'submitChameleonGuess')->name('chameleon.guess');
             Route::post('chameleon/next-round', 'startNextChameleonRound')->name('chameleon.next-round');
+            Route::post('codenames/clue', 'submitCodenamesClue')->name('codenames.clue');
+            Route::post('codenames/guess', 'guessCodenamesCard')->name('codenames.guess');
+            Route::post('codenames/end-turn', 'endCodenamesTurn')->name('codenames.end-turn');
+            Route::post('codenames/next-round', 'startNextCodenamesRound')->name('codenames.next-round');
         });
         Route::put('games/{game}/play/turns/{turn}/drawing', [GameDrawingController::class, 'store'])->name('games.play.drawing.store');
         Route::put('games/{game}/play/impostor/rounds/{round}/drawing', [GameDrawingController::class, 'storeImpostorRound'])->name('games.play.impostor.drawing.store');

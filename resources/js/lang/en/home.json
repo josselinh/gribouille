@@ -25,7 +25,7 @@
         }
     },
     "modes": {
-        "title": "Five ways to play",
+        "title": "Six ways to play",
         "guessing": {
             "title": "Draw & guess",
             "description": "Players take turns drawing a word while the others guess it in the chat. Choose the turn length, word choices and hints shown."
@@ -45,6 +45,10 @@
         "chameleon": {
             "title": "Chameleon",
             "description": "Spot the bluffer on a shared word grid! Everyone gives a single-word clue — don't be too obvious, or the chameleon will guess the word."
+        },
+        "codenames": {
+            "title": "Codenames",
+            "description": "Two teams compete on a 25-card board! Spymasters give one word and a number to link their team's secret agents — avoid the assassin."
         }
     },
     "latest": {

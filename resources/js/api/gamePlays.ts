@@ -415,3 +415,31 @@ export async function startNextChameleonRound(gameId: string): Promise<GamePlay>
 
     return data.data;
 }
+
+/** Submits the active spymaster's single-word clue and count in Codenames. */
+export async function submitCodenamesClue(gameId: string, word: string, count: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/codenames/clue`, { word, count });
+
+    return data.data;
+}
+
+/** Selects a card on the Codenames board as an active operative. */
+export async function guessCodenamesCard(gameId: string, cardIndex: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/codenames/guess`, { card_index: cardIndex });
+
+    return data.data;
+}
+
+/** Ends the active team's guessing turn voluntarily in Codenames. */
+export async function endCodenamesTurn(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/codenames/end-turn`);
+
+    return data.data;
+}
+
+/** Organizer starts the next Codenames round after reveal. */
+export async function startNextCodenamesRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/codenames/next-round`);
+
+    return data.data;
+}

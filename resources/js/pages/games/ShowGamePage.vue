@@ -101,6 +101,12 @@ const roomRules = computed(() => {
             room.shows_word_group ? t('games.rules.showsWordGroup') : null,
         ].filter((rule): rule is string => rule !== null);
     }
+    if (room.mode === 'codenames') {
+        return [
+            t('games.rules.modeCodenames'),
+            t('games.rules.codenamesGridSize', { n: room.codenames_grid_size }),
+        ];
+    }
     if (room.mode === 'chameleon') {
         return [
             t('games.rules.modeChameleon'),

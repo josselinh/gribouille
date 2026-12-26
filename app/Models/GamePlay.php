@@ -19,6 +19,7 @@ use App\Models\Builders\GamePlayBuilder;
 use App\Notifications\Games\GameResults;
 use App\Notifications\Games\GameRoomOpened;
 use App\Services\GamePlays\ChameleonEngine;
+use App\Services\GamePlays\CodenamesEngine;
 use App\Services\GamePlays\ImpostorEngine;
 use App\Services\GamePlays\InterceptEngine;
 use App\Services\GamePlays\TelephoneEngine;
@@ -97,6 +98,9 @@ use Illuminate\Support\Str;
  * @property ?int $chameleon_clue_seconds
  * @property ?int $chameleon_voting_seconds
  * @property ?int $chameleon_guessing_seconds
+ * @property int $codenames_grid_size
+ * @property ?int $codenames_clue_seconds
+ * @property ?int $codenames_guessing_seconds
  * @property ?Carbon $launches_at
  * @property ?Carbon $started_at
  * @property ?Carbon $ended_at
@@ -105,7 +109,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $paused_at
  * @property ?Carbon $frozen_at
  */
-#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'team_a_score', 'team_b_score', 'chameleon_grid_size', 'chameleon_clue_laps', 'chameleon_clue_seconds', 'chameleon_voting_seconds', 'chameleon_guessing_seconds'])]
+#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'team_a_score', 'team_b_score', 'chameleon_grid_size', 'chameleon_clue_laps', 'chameleon_clue_seconds', 'chameleon_voting_seconds', 'chameleon_guessing_seconds', 'codenames_grid_size', 'codenames_clue_seconds', 'codenames_guessing_seconds'])]
 #[UseEloquentBuilder(GamePlayBuilder::class)]
 class GamePlay extends Model
 {
@@ -259,6 +263,17 @@ class GamePlay extends Model
 
     public const int CHAMELEON_INSIDER_WIN_POINTS = 2;
 
+    /** @var list<int> */
+    public const array CODENAMES_GRID_SIZES = [16, 25];
+
+    /** @var list<int> */
+    public const array CODENAMES_CLUE_SECONDS = [45, 60, 90, 120, 180];
+
+    /** @var list<int> */
+    public const array CODENAMES_GUESSING_SECONDS = [60, 90, 120, 180, 240];
+
+    public const int CODENAMES_CLUE_MAX_LENGTH = 60;
+
     public const int MAX_WORD_CHOICES = 5;
 
     public const int MAX_REVEALED_LETTERS = 5;
@@ -309,6 +324,9 @@ class GamePlay extends Model
         'chameleon_clue_seconds' => 45,
         'chameleon_voting_seconds' => 60,
         'chameleon_guessing_seconds' => 30,
+        'codenames_grid_size' => 25,
+        'codenames_clue_seconds' => 90,
+        'codenames_guessing_seconds' => 120,
     ];
 
     /**
@@ -349,6 +367,9 @@ class GamePlay extends Model
             'chameleon_clue_seconds' => 'integer',
             'chameleon_voting_seconds' => 'integer',
             'chameleon_guessing_seconds' => 'integer',
+            'codenames_grid_size' => 'integer',
+            'codenames_clue_seconds' => 'integer',
+            'codenames_guessing_seconds' => 'integer',
             'launches_at' => 'datetime',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
@@ -464,6 +485,19 @@ class GamePlay extends Model
     }
 
     /**
+     * @return HasMany<GameCodenamesRound, $this>
+     */
+    public function codenamesRounds(): HasMany
+    {
+        return $this->hasMany(GameCodenamesRound::class);
+    }
+
+    public function currentCodenamesRound(): ?GameCodenamesRound
+    {
+        return $this->codenamesRounds()->orderByDesc('number')->first();
+    }
+
+    /**
      * Opens the room of the game, unless it already is, with the words its groups the organizer sees offer as its rules
      * export them: those scored too low left out, duplicates removed (regardless of case), and a number of them drawn at
      * random when asked; the separator and the limit of characters, made for other sites, do not apply. It takes the
@@ -574,7 +608,7 @@ class GamePlay extends Model
         }
         $connected = $this->connectedParticipants();
 
-        if ($this->mode === GameMode::Intercept) {
+        if ($this->mode === GameMode::Intercept || $this->mode === GameMode::Codenames) {
             return app(InterceptEngine::class)->canLaunch($this);
         }
         if ($this->mode === GameMode::Telephone || $this->mode === GameMode::Impostor || $this->mode === GameMode::Chameleon) {
@@ -730,6 +764,15 @@ class GamePlay extends Model
             if ($this->mode === GameMode::Intercept) {
                 if ($this->status === GamePlayStatus::Playing && ! $this->isPaused()) {
                     return ['outcome' => GuessOutcome::Hidden];
+                }
+                $this->postMessage($user, $text);
+
+                return ['outcome' => GuessOutcome::Sent];
+            }
+            if ($this->mode === GameMode::Codenames) {
+                $round = $this->status === GamePlayStatus::Playing ? $this->currentCodenamesRound() : null;
+                if ($round !== null && ! $round->isRevealing() && ! $round->isEnded() && $round->isSpymaster($user->getKey())) {
+                    return ['outcome' => GuessOutcome::Withheld];
                 }
                 $this->postMessage($user, $text);
 
@@ -1145,6 +1188,26 @@ class GamePlay extends Model
         return $this->withLock(fn (): bool => app(ChameleonEngine::class)->startNextRound($this));
     }
 
+    public function submitCodenamesClue(User $user, string $word, int $count): bool
+    {
+        return $this->withLock(fn (): bool => app(CodenamesEngine::class)->submitClue($this, $user, $word, $count));
+    }
+
+    public function guessCodenamesCard(User $user, int $cardIndex): bool
+    {
+        return $this->withLock(fn (): bool => app(CodenamesEngine::class)->guessCard($this, $user, $cardIndex));
+    }
+
+    public function endCodenamesTurn(User $user): bool
+    {
+        return $this->withLock(fn (): bool => app(CodenamesEngine::class)->endTurn($this, $user));
+    }
+
+    public function startNextCodenamesRound(): bool
+    {
+        return $this->withLock(fn (): bool => app(CodenamesEngine::class)->startNextRound($this));
+    }
+
     /**
      * The turn being played, or the last one.
      */
@@ -1244,6 +1307,9 @@ class GamePlay extends Model
         }
         if ($this->mode === GameMode::Chameleon) {
             return app(ChameleonEngine::class)->advance($this) || $hasChanged;
+        }
+        if ($this->mode === GameMode::Codenames) {
+            return app(CodenamesEngine::class)->advance($this) || $hasChanged;
         }
 
         return $this->advanceTurns() || $hasChanged;
@@ -1411,6 +1477,11 @@ class GamePlay extends Model
 
             return;
         }
+        if ($this->mode === GameMode::Codenames) {
+            app(CodenamesEngine::class)->unpause($this, $pausedFor);
+
+            return;
+        }
         $turn = $this->currentTurn();
         if ($turn === null) {
             return;
@@ -1494,6 +1565,12 @@ class GamePlay extends Model
         }
         if ($this->mode === GameMode::Chameleon) {
             app(ChameleonEngine::class)->startRound($this);
+
+            return;
+        }
+        if ($this->mode === GameMode::Codenames) {
+            app(InterceptEngine::class)->assignMissingTeams($this);
+            app(CodenamesEngine::class)->startRound($this);
 
             return;
         }

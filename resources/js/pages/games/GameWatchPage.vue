@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameRoomChameleon from '@/components/GameRoomChameleon.vue';
+import GameRoomCodenames from '@/components/GameRoomCodenames.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
@@ -27,7 +28,7 @@ const { showToast } = useToasts();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true });
-const { play, mode, telephone, telephoneRound, impostorRound, intercept, interceptRound, chameleonRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
+const { play, mode, telephone, telephoneRound, impostorRound, intercept, interceptRound, chameleonRound, codenames, codenamesRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -234,6 +235,31 @@ function confirmLeave(): void {
             :vote="room.castChameleonVote"
             :submit-guess="room.guessChameleonWord"
             :next-round="room.nextChameleonRound"
+            @leave="leave"
+        />
+
+        <GameRoomCodenames
+            v-else-if="mode === 'codenames'"
+            :round="codenamesRound"
+            :team-a-score="codenames?.team_a_score ?? 0"
+            :team-b-score="codenames?.team_b_score ?? 0"
+            :team-a-remaining="codenames?.team_a_remaining ?? 0"
+            :team-b-remaining="codenames?.team_b_remaining ?? 0"
+            my-id=""
+            :my-role="null"
+            :my-team="null"
+            :participants="play.participants"
+            :lines="lines"
+            :is-organizer="false"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            watching
+            read-only
+            :send="room.say"
+            :submit-clue="room.sendCodenamesClue"
+            :guess-card="room.pickCodenamesCard"
+            :end-turn="room.passCodenamesTurn"
+            :next-round="room.nextCodenamesRound"
             @leave="leave"
         />
 

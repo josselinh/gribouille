@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\GameChameleonRoundStatus;
+use App\Enums\GameCodenamesRoundStatus;
 use App\Enums\GameGuessingTurnEndReason;
 use App\Enums\GameImpostorRoundStatus;
 use App\Enums\GameInterceptRoundStatus;
@@ -11,6 +12,7 @@ use App\Enums\GameTelephoneRoundStatus;
 use App\Models\Game;
 use App\Models\GameChameleonClue;
 use App\Models\GameChameleonRound;
+use App\Models\GameCodenamesRound;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorRound;
 use App\Models\GameInterceptClue;
@@ -118,7 +120,7 @@ class GameResource extends JsonResource
      * The ranking and gallery of an ended play that was launched, or null when there are no results to show.
      * Guests never receive user ids or names: each player is named after their place in the order of the turns.
      *
-     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>, intercept_rounds?: list<array<string, mixed>>, chameleon_rounds?: list<array<string, mixed>>, team_a_score?: int, team_b_score?: int}
+     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>, intercept_rounds?: list<array<string, mixed>>, chameleon_rounds?: list<array<string, mixed>>, codenames_rounds?: list<array<string, mixed>>, team_a_score?: int, team_b_score?: int}
      */
     private function playResults(?User $user): ?array
     {
@@ -349,6 +351,50 @@ class GameResource extends JsonResource
                 'telephone_rounds' => [],
                 'impostor_rounds' => [],
                 'chameleon_rounds' => $chameleonRounds,
+            ];
+        }
+
+        if ($play->mode === GameMode::Codenames) {
+            $codenamesParticipants = $participants
+                ->map(fn (User $participant): array => [
+                    ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name, 'avatar_url' => $participant->avatar_url]),
+                    'score' => $participant->participation->score,
+                    'turn_order' => $participant->participation->turn_order,
+                    'team' => $participant->participation->team?->value,
+                    'is_organizer' => $this->isOrganizedBy($participant),
+                    'is_excluded' => $participant->participation->excluded_at !== null,
+                ])
+                ->all();
+
+            $codenamesRounds = $play->codenamesRounds()
+                ->whereIn('status', [GameCodenamesRoundStatus::Revealing, GameCodenamesRoundStatus::Ended])
+                ->whereNotNull('outcome')
+                ->orderBy('number')
+                ->get()
+                ->map(fn (GameCodenamesRound $round): array => [
+                    'id' => $round->id,
+                    'number' => $round->number,
+                    'starting_team' => $round->starting_team->value,
+                    'winner_team' => $round->winner_team?->value,
+                    'outcome' => $round->outcome?->value,
+                    'cards' => $round->cards ?? [],
+                    'clue_history' => $round->clue_history ?? [],
+                ])
+                ->all();
+
+            if ($participants->isEmpty() && $codenamesRounds === []) {
+                return null;
+            }
+
+            return [
+                'mode' => $play->mode->value,
+                'team_a_score' => $play->team_a_score,
+                'team_b_score' => $play->team_b_score,
+                'participants' => $codenamesParticipants,
+                'gallery' => [],
+                'telephone_rounds' => [],
+                'impostor_rounds' => [],
+                'codenames_rounds' => $codenamesRounds,
             ];
         }
 

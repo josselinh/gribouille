@@ -132,7 +132,7 @@ defineProps<{
             </svg>
 
             <!-- Chameleon: 3x3 word grid with one camouflaged eye cell. -->
-            <svg v-else viewBox="0 0 512 512" class="size-full">
+            <svg v-else-if="mode === 'chameleon'" viewBox="0 0 512 512" class="size-full">
                 <rect x="84" y="84" width="100" height="100" rx="20" fill="#ffffff" />
                 <rect x="206" y="84" width="100" height="100" rx="20" fill="#ffffff" />
                 <rect x="328" y="84" width="100" height="100" rx="20" fill="#ffffff" />
@@ -144,6 +144,21 @@ defineProps<{
                 <rect x="84" y="328" width="100" height="100" rx="20" fill="#ffffff" />
                 <rect x="206" y="328" width="100" height="100" rx="20" fill="#ffffff" />
                 <rect x="328" y="328" width="100" height="100" rx="20" fill="#ffffff" />
+            </svg>
+
+            <!-- Codenames: spy key card with blue, red, neutral and assassin tiles. -->
+            <svg v-else viewBox="0 0 512 512" class="size-full">
+                <rect x="76" y="76" width="360" height="360" rx="36" fill="#ffffff" />
+                <rect x="108" y="108" width="90" height="90" rx="14" fill="#2563eb" />
+                <rect x="211" y="108" width="90" height="90" rx="14" fill="#e5e7eb" />
+                <rect x="314" y="108" width="90" height="90" rx="14" fill="#e11d48" />
+                <rect x="108" y="211" width="90" height="90" rx="14" fill="#e11d48" />
+                <rect x="211" y="211" width="90" height="90" rx="14" fill="#18181b" />
+                <path d="M238 238l36 36M274 238l-36 36" stroke="#fde68a" stroke-width="14" stroke-linecap="round" />
+                <rect x="314" y="211" width="90" height="90" rx="14" fill="#2563eb" />
+                <rect x="108" y="314" width="90" height="90" rx="14" fill="#e5e7eb" />
+                <rect x="211" y="314" width="90" height="90" rx="14" fill="#2563eb" />
+                <rect x="314" y="314" width="90" height="90" rx="14" fill="#e11d48" />
             </svg>
         </span>
     </span>

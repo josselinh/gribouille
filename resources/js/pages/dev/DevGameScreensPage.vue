@@ -205,6 +205,9 @@ const baseSettings = {
     chameleon_clue_seconds: 45,
     chameleon_voting_seconds: 60,
     chameleon_guessing_seconds: 30,
+    codenames_grid_size: 25,
+    codenames_clue_seconds: 90,
+    codenames_guessing_seconds: 120,
 };
 
 const mockGame = computed<Game>(

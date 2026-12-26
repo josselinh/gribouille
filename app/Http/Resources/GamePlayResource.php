@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\GameInterceptGuessStatus;
 use App\Enums\GameMode;
+use App\Enums\GameTeam;
 use App\Enums\GameTelephoneVoteValue;
 use App\Models\GameChameleonClue;
 use App\Models\GameChameleonVote;
@@ -120,6 +121,9 @@ class GamePlayResource extends JsonResource
                 'chameleon_clue_seconds' => $this->chameleon_clue_seconds,
                 'chameleon_voting_seconds' => $this->chameleon_voting_seconds,
                 'chameleon_guessing_seconds' => $this->chameleon_guessing_seconds,
+                'codenames_grid_size' => $this->codenames_grid_size,
+                'codenames_clue_seconds' => $this->codenames_clue_seconds,
+                'codenames_guessing_seconds' => $this->codenames_guessing_seconds,
             ],
             'launches_at' => $this->launches_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
@@ -154,6 +158,7 @@ class GamePlayResource extends JsonResource
             'impostor' => $this->when($this->mode === GameMode::Impostor, fn (): array => $this->impostorState($viewer)),
             'intercept' => $this->when($this->mode === GameMode::Intercept, fn (): array => $this->interceptState($viewer)),
             'chameleon' => $this->when($this->mode === GameMode::Chameleon, fn (): array => $this->chameleonState($viewer)),
+            'codenames' => $this->when($this->mode === GameMode::Codenames, fn (): array => $this->codenamesState($viewer)),
             'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages(withSpectatorComments: $this->isForSpectator)),
             'server_time' => now()->toIso8601String(),
         ];
@@ -763,6 +768,76 @@ class GamePlayResource extends JsonResource
                 default => null,
             }),
             'my_vote' => $this->when($isPrivateViewer, fn (): ?string => $myVote),
+        ];
+    }
+
+    /**
+     * Codenames mode state: hides unrevealed card identities from operatives, spectators, and room broadcasts.
+     * Both spymasters see every card's secret identity.
+     *
+     * @return array<string, mixed>
+     */
+    private function codenamesState(?User $viewer): array
+    {
+        $round = $this->currentCodenamesRound();
+        $isPrivateViewer = $viewer !== null && ! $this->isForRoom && ! $this->isForSpectator;
+        $myTeam = $isPrivateViewer
+            ? $this->participationOf($viewer)?->team?->value
+            : null;
+
+        if ($round === null) {
+            return [
+                'team_a_score' => $this->team_a_score,
+                'team_b_score' => $this->team_b_score,
+                'team_a_remaining' => 0,
+                'team_b_remaining' => 0,
+                'round' => null,
+                'my_role' => $this->when($isPrivateViewer, fn (): ?string => null),
+                'my_team' => $this->when($isPrivateViewer, fn (): ?string => $myTeam),
+            ];
+        }
+
+        $isSpymaster = $isPrivateViewer && $round->isSpymaster($viewer->getKey());
+        $canSeeAllKinds = $isSpymaster || $round->isRevealing() || $round->isEnded();
+        $myRole = $isPrivateViewer && $myTeam !== null ? ($isSpymaster ? 'spymaster' : 'operative') : null;
+
+        $cards = collect($round->cards ?? [])
+            ->map(fn (array $card, int $index): array => [
+                'index' => $index,
+                'word' => $card['word'],
+                'kind' => ($canSeeAllKinds || ($card['revealed'] ?? false)) ? $card['kind'] : null,
+                'revealed' => (bool) ($card['revealed'] ?? false),
+                'revealed_by_team' => $card['revealed_by_team'] ?? null,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'team_a_score' => $this->team_a_score,
+            'team_b_score' => $this->team_b_score,
+            'team_a_remaining' => $round->remainingCardsFor(GameTeam::A),
+            'team_b_remaining' => $round->remainingCardsFor(GameTeam::B),
+            'round' => [
+                'id' => $round->id,
+                'number' => $round->number,
+                'status' => $round->status->value,
+                'starting_team' => $round->starting_team->value,
+                'current_team' => $round->current_team->value,
+                'team_a_spymaster_id' => $round->team_a_spymaster_id,
+                'team_b_spymaster_id' => $round->team_b_spymaster_id,
+                'cards' => $cards,
+                'current_clue_word' => $round->current_clue_word,
+                'current_clue_count' => $round->current_clue_count,
+                'guesses_remaining' => $round->guesses_remaining,
+                'guesses_made_this_turn' => $round->guesses_made_this_turn,
+                'clue_history' => $round->clue_history ?? [],
+                'winner_team' => $round->winner_team?->value,
+                'outcome' => $round->outcome?->value,
+                'phase_started_at' => $round->phase_started_at?->toIso8601String(),
+                'phase_ends_at' => $round->phase_ends_at?->toIso8601String(),
+            ],
+            'my_role' => $this->when($isPrivateViewer, fn (): ?string => $myRole),
+            'my_team' => $this->when($isPrivateViewer, fn (): ?string => $myTeam),
         ];
     }
 }

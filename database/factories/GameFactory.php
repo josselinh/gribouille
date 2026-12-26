@@ -114,6 +114,20 @@ class GameFactory extends Factory
     }
 
     /**
+     * Played on Gribouille in Codenames mode.
+     */
+    public function codenames(): static
+    {
+        return $this->state(fn (): array => [
+            'mode' => GameMode::Codenames,
+            'capacity' => 6,
+            'codenames_grid_size' => 25,
+            'codenames_clue_seconds' => 90,
+            'codenames_guessing_seconds' => 120,
+        ]);
+    }
+
+    /**
      * Registers the organizer, as planning a game does, and gives the game a public group of the organizer in its
      * language unless `on()` gave it groups.
      */

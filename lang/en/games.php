@@ -52,6 +52,10 @@ return [
         'cannot_start_intercept_round' => 'The next round cannot be started right now.',
         'cannot_submit_chameleon_clue' => 'This clue cannot be submitted right now.',
         'cannot_start_chameleon_round' => 'A new round requires at least three connected players and words in the game.',
+        'cannot_submit_codenames_clue' => 'This clue cannot be submitted right now.',
+        'cannot_guess_codenames_card' => 'This card cannot be selected right now.',
+        'cannot_end_codenames_turn' => 'The turn cannot be ended right now.',
+        'cannot_start_codenames_round' => 'A new round requires at least two players per team and words in the game.',
     ],
     'validation' => [
         'period_too_long' => 'The period cannot last more than :days days.',

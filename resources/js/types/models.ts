@@ -489,7 +489,7 @@ export interface GameWordSettings {
 }
 
 /** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
-export type GameMode = 'guessing' | 'telephone' | 'impostor' | 'intercept' | 'chameleon';
+export type GameMode = 'guessing' | 'telephone' | 'impostor' | 'intercept' | 'chameleon' | 'codenames';
 
 export type GameTeam = 'a' | 'b';
 
@@ -553,6 +553,12 @@ export interface GameRoomSettings {
     chameleon_voting_seconds: number | null;
     /** Optional chameleon guess timer in Chameleon mode (null = unlimited). */
     chameleon_guessing_seconds: number | null;
+    /** Board size in Codenames mode (16 or 25). */
+    codenames_grid_size: number;
+    /** Optional clue timer in Codenames mode (null = unlimited). */
+    codenames_clue_seconds: number | null;
+    /** Optional guessing timer in Codenames mode (null = unlimited). */
+    codenames_guessing_seconds: number | null;
 }
 
 export interface Game {
@@ -716,8 +722,70 @@ export interface GameResults {
     impostor_rounds?: GameImpostorResultRound[];
     intercept_rounds?: GameInterceptResultRound[];
     chameleon_rounds?: GameChameleonResultRound[];
+    codenames_rounds?: GameCodenamesResultRound[];
     team_a_score?: number;
     team_b_score?: number;
+}
+
+export type GameCodenamesRoundStatus = 'giving_clue' | 'guessing' | 'revealing' | 'ended';
+
+export type GameCodenamesCardKind = 'a' | 'b' | 'neutral' | 'assassin';
+
+export type GameCodenamesOutcome = 'team_a_found_all' | 'team_b_found_all' | 'team_a_hit_assassin' | 'team_b_hit_assassin';
+
+export interface GameCodenamesCard {
+    index: number;
+    word: string;
+    kind: GameCodenamesCardKind | null;
+    revealed: boolean;
+    revealed_by_team: GameTeam | null;
+}
+
+export interface GameCodenamesClueEntry {
+    team: GameTeam;
+    word: string;
+    count: number;
+    spymaster_id: string | null;
+}
+
+export interface GameCodenamesRound {
+    id: string;
+    number: number;
+    status: GameCodenamesRoundStatus;
+    starting_team: GameTeam;
+    current_team: GameTeam;
+    team_a_spymaster_id: string | null;
+    team_b_spymaster_id: string | null;
+    cards: GameCodenamesCard[];
+    current_clue_word: string | null;
+    current_clue_count: number | null;
+    guesses_remaining: number | null;
+    guesses_made_this_turn: number;
+    clue_history: GameCodenamesClueEntry[];
+    winner_team: GameTeam | null;
+    outcome: GameCodenamesOutcome | null;
+    phase_started_at: string | null;
+    phase_ends_at: string | null;
+}
+
+export interface GameCodenamesState {
+    team_a_score: number;
+    team_b_score: number;
+    team_a_remaining: number;
+    team_b_remaining: number;
+    round: GameCodenamesRound | null;
+    my_role?: 'spymaster' | 'operative' | null;
+    my_team?: GameTeam | null;
+}
+
+export interface GameCodenamesResultRound {
+    id: string;
+    number: number;
+    starting_team: GameTeam;
+    winner_team: GameTeam | null;
+    outcome: GameCodenamesOutcome | null;
+    cards: { word: string; kind: GameCodenamesCardKind; revealed: boolean; revealed_by_team: GameTeam | null }[];
+    clue_history: GameCodenamesClueEntry[];
 }
 
 export type GameChameleonRoundStatus = 'giving_clues' | 'voting' | 'guessing' | 'revealing' | 'ended';
@@ -1087,6 +1155,8 @@ export interface GamePlay {
     intercept?: GameInterceptState;
     /** Present in Chameleon mode. */
     chameleon?: GameChameleonState;
+    /** Present in Codenames mode. */
+    codenames?: GameCodenamesState;
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
     server_time: string;

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AddInterceptClueRequest;
 use App\Http\Requests\ChooseGameWordRequest;
 use App\Http\Requests\ChooseInterceptTeamRequest;
+use App\Http\Requests\GuessCodenamesCardRequest;
 use App\Http\Requests\JumpTelephoneRevealRequest;
 use App\Http\Requests\ProposeInterceptMatchRequest;
 use App\Http\Requests\ReorderInterceptCluesRequest;
@@ -17,6 +18,7 @@ use App\Http\Requests\SendGameMessageRequest;
 use App\Http\Requests\SubmitChameleonClueRequest;
 use App\Http\Requests\SubmitChameleonGuessRequest;
 use App\Http\Requests\SubmitChameleonVoteRequest;
+use App\Http\Requests\SubmitCodenamesClueRequest;
 use App\Http\Requests\SubmitImpostorGuessRequest;
 use App\Http\Requests\SubmitImpostorStrokeRequest;
 use App\Http\Requests\SubmitImpostorVoteRequest;
@@ -664,6 +666,50 @@ class GamePlayController extends Controller
         $play = $this->openPlayOf($game);
         if (! $play->startNextChameleonRound()) {
             throw ValidationException::withMessages(['chameleon' => __('games.play.cannot_start_chameleon_round')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function submitCodenamesClue(SubmitCodenamesClueRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->submitCodenamesClue($request->user(), $request->validated('word'), (int) $request->validated('count'))) {
+            throw ValidationException::withMessages(['word' => __('games.play.cannot_submit_codenames_clue')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function guessCodenamesCard(GuessCodenamesCardRequest $request, Game $game): GamePlayResource
+    {
+        $play = $this->openPlayOf($game);
+        if (! $play->guessCodenamesCard($request->user(), (int) $request->validated('card_index'))) {
+            throw ValidationException::withMessages(['card_index' => __('games.play.cannot_guess_codenames_card')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function endCodenamesTurn(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->endCodenamesTurn($request->user())) {
+            throw ValidationException::withMessages(['codenames' => __('games.play.cannot_end_codenames_turn')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    public function startNextCodenamesRound(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('managePlay', $game);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->startNextCodenamesRound()) {
+            throw ValidationException::withMessages(['codenames' => __('games.play.cannot_start_codenames_round')]);
         }
 
         return new GamePlayResource($play);

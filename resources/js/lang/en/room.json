@@ -225,6 +225,33 @@
         "enter": "Enter fullscreen",
         "exit": "Exit fullscreen"
     },
+    "codenames": {
+        "round": "Round {n}",
+        "roles": {
+            "spymaster": "Spymaster",
+            "operative": "Operative"
+        },
+        "remaining": "{n} left",
+        "cluePlaceholder": "One-word clue…",
+        "sendClue": "Give clue",
+        "clueDisplay": "{word} · {count}",
+        "guessesLeft": "{n} guess left | {n} guesses left",
+        "guessesUnlimited": "Unlimited guesses",
+        "endTurn": "End turn",
+        "waitingClue": "Waiting for {team}'s spymaster clue…",
+        "waitingGuesses": "{team} is guessing cards…",
+        "spymasterChatMuted": "Spymasters cannot chat during the round.",
+        "historyTitle": "Clue history",
+        "nextRound": "Next round",
+        "assassin": "Assassin",
+        "neutral": "Neutral",
+        "outcomes": {
+            "team_a_found_all": "Team A found all their agents!",
+            "team_b_found_all": "Team B found all their agents!",
+            "team_a_hit_assassin": "Team A hit the assassin — Team B wins!",
+            "team_b_hit_assassin": "Team B hit the assassin — Team A wins!"
+        }
+    },
     "chameleon": {
         "round": "Round {n}",
         "lap": "Lap {current}/{total}",

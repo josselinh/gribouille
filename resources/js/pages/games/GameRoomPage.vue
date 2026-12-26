@@ -6,6 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameRoomChameleon from '@/components/GameRoomChameleon.vue';
+import GameRoomCodenames from '@/components/GameRoomCodenames.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
@@ -46,6 +47,10 @@ const {
     chameleonRound,
     chameleonMyRole,
     chameleonMyVote,
+    codenames,
+    codenamesRound,
+    codenamesMyRole,
+    codenamesMyTeam,
     turn,
     lines,
     channel,
@@ -398,6 +403,31 @@ function confirmLeave(): void {
             :vote="room.castChameleonVote"
             :submit-guess="room.guessChameleonWord"
             :next-round="room.nextChameleonRound"
+            @toggle-pause="togglePause"
+            @request-end="isConfirmingEnd = true"
+            @leave="leave"
+        />
+
+        <GameRoomCodenames
+            v-else-if="mode === 'codenames'"
+            :round="codenamesRound"
+            :team-a-score="codenames?.team_a_score ?? 0"
+            :team-b-score="codenames?.team_b_score ?? 0"
+            :team-a-remaining="codenames?.team_a_remaining ?? 0"
+            :team-b-remaining="codenames?.team_b_remaining ?? 0"
+            :my-id="myId"
+            :my-role="codenamesMyRole"
+            :my-team="codenamesMyTeam"
+            :participants="play.participants"
+            :lines="lines"
+            :is-organizer="isOrganizer"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            :send="room.say"
+            :submit-clue="room.sendCodenamesClue"
+            :guess-card="room.pickCodenamesCard"
+            :end-turn="room.passCodenamesTurn"
+            :next-round="room.nextCodenamesRound"
             @toggle-pause="togglePause"
             @request-end="isConfirmingEnd = true"
             @leave="leave"
