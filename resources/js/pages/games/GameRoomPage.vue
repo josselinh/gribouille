@@ -5,8 +5,11 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
+import GameRoomMimic from '@/components/GameRoomMimic.vue';
+import GameRoomSpygrid from '@/components/GameRoomSpygrid.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
+import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
 import GameRoomLobby from '@/components/GameRoomLobby.vue';
 import GameRoomRotatePrompt from '@/components/GameRoomRotatePrompt.vue';
 import GameRoomTelephone from '@/components/GameRoomTelephone.vue';
@@ -35,6 +38,19 @@ const {
     impostorRound,
     impostorMyRole,
     impostorMyVote,
+    intercept,
+    interceptRound,
+    interceptMyRole,
+    interceptMyTeam,
+    interceptMyChatScope,
+    interceptMessages,
+    mimicRound,
+    mimicMyRole,
+    mimicMyVote,
+    spygrid,
+    spygridRound,
+    spygridMyRole,
+    spygridMyTeam,
     turn,
     lines,
     channel,
@@ -242,6 +258,8 @@ function confirmLeave(): void {
             @start="act(room.start)"
             @moderate="moderate"
             @exclude-spectator="askSpectatorExclusion"
+            @choose-team="(team) => act(() => room.pickInterceptTeam(team))"
+            @randomize-teams="act(room.shuffleInterceptTeams)"
             @leave="leave"
         />
 
@@ -329,6 +347,89 @@ function confirmLeave(): void {
             @request-end="isConfirmingEnd = true"
             @moderate="moderate"
             @exclude-spectator="askSpectatorExclusion"
+            @leave="leave"
+        />
+
+        <GameRoomIntercept
+            v-else-if="mode === 'intercept'"
+            :round="interceptRound"
+            :settings="play.settings"
+            :team-a-score="intercept?.team_a_score ?? 0"
+            :team-b-score="intercept?.team_b_score ?? 0"
+            :total-rounds="intercept?.total_rounds ?? play.settings.intercept_rounds * 2"
+            :my-id="myId"
+            :my-role="interceptMyRole"
+            :my-team="interceptMyTeam"
+            :my-chat-scope="interceptMyChatScope"
+            :messages="interceptMessages"
+            :lines="lines"
+            :participants="play.participants"
+            :is-organizer="isOrganizer"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            :send-global="room.say"
+            :send-team-message="room.sayInterceptMessage"
+            :vote-word="room.pickInterceptWord"
+            :add-clue="room.createInterceptClue"
+            :delete-clue="room.removeInterceptClue"
+            :toggle-clue-vote="room.voteOnInterceptClue"
+            :reorder-clues="room.orderInterceptClues"
+            :toggle-ready="room.readyIntercept"
+            :propose-match="room.proposeClueMatch"
+            :vote-match="room.voteClueMatch"
+            :submit-guess="room.sendInterceptGuess"
+            :vote-guess="room.voteOnInterceptGuess"
+            :validate-guess="room.validateClueGuess"
+            :next-round="room.nextInterceptRound"
+            @toggle-pause="togglePause"
+            @request-end="isConfirmingEnd = true"
+            @leave="leave"
+        />
+
+        <GameRoomMimic
+            v-else-if="mode === 'mimic'"
+            :round="mimicRound"
+            :my-role="mimicMyRole"
+            :my-vote="mimicMyVote"
+            :my-id="myId"
+            :my-votes="myVotes"
+            :participants="play.participants"
+            :lines="lines"
+            :is-organizer="isOrganizer"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            :send="room.say"
+            :submit-clue="room.sendMimicClue"
+            :vote="room.castMimicVote"
+            :submit-guess="room.guessMimicWord"
+            :next-round="room.nextMimicRound"
+            @toggle-pause="togglePause"
+            @request-end="isConfirmingEnd = true"
+            @leave="leave"
+        />
+
+        <GameRoomSpygrid
+            v-else-if="mode === 'spygrid'"
+            :round="spygridRound"
+            :team-a-score="spygrid?.team_a_score ?? 0"
+            :team-b-score="spygrid?.team_b_score ?? 0"
+            :team-a-remaining="spygrid?.team_a_remaining ?? 0"
+            :team-b-remaining="spygrid?.team_b_remaining ?? 0"
+            :my-id="myId"
+            :my-role="spygridMyRole"
+            :my-team="spygridMyTeam"
+            :participants="play.participants"
+            :lines="lines"
+            :is-organizer="isOrganizer"
+            :is-paused="isPaused"
+            :seconds-left="secondsLeft"
+            :send="room.say"
+            :submit-clue="room.sendSpygridClue"
+            :guess-card="room.pickSpygridCard"
+            :end-turn="room.passSpygridTurn"
+            :next-round="room.nextSpygridRound"
+            @toggle-pause="togglePause"
+            @request-end="isConfirmingEnd = true"
             @leave="leave"
         />
 

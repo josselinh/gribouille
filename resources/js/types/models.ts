@@ -489,7 +489,17 @@ export interface GameWordSettings {
 }
 
 /** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
-export type GameMode = 'guessing' | 'telephone' | 'impostor';
+export type GameMode = 'guessing' | 'telephone' | 'impostor' | 'intercept' | 'mimic' | 'spygrid';
+
+export type GameTeam = 'a' | 'b';
+
+export type GameInterceptClueRevealMode = 'all' | 'one_by_one';
+
+export type GameInterceptRoundStatus = 'choosing_word' | 'writing_clues' | 'comparing_clues' | 'guessing' | 'round_summary' | 'ended';
+
+export type GameInterceptGuessStatus = 'proposed' | 'validating' | 'accepted' | 'rejected';
+
+export type GameInterceptChatScope = 'attacking_givers' | 'defending' | 'guessers';
 
 /** The settings of the room of a game played on Gribouille, chosen with its rules. */
 export interface GameRoomSettings {
@@ -515,6 +525,40 @@ export interface GameRoomSettings {
     voting_seconds: number;
     /** Last-chance guess duration in Impostor mode. */
     guessing_seconds: number;
+    /** Number of full turns (A attacks then B attacks) in Intercept mode. */
+    intercept_rounds: number;
+    /** Number of clues selected per team in Intercept mode (2..5). */
+    intercept_clues_count: number;
+    /** Number of attempts allowed to guessers in Intercept mode. */
+    intercept_max_guesses: number;
+    /** Whether selected clues are revealed all at once or one by one. */
+    intercept_clue_reveal_mode: GameInterceptClueRevealMode;
+    /** Number of guessers per team in Intercept mode. */
+    intercept_guessers_per_team: number;
+    /** Optional word choice timer in seconds (null = unlimited). */
+    intercept_choosing_seconds: number | null;
+    /** Optional clue writing/voting timer in seconds (null = unlimited). */
+    intercept_writing_seconds: number | null;
+    /** Optional clue confrontation timer in seconds (null = unlimited). */
+    intercept_comparing_seconds: number | null;
+    /** Optional guessing timer in seconds (null = unlimited). */
+    intercept_guessing_seconds: number | null;
+    /** Number of words in the Mimic grid (9, 12, or 16). */
+    mimic_grid_size: number;
+    /** Number of clue laps per round in Mimic mode. */
+    mimic_clue_laps: number;
+    /** Optional clue timer per player in Mimic mode (null = unlimited). */
+    mimic_clue_seconds: number | null;
+    /** Optional voting timer in Mimic mode (null = unlimited). */
+    mimic_voting_seconds: number | null;
+    /** Optional mimic guess timer in Mimic mode (null = unlimited). */
+    mimic_guessing_seconds: number | null;
+    /** Board size in Spygrid mode (16 or 25). */
+    spygrid_grid_size: number;
+    /** Optional clue timer in Spygrid mode (null = unlimited). */
+    spygrid_clue_seconds: number | null;
+    /** Optional guessing timer in Spygrid mode (null = unlimited). */
+    spygrid_guessing_seconds: number | null;
 }
 
 export interface Game {
@@ -608,6 +652,8 @@ export interface GameResultParticipant {
     score: number;
     /** Order of arrival, which is the order of the turns. */
     turn_order: number;
+    /** Team assignment in Intercept mode. */
+    team?: GameTeam | null;
     is_organizer: boolean;
     /** Excluded from the room, by its organizer or a vote: still ranked, never back. */
     is_excluded: boolean;
@@ -674,6 +720,235 @@ export interface GameResults {
     gallery: GameGalleryItem[];
     telephone_rounds?: GameTelephoneResultRound[];
     impostor_rounds?: GameImpostorResultRound[];
+    intercept_rounds?: GameInterceptResultRound[];
+    mimic_rounds?: GameMimicResultRound[];
+    spygrid_rounds?: GameSpygridResultRound[];
+    team_a_score?: number;
+    team_b_score?: number;
+}
+
+export type GameSpygridRoundStatus = 'giving_clue' | 'guessing' | 'revealing' | 'ended';
+
+export type GameSpygridCardKind = 'a' | 'b' | 'neutral' | 'assassin';
+
+export type GameSpygridOutcome = 'team_a_found_all' | 'team_b_found_all' | 'team_a_hit_assassin' | 'team_b_hit_assassin';
+
+export interface GameSpygridCard {
+    index: number;
+    word: string;
+    kind: GameSpygridCardKind | null;
+    revealed: boolean;
+    revealed_by_team: GameTeam | null;
+}
+
+export interface GameSpygridClueEntry {
+    team: GameTeam;
+    word: string;
+    count: number;
+    spymaster_id: string | null;
+}
+
+export interface GameSpygridRound {
+    id: string;
+    number: number;
+    status: GameSpygridRoundStatus;
+    starting_team: GameTeam;
+    current_team: GameTeam;
+    team_a_spymaster_id: string | null;
+    team_b_spymaster_id: string | null;
+    cards: GameSpygridCard[];
+    current_clue_word: string | null;
+    current_clue_count: number | null;
+    guesses_remaining: number | null;
+    guesses_made_this_turn: number;
+    clue_history: GameSpygridClueEntry[];
+    winner_team: GameTeam | null;
+    outcome: GameSpygridOutcome | null;
+    phase_started_at: string | null;
+    phase_ends_at: string | null;
+}
+
+export interface GameSpygridState {
+    team_a_score: number;
+    team_b_score: number;
+    team_a_remaining: number;
+    team_b_remaining: number;
+    round: GameSpygridRound | null;
+    my_role?: 'spymaster' | 'operative' | null;
+    my_team?: GameTeam | null;
+}
+
+export interface GameSpygridResultRound {
+    id: string;
+    number: number;
+    starting_team: GameTeam;
+    winner_team: GameTeam | null;
+    outcome: GameSpygridOutcome | null;
+    cards: { word: string; kind: GameSpygridCardKind; revealed: boolean; revealed_by_team: GameTeam | null }[];
+    clue_history: GameSpygridClueEntry[];
+}
+
+export type GameMimicRoundStatus = 'giving_clues' | 'voting' | 'guessing' | 'revealing' | 'ended';
+
+export type GameMimicOutcome = 'insiders_won' | 'mimic_escaped' | 'mimic_guessed' | 'mimic_left';
+
+export interface GameMimicClue {
+    id: string;
+    lap: number;
+    turn_index: number;
+    author_id: string | null;
+    text: string;
+}
+
+export interface GameMimicRound {
+    id: string;
+    number: number;
+    status: GameMimicRoundStatus;
+    grid_words: { name: string; word_group_name: string | null }[];
+    secret_word_index: number | null;
+    secret_word: string | null;
+    mimic_id: string | null;
+    mimic_guess_index: number | null;
+    player_ids: string[];
+    total_laps: number;
+    current_lap: number;
+    current_turn_index: number;
+    current_speaker_id: string | null;
+    outcome: GameMimicOutcome | null;
+    phase_started_at: string | null;
+    phase_ends_at: string | null;
+    clues: GameMimicClue[];
+    votes_count: number;
+    voted_user_ids: string[];
+    votes: { voter_id: string; accused_id: string }[];
+}
+
+export interface GameMimicState {
+    round: GameMimicRound | null;
+    my_role?: 'mimic' | 'insider' | null;
+    my_vote?: string | null;
+}
+
+export interface GameMimicResultRound {
+    id: string;
+    number: number;
+    secret_word: string;
+    secret_word_group_name: string | null;
+    mimic: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    guessed_word: string | null;
+    outcome: GameMimicOutcome | null;
+    clues: {
+        id: string;
+        lap: number;
+        author: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+        text: string;
+    }[];
+}
+
+export interface GameInterceptClue {
+    id: string;
+    author_id: string | null;
+    text: string;
+    is_selected: boolean;
+    reveal_order: number | null;
+    is_matched: boolean;
+    votes_count: number;
+    voter_ids: string[];
+    voted_by_me: boolean;
+}
+
+export interface GameInterceptMatchProposal {
+    id: string;
+    attacking_clue_id: string;
+    defending_clue_id: string;
+    proposer_id: string | null;
+    is_accepted: boolean | null;
+    accepts_count: number;
+    rejects_count: number;
+    my_vote: boolean | null;
+}
+
+export interface GameInterceptGuess {
+    id: string;
+    attempt_number: number;
+    author_id: string | null;
+    text: string;
+    status: GameInterceptGuessStatus;
+    votes_count: number;
+    voted_by_me: boolean;
+    accepts_count: number;
+    rejects_count: number;
+    my_validation: boolean | null;
+}
+
+export interface GameInterceptMessage {
+    id: string;
+    scope: GameInterceptChatScope;
+    user_id: string | null;
+    user_name: string;
+    text: string;
+    sent_at: string;
+}
+
+export interface GameInterceptRound {
+    id: string;
+    number: number;
+    turn_number: number;
+    attacking_team: GameTeam;
+    status: GameInterceptRoundStatus;
+    clue_giver_ids: string[];
+    guesser_ids: string[];
+    defender_ids: string[];
+    ready_user_ids: string[];
+    attacking_clues_locked: boolean;
+    defending_clues_locked: boolean;
+    revealed_clues_count: number;
+    attempts_used: number;
+    word: string | null;
+    word_group_name: string | null;
+    word_choices: { id: string; name: string; word_group_name: string | null }[];
+    word_choice_votes: Record<string, string>;
+    word_found: boolean;
+    clean_sweep: boolean;
+    attacking_points: number;
+    defending_points: number;
+    phase_started_at: string | null;
+    phase_ends_at: string | null;
+    attacking_clues: GameInterceptClue[];
+    defending_clues: GameInterceptClue[];
+    match_proposals: GameInterceptMatchProposal[];
+    guesses: GameInterceptGuess[];
+    has_word_tie: boolean;
+    has_clue_tie: boolean;
+    has_match_tie: boolean;
+    has_guess_tie: boolean;
+}
+
+export interface GameInterceptState {
+    team_a_score: number;
+    team_b_score: number;
+    total_rounds: number;
+    round: GameInterceptRound | null;
+    my_role?: 'clue_giver' | 'guesser' | 'defender' | null;
+    my_team?: GameTeam | null;
+    my_chat_scope?: GameInterceptChatScope | null;
+    messages?: GameInterceptMessage[];
+}
+
+export interface GameInterceptResultRound {
+    id: string;
+    number: number;
+    turn_number: number;
+    attacking_team: GameTeam;
+    word: string | null;
+    word_group_name: string | null;
+    word_found: boolean;
+    clean_sweep: boolean;
+    attacking_points: number;
+    defending_points: number;
+    attacking_clues: { id: string; text: string; is_matched: boolean; reveal_order: number | null }[];
+    defending_clues: { id: string; text: string }[];
+    guesses: { id: string; attempt_number: number; text: string; status: GameInterceptGuessStatus }[];
 }
 
 export type GameImpostorRoundStatus = 'drawing' | 'voting' | 'guessing' | 'revealing' | 'ended';
@@ -876,6 +1151,12 @@ export interface GamePlay {
     telephone?: GameTelephoneState;
     /** Present in Impostor mode. */
     impostor?: GameImpostorState;
+    /** Present in Intercept mode. */
+    intercept?: GameInterceptState;
+    /** Present in Mimic mode. */
+    mimic?: GameMimicState;
+    /** Present in Spygrid mode. */
+    spygrid?: GameSpygridState;
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
     server_time: string;

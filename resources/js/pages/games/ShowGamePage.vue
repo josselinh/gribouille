@@ -101,6 +101,33 @@ const roomRules = computed(() => {
             room.shows_word_group ? t('games.rules.showsWordGroup') : null,
         ].filter((rule): rule is string => rule !== null);
     }
+    if (room.mode === 'spygrid') {
+        return [
+            t('games.rules.modeSpygrid'),
+            t('games.rules.spygridGridSize', { n: room.spygrid_grid_size }),
+        ];
+    }
+    if (room.mode === 'mimic') {
+        return [
+            t('games.rules.modeMimic'),
+            t('games.rules.mimicGridSize', { n: room.mimic_grid_size }),
+            t('games.rules.mimicClueLaps', { n: room.mimic_clue_laps }, room.mimic_clue_laps),
+            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
+    if (room.mode === 'intercept') {
+        return [
+            t('games.rules.modeIntercept'),
+            t('games.rules.interceptRounds', { n: room.intercept_rounds }, room.intercept_rounds),
+            t('games.rules.interceptCluesCount', { n: room.intercept_clues_count }),
+            t('games.rules.interceptMaxGuesses', { n: room.intercept_max_guesses }, room.intercept_max_guesses),
+            room.intercept_clue_reveal_mode === 'all'
+                ? t('games.rules.interceptRevealAll')
+                : t('games.rules.interceptRevealOneByOne'),
+            t('games.rules.interceptGuessersPerTeam', { n: room.intercept_guessers_per_team }, room.intercept_guessers_per_team),
+            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
     if (room.mode === 'impostor') {
         return [
             t('games.rules.modeImpostor'),

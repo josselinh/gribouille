@@ -75,6 +75,9 @@
                 "mode": "Game mode",
                 "telephone": "Telephone settings",
                 "impostor": "Impostor settings",
+                "intercept": "Intercept settings",
+                "mimic": "Mimic settings",
+                "spygrid": "Spy Grid settings",
                 "turn": "Draw & guess settings",
                 "hints": "Hints for guessers",
                 "drawers": "Who draws",
@@ -92,6 +95,18 @@
                 "impostor": {
                     "label": "Impostor",
                     "description": "Everyone draws one stroke per turn on a shared canvas while one impostor bluffs."
+                },
+                "intercept": {
+                    "label": "Intercept",
+                    "description": "Two teams duel with clues: guide your guessers while opponents try to intercept your hints."
+                },
+                "mimic": {
+                    "label": "Mimic",
+                    "description": "Everyone sees a word grid and gives one clue while a secret mimic bluffs."
+                },
+                "spygrid": {
+                    "label": "Spy Grid",
+                    "description": "Two teams race to find their secret agents from one-word spymaster clues."
                 }
             },
             "drawSeconds": "Time to draw",
@@ -109,6 +124,35 @@
             "guessingSeconds": "Time for the impostor to guess the word",
             "showsWordGroupImpostor": "Give the category hint to the impostor",
             "showsWordGroupImpostorHint": "The impostor sees the name of the word's group while bluffing.",
+            "interceptRounds": "Full turns (each team attacks once per turn)",
+            "interceptCluesCount": "Clues per team",
+            "interceptMaxGuesses": "Max attempts per round",
+            "interceptRevealMode": "Clue reveal mode",
+            "interceptRevealOneByOne": "One by one (chosen order)",
+            "interceptRevealAll": "All at once",
+            "interceptGuessersPerTeam": "Guessers per team",
+            "interceptChoosingSeconds": "Time to choose the word",
+            "interceptWritingSeconds": "Time to write and vote on clues",
+            "interceptComparingSeconds": "Time to compare clues",
+            "interceptGuessingSeconds": "Time to guess the word",
+            "unlimited": "Unlimited",
+            "turns": "{n} turn | {n} turns",
+            "clues": "{n} clues",
+            "guesses": "{n} attempt | {n} attempts",
+            "guessers": "{n} guesser | {n} guessers",
+            "showsWordGroupIntercept": "Show the word's group name as a category hint",
+            "showsWordGroupInterceptHint": "Shown to guessers and teams as an extra hint.",
+            "mimicGridSize": "Grid size",
+            "mimicWords": "{n} words",
+            "mimicClueLaps": "Clue laps per round",
+            "mimicClueSeconds": "Time per clue",
+            "mimicVotingSeconds": "Time to vote",
+            "mimicGuessingSeconds": "Time for the mimic to guess",
+            "mimicLaps": "{n} lap | {n} laps",
+            "spygridGridSize": "Board size",
+            "spygridCards": "{n} cards",
+            "spygridClueSeconds": "Time for spymaster clue",
+            "spygridGuessingSeconds": "Time to guess cards",
             "preview": {
                 "label": "What guessers see",
                 "word": "butterfly",
@@ -418,7 +462,19 @@
         "impostorLaps": "{n} drawing lap per round | {n} drawing laps per round",
         "votingSeconds": "{n} seconds to vote",
         "guessingSeconds": "{n} seconds for the impostor's last-chance guess",
-        "showsWordGroupImpostor": "The impostor sees the category name as a hint"
+        "showsWordGroupImpostor": "The impostor sees the category name as a hint",
+        "modeIntercept": "Mode: Intercept (team clue duel)",
+        "interceptRounds": "{n} full turn | {n} full turns",
+        "interceptCluesCount": "{n} clues per team",
+        "interceptMaxGuesses": "{n} attempt per round | {n} attempts per round",
+        "interceptRevealOneByOne": "Clues revealed one by one in chosen order",
+        "interceptRevealAll": "All clues revealed at once",
+        "interceptGuessersPerTeam": "{n} guesser per team | {n} guessers per team",
+        "modeMimic": "Mode: Mimic (word grid bluff)",
+        "mimicGridSize": "{n}-word grid",
+        "mimicClueLaps": "{n} clue lap | {n} clue laps",
+        "modeSpygrid": "Mode: Spy Grid (team spy grid)",
+        "spygridGridSize": "{n}-card board"
     },
     "alerts": {
         "createButton": "Create alert",

@@ -25,7 +25,7 @@
         }
     },
     "modes": {
-        "title": "Drei Spielmodi",
+        "title": "Sechs Spielmodi",
         "guessing": {
             "title": "Zeichnen & Raten",
             "description": "Alle zeichnen abwechselnd ein Wort, während die anderen es im Chat erraten. Wähle Rundenzeit, Wortauswahl und Hinweise."
@@ -37,6 +37,18 @@
         "impostor": {
             "title": "Hochstapler",
             "description": "Zeichne pro Zug einen Strich auf eine gemeinsame Leinwand, während ein Hochstapler blufft. Stimmt ihn heraus — und achtet auf seinen letzten Rateversuch!"
+        },
+        "intercept": {
+            "title": "Interception",
+            "description": "Zwei Teams duellieren sich mit Hinweisen: Führt eure Ratenden geschickt, während das andere Team versucht, eure Hinweise zu erraten."
+        },
+        "mimic": {
+            "title": "Mimic",
+            "description": "Entlarvt den Bluffer auf einem gemeinsamen Wortraster! Alle geben einen Ein-Wort-Hinweis — nicht zu offensichtlich, sonst errät das Mimic das Wort."
+        },
+        "spygrid": {
+            "title": "Spionageraster",
+            "description": "Zwei Teams treten auf einem 25-Karten-Brett an! Die Geheimdienstchefs geben ein Wort und eine Zahl, um ihre Agenten zu verbinden — meidet den Attentäter."
         }
     },
     "latest": {

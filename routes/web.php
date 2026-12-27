@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DevLoginController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PhoneLoginController;
@@ -31,6 +32,10 @@ Route::controller(PhoneLoginController::class)->prefix('login/phone')->name('pho
     Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
     Route::post('session', 'session')->middleware('throttle:60,1')->name('session');
 });
+
+if (app()->isLocal()) {
+    Route::get('/dev/login/{email}', DevLoginController::class)->name('dev.login');
+}
 
 /*
  * Every page in each version of the site: English at the plain address, French and German under their prefix

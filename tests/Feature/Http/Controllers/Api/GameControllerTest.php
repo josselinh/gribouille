@@ -463,7 +463,7 @@ class GameControllerTest extends TestCase
             'only_organizer_draws' => true,
         ]))
             ->assertCreated()
-            ->assertJsonPath('data.room', ['mode' => 'guessing', 'turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true, 'shows_word_group' => true, 'only_organizer_draws' => true, 'description_seconds' => 30, 'max_chain_steps' => 6, 'impostor_laps' => 2, 'voting_seconds' => 60, 'guessing_seconds' => 20])
+            ->assertJsonPath('data.room', ['mode' => 'guessing', 'turn_seconds' => 120, 'choosing_seconds' => 20, 'word_choices' => 0, 'revealed_letters' => 0, 'shows_first_letter' => true, 'shows_word_group' => true, 'only_organizer_draws' => true, 'description_seconds' => 30, 'max_chain_steps' => 6, 'impostor_laps' => 2, 'voting_seconds' => 60, 'guessing_seconds' => 20, 'intercept_rounds' => 3, 'intercept_clues_count' => 3, 'intercept_max_guesses' => 3, 'intercept_clue_reveal_mode' => 'one_by_one', 'intercept_guessers_per_team' => 1, 'intercept_choosing_seconds' => 30, 'intercept_writing_seconds' => 120, 'intercept_comparing_seconds' => 60, 'intercept_guessing_seconds' => 60, 'mimic_grid_size' => 16, 'mimic_clue_laps' => 1, 'mimic_clue_seconds' => 45, 'mimic_voting_seconds' => 60, 'mimic_guessing_seconds' => 30, 'spygrid_grid_size' => 25, 'spygrid_clue_seconds' => 90, 'spygrid_guessing_seconds' => 120])
             ->assertJsonPath('data.word_settings', ['score_threshold' => -1]);
     }
 

@@ -4,11 +4,20 @@ namespace App\Http\Resources;
 
 use App\Enums\GameGuessingTurnEndReason;
 use App\Enums\GameImpostorRoundStatus;
+use App\Enums\GameInterceptRoundStatus;
+use App\Enums\GameMimicRoundStatus;
 use App\Enums\GameMode;
+use App\Enums\GameSpygridRoundStatus;
 use App\Enums\GameTelephoneRoundStatus;
 use App\Models\Game;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorRound;
+use App\Models\GameInterceptClue;
+use App\Models\GameInterceptGuess;
+use App\Models\GameInterceptRound;
+use App\Models\GameMimicClue;
+use App\Models\GameMimicRound;
+use App\Models\GameSpygridRound;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneRound;
 use App\Models\GameTelephoneStep;
@@ -57,6 +66,7 @@ class GameResource extends JsonResource
             'room' => [
                 ...$this->only(Game::ROOM_SETTINGS),
                 'mode' => $this->mode->value,
+                'intercept_clue_reveal_mode' => $this->intercept_clue_reveal_mode->value,
             ],
             'scheduled_at' => $this->scheduled_at->toIso8601String(),
             'ends_at' => $this->ends_at->toIso8601String(),
@@ -110,7 +120,7 @@ class GameResource extends JsonResource
      * The ranking and gallery of an ended play that was launched, or null when there are no results to show.
      * Guests never receive user ids or names: each player is named after their place in the order of the turns.
      *
-     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>}
+     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>, intercept_rounds?: list<array<string, mixed>>, mimic_rounds?: list<array<string, mixed>>, spygrid_rounds?: list<array<string, mixed>>, team_a_score?: int, team_b_score?: int}
      */
     private function playResults(?User $user): ?array
     {
@@ -223,6 +233,168 @@ class GameResource extends JsonResource
                 'gallery' => [],
                 'telephone_rounds' => [],
                 'impostor_rounds' => $impostorRounds,
+            ];
+        }
+
+        if ($play->mode === GameMode::Intercept) {
+            $interceptParticipants = $participants
+                ->map(fn (User $participant): array => [
+                    ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name, 'avatar_url' => $participant->avatar_url]),
+                    'score' => $participant->participation->score,
+                    'turn_order' => $participant->participation->turn_order,
+                    'team' => $participant->participation->team?->value,
+                    'is_organizer' => $this->isOrganizedBy($participant),
+                    'is_excluded' => $participant->participation->excluded_at !== null,
+                ])
+                ->all();
+
+            $interceptRounds = $play->interceptRounds()
+                ->with(['clues', 'guesses'])
+                ->whereIn('status', [GameInterceptRoundStatus::RoundSummary, GameInterceptRoundStatus::Ended])
+                ->orderBy('number')
+                ->get()
+                ->map(fn (GameInterceptRound $round): array => [
+                    'id' => $round->id,
+                    'number' => $round->number,
+                    'turn_number' => $round->turn_number,
+                    'attacking_team' => $round->attacking_team->value,
+                    'word' => $round->word,
+                    'word_group_name' => $play->shows_word_group ? $round->word_group_name : null,
+                    'word_found' => $round->word_found,
+                    'clean_sweep' => $round->clean_sweep,
+                    'attacking_points' => $round->attacking_points,
+                    'defending_points' => $round->defending_points,
+                    'attacking_clues' => $round->clues
+                        ->where('team', $round->attacking_team)
+                        ->where('is_selected', true)
+                        ->sortBy('reveal_order')
+                        ->values()
+                        ->map(fn (GameInterceptClue $clue): array => [
+                            'id' => $clue->id,
+                            'text' => $clue->text,
+                            'is_matched' => $clue->is_matched,
+                            'reveal_order' => $clue->reveal_order,
+                        ])
+                        ->all(),
+                    'defending_clues' => $round->clues
+                        ->where('team', $round->defendingTeam())
+                        ->where('is_selected', true)
+                        ->values()
+                        ->map(fn (GameInterceptClue $clue): array => [
+                            'id' => $clue->id,
+                            'text' => $clue->text,
+                        ])
+                        ->all(),
+                    'guesses' => $round->guesses
+                        ->map(fn (GameInterceptGuess $guess): array => [
+                            'id' => $guess->id,
+                            'attempt_number' => $guess->attempt_number,
+                            'text' => $guess->text,
+                            'status' => $guess->status->value,
+                        ])
+                        ->all(),
+                ])
+                ->all();
+
+            if ($participants->isEmpty() && $interceptRounds === []) {
+                return null;
+            }
+
+            return [
+                'mode' => $play->mode->value,
+                'team_a_score' => $play->team_a_score,
+                'team_b_score' => $play->team_b_score,
+                'participants' => $interceptParticipants,
+                'gallery' => [],
+                'telephone_rounds' => [],
+                'impostor_rounds' => [],
+                'intercept_rounds' => $interceptRounds,
+            ];
+        }
+
+        if ($play->mode === GameMode::Mimic) {
+            $mimicRounds = $play->mimicRounds()
+                ->with(['mimic', 'clues.author'])
+                ->whereIn('status', [GameMimicRoundStatus::Revealing, GameMimicRoundStatus::Ended])
+                ->whereNotNull('outcome')
+                ->orderBy('number')
+                ->get()
+                ->map(fn (GameMimicRound $round): array => [
+                    'id' => $round->id,
+                    'number' => $round->number,
+                    'secret_word' => $round->secretWord(),
+                    'secret_word_group_name' => $play->shows_word_group ? $round->secretWordGroupName() : null,
+                    'mimic' => $serializeUser($round->mimic),
+                    'guessed_word' => $round->mimic_guess_index !== null
+                        ? ($round->grid_words[$round->mimic_guess_index]['name'] ?? null)
+                        : null,
+                    'outcome' => $round->outcome?->value,
+                    'clues' => $round->clues
+                        ->map(fn (GameMimicClue $clue): array => [
+                            'id' => $clue->id,
+                            'lap' => $clue->lap,
+                            'author' => $serializeUser($clue->author),
+                            'text' => $clue->text,
+                        ])
+                        ->all(),
+                ])
+                ->all();
+
+            if ($participants->isEmpty() && $mimicRounds === []) {
+                return null;
+            }
+
+            return [
+                'mode' => $play->mode->value,
+                'participants' => $serializedParticipants,
+                'gallery' => [],
+                'telephone_rounds' => [],
+                'impostor_rounds' => [],
+                'mimic_rounds' => $mimicRounds,
+            ];
+        }
+
+        if ($play->mode === GameMode::Spygrid) {
+            $spygridParticipants = $participants
+                ->map(fn (User $participant): array => [
+                    ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name, 'avatar_url' => $participant->avatar_url]),
+                    'score' => $participant->participation->score,
+                    'turn_order' => $participant->participation->turn_order,
+                    'team' => $participant->participation->team?->value,
+                    'is_organizer' => $this->isOrganizedBy($participant),
+                    'is_excluded' => $participant->participation->excluded_at !== null,
+                ])
+                ->all();
+
+            $spygridRounds = $play->spygridRounds()
+                ->whereIn('status', [GameSpygridRoundStatus::Revealing, GameSpygridRoundStatus::Ended])
+                ->whereNotNull('outcome')
+                ->orderBy('number')
+                ->get()
+                ->map(fn (GameSpygridRound $round): array => [
+                    'id' => $round->id,
+                    'number' => $round->number,
+                    'starting_team' => $round->starting_team->value,
+                    'winner_team' => $round->winner_team?->value,
+                    'outcome' => $round->outcome?->value,
+                    'cards' => $round->cards ?? [],
+                    'clue_history' => $round->clue_history ?? [],
+                ])
+                ->all();
+
+            if ($participants->isEmpty() && $spygridRounds === []) {
+                return null;
+            }
+
+            return [
+                'mode' => $play->mode->value,
+                'team_a_score' => $play->team_a_score,
+                'team_b_score' => $play->team_b_score,
+                'participants' => $spygridParticipants,
+                'gallery' => [],
+                'telephone_rounds' => [],
+                'impostor_rounds' => [],
+                'spygrid_rounds' => $spygridRounds,
             ];
         }
 

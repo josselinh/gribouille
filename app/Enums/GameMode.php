@@ -16,12 +16,24 @@ enum GameMode: string
     /** Everyone draws one stroke per turn on a shared canvas while one impostor bluffs. */
     case Impostor = 'impostor';
 
+    /** Two teams compete: clue-givers guide guessers while opponents try to intercept the clues. */
+    case Intercept = 'intercept';
+
+    /** Everyone sees a word grid and gives one clue while a secret mimic bluffs. */
+    case Mimic = 'mimic';
+
+    /** Two teams race to identify their secret agents from one-word spymaster clues. */
+    case Spygrid = 'spygrid';
+
     public function minPlayers(): int
     {
         return match ($this) {
             self::Guessing => 2,
             self::Telephone => 3,
             self::Impostor => 3,
+            self::Intercept => 4,
+            self::Mimic => 3,
+            self::Spygrid => 4,
         };
     }
 

@@ -75,6 +75,9 @@
                 "mode": "Spielmodus",
                 "telephone": "Einstellungen Stille Post",
                 "impostor": "Einstellungen Hochstapler",
+                "intercept": "Einstellungen Interception",
+                "mimic": "Einstellungen Mimic",
+                "spygrid": "Einstellungen Spionageraster",
                 "turn": "Einstellungen Zeichnen & Raten",
                 "hints": "Hinweise für Ratende",
                 "drawers": "Wer zeichnet",
@@ -92,6 +95,18 @@
                 "impostor": {
                     "label": "Hochstapler",
                     "description": "Alle zeichnen pro Zug einen Strich auf eine gemeinsame Leinwand, während ein Hochstapler blufft."
+                },
+                "intercept": {
+                    "label": "Interception",
+                    "description": "Zwei Teams duellieren sich mit Hinweisen: Führt eure Ratenden, während das andere Team eure Hinweise abzufangen versucht."
+                },
+                "mimic": {
+                    "label": "Mimic",
+                    "description": "Alle sehen ein Wortraster und geben einen Hinweis, während ein geheimes Mimic blufft."
+                },
+                "spygrid": {
+                    "label": "Spionageraster",
+                    "description": "Zwei Teams suchen ihre Agenten anhand von Ein-Wort-Hinweisen ihrer Geheimdienstchefs."
                 }
             },
             "drawSeconds": "Zeit zum Zeichnen",
@@ -109,6 +124,35 @@
             "guessingSeconds": "Zeit für den Hochstapler, das Wort zu erraten",
             "showsWordGroupImpostor": "Dem Hochstapler die Kategorie als Hinweis zeigen",
             "showsWordGroupImpostorHint": "Der Hochstapler sieht den Namen der Wortgruppe, während er blufft.",
+            "interceptRounds": "Volle Runden (jedes Team greift einmal pro Runde an)",
+            "interceptCluesCount": "Hinweise pro Team",
+            "interceptMaxGuesses": "Max. Versuche pro Runde",
+            "interceptRevealMode": "Aufdeckungsmodus der Hinweise",
+            "interceptRevealOneByOne": "Einzeln (gewählte Reihenfolge)",
+            "interceptRevealAll": "Alle auf einmal",
+            "interceptGuessersPerTeam": "Ratende pro Team",
+            "interceptChoosingSeconds": "Zeit zum Wählen des Worts",
+            "interceptWritingSeconds": "Zeit zum Schreiben und Abstimmen der Hinweise",
+            "interceptComparingSeconds": "Zeit zum Vergleichen der Hinweise",
+            "interceptGuessingSeconds": "Zeit zum Erraten des Worts",
+            "unlimited": "Unbegrenzt",
+            "turns": "{n} Runde | {n} Runden",
+            "clues": "{n} Hinweise",
+            "guesses": "{n} Versuch | {n} Versuche",
+            "guessers": "{n} Ratender | {n} Ratende",
+            "showsWordGroupIntercept": "Namen der Wortgruppe als Kategoriehinweis zeigen",
+            "showsWordGroupInterceptHint": "Wird Ratenden und Teams als zusätzlicher Hinweis gezeigt.",
+            "mimicGridSize": "Rastergröße",
+            "mimicWords": "{n} Wörter",
+            "mimicClueLaps": "Hinweisdurchgänge pro Runde",
+            "mimicClueSeconds": "Zeit pro Hinweis",
+            "mimicVotingSeconds": "Zeit zum Abstimmen",
+            "mimicGuessingSeconds": "Zeit für das Mimic zum Raten",
+            "mimicLaps": "{n} Durchgang | {n} Durchgänge",
+            "spygridGridSize": "Spielfeldgröße",
+            "spygridCards": "{n} Karten",
+            "spygridClueSeconds": "Zeit für Hinweis des Geheimdienstchefs",
+            "spygridGuessingSeconds": "Zeit zum Erraten der Karten",
             "preview": {
                 "label": "Was die Ratenden sehen",
                 "word": "Schmetterling",
@@ -418,7 +462,19 @@
         "impostorLaps": "{n} Zeichenrunde pro Runde | {n} Zeichenrunden pro Runde",
         "votingSeconds": "{n} Sekunden zum Abstimmen",
         "guessingSeconds": "{n} Sekunden für den letzten Rateversuch",
-        "showsWordGroupImpostor": "Der Hochstapler sieht die Kategorie als Hinweis"
+        "showsWordGroupImpostor": "Der Hochstapler sieht die Kategorie als Hinweis",
+        "modeIntercept": "Modus: Interception (Team-Hinweisduell)",
+        "interceptRounds": "{n} volle Runde | {n} volle Runden",
+        "interceptCluesCount": "{n} Hinweise pro Team",
+        "interceptMaxGuesses": "{n} Versuch pro Runde | {n} Versuche pro Runde",
+        "interceptRevealOneByOne": "Hinweise einzeln in gewählter Reihenfolge aufgedeckt",
+        "interceptRevealAll": "Alle Hinweise sofort aufgedeckt",
+        "interceptGuessersPerTeam": "{n} Ratender pro Team | {n} Ratende pro Team",
+        "modeMimic": "Modus: Mimic (Wortraster-Bluff)",
+        "mimicGridSize": "Raster mit {n} Wörtern",
+        "mimicClueLaps": "{n} Hinweisdurchgang | {n} Hinweisdurchgänge",
+        "modeSpygrid": "Modus: Spygrid (Team-Agentenraster)",
+        "spygridGridSize": "Spielfeld mit {n} Karten"
     },
     "alerts": {
         "createButton": "Alarm erstellen",

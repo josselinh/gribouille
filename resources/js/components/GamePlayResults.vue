@@ -25,10 +25,20 @@ const auth = useAuthStore();
 
 const isTelephone = computed(() => props.results.mode === 'telephone' || (props.results.telephone_rounds?.length ?? 0) > 0);
 const isImpostor = computed(() => props.results.mode === 'impostor' || (props.results.impostor_rounds?.length ?? 0) > 0);
+const isIntercept = computed(() => props.results.mode === 'intercept' || (props.results.intercept_rounds?.length ?? 0) > 0);
+const isMimic = computed(() => props.results.mode === 'mimic' || (props.results.mimic_rounds?.length ?? 0) > 0);
+const isSpygrid = computed(() => props.results.mode === 'spygrid' || (props.results.spygrid_rounds?.length ?? 0) > 0);
 const telephoneRounds = computed(() => props.results.telephone_rounds ?? []);
 const impostorRounds = computed(() => props.results.impostor_rounds ?? []);
+const interceptRounds = computed(() => props.results.intercept_rounds ?? []);
+const mimicRounds = computed(() => props.results.mimic_rounds ?? []);
+const spygridRounds = computed(() => props.results.spygrid_rounds ?? []);
+const interceptTeamA = computed(() => props.results.participants.filter((p) => p.team === 'a'));
+const interceptTeamB = computed(() => props.results.participants.filter((p) => p.team === 'b'));
+const interceptTeamAScore = computed(() => props.results.team_a_score ?? 0);
+const interceptTeamBScore = computed(() => props.results.team_b_score ?? 0);
 const hasRankedParticipants = computed(
-    () => !isTelephone.value && props.results.participants.some((participant) => !props.onlyOrganizerDraws || !participant.is_organizer),
+    () => !isTelephone.value && !isIntercept.value && !isSpygrid.value && props.results.participants.some((participant) => !props.onlyOrganizerDraws || !participant.is_organizer),
 );
 
 const gallery = computed<GameGalleryItem[]>(() => {
@@ -219,6 +229,175 @@ const isEnlarged = computed({
                             </div>
                         </li>
                     </ol>
+                </div>
+            </div>
+        </template>
+
+        <template v-else-if="isIntercept">
+            <div class="mt-4 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 text-center dark:border-zinc-800 dark:bg-zinc-950/40">
+                <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    {{
+                        interceptTeamAScore > interceptTeamBScore
+                            ? $t('room.intercept.results.teamAWins')
+                            : interceptTeamBScore > interceptTeamAScore
+                              ? $t('room.intercept.results.teamBWins')
+                              : $t('room.intercept.results.draw')
+                    }}
+                </p>
+                <div class="mt-2 flex items-center justify-center gap-6 text-2xl font-bold tabular-nums">
+                    <span class="text-blue-600 dark:text-blue-400">{{ $t('room.intercept.teamA') }}: {{ interceptTeamAScore }}</span>
+                    <span class="text-zinc-400">–</span>
+                    <span class="text-rose-600 dark:text-rose-400">{{ $t('room.intercept.teamB') }}: {{ interceptTeamBScore }}</span>
+                </div>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2 text-left">
+                    <div class="rounded-lg border border-blue-200 bg-blue-50/50 p-3 dark:border-blue-900/50 dark:bg-blue-950/20">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">{{ $t('room.intercept.teamA') }}</p>
+                        <ul class="mt-1.5 space-y-1 text-sm">
+                            <li v-for="player in interceptTeamA" :key="player.id" class="flex items-center gap-2">
+                                <UserAvatar :user="player" size="xs" />
+                                <span class="truncate">{{ player.name }}</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="rounded-lg border border-rose-200 bg-rose-50/50 p-3 dark:border-rose-900/50 dark:bg-rose-950/20">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-rose-700 dark:text-rose-300">{{ $t('room.intercept.teamB') }}</p>
+                        <ul class="mt-1.5 space-y-1 text-sm">
+                            <li v-for="player in interceptTeamB" :key="player.id" class="flex items-center gap-2">
+                                <UserAvatar :user="player" size="xs" />
+                                <span class="truncate">{{ player.name }}</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="interceptRounds.length > 0" class="mt-6 space-y-3">
+                <h3 class="font-semibold">{{ $t('room.intercept.results.roundsTitle') }}</h3>
+                <div
+                    v-for="round in interceptRounds"
+                    :key="round.id"
+                    class="rounded-xl border border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                                {{ $t('room.intercept.turnRound', { turn: round.turn_number, round: round.number, total: interceptRounds.length }) }}
+                            </span>
+                            <span class="font-semibold text-zinc-900 dark:text-zinc-100">{{ round.word }}</span>
+                            <span v-if="round.word_group_name" class="text-xs text-zinc-500 dark:text-zinc-400">({{ round.word_group_name }})</span>
+                        </div>
+                        <span
+                            class="rounded-full px-2 py-0.5 text-xs font-medium"
+                            :class="round.word_found ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'"
+                        >
+                            {{ $t(round.word_found ? 'room.intercept.wordFound' : 'room.intercept.wordMissed') }}
+                        </span>
+                    </div>
+                    <div class="mt-3 grid gap-3 sm:grid-cols-2 text-sm">
+                        <div>
+                            <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                                {{ $t('room.intercept.attackingClues') }} ({{ $t(round.attacking_team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') }}: {{ $t('room.intercept.pointsAwarded', round.attacking_points) }})
+                            </p>
+                            <div class="mt-1 flex flex-wrap gap-1.5">
+                                <span
+                                    v-for="clue in round.attacking_clues"
+                                    :key="clue.id"
+                                    class="rounded-md border px-2 py-0.5 text-xs"
+                                    :class="clue.is_matched ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200' : 'border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'"
+                                >
+                                    {{ clue.text }}
+                                </span>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                                {{ $t('room.intercept.defendingClues') }} ({{ $t(round.attacking_team === 'a' ? 'room.intercept.teamB' : 'room.intercept.teamA') }}: {{ $t('room.intercept.pointsAwarded', round.defending_points) }})
+                            </p>
+                            <div class="mt-1 flex flex-wrap gap-1.5">
+                                <span
+                                    v-for="clue in round.defending_clues"
+                                    :key="clue.id"
+                                    class="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                                >
+                                    {{ clue.text }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template v-else-if="isSpygrid">
+            <div class="mt-4 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 text-center dark:border-zinc-800 dark:bg-zinc-950/40">
+                <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    {{
+                        interceptTeamAScore > interceptTeamBScore
+                            ? $t('room.intercept.results.teamAWins')
+                            : interceptTeamBScore > interceptTeamAScore
+                              ? $t('room.intercept.results.teamBWins')
+                              : $t('room.intercept.results.draw')
+                    }}
+                </p>
+                <div class="mt-2 flex items-center justify-center gap-6 text-2xl font-bold tabular-nums">
+                    <span class="text-blue-600 dark:text-blue-400">{{ $t('room.intercept.teamA') }}: {{ interceptTeamAScore }}</span>
+                    <span class="text-zinc-400">–</span>
+                    <span class="text-rose-600 dark:text-rose-400">{{ $t('room.intercept.teamB') }}: {{ interceptTeamBScore }}</span>
+                </div>
+            </div>
+
+            <div v-if="spygridRounds.length > 0" class="mt-6 space-y-3">
+                <h3 class="font-semibold">{{ $t('room.intercept.results.roundsTitle') }}</h3>
+                <div
+                    v-for="round in spygridRounds"
+                    :key="round.id"
+                    class="rounded-xl border border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
+                            {{ $t('room.spygrid.round', { n: round.number }) }}
+                        </span>
+                        <span v-if="round.outcome" class="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                            {{ $t(`room.spygrid.outcomes.${round.outcome}`) }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template v-else-if="isMimic && mimicRounds.length > 0">
+            <h3 :class="[hasRankedParticipants ? 'mt-6' : 'mt-4', 'font-semibold']">{{ $t('room.intercept.results.roundsTitle') }}</h3>
+            <div class="mt-2 space-y-3">
+                <div
+                    v-for="round in mimicRounds"
+                    :key="round.id"
+                    class="rounded-xl border border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium dark:bg-zinc-800">
+                                {{ $t('room.mimic.round', { n: round.number }) }}
+                            </span>
+                            <span class="font-semibold">{{ round.secret_word }}</span>
+                            <span v-if="round.secret_word_group_name" class="text-xs text-zinc-500">({{ round.secret_word_group_name }})</span>
+                        </div>
+                        <span v-if="round.outcome" class="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                            {{ $t(`room.mimic.outcomes.${round.outcome}`) }}
+                        </span>
+                    </div>
+                    <p v-if="round.mimic" class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                        {{ $t('room.mimic.mimicWas', { name: round.mimic.name }) }}
+                        <template v-if="round.guessed_word"> · {{ $t('room.mimic.guessedWord', { word: round.guessed_word }) }}</template>
+                    </p>
+                    <div v-if="round.clues.length > 0" class="mt-2 flex flex-wrap gap-1.5">
+                        <span
+                            v-for="clue in round.clues"
+                            :key="clue.id"
+                            class="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs dark:border-zinc-700 dark:bg-zinc-800"
+                        >
+                            <strong>{{ clue.author?.name ?? '?' }}:</strong> {{ clue.text }}
+                        </span>
+                    </div>
                 </div>
             </div>
         </template>

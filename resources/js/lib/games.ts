@@ -9,6 +9,12 @@ export const GAME_MIN_CAPACITY = 2;
 export const GAME_TELEPHONE_MIN_CAPACITY = 3;
 /** Minimum players required for Impostor mode. */
 export const GAME_IMPOSTOR_MIN_CAPACITY = 3;
+/** Minimum players required for Intercept mode. */
+export const GAME_INTERCEPT_MIN_CAPACITY = 4;
+/** Minimum players required for Mimic mode. */
+export const GAME_MIMIC_MIN_CAPACITY = 3;
+/** Minimum players required for Spygrid mode. */
+export const GAME_SPYGRID_MIN_CAPACITY = 4;
 /** Maximum players in a room. */
 export const GAME_MAX_CAPACITY = 20;
 export const GAME_DEFAULT_CAPACITY = 8;
@@ -40,6 +46,27 @@ export const IMPOSTOR_LAPS = [1, 2, 3] as const;
 export const IMPOSTOR_VOTING_SECONDS = [30, 45, 60, 90, 120] as const;
 export const IMPOSTOR_GUESSING_SECONDS = [15, 20, 30, 45] as const;
 export const IMPOSTOR_GUESS_MAX_LENGTH = 100;
+export const INTERCEPT_ROUNDS = [1, 2, 3, 4, 5] as const;
+export const INTERCEPT_CLUES_COUNTS = [2, 3, 4, 5] as const;
+export const INTERCEPT_MAX_GUESSES = [1, 2, 3, 4, 5] as const;
+export const INTERCEPT_GUESSERS_PER_TEAM = [1, 2, 3] as const;
+export const INTERCEPT_CHOOSING_SECONDS = [null, 15, 20, 30, 45, 60] as const;
+export const INTERCEPT_WRITING_SECONDS = [null, 60, 90, 120, 180, 240] as const;
+export const INTERCEPT_COMPARING_SECONDS = [null, 30, 45, 60, 90, 120] as const;
+export const INTERCEPT_GUESSING_SECONDS = [null, 30, 45, 60, 90, 120] as const;
+export const INTERCEPT_CLUE_MAX_LENGTH = 60;
+export const INTERCEPT_GUESS_MAX_LENGTH = 100;
+export const INTERCEPT_MESSAGE_MAX_LENGTH = 300;
+export const MIMIC_GRID_SIZES = [9, 12, 16] as const;
+export const MIMIC_LAPS = [1, 2] as const;
+export const MIMIC_CLUE_SECONDS = [null, 20, 30, 45, 60, 90] as const;
+export const MIMIC_VOTING_SECONDS = [null, 30, 45, 60, 90, 120] as const;
+export const MIMIC_GUESSING_SECONDS = [null, 15, 20, 30, 45, 60] as const;
+export const MIMIC_CLUE_MAX_LENGTH = 60;
+export const SPYGRID_GRID_SIZES = [16, 25] as const;
+export const SPYGRID_CLUE_SECONDS = [null, 45, 60, 90, 120, 180] as const;
+export const SPYGRID_GUESSING_SECONDS = [null, 60, 90, 120, 180, 240] as const;
+export const SPYGRID_CLUE_MAX_LENGTH = 60;
 export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = {
     mode: 'guessing',
     turn_seconds: 80,
@@ -54,6 +81,23 @@ export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = {
     impostor_laps: 2,
     voting_seconds: 60,
     guessing_seconds: 20,
+    intercept_rounds: 3,
+    intercept_clues_count: 3,
+    intercept_max_guesses: 3,
+    intercept_clue_reveal_mode: 'one_by_one',
+    intercept_guessers_per_team: 1,
+    intercept_choosing_seconds: 30,
+    intercept_writing_seconds: 120,
+    intercept_comparing_seconds: 60,
+    intercept_guessing_seconds: 60,
+    mimic_grid_size: 16,
+    mimic_clue_laps: 1,
+    mimic_clue_seconds: 45,
+    mimic_voting_seconds: 60,
+    mimic_guessing_seconds: 30,
+    spygrid_grid_size: 25,
+    spygrid_clue_seconds: 90,
+    spygrid_guessing_seconds: 120,
 };
 /** As many groups as a game takes (`App\Models\Game::MAX_WORD_GROUPS`). */
 export const GAME_MAX_WORD_GROUPS = 50;
@@ -171,5 +215,22 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
         impostor_laps: settings.impostor_laps,
         voting_seconds: settings.voting_seconds,
         guessing_seconds: settings.guessing_seconds,
+        intercept_rounds: settings.intercept_rounds,
+        intercept_clues_count: settings.intercept_clues_count,
+        intercept_max_guesses: settings.intercept_max_guesses,
+        intercept_clue_reveal_mode: settings.intercept_clue_reveal_mode,
+        intercept_guessers_per_team: settings.intercept_guessers_per_team,
+        intercept_choosing_seconds: settings.intercept_choosing_seconds,
+        intercept_writing_seconds: settings.intercept_writing_seconds,
+        intercept_comparing_seconds: settings.intercept_comparing_seconds,
+        intercept_guessing_seconds: settings.intercept_guessing_seconds,
+        mimic_grid_size: settings.mimic_grid_size,
+        mimic_clue_laps: settings.mimic_clue_laps,
+        mimic_clue_seconds: settings.mimic_clue_seconds,
+        mimic_voting_seconds: settings.mimic_voting_seconds,
+        mimic_guessing_seconds: settings.mimic_guessing_seconds,
+        spygrid_grid_size: settings.spygrid_grid_size,
+        spygrid_clue_seconds: settings.spygrid_clue_seconds,
+        spygrid_guessing_seconds: settings.spygrid_guessing_seconds,
     };
 }

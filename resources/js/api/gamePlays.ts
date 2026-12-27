@@ -279,3 +279,167 @@ export async function reportImpostorRound(gameId: string, roundId: string, drawi
 export function impostorRoundDrawingUrl(gameId: string, roundId: string): string {
     return `/api/games/${gameId}/play/impostor/rounds/${roundId}/drawing`;
 }
+
+/** Picks a team in an Intercept lobby (null clears team assignment). */
+export async function chooseInterceptTeam(gameId: string, team: 'a' | 'b' | null): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/team`, { team });
+
+    return data.data;
+}
+
+/** Organizer randomly assigns connected players evenly across Team A and Team B. */
+export async function randomizeInterceptTeams(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/teams/randomize`);
+
+    return data.data;
+}
+
+/** Casts a clue-giver's vote for one of the offered words. */
+export async function voteInterceptWord(gameId: string, wordId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/word`, { word_id: wordId });
+
+    return data.data;
+}
+
+/** Adds a clue proposal for the user's team. */
+export async function addInterceptClue(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues`, { text });
+
+    return data.data;
+}
+
+/** Deletes a clue proposal for the user's team. */
+export async function deleteInterceptClue(gameId: string, clueId: string): Promise<GamePlay> {
+    const { data } = await http.delete<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues/${clueId}`);
+
+    return data.data;
+}
+
+/** Toggles the user's vote on a clue proposal. */
+export async function toggleInterceptClueVote(gameId: string, clueId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues/${clueId}/vote`);
+
+    return data.data;
+}
+
+/** Sets the attacking team's clue reveal order. */
+export async function reorderInterceptClues(gameId: string, clueIds: string[]): Promise<GamePlay> {
+    const { data } = await http.put<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues/order`, { clue_ids: clueIds });
+
+    return data.data;
+}
+
+/** Toggles the user's ready state during clue writing or confrontation. */
+export async function toggleInterceptReady(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/ready`);
+
+    return data.data;
+}
+
+/** Proposes a match between an attacking clue and a defending clue. */
+export async function proposeInterceptMatch(gameId: string, attackingClueId: string, defendingClueId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/matches`, {
+        attacking_clue_id: attackingClueId,
+        defending_clue_id: defendingClueId,
+    });
+
+    return data.data;
+}
+
+/** Votes accept/reject on a clue match proposal. */
+export async function voteInterceptMatch(gameId: string, proposalId: string, accept: boolean): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/matches/${proposalId}/vote`, { accept });
+
+    return data.data;
+}
+
+/** Submits or updates a guesser's guess proposal. */
+export async function submitInterceptGuess(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/guesses`, { text });
+
+    return data.data;
+}
+
+/** Votes for a proposed guess to submit for validation. */
+export async function voteInterceptGuess(gameId: string, guessId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/guesses/${guessId}/vote`);
+
+    return data.data;
+}
+
+/** Casts a unanimity validation vote on a submitted guess. */
+export async function validateInterceptGuess(gameId: string, guessId: string, accept: boolean): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/guesses/${guessId}/validate`, { accept });
+
+    return data.data;
+}
+
+/** Sends a private message to the user's team/role chat scope. */
+export async function sendInterceptMessage(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/messages`, { text });
+
+    return data.data;
+}
+
+/** Organizer advances from round summary to the next round (or ends the play). */
+export async function startNextInterceptRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/next-round`);
+
+    return data.data;
+}
+
+/** Submits the current speaker's clue in a Mimic round. */
+export async function submitMimicClue(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/mimic/clue`, { text });
+
+    return data.data;
+}
+
+/** Casts a secret accusation vote during a Mimic round. */
+export async function voteMimic(gameId: string, accusedId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/mimic/vote`, { accused_id: accusedId });
+
+    return data.data;
+}
+
+/** Submits the caught mimic's click-to-guess index on the word grid. */
+export async function submitMimicGuess(gameId: string, wordIndex: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/mimic/guess`, { word_index: wordIndex });
+
+    return data.data;
+}
+
+/** Organizer starts the next Mimic round after reveal. */
+export async function startNextMimicRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/mimic/next-round`);
+
+    return data.data;
+}
+
+/** Submits the active spymaster's single-word clue and count in Spygrid. */
+export async function submitSpygridClue(gameId: string, word: string, count: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spygrid/clue`, { word, count });
+
+    return data.data;
+}
+
+/** Selects a card on the Spygrid board as an active operative. */
+export async function guessSpygridCard(gameId: string, cardIndex: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spygrid/guess`, { card_index: cardIndex });
+
+    return data.data;
+}
+
+/** Ends the active team's guessing turn voluntarily in Spygrid. */
+export async function endSpygridTurn(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spygrid/end-turn`);
+
+    return data.data;
+}
+
+/** Organizer starts the next Spygrid round after reveal. */
+export async function startNextSpygridRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spygrid/next-round`);
+
+    return data.data;
+}
