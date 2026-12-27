@@ -3,9 +3,9 @@
 namespace App\Enums;
 
 /**
- * Lifecycle status of a Chameleon round.
+ * Lifecycle status of a Mimic round.
  */
-enum GameChameleonRoundStatus: string
+enum GameMimicRoundStatus: string
 {
     case GivingClues = 'giving_clues';
     case Voting = 'voting';

@@ -76,8 +76,8 @@
                 "telephone": "传话画画设置",
                 "impostor": "绘画卧底设置",
                 "intercept": "截击线索设置",
-                "chameleon": "变色龙设置",
-                "codenames": "行动代号设置",
+                "mimic": "拟态设置",
+                "spygrid": "特工网格设置",
                 "turn": "你画我猜设置",
                 "hints": "猜词提示",
                 "drawers": "谁来画",
@@ -100,12 +100,12 @@
                     "label": "截击线索",
                     "description": "两队用线索展开对决：巧妙引导己方猜词者，同时对手试图截击你们的提示。"
                 },
-                "chameleon": {
-                    "label": "变色龙",
-                    "description": "大家看到相同的词语网格并各给一条提示，其中一名秘密变色龙在伪装。"
+                "mimic": {
+                    "label": "拟态",
+                    "description": "大家看到相同的词语网格并各给一条提示，其中一名秘密拟态者在伪装。"
                 },
-                "codenames": {
-                    "label": "行动代号",
+                "spygrid": {
+                    "label": "特工网格",
                     "description": "两队根据情报头目的单词提示，竞相找出己方的秘密特工。"
                 }
             },
@@ -142,17 +142,17 @@
             "guessers": "{n} 名猜词者",
             "showsWordGroupIntercept": "显示词组名称作为类别提示",
             "showsWordGroupInterceptHint": "作为额外提示显示给猜词者与双方队伍。",
-            "chameleonGridSize": "网格大小",
-            "chameleonWords": "{n} 个词",
-            "chameleonClueLaps": "每轮提示圈数",
-            "chameleonClueSeconds": "每条提示时间",
-            "chameleonVotingSeconds": "投票时间",
-            "chameleonGuessingSeconds": "变色龙猜词时间",
-            "chameleonLaps": "{n} 圈",
-            "codenamesGridSize": "棋盘大小",
-            "codenamesCards": "{n} 张卡",
-            "codenamesClueSeconds": "情报头目提示时间",
-            "codenamesGuessingSeconds": "猜卡时间",
+            "mimicGridSize": "网格大小",
+            "mimicWords": "{n} 个词",
+            "mimicClueLaps": "每轮提示圈数",
+            "mimicClueSeconds": "每条提示时间",
+            "mimicVotingSeconds": "投票时间",
+            "mimicGuessingSeconds": "拟态者猜词时间",
+            "mimicLaps": "{n} 圈",
+            "spygridGridSize": "棋盘大小",
+            "spygridCards": "{n} 张卡",
+            "spygridClueSeconds": "情报头目提示时间",
+            "spygridGuessingSeconds": "猜卡时间",
             "preview": {
                 "label": "猜词玩家看到的画面",
                 "word": "butterfly",
@@ -470,11 +470,11 @@
         "interceptRevealOneByOne": "提示按所选顺序逐条揭晓",
         "interceptRevealAll": "所有提示一次全部揭晓",
         "interceptGuessersPerTeam": "每队 {n} 名猜词者",
-        "modeChameleon": "模式：变色龙（词语网格卧底）",
-        "chameleonGridSize": "{n} 词网格",
-        "chameleonClueLaps": "{n} 圈提示",
-        "modeCodenames": "模式：行动代号（双队特工棋盘）",
-        "codenamesGridSize": "{n} 张卡片棋盘"
+        "modeMimic": "模式：拟态（词语网格卧底）",
+        "mimicGridSize": "{n} 词网格",
+        "mimicClueLaps": "{n} 圈提示",
+        "modeSpygrid": "模式：特工网格（双队特工棋盘）",
+        "spygridGridSize": "{n} 张卡片棋盘"
     },
     "alerts": {
         "createButton": "创建提醒",

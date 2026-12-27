@@ -13,7 +13,7 @@ It runs at <https://gribouille.josselinh.fr/>.
 - **Word groups and collections**: gather words in groups, and groups in collections, in English, French or German.
 - **Collaboration**: open a group or a collection to contributions from everyone, or only from the people you invite; the words you add stay yours to rename or delete.
 - **Planned games**: plan a game on groups of words, on a date, public or shared by a private link, to be played on Gribouille, on Skribbl.io or elsewhere; players find it in "Find a game" (or save alerts on their filters to be notified of new matching games), register, choose a reminder and are told when its room opens or its link comes, shortly before it starts; its organizer ends it when it is over.
-- **Play on Gribouille**: the room of a game opens on the site, in real time, in three modes (**Draw & guess**, **Telephone**, and **Impostor**): players draw, guess, describe, vote, and reveal drawings together with points, a ranking, a gallery of the drawings, a pause that turns the room into a big chat, quick reactions for spectators and players who found the word, PNG capture of the current drawing, and votes to exclude a player or report a drawing. Drawers get a colour palette with dark, normal and light shades, undo and redo, and can place the tools on the right, left or both sides of the canvas. Each player gets a screen made for their role, on a computer as on a phone.
+- **Play on Gribouille**: the room of a game opens on the site, in real time, in six modes (**Draw & guess**, **Telephone**, **Impostor**, **Intercept**, **Mimic**, and **Spy Grid**): players draw, guess, describe, vote, give clues, and reveal results together with points, a ranking, a gallery of the drawings, a pause that turns the room into a big chat, quick reactions for spectators and players who found the word, PNG capture of the current drawing, and votes to exclude a player or report a drawing. Drawers get a colour palette with dark, normal and light shades, undo and redo, and can place the tools on the right, left or both sides of the canvas. Each player gets a screen made for their role, on a computer as on a phone.
 - **Export for Skribbl.io and elsewhere**: the organizer exports the words of a game, a comma-separated list ready to paste, with duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
 - **Spectators**: watch a game without playing it, and comment on it with the other spectators, out of the players' sight.
 - **Votes**: give each word a thumb up or down, so that contributors see which ones work.
@@ -160,6 +160,7 @@ Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_REVER
 ./vendor/bin/sail bin pint            # Format the PHP code
 ./vendor/bin/sail npm run type-check  # Check the TypeScript types
 ./vendor/bin/sail npm run build       # Check the types, then build the front-end
+./vendor/bin/sail artisan games:dev-room # Create a local room with 4 seeded players and login links
 ./vendor/bin/sail shell               # Open a shell in the container
 ```
 

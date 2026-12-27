@@ -19,11 +19,11 @@ enum GameMode: string
     /** Two teams compete: clue-givers guide guessers while opponents try to intercept the clues. */
     case Intercept = 'intercept';
 
-    /** Everyone sees a word grid and gives one clue while a secret chameleon bluffs. */
-    case Chameleon = 'chameleon';
+    /** Everyone sees a word grid and gives one clue while a secret mimic bluffs. */
+    case Mimic = 'mimic';
 
     /** Two teams race to identify their secret agents from one-word spymaster clues. */
-    case Codenames = 'codenames';
+    case Spygrid = 'spygrid';
 
     public function minPlayers(): int
     {
@@ -32,8 +32,8 @@ enum GameMode: string
             self::Telephone => 3,
             self::Impostor => 3,
             self::Intercept => 4,
-            self::Chameleon => 3,
-            self::Codenames => 4,
+            self::Mimic => 3,
+            self::Spygrid => 4,
         };
     }
 

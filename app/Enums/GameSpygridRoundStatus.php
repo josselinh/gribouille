@@ -3,9 +3,9 @@
 namespace App\Enums;
 
 /**
- * Lifecycle status of a Codenames round.
+ * Lifecycle status of a Spygrid round.
  */
-enum GameCodenamesRoundStatus: string
+enum GameSpygridRoundStatus: string
 {
     case GivingClue = 'giving_clue';
     case Guessing = 'guessing';

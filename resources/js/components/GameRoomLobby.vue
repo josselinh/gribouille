@@ -85,7 +85,7 @@ const lobbyWait = computed(() => {
 });
 
 const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone') : t('room.chat.message')));
-const isIntercept = computed(() => props.play.mode === 'intercept' || props.play.mode === 'codenames');
+const isIntercept = computed(() => props.play.mode === 'intercept' || props.play.mode === 'spygrid');
 const connectedParticipants = computed(() => participants.value.filter((p) => p.is_connected && !p.is_excluded));
 const interceptTeamA = computed(() => connectedParticipants.value.filter((p) => p.team === 'a'));
 const interceptTeamB = computed(() => connectedParticipants.value.filter((p) => p.team === 'b'));

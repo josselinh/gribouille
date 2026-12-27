@@ -18,10 +18,10 @@ use App\Jobs\AdvanceGamePlay;
 use App\Models\Builders\GamePlayBuilder;
 use App\Notifications\Games\GameResults;
 use App\Notifications\Games\GameRoomOpened;
-use App\Services\GamePlays\ChameleonEngine;
-use App\Services\GamePlays\CodenamesEngine;
 use App\Services\GamePlays\ImpostorEngine;
 use App\Services\GamePlays\InterceptEngine;
+use App\Services\GamePlays\MimicEngine;
+use App\Services\GamePlays\SpygridEngine;
 use App\Services\GamePlays\TelephoneEngine;
 use Closure;
 use Database\Factories\GamePlayFactory;
@@ -93,14 +93,14 @@ use Illuminate\Support\Str;
  * @property ?int $intercept_guessing_seconds
  * @property int $team_a_score
  * @property int $team_b_score
- * @property int $chameleon_grid_size
- * @property int $chameleon_clue_laps
- * @property ?int $chameleon_clue_seconds
- * @property ?int $chameleon_voting_seconds
- * @property ?int $chameleon_guessing_seconds
- * @property int $codenames_grid_size
- * @property ?int $codenames_clue_seconds
- * @property ?int $codenames_guessing_seconds
+ * @property int $mimic_grid_size
+ * @property int $mimic_clue_laps
+ * @property ?int $mimic_clue_seconds
+ * @property ?int $mimic_voting_seconds
+ * @property ?int $mimic_guessing_seconds
+ * @property int $spygrid_grid_size
+ * @property ?int $spygrid_clue_seconds
+ * @property ?int $spygrid_guessing_seconds
  * @property ?Carbon $launches_at
  * @property ?Carbon $started_at
  * @property ?Carbon $ended_at
@@ -109,7 +109,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $paused_at
  * @property ?Carbon $frozen_at
  */
-#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'team_a_score', 'team_b_score', 'chameleon_grid_size', 'chameleon_clue_laps', 'chameleon_clue_seconds', 'chameleon_voting_seconds', 'chameleon_guessing_seconds', 'codenames_grid_size', 'codenames_clue_seconds', 'codenames_guessing_seconds'])]
+#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'team_a_score', 'team_b_score', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'])]
 #[UseEloquentBuilder(GamePlayBuilder::class)]
 class GamePlay extends Model
 {
@@ -240,39 +240,39 @@ class GamePlay extends Model
     public const array INTERCEPT_GUESSING_SECONDS = [30, 45, 60, 90, 120];
 
     /** @var list<int> */
-    public const array CHAMELEON_GRID_SIZES = [9, 12, 16];
+    public const array MIMIC_GRID_SIZES = [9, 12, 16];
 
-    public const int CHAMELEON_MIN_LAPS = 1;
+    public const int MIMIC_MIN_LAPS = 1;
 
-    public const int CHAMELEON_MAX_LAPS = 2;
-
-    /** @var list<int> */
-    public const array CHAMELEON_CLUE_SECONDS = [20, 30, 45, 60, 90];
+    public const int MIMIC_MAX_LAPS = 2;
 
     /** @var list<int> */
-    public const array CHAMELEON_VOTING_SECONDS = [30, 45, 60, 90, 120];
+    public const array MIMIC_CLUE_SECONDS = [20, 30, 45, 60, 90];
 
     /** @var list<int> */
-    public const array CHAMELEON_GUESSING_SECONDS = [15, 20, 30, 45, 60];
-
-    public const int CHAMELEON_CLUE_MAX_LENGTH = 60;
-
-    public const int CHAMELEON_WIN_POINTS = 2;
-
-    public const int CHAMELEON_GUESSED_POINTS = 1;
-
-    public const int CHAMELEON_INSIDER_WIN_POINTS = 2;
+    public const array MIMIC_VOTING_SECONDS = [30, 45, 60, 90, 120];
 
     /** @var list<int> */
-    public const array CODENAMES_GRID_SIZES = [16, 25];
+    public const array MIMIC_GUESSING_SECONDS = [15, 20, 30, 45, 60];
+
+    public const int MIMIC_CLUE_MAX_LENGTH = 60;
+
+    public const int MIMIC_WIN_POINTS = 2;
+
+    public const int MIMIC_GUESSED_POINTS = 1;
+
+    public const int MIMIC_INSIDER_WIN_POINTS = 2;
 
     /** @var list<int> */
-    public const array CODENAMES_CLUE_SECONDS = [45, 60, 90, 120, 180];
+    public const array SPYGRID_GRID_SIZES = [16, 25];
 
     /** @var list<int> */
-    public const array CODENAMES_GUESSING_SECONDS = [60, 90, 120, 180, 240];
+    public const array SPYGRID_CLUE_SECONDS = [45, 60, 90, 120, 180];
 
-    public const int CODENAMES_CLUE_MAX_LENGTH = 60;
+    /** @var list<int> */
+    public const array SPYGRID_GUESSING_SECONDS = [60, 90, 120, 180, 240];
+
+    public const int SPYGRID_CLUE_MAX_LENGTH = 60;
 
     public const int MAX_WORD_CHOICES = 5;
 
@@ -319,14 +319,14 @@ class GamePlay extends Model
         'intercept_guessing_seconds' => 60,
         'team_a_score' => 0,
         'team_b_score' => 0,
-        'chameleon_grid_size' => 16,
-        'chameleon_clue_laps' => 1,
-        'chameleon_clue_seconds' => 45,
-        'chameleon_voting_seconds' => 60,
-        'chameleon_guessing_seconds' => 30,
-        'codenames_grid_size' => 25,
-        'codenames_clue_seconds' => 90,
-        'codenames_guessing_seconds' => 120,
+        'mimic_grid_size' => 16,
+        'mimic_clue_laps' => 1,
+        'mimic_clue_seconds' => 45,
+        'mimic_voting_seconds' => 60,
+        'mimic_guessing_seconds' => 30,
+        'spygrid_grid_size' => 25,
+        'spygrid_clue_seconds' => 90,
+        'spygrid_guessing_seconds' => 120,
     ];
 
     /**
@@ -362,14 +362,14 @@ class GamePlay extends Model
             'intercept_guessing_seconds' => 'integer',
             'team_a_score' => 'integer',
             'team_b_score' => 'integer',
-            'chameleon_grid_size' => 'integer',
-            'chameleon_clue_laps' => 'integer',
-            'chameleon_clue_seconds' => 'integer',
-            'chameleon_voting_seconds' => 'integer',
-            'chameleon_guessing_seconds' => 'integer',
-            'codenames_grid_size' => 'integer',
-            'codenames_clue_seconds' => 'integer',
-            'codenames_guessing_seconds' => 'integer',
+            'mimic_grid_size' => 'integer',
+            'mimic_clue_laps' => 'integer',
+            'mimic_clue_seconds' => 'integer',
+            'mimic_voting_seconds' => 'integer',
+            'mimic_guessing_seconds' => 'integer',
+            'spygrid_grid_size' => 'integer',
+            'spygrid_clue_seconds' => 'integer',
+            'spygrid_guessing_seconds' => 'integer',
             'launches_at' => 'datetime',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
@@ -472,29 +472,29 @@ class GamePlay extends Model
     }
 
     /**
-     * @return HasMany<GameChameleonRound, $this>
+     * @return HasMany<GameMimicRound, $this>
      */
-    public function chameleonRounds(): HasMany
+    public function mimicRounds(): HasMany
     {
-        return $this->hasMany(GameChameleonRound::class);
+        return $this->hasMany(GameMimicRound::class);
     }
 
-    public function currentChameleonRound(): ?GameChameleonRound
+    public function currentMimicRound(): ?GameMimicRound
     {
-        return $this->chameleonRounds()->orderByDesc('number')->first();
+        return $this->mimicRounds()->orderByDesc('number')->first();
     }
 
     /**
-     * @return HasMany<GameCodenamesRound, $this>
+     * @return HasMany<GameSpygridRound, $this>
      */
-    public function codenamesRounds(): HasMany
+    public function spygridRounds(): HasMany
     {
-        return $this->hasMany(GameCodenamesRound::class);
+        return $this->hasMany(GameSpygridRound::class);
     }
 
-    public function currentCodenamesRound(): ?GameCodenamesRound
+    public function currentSpygridRound(): ?GameSpygridRound
     {
-        return $this->codenamesRounds()->orderByDesc('number')->first();
+        return $this->spygridRounds()->orderByDesc('number')->first();
     }
 
     /**
@@ -608,10 +608,10 @@ class GamePlay extends Model
         }
         $connected = $this->connectedParticipants();
 
-        if ($this->mode === GameMode::Intercept || $this->mode === GameMode::Codenames) {
+        if ($this->mode === GameMode::Intercept || $this->mode === GameMode::Spygrid) {
             return app(InterceptEngine::class)->canLaunch($this);
         }
-        if ($this->mode === GameMode::Telephone || $this->mode === GameMode::Impostor || $this->mode === GameMode::Chameleon) {
+        if ($this->mode === GameMode::Telephone || $this->mode === GameMode::Impostor || $this->mode === GameMode::Mimic) {
             return $connected->count() >= $this->minPlayers();
         }
 
@@ -769,8 +769,8 @@ class GamePlay extends Model
 
                 return ['outcome' => GuessOutcome::Sent];
             }
-            if ($this->mode === GameMode::Codenames) {
-                $round = $this->status === GamePlayStatus::Playing ? $this->currentCodenamesRound() : null;
+            if ($this->mode === GameMode::Spygrid) {
+                $round = $this->status === GamePlayStatus::Playing ? $this->currentSpygridRound() : null;
                 if ($round !== null && ! $round->isRevealing() && ! $round->isEnded() && $round->isSpymaster($user->getKey())) {
                     return ['outcome' => GuessOutcome::Withheld];
                 }
@@ -778,8 +778,8 @@ class GamePlay extends Model
 
                 return ['outcome' => GuessOutcome::Sent];
             }
-            if ($this->mode === GameMode::Chameleon) {
-                $round = $this->status === GamePlayStatus::Playing ? $this->currentChameleonRound() : null;
+            if ($this->mode === GameMode::Mimic) {
+                $round = $this->status === GamePlayStatus::Playing ? $this->currentMimicRound() : null;
                 if ($round !== null && ! $round->isRevealing() && ! $round->isEnded()) {
                     $normalizedWord = self::normalize($round->secretWord());
                     if ($normalizedWord !== '' && str_contains(self::normalize($text), $normalizedWord)) {
@@ -1168,44 +1168,44 @@ class GamePlay extends Model
         return $this->withLock(fn (): bool => app(InterceptEngine::class)->startNextRound($this));
     }
 
-    public function submitChameleonClue(User $user, string $text): bool
+    public function submitMimicClue(User $user, string $text): bool
     {
-        return $this->withLock(fn (): bool => app(ChameleonEngine::class)->submitClue($this, $user, $text));
+        return $this->withLock(fn (): bool => app(MimicEngine::class)->submitClue($this, $user, $text));
     }
 
-    public function voteChameleon(User $voter, User $accused): bool
+    public function voteMimic(User $voter, User $accused): bool
     {
-        return $this->withLock(fn (): bool => app(ChameleonEngine::class)->vote($this, $voter, $accused));
+        return $this->withLock(fn (): bool => app(MimicEngine::class)->vote($this, $voter, $accused));
     }
 
-    public function submitChameleonGuess(User $user, int $wordIndex): bool
+    public function submitMimicGuess(User $user, int $wordIndex): bool
     {
-        return $this->withLock(fn (): bool => app(ChameleonEngine::class)->submitGuess($this, $user, $wordIndex));
+        return $this->withLock(fn (): bool => app(MimicEngine::class)->submitGuess($this, $user, $wordIndex));
     }
 
-    public function startNextChameleonRound(): bool
+    public function startNextMimicRound(): bool
     {
-        return $this->withLock(fn (): bool => app(ChameleonEngine::class)->startNextRound($this));
+        return $this->withLock(fn (): bool => app(MimicEngine::class)->startNextRound($this));
     }
 
-    public function submitCodenamesClue(User $user, string $word, int $count): bool
+    public function submitSpygridClue(User $user, string $word, int $count): bool
     {
-        return $this->withLock(fn (): bool => app(CodenamesEngine::class)->submitClue($this, $user, $word, $count));
+        return $this->withLock(fn (): bool => app(SpygridEngine::class)->submitClue($this, $user, $word, $count));
     }
 
-    public function guessCodenamesCard(User $user, int $cardIndex): bool
+    public function guessSpygridCard(User $user, int $cardIndex): bool
     {
-        return $this->withLock(fn (): bool => app(CodenamesEngine::class)->guessCard($this, $user, $cardIndex));
+        return $this->withLock(fn (): bool => app(SpygridEngine::class)->guessCard($this, $user, $cardIndex));
     }
 
-    public function endCodenamesTurn(User $user): bool
+    public function endSpygridTurn(User $user): bool
     {
-        return $this->withLock(fn (): bool => app(CodenamesEngine::class)->endTurn($this, $user));
+        return $this->withLock(fn (): bool => app(SpygridEngine::class)->endTurn($this, $user));
     }
 
-    public function startNextCodenamesRound(): bool
+    public function startNextSpygridRound(): bool
     {
-        return $this->withLock(fn (): bool => app(CodenamesEngine::class)->startNextRound($this));
+        return $this->withLock(fn (): bool => app(SpygridEngine::class)->startNextRound($this));
     }
 
     /**
@@ -1305,11 +1305,11 @@ class GamePlay extends Model
         if ($this->mode === GameMode::Intercept) {
             return app(InterceptEngine::class)->advance($this) || $hasChanged;
         }
-        if ($this->mode === GameMode::Chameleon) {
-            return app(ChameleonEngine::class)->advance($this) || $hasChanged;
+        if ($this->mode === GameMode::Mimic) {
+            return app(MimicEngine::class)->advance($this) || $hasChanged;
         }
-        if ($this->mode === GameMode::Codenames) {
-            return app(CodenamesEngine::class)->advance($this) || $hasChanged;
+        if ($this->mode === GameMode::Spygrid) {
+            return app(SpygridEngine::class)->advance($this) || $hasChanged;
         }
 
         return $this->advanceTurns() || $hasChanged;
@@ -1432,59 +1432,52 @@ class GamePlay extends Model
             if ($this->isEnded() || $seconds <= 0) {
                 return false;
             }
-            $this->shiftDeadlines($seconds * 1000);
+            if (! $this->shiftDeadlines($seconds * 1000)) {
+                return false;
+            }
             GamePlayUpdated::dispatch($this);
 
             return true;
         });
     }
 
-    private function shiftDeadlines(int $pausedFor): void
+    private function shiftDeadlines(int $pausedFor): bool
     {
         if ($this->status === GamePlayStatus::Lobby) {
-            if ($this->launches_at !== null) {
-                $launchesAt = $this->launches_at->copy()->addMilliseconds($pausedFor);
-                $game = $this->game;
-                $game->forceFill([
-                    'scheduled_at' => $game->scheduled_at->copy()->addMilliseconds($pausedFor),
-                    'ends_at' => $game->ends_at->copy()->addMilliseconds($pausedFor),
-                ])->save();
-                $this->forceFill(['launches_at' => $launchesAt])->save();
-                if ($launchesAt->isFuture()) {
-                    AdvanceGamePlay::dispatch($this)->delay($launchesAt);
-                }
+            if ($this->launches_at === null) {
+                return false;
+            }
+            $launchesAt = $this->launches_at->copy()->addMilliseconds($pausedFor);
+            $game = $this->game;
+            $game->forceFill([
+                'scheduled_at' => $game->scheduled_at->copy()->addMilliseconds($pausedFor),
+                'ends_at' => $game->ends_at->copy()->addMilliseconds($pausedFor),
+            ])->save();
+            $this->forceFill(['launches_at' => $launchesAt])->save();
+            if ($launchesAt->isFuture()) {
+                AdvanceGamePlay::dispatch($this)->delay($launchesAt);
             }
 
-            return;
+            return true;
         }
         if ($this->mode === GameMode::Telephone) {
-            app(TelephoneEngine::class)->unpause($this, $pausedFor);
-
-            return;
+            return app(TelephoneEngine::class)->unpause($this, $pausedFor);
         }
         if ($this->mode === GameMode::Impostor) {
-            app(ImpostorEngine::class)->unpause($this, $pausedFor);
-
-            return;
+            return app(ImpostorEngine::class)->unpause($this, $pausedFor);
         }
         if ($this->mode === GameMode::Intercept) {
-            app(InterceptEngine::class)->unpause($this, $pausedFor);
-
-            return;
+            return app(InterceptEngine::class)->unpause($this, $pausedFor);
         }
-        if ($this->mode === GameMode::Chameleon) {
-            app(ChameleonEngine::class)->unpause($this, $pausedFor);
-
-            return;
+        if ($this->mode === GameMode::Mimic) {
+            return app(MimicEngine::class)->unpause($this, $pausedFor);
         }
-        if ($this->mode === GameMode::Codenames) {
-            app(CodenamesEngine::class)->unpause($this, $pausedFor);
-
-            return;
+        if ($this->mode === GameMode::Spygrid) {
+            return app(SpygridEngine::class)->unpause($this, $pausedFor);
         }
         $turn = $this->currentTurn();
         if ($turn === null) {
-            return;
+            return false;
         }
         $shifted = collect(['choosing_ends_at', 'started_at', 'ends_at', 'ended_at'])
             ->filter(fn (string $attribute): bool => $turn->{$attribute} !== null)
@@ -1501,6 +1494,8 @@ class GamePlay extends Model
                 AdvanceGamePlay::dispatch($this)->delay($deadline);
             }
         }
+
+        return true;
     }
 
     /**
@@ -1517,10 +1512,10 @@ class GamePlay extends Model
     }
 
     /**
-     * Resets `paused_at` to `now()` after a turn ends while paused, so resuming later only shifts the new ended phase
-     * by the time elapsed since it ended.
+     * Resets `paused_at` / `frozen_at` to `now()` after a phase transition while paused or frozen, so resuming or
+     * unfreezing later only shifts the new phase by the time elapsed since it started.
      */
-    private function syncPausedTimestamp(): void
+    public function syncPausedTimestamp(): void
     {
         $now = now();
         $updates = [];
@@ -1563,14 +1558,14 @@ class GamePlay extends Model
 
             return;
         }
-        if ($this->mode === GameMode::Chameleon) {
-            app(ChameleonEngine::class)->startRound($this);
+        if ($this->mode === GameMode::Mimic) {
+            app(MimicEngine::class)->startRound($this);
 
             return;
         }
-        if ($this->mode === GameMode::Codenames) {
+        if ($this->mode === GameMode::Spygrid) {
             app(InterceptEngine::class)->assignMissingTeams($this);
-            app(CodenamesEngine::class)->startRound($this);
+            app(SpygridEngine::class)->startRound($this);
 
             return;
         }
@@ -1702,6 +1697,7 @@ class GamePlay extends Model
             'started_at' => now(),
             'ends_at' => now()->addSeconds($this->turn_seconds),
         ]);
+        $this->syncPausedTimestamp();
         foreach ([...$turn->revealTimes(), $turn->ends_at] as $deadline) {
             AdvanceGamePlay::dispatch($this)->delay($deadline);
         }

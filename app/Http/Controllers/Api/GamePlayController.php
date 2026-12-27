@@ -8,21 +8,21 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AddInterceptClueRequest;
 use App\Http\Requests\ChooseGameWordRequest;
 use App\Http\Requests\ChooseInterceptTeamRequest;
-use App\Http\Requests\GuessCodenamesCardRequest;
+use App\Http\Requests\GuessSpygridCardRequest;
 use App\Http\Requests\JumpTelephoneRevealRequest;
 use App\Http\Requests\ProposeInterceptMatchRequest;
 use App\Http\Requests\ReorderInterceptCluesRequest;
 use App\Http\Requests\ReportGameDrawingRequest;
 use App\Http\Requests\SendGameCommentRequest;
 use App\Http\Requests\SendGameMessageRequest;
-use App\Http\Requests\SubmitChameleonClueRequest;
-use App\Http\Requests\SubmitChameleonGuessRequest;
-use App\Http\Requests\SubmitChameleonVoteRequest;
-use App\Http\Requests\SubmitCodenamesClueRequest;
 use App\Http\Requests\SubmitImpostorGuessRequest;
 use App\Http\Requests\SubmitImpostorStrokeRequest;
 use App\Http\Requests\SubmitImpostorVoteRequest;
 use App\Http\Requests\SubmitInterceptGuessRequest;
+use App\Http\Requests\SubmitMimicClueRequest;
+use App\Http\Requests\SubmitMimicGuessRequest;
+use App\Http\Requests\SubmitMimicVoteRequest;
+use App\Http\Requests\SubmitSpygridClueRequest;
 use App\Http\Requests\SubmitTelephoneStepRequest;
 use App\Http\Requests\ValidateInterceptGuessRequest;
 use App\Http\Requests\VoteInterceptMatchRequest;
@@ -628,88 +628,88 @@ class GamePlayController extends Controller
         return new GamePlayResource($play);
     }
 
-    public function submitChameleonClue(SubmitChameleonClueRequest $request, Game $game): GamePlayResource
+    public function submitMimicClue(SubmitMimicClueRequest $request, Game $game): GamePlayResource
     {
         $play = $this->openPlayOf($game);
-        if (! $play->submitChameleonClue($request->user(), $request->validated('text'))) {
-            throw ValidationException::withMessages(['text' => __('games.play.cannot_submit_chameleon_clue')]);
+        if (! $play->submitMimicClue($request->user(), $request->validated('text'))) {
+            throw ValidationException::withMessages(['text' => __('games.play.cannot_submit_mimic_clue')]);
         }
 
         return new GamePlayResource($play);
     }
 
-    public function voteChameleon(SubmitChameleonVoteRequest $request, Game $game): GamePlayResource
+    public function voteMimic(SubmitMimicVoteRequest $request, Game $game): GamePlayResource
     {
         $play = $this->openPlayOf($game);
         $accused = User::query()->find($request->validated('accused_id'));
-        if ($accused === null || ! $play->voteChameleon($request->user(), $accused)) {
-            throw ValidationException::withMessages(['chameleon' => __('games.play.cannot_vote')]);
+        if ($accused === null || ! $play->voteMimic($request->user(), $accused)) {
+            throw ValidationException::withMessages(['mimic' => __('games.play.cannot_vote')]);
         }
 
         return new GamePlayResource($play);
     }
 
-    public function submitChameleonGuess(SubmitChameleonGuessRequest $request, Game $game): GamePlayResource
+    public function submitMimicGuess(SubmitMimicGuessRequest $request, Game $game): GamePlayResource
     {
         $play = $this->openPlayOf($game);
-        if (! $play->submitChameleonGuess($request->user(), (int) $request->validated('word_index'))) {
+        if (! $play->submitMimicGuess($request->user(), (int) $request->validated('word_index'))) {
             throw ValidationException::withMessages(['word_index' => __('games.play.cannot_guess')]);
         }
 
         return new GamePlayResource($play);
     }
 
-    public function startNextChameleonRound(Request $request, Game $game): GamePlayResource
+    public function startNextMimicRound(Request $request, Game $game): GamePlayResource
     {
         Gate::authorize('managePlay', $game);
 
         $play = $this->openPlayOf($game);
-        if (! $play->startNextChameleonRound()) {
-            throw ValidationException::withMessages(['chameleon' => __('games.play.cannot_start_chameleon_round')]);
+        if (! $play->startNextMimicRound()) {
+            throw ValidationException::withMessages(['mimic' => __('games.play.cannot_start_mimic_round')]);
         }
 
         return new GamePlayResource($play);
     }
 
-    public function submitCodenamesClue(SubmitCodenamesClueRequest $request, Game $game): GamePlayResource
+    public function submitSpygridClue(SubmitSpygridClueRequest $request, Game $game): GamePlayResource
     {
         $play = $this->openPlayOf($game);
-        if (! $play->submitCodenamesClue($request->user(), $request->validated('word'), (int) $request->validated('count'))) {
-            throw ValidationException::withMessages(['word' => __('games.play.cannot_submit_codenames_clue')]);
+        if (! $play->submitSpygridClue($request->user(), $request->validated('word'), (int) $request->validated('count'))) {
+            throw ValidationException::withMessages(['word' => __('games.play.cannot_submit_spygrid_clue')]);
         }
 
         return new GamePlayResource($play);
     }
 
-    public function guessCodenamesCard(GuessCodenamesCardRequest $request, Game $game): GamePlayResource
+    public function guessSpygridCard(GuessSpygridCardRequest $request, Game $game): GamePlayResource
     {
         $play = $this->openPlayOf($game);
-        if (! $play->guessCodenamesCard($request->user(), (int) $request->validated('card_index'))) {
-            throw ValidationException::withMessages(['card_index' => __('games.play.cannot_guess_codenames_card')]);
+        if (! $play->guessSpygridCard($request->user(), (int) $request->validated('card_index'))) {
+            throw ValidationException::withMessages(['card_index' => __('games.play.cannot_guess_spygrid_card')]);
         }
 
         return new GamePlayResource($play);
     }
 
-    public function endCodenamesTurn(Request $request, Game $game): GamePlayResource
+    public function endSpygridTurn(Request $request, Game $game): GamePlayResource
     {
         Gate::authorize('play', $game);
 
         $play = $this->openPlayOf($game);
-        if (! $play->endCodenamesTurn($request->user())) {
-            throw ValidationException::withMessages(['codenames' => __('games.play.cannot_end_codenames_turn')]);
+        if (! $play->endSpygridTurn($request->user())) {
+            throw ValidationException::withMessages(['spygrid' => __('games.play.cannot_end_spygrid_turn')]);
         }
 
         return new GamePlayResource($play);
     }
 
-    public function startNextCodenamesRound(Request $request, Game $game): GamePlayResource
+    public function startNextSpygridRound(Request $request, Game $game): GamePlayResource
     {
         Gate::authorize('managePlay', $game);
 
         $play = $this->openPlayOf($game);
-        if (! $play->startNextCodenamesRound()) {
-            throw ValidationException::withMessages(['codenames' => __('games.play.cannot_start_codenames_round')]);
+        if (! $play->startNextSpygridRound()) {
+            throw ValidationException::withMessages(['spygrid' => __('games.play.cannot_start_spygrid_round')]);
         }
 
         return new GamePlayResource($play);

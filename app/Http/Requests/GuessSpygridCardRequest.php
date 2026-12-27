@@ -5,9 +5,9 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Selecting a card on the Codenames board as an active operative.
+ * Selecting a card on the Spygrid board as an active operative.
  */
-class GuessCodenamesCardRequest extends FormRequest
+class GuessSpygridCardRequest extends FormRequest
 {
     public function authorize(): bool
     {

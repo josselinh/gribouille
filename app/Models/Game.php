@@ -88,20 +88,20 @@ use Illuminate\Support\Str;
  * @property ?int $intercept_writing_seconds
  * @property ?int $intercept_comparing_seconds
  * @property ?int $intercept_guessing_seconds
- * @property int $chameleon_grid_size
- * @property int $chameleon_clue_laps
- * @property ?int $chameleon_clue_seconds
- * @property ?int $chameleon_voting_seconds
- * @property ?int $chameleon_guessing_seconds
- * @property int $codenames_grid_size
- * @property ?int $codenames_clue_seconds
- * @property ?int $codenames_guessing_seconds
+ * @property int $mimic_grid_size
+ * @property int $mimic_clue_laps
+ * @property ?int $mimic_clue_seconds
+ * @property ?int $mimic_voting_seconds
+ * @property ?int $mimic_guessing_seconds
+ * @property int $spygrid_grid_size
+ * @property ?int $spygrid_clue_seconds
+ * @property ?int $spygrid_guessing_seconds
  * @property ?Carbon $cancelled_at
  * @property ?string $rescheduled_to_id
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'chameleon_grid_size', 'chameleon_clue_laps', 'chameleon_clue_seconds', 'chameleon_voting_seconds', 'chameleon_guessing_seconds', 'codenames_grid_size', 'codenames_clue_seconds', 'codenames_guessing_seconds'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -123,7 +123,7 @@ class Game extends Model
     public const array WORD_SETTINGS = ['score_threshold'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'chameleon_grid_size', 'chameleon_clue_laps', 'chameleon_clue_seconds', 'chameleon_voting_seconds', 'chameleon_guessing_seconds', 'codenames_grid_size', 'codenames_clue_seconds', 'codenames_guessing_seconds'];
+    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -188,14 +188,14 @@ class Game extends Model
         'intercept_writing_seconds' => 120,
         'intercept_comparing_seconds' => 60,
         'intercept_guessing_seconds' => 60,
-        'chameleon_grid_size' => 16,
-        'chameleon_clue_laps' => 1,
-        'chameleon_clue_seconds' => 45,
-        'chameleon_voting_seconds' => 60,
-        'chameleon_guessing_seconds' => 30,
-        'codenames_grid_size' => 25,
-        'codenames_clue_seconds' => 90,
-        'codenames_guessing_seconds' => 120,
+        'mimic_grid_size' => 16,
+        'mimic_clue_laps' => 1,
+        'mimic_clue_seconds' => 45,
+        'mimic_voting_seconds' => 60,
+        'mimic_guessing_seconds' => 30,
+        'spygrid_grid_size' => 25,
+        'spygrid_clue_seconds' => 90,
+        'spygrid_guessing_seconds' => 120,
     ];
 
     /**
@@ -235,14 +235,14 @@ class Game extends Model
             'intercept_writing_seconds' => 'integer',
             'intercept_comparing_seconds' => 'integer',
             'intercept_guessing_seconds' => 'integer',
-            'chameleon_grid_size' => 'integer',
-            'chameleon_clue_laps' => 'integer',
-            'chameleon_clue_seconds' => 'integer',
-            'chameleon_voting_seconds' => 'integer',
-            'chameleon_guessing_seconds' => 'integer',
-            'codenames_grid_size' => 'integer',
-            'codenames_clue_seconds' => 'integer',
-            'codenames_guessing_seconds' => 'integer',
+            'mimic_grid_size' => 'integer',
+            'mimic_clue_laps' => 'integer',
+            'mimic_clue_seconds' => 'integer',
+            'mimic_voting_seconds' => 'integer',
+            'mimic_guessing_seconds' => 'integer',
+            'spygrid_grid_size' => 'integer',
+            'spygrid_clue_seconds' => 'integer',
+            'spygrid_guessing_seconds' => 'integer',
             'cancelled_at' => 'datetime',
             'registrations_digest_sent_at' => 'datetime',
         ];

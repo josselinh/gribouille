@@ -6,8 +6,6 @@ use App\Enums\GameInterceptGuessStatus;
 use App\Enums\GameMode;
 use App\Enums\GameTeam;
 use App\Enums\GameTelephoneVoteValue;
-use App\Models\GameChameleonClue;
-use App\Models\GameChameleonVote;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorStroke;
 use App\Models\GameImpostorVote;
@@ -15,6 +13,8 @@ use App\Models\GameInterceptClue;
 use App\Models\GameInterceptGuess;
 use App\Models\GameInterceptMatchProposal;
 use App\Models\GameInterceptMessage;
+use App\Models\GameMimicClue;
+use App\Models\GameMimicVote;
 use App\Models\GamePlay;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneStep;
@@ -116,14 +116,14 @@ class GamePlayResource extends JsonResource
                 'intercept_writing_seconds' => $this->intercept_writing_seconds,
                 'intercept_comparing_seconds' => $this->intercept_comparing_seconds,
                 'intercept_guessing_seconds' => $this->intercept_guessing_seconds,
-                'chameleon_grid_size' => $this->chameleon_grid_size,
-                'chameleon_clue_laps' => $this->chameleon_clue_laps,
-                'chameleon_clue_seconds' => $this->chameleon_clue_seconds,
-                'chameleon_voting_seconds' => $this->chameleon_voting_seconds,
-                'chameleon_guessing_seconds' => $this->chameleon_guessing_seconds,
-                'codenames_grid_size' => $this->codenames_grid_size,
-                'codenames_clue_seconds' => $this->codenames_clue_seconds,
-                'codenames_guessing_seconds' => $this->codenames_guessing_seconds,
+                'mimic_grid_size' => $this->mimic_grid_size,
+                'mimic_clue_laps' => $this->mimic_clue_laps,
+                'mimic_clue_seconds' => $this->mimic_clue_seconds,
+                'mimic_voting_seconds' => $this->mimic_voting_seconds,
+                'mimic_guessing_seconds' => $this->mimic_guessing_seconds,
+                'spygrid_grid_size' => $this->spygrid_grid_size,
+                'spygrid_clue_seconds' => $this->spygrid_clue_seconds,
+                'spygrid_guessing_seconds' => $this->spygrid_guessing_seconds,
             ],
             'launches_at' => $this->launches_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
@@ -157,8 +157,8 @@ class GamePlayResource extends JsonResource
             'telephone' => $this->when($this->mode === GameMode::Telephone, fn (): array => $this->telephoneState($viewer)),
             'impostor' => $this->when($this->mode === GameMode::Impostor, fn (): array => $this->impostorState($viewer)),
             'intercept' => $this->when($this->mode === GameMode::Intercept, fn (): array => $this->interceptState($viewer)),
-            'chameleon' => $this->when($this->mode === GameMode::Chameleon, fn (): array => $this->chameleonState($viewer)),
-            'codenames' => $this->when($this->mode === GameMode::Codenames, fn (): array => $this->codenamesState($viewer)),
+            'mimic' => $this->when($this->mode === GameMode::Mimic, fn (): array => $this->mimicState($viewer)),
+            'spygrid' => $this->when($this->mode === GameMode::Spygrid, fn (): array => $this->spygridState($viewer)),
             'messages' => $this->when(! $this->isForRoom && ! $this->isEnded(), fn (): array => $this->recentMessages(withSpectatorComments: $this->isForSpectator)),
             'server_time' => now()->toIso8601String(),
         ];
@@ -692,14 +692,14 @@ class GamePlayResource extends JsonResource
     }
 
     /**
-     * Chameleon mode state: hides secret_word_index from chameleon/spectators/broadcasts,
-     * hides chameleon identity until guessing/reveal, and keeps votes secret until voting ends.
+     * Mimic mode state: hides secret_word_index from mimic/spectators/broadcasts,
+     * hides mimic identity until guessing/reveal, and keeps votes secret until voting ends.
      *
      * @return array<string, mixed>
      */
-    private function chameleonState(?User $viewer): array
+    private function mimicState(?User $viewer): array
     {
-        $round = $this->currentChameleonRound();
+        $round = $this->currentMimicRound();
         $isPrivateViewer = $viewer !== null && ! $this->isForRoom && ! $this->isForSpectator;
         if ($round === null) {
             return [
@@ -710,10 +710,10 @@ class GamePlayResource extends JsonResource
         }
 
         $isParticipantInRound = $isPrivateViewer && $round->hasPlayer($viewer->getKey());
-        $isChameleon = $isParticipantInRound && $round->chameleon_id === $viewer->getKey();
-        $isInsider = $isParticipantInRound && ! $isChameleon;
+        $isMimic = $isParticipantInRound && $round->mimic_id === $viewer->getKey();
+        $isInsider = $isParticipantInRound && ! $isMimic;
         $isWordPublic = $round->isRevealing() || $round->isEnded();
-        $isChameleonPublic = $isWordPublic || $round->isGuessing();
+        $isMimicPublic = $isWordPublic || $round->isGuessing();
 
         $votes = $round->votes()->get();
         $myVote = $isPrivateViewer
@@ -734,8 +734,8 @@ class GamePlayResource extends JsonResource
                     ->all(),
                 'secret_word_index' => ($isWordPublic || $isInsider) ? $round->secret_word_index : null,
                 'secret_word' => ($isWordPublic || $isInsider) ? $round->secretWord() : null,
-                'chameleon_id' => ($isChameleonPublic || $isChameleon) ? $round->chameleon_id : null,
-                'chameleon_guess_index' => ($isWordPublic || $round->isGuessing()) ? $round->chameleon_guess_index : null,
+                'mimic_id' => ($isMimicPublic || $isMimic) ? $round->mimic_id : null,
+                'mimic_guess_index' => ($isWordPublic || $round->isGuessing()) ? $round->mimic_guess_index : null,
                 'player_ids' => $round->player_ids ?? [],
                 'total_laps' => $round->total_laps,
                 'current_lap' => $round->current_lap,
@@ -745,7 +745,7 @@ class GamePlayResource extends JsonResource
                 'phase_started_at' => $round->phase_started_at?->toIso8601String(),
                 'phase_ends_at' => $round->phase_ends_at?->toIso8601String(),
                 'clues' => $clues
-                    ->map(fn (GameChameleonClue $clue): array => [
+                    ->map(fn (GameMimicClue $clue): array => [
                         'id' => $clue->id,
                         'lap' => $clue->lap,
                         'turn_index' => $clue->turn_index,
@@ -756,14 +756,14 @@ class GamePlayResource extends JsonResource
                 'votes_count' => $votes->count(),
                 'voted_user_ids' => $votes->pluck('voter_id')->values()->all(),
                 'votes' => $round->isVoting() ? [] : $votes
-                    ->map(fn (GameChameleonVote $vote): array => [
+                    ->map(fn (GameMimicVote $vote): array => [
                         'voter_id' => $vote->voter_id,
                         'accused_id' => $vote->accused_id,
                     ])
                     ->all(),
             ],
             'my_role' => $this->when($isPrivateViewer, fn (): ?string => match (true) {
-                $isChameleon => 'chameleon',
+                $isMimic => 'mimic',
                 $isInsider => 'insider',
                 default => null,
             }),
@@ -772,14 +772,14 @@ class GamePlayResource extends JsonResource
     }
 
     /**
-     * Codenames mode state: hides unrevealed card identities from operatives, spectators, and room broadcasts.
+     * Spygrid mode state: hides unrevealed card identities from operatives, spectators, and room broadcasts.
      * Both spymasters see every card's secret identity.
      *
      * @return array<string, mixed>
      */
-    private function codenamesState(?User $viewer): array
+    private function spygridState(?User $viewer): array
     {
-        $round = $this->currentCodenamesRound();
+        $round = $this->currentSpygridRound();
         $isPrivateViewer = $viewer !== null && ! $this->isForRoom && ! $this->isForSpectator;
         $myTeam = $isPrivateViewer
             ? $this->participationOf($viewer)?->team?->value

@@ -957,26 +957,24 @@ class InterceptEngine
     /**
      * Shifts Intercept phase timestamps forward after resuming from a pause.
      */
-    public function unpause(GamePlay $play, int $pausedForMs): void
+    public function unpause(GamePlay $play, int $pausedForMs): bool
     {
         $round = $play->currentInterceptRound();
-        if ($round === null || $round->isRoundSummary() || $round->isEnded()) {
-            return;
+        if ($round === null || $round->isRoundSummary() || $round->isEnded() || $round->phase_ends_at === null) {
+            return false;
         }
 
         $updates = [];
         if ($round->phase_started_at !== null) {
             $updates['phase_started_at'] = $round->phase_started_at->copy()->addMilliseconds($pausedForMs);
         }
-        if ($round->phase_ends_at !== null) {
-            $updates['phase_ends_at'] = $round->phase_ends_at->copy()->addMilliseconds($pausedForMs);
+        $updates['phase_ends_at'] = $round->phase_ends_at->copy()->addMilliseconds($pausedForMs);
+        $round->update($updates);
+        if ($updates['phase_ends_at']->isFuture()) {
+            AdvanceGamePlay::dispatch($play)->delay($updates['phase_ends_at']);
         }
-        if ($updates !== []) {
-            $round->update($updates);
-            if (isset($updates['phase_ends_at']) && $updates['phase_ends_at']->isFuture()) {
-                AdvanceGamePlay::dispatch($play)->delay($updates['phase_ends_at']);
-            }
-        }
+
+        return true;
     }
 
     /**
@@ -1425,6 +1423,7 @@ class InterceptEngine
 
     private function scheduleDeadline(GamePlay $play, ?Carbon $phaseEndsAt): void
     {
+        $play->syncPausedTimestamp();
         if ($phaseEndsAt !== null && $phaseEndsAt->isFuture()) {
             AdvanceGamePlay::dispatch($play)->delay($phaseEndsAt);
         }

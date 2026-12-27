@@ -225,7 +225,7 @@
         "enter": "Passer en plein écran",
         "exit": "Quitter le plein écran"
     },
-    "codenames": {
+    "spygrid": {
         "round": "Manche {n}",
         "roles": {
             "spymaster": "Maître-espion",
@@ -252,33 +252,33 @@
             "team_b_hit_assassin": "L’équipe B a touché l’assassin — l’équipe A gagne !"
         }
     },
-    "chameleon": {
+    "mimic": {
         "round": "Manche {n}",
         "lap": "Tour {current}/{total}",
         "roles": {
-            "chameleon": "Caméléon",
+            "mimic": "Camouflé",
             "insider": "Initié"
         },
         "roleHintInsider": "Le mot secret est surligné. Donnez un indice sans être trop évident !",
-        "roleHintChameleon": "Vous êtes le Caméléon ! Fondez-vous dans la masse avec un indice malin.",
+        "roleHintMimic": "Vous êtes le Camouflé ! Fondez-vous dans la masse avec un indice malin.",
         "cluesTitle": "Indices",
         "waitingClue": "En attente de l’indice de {name}…",
         "yourTurnClue": "À vous ! Donnez un indice en un mot.",
         "cluePlaceholder": "Un mot d’indice…",
         "sendClue": "Envoyer",
-        "votingPrompt": "Votez pour le joueur que vous soupçonnez d’être le Caméléon.",
+        "votingPrompt": "Votez pour le joueur que vous soupçonnez d’être le Camouflé.",
         "votesCount": "{count} / {total} ont voté",
-        "guessingPrompt": "Caméléon, cliquez sur le mot secret dans la grille !",
-        "waitingChameleonGuess": "{name} essaie de deviner le mot secret…",
+        "guessingPrompt": "Camouflé, cliquez sur le mot secret dans la grille !",
+        "waitingMimicGuess": "{name} essaie de deviner le mot secret…",
         "secretWord": "Mot secret",
-        "chameleonWas": "Le Caméléon était {name}",
+        "mimicWas": "Le Camouflé était {name}",
         "guessedWord": "Devine : {word}",
         "nextRound": "Manche suivante",
         "outcomes": {
             "insiders_won": "Les initiés gagnent ! (+2 pts chacun)",
-            "chameleon_escaped": "Le Caméléon s’est échappé ! (+2 pts)",
-            "chameleon_guessed": "Démasqué, mais il a trouvé le mot ! (+1 pt)",
-            "chameleon_left": "Le Caméléon a quitté le salon."
+            "mimic_escaped": "Le Camouflé s’est échappé ! (+2 pts)",
+            "mimic_guessed": "Démasqué, mais il a trouvé le mot ! (+1 pt)",
+            "mimic_left": "Le Camouflé a quitté le salon."
         }
     },
     "intercept": {

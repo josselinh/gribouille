@@ -76,8 +76,8 @@
                 "telephone": "Telephone settings",
                 "impostor": "Impostor settings",
                 "intercept": "Intercept settings",
-                "chameleon": "Chameleon settings",
-                "codenames": "Codenames settings",
+                "mimic": "Mimic settings",
+                "spygrid": "Spy Grid settings",
                 "turn": "Draw & guess settings",
                 "hints": "Hints for guessers",
                 "drawers": "Who draws",
@@ -100,12 +100,12 @@
                     "label": "Intercept",
                     "description": "Two teams duel with clues: guide your guessers while opponents try to intercept your hints."
                 },
-                "chameleon": {
-                    "label": "Chameleon",
-                    "description": "Everyone sees a word grid and gives one clue while a secret chameleon bluffs."
+                "mimic": {
+                    "label": "Mimic",
+                    "description": "Everyone sees a word grid and gives one clue while a secret mimic bluffs."
                 },
-                "codenames": {
-                    "label": "Codenames",
+                "spygrid": {
+                    "label": "Spy Grid",
                     "description": "Two teams race to find their secret agents from one-word spymaster clues."
                 }
             },
@@ -142,17 +142,17 @@
             "guessers": "{n} guesser | {n} guessers",
             "showsWordGroupIntercept": "Show the word's group name as a category hint",
             "showsWordGroupInterceptHint": "Shown to guessers and teams as an extra hint.",
-            "chameleonGridSize": "Grid size",
-            "chameleonWords": "{n} words",
-            "chameleonClueLaps": "Clue laps per round",
-            "chameleonClueSeconds": "Time per clue",
-            "chameleonVotingSeconds": "Time to vote",
-            "chameleonGuessingSeconds": "Time for the chameleon to guess",
-            "chameleonLaps": "{n} lap | {n} laps",
-            "codenamesGridSize": "Board size",
-            "codenamesCards": "{n} cards",
-            "codenamesClueSeconds": "Time for spymaster clue",
-            "codenamesGuessingSeconds": "Time to guess cards",
+            "mimicGridSize": "Grid size",
+            "mimicWords": "{n} words",
+            "mimicClueLaps": "Clue laps per round",
+            "mimicClueSeconds": "Time per clue",
+            "mimicVotingSeconds": "Time to vote",
+            "mimicGuessingSeconds": "Time for the mimic to guess",
+            "mimicLaps": "{n} lap | {n} laps",
+            "spygridGridSize": "Board size",
+            "spygridCards": "{n} cards",
+            "spygridClueSeconds": "Time for spymaster clue",
+            "spygridGuessingSeconds": "Time to guess cards",
             "preview": {
                 "label": "What guessers see",
                 "word": "butterfly",
@@ -470,11 +470,11 @@
         "interceptRevealOneByOne": "Clues revealed one by one in chosen order",
         "interceptRevealAll": "All clues revealed at once",
         "interceptGuessersPerTeam": "{n} guesser per team | {n} guessers per team",
-        "modeChameleon": "Mode: Chameleon (word grid bluff)",
-        "chameleonGridSize": "{n}-word grid",
-        "chameleonClueLaps": "{n} clue lap | {n} clue laps",
-        "modeCodenames": "Mode: Codenames (team spy grid)",
-        "codenamesGridSize": "{n}-card board"
+        "modeMimic": "Mode: Mimic (word grid bluff)",
+        "mimicGridSize": "{n}-word grid",
+        "mimicClueLaps": "{n} clue lap | {n} clue laps",
+        "modeSpygrid": "Mode: Spy Grid (team spy grid)",
+        "spygridGridSize": "{n}-card board"
     },
     "alerts": {
         "createButton": "Create alert",

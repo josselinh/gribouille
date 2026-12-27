@@ -225,7 +225,7 @@
         "enter": "进入全屏",
         "exit": "退出全屏"
     },
-    "codenames": {
+    "spygrid": {
         "round": "第 {n} 轮",
         "roles": {
             "spymaster": "情报头目",
@@ -252,33 +252,33 @@
             "team_b_hit_assassin": "B 队点中了刺客——A 队获胜！"
         }
     },
-    "chameleon": {
+    "mimic": {
         "round": "第 {n} 轮",
         "lap": "第 {current}/{total} 圈",
         "roles": {
-            "chameleon": "变色龙",
+            "mimic": "拟态者",
             "insider": "知情者"
         },
         "roleHintInsider": "秘密词语已高亮显示。给出提示但别太明显！",
-        "roleHintChameleon": "你是变色龙！用巧妙的提示蒙混过关。",
+        "roleHintMimic": "你是拟态者！用巧妙的提示蒙混过关。",
         "cluesTitle": "提示词",
         "waitingClue": "等待 {name} 给出提示…",
         "yourTurnClue": "轮到你了！给出一个词语提示。",
         "cluePlaceholder": "输入一个提示词…",
         "sendClue": "发送提示",
-        "votingPrompt": "投票选出你认为是变色龙的玩家。",
+        "votingPrompt": "投票选出你认为是拟态者的玩家。",
         "votesCount": "{count} / {total} 已投票",
-        "guessingPrompt": "变色龙，请在网格中点击秘密词语！",
-        "waitingChameleonGuess": "{name} 正在尝试猜测秘密词语…",
+        "guessingPrompt": "拟态者，请在网格中点击秘密词语！",
+        "waitingMimicGuess": "{name} 正在尝试猜测秘密词语…",
         "secretWord": "秘密词语",
-        "chameleonWas": "变色龙是 {name}",
+        "mimicWas": "拟态者是 {name}",
         "guessedWord": "猜测：{word}",
         "nextRound": "下一轮",
         "outcomes": {
             "insiders_won": "知情者获胜！（每人 +2 分）",
-            "chameleon_escaped": "变色龙逃脱了！（+2 分）",
-            "chameleon_guessed": "被抓住了，但猜中了词语！（+1 分）",
-            "chameleon_left": "变色龙离开了房间。"
+            "mimic_escaped": "拟态者逃脱了！（+2 分）",
+            "mimic_guessed": "被抓住了，但猜中了词语！（+1 分）",
+            "mimic_left": "拟态者离开了房间。"
         }
     },
     "intercept": {

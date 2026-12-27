@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Models;
 
-use App\Enums\GameCodenamesCardKind;
-use App\Enums\GameCodenamesOutcome;
-use App\Enums\GameCodenamesRoundStatus;
+use App\Enums\GameSpygridCardKind;
+use App\Enums\GameSpygridOutcome;
+use App\Enums\GameSpygridRoundStatus;
 use App\Enums\GameTeam;
 use App\Enums\GuessOutcome;
 use App\Models\Game;
@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
-class CodenamesGamePlayTest extends TestCase
+class SpygridGamePlayTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -32,7 +32,7 @@ class CodenamesGamePlayTest extends TestCase
      * @param  array<string, mixed>  $overrides
      * @return array{game: Game, play: GamePlay, teamA: list<User>, teamB: list<User>}
      */
-    private function setupCodenamesPlay(array $overrides = []): array
+    private function setupSpygridPlay(array $overrides = []): array
     {
         $organizer = User::factory()->create();
         $group = WordGroup::factory()->public()->createdBy($organizer)->create();
@@ -41,7 +41,7 @@ class CodenamesGamePlayTest extends TestCase
         }
 
         $game = Game::factory()
-            ->codenames()
+            ->spygrid()
             ->organizedBy($organizer)
             ->on($group)
             ->startingAt(now()->addMinutes(5))
@@ -68,11 +68,11 @@ class CodenamesGamePlayTest extends TestCase
 
     public function test_clue_validation_bonus_guess_neutral_turn_switch_and_assassin_loss(): void
     {
-        ['play' => $play, 'teamA' => $teamA, 'teamB' => $teamB] = $this->setupCodenamesPlay(['codenames_grid_size' => 16]);
+        ['play' => $play, 'teamA' => $teamA, 'teamB' => $teamB] = $this->setupSpygridPlay(['spygrid_grid_size' => 16]);
         $this->assertTrue($play->launchByOrganizer());
 
-        $round = $play->fresh()->currentCodenamesRound();
-        $this->assertSame(GameCodenamesRoundStatus::GivingClue, $round->status);
+        $round = $play->fresh()->currentSpygridRound();
+        $this->assertSame(GameSpygridRoundStatus::GivingClue, $round->status);
         $this->assertSame(GameTeam::A, $round->current_team);
         $this->assertCount(16, $round->cards);
 
@@ -85,48 +85,48 @@ class CodenamesGamePlayTest extends TestCase
         $this->assertSame(GuessOutcome::Sent, $play->say($opA, 'thinking')['outcome']);
 
         // Reject multi-word clue and clue matching an unrevealed board card.
-        $this->assertFalse($play->submitCodenamesClue($spyA, 'two words', 2));
-        $this->assertFalse($play->submitCodenamesClue($spyA, $round->cards[0]['word'], 1));
+        $this->assertFalse($play->submitSpygridClue($spyA, 'two words', 2));
+        $this->assertFalse($play->submitSpygridClue($spyA, $round->cards[0]['word'], 1));
 
         // Valid clue with count 1 gives 2 guesses (count + 1).
-        $this->assertTrue($play->submitCodenamesClue($spyA, 'alpha', 1));
+        $this->assertTrue($play->submitSpygridClue($spyA, 'alpha', 1));
         $round = $round->fresh();
-        $this->assertSame(GameCodenamesRoundStatus::Guessing, $round->status);
+        $this->assertSame(GameSpygridRoundStatus::Guessing, $round->status);
         $this->assertSame(2, $round->guesses_remaining);
 
         // Reveal one Team A card => 1 bonus guess remains; operative can end turn voluntarily.
-        $teamACardIndex = collect($round->cards)->search(fn (array $c): bool => $c['kind'] === GameCodenamesCardKind::TeamA->value);
-        $this->assertTrue($play->guessCodenamesCard($opA, $teamACardIndex));
+        $teamACardIndex = collect($round->cards)->search(fn (array $c): bool => $c['kind'] === GameSpygridCardKind::TeamA->value);
+        $this->assertTrue($play->guessSpygridCard($opA, $teamACardIndex));
         $this->assertSame(1, $round->fresh()->guesses_remaining);
-        $this->assertTrue($play->endCodenamesTurn($opA));
+        $this->assertTrue($play->endSpygridTurn($opA));
         $this->assertSame(GameTeam::B, $round->fresh()->current_team);
 
         // Team B gives clue and hits the assassin => Team A wins!
         $round = $round->fresh();
         $spyB = $byId->get($round->team_b_spymaster_id);
         $opB = collect($teamB)->first(fn (User $u): bool => $u->id !== $spyB->id);
-        $this->assertTrue($play->submitCodenamesClue($spyB, 'danger', 2));
+        $this->assertTrue($play->submitSpygridClue($spyB, 'danger', 2));
 
-        $assassinIndex = collect($round->fresh()->cards)->search(fn (array $c): bool => $c['kind'] === GameCodenamesCardKind::Assassin->value);
-        $this->assertTrue($play->guessCodenamesCard($opB, $assassinIndex));
+        $assassinIndex = collect($round->fresh()->cards)->search(fn (array $c): bool => $c['kind'] === GameSpygridCardKind::Assassin->value);
+        $this->assertTrue($play->guessSpygridCard($opB, $assassinIndex));
 
         $round = $round->fresh();
-        $this->assertSame(GameCodenamesRoundStatus::Revealing, $round->status);
+        $this->assertSame(GameSpygridRoundStatus::Revealing, $round->status);
         $this->assertSame(GameTeam::A, $round->winner_team);
-        $this->assertSame(GameCodenamesOutcome::TeamBHitAssassin, $round->outcome);
+        $this->assertSame(GameSpygridOutcome::TeamBHitAssassin, $round->outcome);
         $this->assertSame(1, $play->fresh()->team_a_score);
         $this->assertSame(0, $play->fresh()->team_b_score);
     }
 
     public function test_next_round_rotates_spymasters_and_switches_starting_team(): void
     {
-        ['play' => $play] = $this->setupCodenamesPlay();
+        ['play' => $play] = $this->setupSpygridPlay();
         $play->launchByOrganizer();
-        $round1 = $play->fresh()->currentCodenamesRound();
-        $round1->update(['status' => GameCodenamesRoundStatus::Revealing]);
+        $round1 = $play->fresh()->currentSpygridRound();
+        $round1->update(['status' => GameSpygridRoundStatus::Revealing]);
 
-        $this->assertTrue($play->startNextCodenamesRound());
-        $round2 = $play->fresh()->currentCodenamesRound();
+        $this->assertTrue($play->startNextSpygridRound());
+        $round2 = $play->fresh()->currentSpygridRound();
         $this->assertSame(GameTeam::B, $round2->starting_team);
         $this->assertNotSame($round1->team_a_spymaster_id, $round2->team_a_spymaster_id);
         $this->assertNotSame($round1->team_b_spymaster_id, $round2->team_b_spymaster_id);

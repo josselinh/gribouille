@@ -386,11 +386,14 @@ class TelephoneEngine
     /**
      * Shifts deadlines on the active Telephone round by the pause duration and re-dispatches jobs.
      */
-    public function unpause(GamePlay $play, int $pausedForMs): void
+    public function unpause(GamePlay $play, int $pausedForMs): bool
     {
         $round = $play->currentTelephoneRound();
         if ($round === null || $round->isEnded()) {
-            return;
+            return false;
+        }
+        if (($round->isPlaying() && $round->step_ends_at === null) || ($round->isRevealing() && $round->reveal_advances_at === null)) {
+            return false;
         }
 
         $shifted = collect(['step_started_at', 'step_ends_at', 'reveal_advances_at'])
@@ -407,6 +410,8 @@ class TelephoneEngine
         } elseif ($round->isRevealing() && $round->reveal_advances_at !== null && $round->reveal_advances_at->isFuture()) {
             AdvanceGamePlay::dispatch($play)->delay($round->reveal_advances_at);
         }
+
+        return true;
     }
 
     /**

@@ -76,8 +76,8 @@
                 "telephone": "Einstellungen Stille Post",
                 "impostor": "Einstellungen Hochstapler",
                 "intercept": "Einstellungen Interception",
-                "chameleon": "Einstellungen Chamäleon",
-                "codenames": "Einstellungen Codenames",
+                "mimic": "Einstellungen Mimic",
+                "spygrid": "Einstellungen Spionageraster",
                 "turn": "Einstellungen Zeichnen & Raten",
                 "hints": "Hinweise für Ratende",
                 "drawers": "Wer zeichnet",
@@ -100,12 +100,12 @@
                     "label": "Interception",
                     "description": "Zwei Teams duellieren sich mit Hinweisen: Führt eure Ratenden, während das andere Team eure Hinweise abzufangen versucht."
                 },
-                "chameleon": {
-                    "label": "Chamäleon",
-                    "description": "Alle sehen ein Wortraster und geben einen Hinweis, während ein geheimes Chamäleon blufft."
+                "mimic": {
+                    "label": "Mimic",
+                    "description": "Alle sehen ein Wortraster und geben einen Hinweis, während ein geheimes Mimic blufft."
                 },
-                "codenames": {
-                    "label": "Codenames",
+                "spygrid": {
+                    "label": "Spionageraster",
                     "description": "Zwei Teams suchen ihre Agenten anhand von Ein-Wort-Hinweisen ihrer Geheimdienstchefs."
                 }
             },
@@ -142,17 +142,17 @@
             "guessers": "{n} Ratender | {n} Ratende",
             "showsWordGroupIntercept": "Namen der Wortgruppe als Kategoriehinweis zeigen",
             "showsWordGroupInterceptHint": "Wird Ratenden und Teams als zusätzlicher Hinweis gezeigt.",
-            "chameleonGridSize": "Rastergröße",
-            "chameleonWords": "{n} Wörter",
-            "chameleonClueLaps": "Hinweisdurchgänge pro Runde",
-            "chameleonClueSeconds": "Zeit pro Hinweis",
-            "chameleonVotingSeconds": "Zeit zum Abstimmen",
-            "chameleonGuessingSeconds": "Zeit für das Chamäleon zum Raten",
-            "chameleonLaps": "{n} Durchgang | {n} Durchgänge",
-            "codenamesGridSize": "Spielfeldgröße",
-            "codenamesCards": "{n} Karten",
-            "codenamesClueSeconds": "Zeit für Hinweis des Geheimdienstchefs",
-            "codenamesGuessingSeconds": "Zeit zum Erraten der Karten",
+            "mimicGridSize": "Rastergröße",
+            "mimicWords": "{n} Wörter",
+            "mimicClueLaps": "Hinweisdurchgänge pro Runde",
+            "mimicClueSeconds": "Zeit pro Hinweis",
+            "mimicVotingSeconds": "Zeit zum Abstimmen",
+            "mimicGuessingSeconds": "Zeit für das Mimic zum Raten",
+            "mimicLaps": "{n} Durchgang | {n} Durchgänge",
+            "spygridGridSize": "Spielfeldgröße",
+            "spygridCards": "{n} Karten",
+            "spygridClueSeconds": "Zeit für Hinweis des Geheimdienstchefs",
+            "spygridGuessingSeconds": "Zeit zum Erraten der Karten",
             "preview": {
                 "label": "Was die Ratenden sehen",
                 "word": "Schmetterling",
@@ -470,11 +470,11 @@
         "interceptRevealOneByOne": "Hinweise einzeln in gewählter Reihenfolge aufgedeckt",
         "interceptRevealAll": "Alle Hinweise sofort aufgedeckt",
         "interceptGuessersPerTeam": "{n} Ratender pro Team | {n} Ratende pro Team",
-        "modeChameleon": "Modus: Chamäleon (Wortraster-Bluff)",
-        "chameleonGridSize": "Raster mit {n} Wörtern",
-        "chameleonClueLaps": "{n} Hinweisdurchgang | {n} Hinweisdurchgänge",
-        "modeCodenames": "Modus: Codenames (Team-Agentenraster)",
-        "codenamesGridSize": "Spielfeld mit {n} Karten"
+        "modeMimic": "Modus: Mimic (Wortraster-Bluff)",
+        "mimicGridSize": "Raster mit {n} Wörtern",
+        "mimicClueLaps": "{n} Hinweisdurchgang | {n} Hinweisdurchgänge",
+        "modeSpygrid": "Modus: Spygrid (Team-Agentenraster)",
+        "spygridGridSize": "Spielfeld mit {n} Karten"
     },
     "alerts": {
         "createButton": "Alarm erstellen",

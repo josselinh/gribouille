@@ -2,22 +2,22 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\GameChameleonRoundStatus;
-use App\Enums\GameCodenamesRoundStatus;
 use App\Enums\GameGuessingTurnEndReason;
 use App\Enums\GameImpostorRoundStatus;
 use App\Enums\GameInterceptRoundStatus;
+use App\Enums\GameMimicRoundStatus;
 use App\Enums\GameMode;
+use App\Enums\GameSpygridRoundStatus;
 use App\Enums\GameTelephoneRoundStatus;
 use App\Models\Game;
-use App\Models\GameChameleonClue;
-use App\Models\GameChameleonRound;
-use App\Models\GameCodenamesRound;
 use App\Models\GameGuessingTurn;
 use App\Models\GameImpostorRound;
 use App\Models\GameInterceptClue;
 use App\Models\GameInterceptGuess;
 use App\Models\GameInterceptRound;
+use App\Models\GameMimicClue;
+use App\Models\GameMimicRound;
+use App\Models\GameSpygridRound;
 use App\Models\GameTelephoneChain;
 use App\Models\GameTelephoneRound;
 use App\Models\GameTelephoneStep;
@@ -120,7 +120,7 @@ class GameResource extends JsonResource
      * The ranking and gallery of an ended play that was launched, or null when there are no results to show.
      * Guests never receive user ids or names: each player is named after their place in the order of the turns.
      *
-     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>, intercept_rounds?: list<array<string, mixed>>, chameleon_rounds?: list<array<string, mixed>>, codenames_rounds?: list<array<string, mixed>>, team_a_score?: int, team_b_score?: int}
+     * @return ?array{mode: string, participants: list<array<string, mixed>>, gallery: list<array<string, mixed>>, telephone_rounds: list<array<string, mixed>>, impostor_rounds: list<array<string, mixed>>, intercept_rounds?: list<array<string, mixed>>, mimic_rounds?: list<array<string, mixed>>, spygrid_rounds?: list<array<string, mixed>>, team_a_score?: int, team_b_score?: int}
      */
     private function playResults(?User $user): ?array
     {
@@ -312,25 +312,25 @@ class GameResource extends JsonResource
             ];
         }
 
-        if ($play->mode === GameMode::Chameleon) {
-            $chameleonRounds = $play->chameleonRounds()
-                ->with(['chameleon', 'clues.author'])
-                ->whereIn('status', [GameChameleonRoundStatus::Revealing, GameChameleonRoundStatus::Ended])
+        if ($play->mode === GameMode::Mimic) {
+            $mimicRounds = $play->mimicRounds()
+                ->with(['mimic', 'clues.author'])
+                ->whereIn('status', [GameMimicRoundStatus::Revealing, GameMimicRoundStatus::Ended])
                 ->whereNotNull('outcome')
                 ->orderBy('number')
                 ->get()
-                ->map(fn (GameChameleonRound $round): array => [
+                ->map(fn (GameMimicRound $round): array => [
                     'id' => $round->id,
                     'number' => $round->number,
                     'secret_word' => $round->secretWord(),
                     'secret_word_group_name' => $play->shows_word_group ? $round->secretWordGroupName() : null,
-                    'chameleon' => $serializeUser($round->chameleon),
-                    'guessed_word' => $round->chameleon_guess_index !== null
-                        ? ($round->grid_words[$round->chameleon_guess_index]['name'] ?? null)
+                    'mimic' => $serializeUser($round->mimic),
+                    'guessed_word' => $round->mimic_guess_index !== null
+                        ? ($round->grid_words[$round->mimic_guess_index]['name'] ?? null)
                         : null,
                     'outcome' => $round->outcome?->value,
                     'clues' => $round->clues
-                        ->map(fn (GameChameleonClue $clue): array => [
+                        ->map(fn (GameMimicClue $clue): array => [
                             'id' => $clue->id,
                             'lap' => $clue->lap,
                             'author' => $serializeUser($clue->author),
@@ -340,7 +340,7 @@ class GameResource extends JsonResource
                 ])
                 ->all();
 
-            if ($participants->isEmpty() && $chameleonRounds === []) {
+            if ($participants->isEmpty() && $mimicRounds === []) {
                 return null;
             }
 
@@ -350,12 +350,12 @@ class GameResource extends JsonResource
                 'gallery' => [],
                 'telephone_rounds' => [],
                 'impostor_rounds' => [],
-                'chameleon_rounds' => $chameleonRounds,
+                'mimic_rounds' => $mimicRounds,
             ];
         }
 
-        if ($play->mode === GameMode::Codenames) {
-            $codenamesParticipants = $participants
+        if ($play->mode === GameMode::Spygrid) {
+            $spygridParticipants = $participants
                 ->map(fn (User $participant): array => [
                     ...($isForGuest ? $this->anonymousPlayer($participant->participation->turn_order) : ['id' => $participant->id, 'name' => $participant->name, 'avatar_url' => $participant->avatar_url]),
                     'score' => $participant->participation->score,
@@ -366,12 +366,12 @@ class GameResource extends JsonResource
                 ])
                 ->all();
 
-            $codenamesRounds = $play->codenamesRounds()
-                ->whereIn('status', [GameCodenamesRoundStatus::Revealing, GameCodenamesRoundStatus::Ended])
+            $spygridRounds = $play->spygridRounds()
+                ->whereIn('status', [GameSpygridRoundStatus::Revealing, GameSpygridRoundStatus::Ended])
                 ->whereNotNull('outcome')
                 ->orderBy('number')
                 ->get()
-                ->map(fn (GameCodenamesRound $round): array => [
+                ->map(fn (GameSpygridRound $round): array => [
                     'id' => $round->id,
                     'number' => $round->number,
                     'starting_team' => $round->starting_team->value,
@@ -382,7 +382,7 @@ class GameResource extends JsonResource
                 ])
                 ->all();
 
-            if ($participants->isEmpty() && $codenamesRounds === []) {
+            if ($participants->isEmpty() && $spygridRounds === []) {
                 return null;
             }
 
@@ -390,11 +390,11 @@ class GameResource extends JsonResource
                 'mode' => $play->mode->value,
                 'team_a_score' => $play->team_a_score,
                 'team_b_score' => $play->team_b_score,
-                'participants' => $codenamesParticipants,
+                'participants' => $spygridParticipants,
                 'gallery' => [],
                 'telephone_rounds' => [],
                 'impostor_rounds' => [],
-                'codenames_rounds' => $codenamesRounds,
+                'spygrid_rounds' => $spygridRounds,
             ];
         }
 

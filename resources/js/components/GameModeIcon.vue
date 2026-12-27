@@ -131,8 +131,8 @@ defineProps<{
                 <path d="M226 256l20 20 40-44" fill="none" stroke="#b45309" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
 
-            <!-- Chameleon: 3x3 word grid with one camouflaged eye cell. -->
-            <svg v-else-if="mode === 'chameleon'" viewBox="0 0 512 512" class="size-full">
+            <!-- Mimic: 3x3 word grid with one camouflaged eye cell. -->
+            <svg v-else-if="mode === 'mimic'" viewBox="0 0 512 512" class="size-full">
                 <rect x="84" y="84" width="100" height="100" rx="20" fill="#ffffff" />
                 <rect x="206" y="84" width="100" height="100" rx="20" fill="#ffffff" />
                 <rect x="328" y="84" width="100" height="100" rx="20" fill="#ffffff" />
@@ -146,7 +146,7 @@ defineProps<{
                 <rect x="328" y="328" width="100" height="100" rx="20" fill="#ffffff" />
             </svg>
 
-            <!-- Codenames: spy key card with blue, red, neutral and assassin tiles. -->
+            <!-- Spygrid: spy key card with blue, red, neutral and assassin tiles. -->
             <svg v-else viewBox="0 0 512 512" class="size-full">
                 <rect x="76" y="76" width="360" height="360" rx="36" fill="#ffffff" />
                 <rect x="108" y="108" width="90" height="90" rx="14" fill="#2563eb" />

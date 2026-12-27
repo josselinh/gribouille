@@ -2,25 +2,25 @@
 
 namespace App\Services\GamePlays;
 
-use App\Enums\GameChameleonOutcome;
-use App\Enums\GameChameleonRoundStatus;
+use App\Enums\GameMimicOutcome;
+use App\Enums\GameMimicRoundStatus;
 use App\Events\GamePlayUpdated;
 use App\Jobs\AdvanceGamePlay;
-use App\Models\GameChameleonRound;
+use App\Models\GameMimicRound;
 use App\Models\GamePlay;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Encapsulates Chameleon mode mechanics inside a locked `GamePlay`:
- * shared word grid, secret word hidden from the chameleon, turn-based 1-word clues,
+ * Encapsulates Mimic mode mechanics inside a locked `GamePlay`:
+ * shared word grid, secret word hidden from the mimic, turn-based 1-word clues,
  * secret voting, last-chance grid guess, scoring, pause shifting, and deadlines.
  */
-class ChameleonEngine
+class MimicEngine
 {
     /**
-     * Starts a new Chameleon round if at least 3 players are connected and words exist.
+     * Starts a new Mimic round if at least 3 players are connected and words exist.
      */
     public function startRound(GamePlay $play): bool
     {
@@ -29,7 +29,7 @@ class ChameleonEngine
             return false;
         }
 
-        $gridSize = max(3, min($play->chameleon_grid_size, 16));
+        $gridSize = max(3, min($play->mimic_grid_size, 16));
         $wordPool = $play->words()
             ->orderByRaw('offered_at is not null')
             ->orderBy('offered_at')
@@ -55,24 +55,24 @@ class ChameleonEngine
         $play->words()->where('name', $secretWordName)->update(['offered_at' => now()]);
 
         $shuffled = $connected->shuffle()->values();
-        $previousRound = $play->currentChameleonRound();
+        $previousRound = $play->currentMimicRound();
         $candidates = $shuffled
-            ->reject(fn (User $player): bool => $previousRound !== null && $player->getKey() === $previousRound->chameleon_id)
+            ->reject(fn (User $player): bool => $previousRound !== null && $player->getKey() === $previousRound->mimic_id)
             ->values();
-        $chameleon = ($candidates->isNotEmpty() ? $candidates : $shuffled)->random();
+        $mimic = ($candidates->isNotEmpty() ? $candidates : $shuffled)->random();
 
-        $lastNumber = (int) $play->chameleonRounds()->max('number');
+        $lastNumber = (int) $play->mimicRounds()->max('number');
         $now = now();
-        $phaseEndsAt = $this->deadlineFor($now, $play->chameleon_clue_seconds);
+        $phaseEndsAt = $this->deadlineFor($now, $play->mimic_clue_seconds);
 
-        $play->chameleonRounds()->create([
+        $play->mimicRounds()->create([
             'number' => $lastNumber + 1,
-            'status' => GameChameleonRoundStatus::GivingClues,
+            'status' => GameMimicRoundStatus::GivingClues,
             'grid_words' => $gridWords,
             'secret_word_index' => $secretIndex,
-            'chameleon_id' => $chameleon->getKey(),
+            'mimic_id' => $mimic->getKey(),
             'player_ids' => $shuffled->modelKeys(),
-            'total_laps' => $play->chameleon_clue_laps,
+            'total_laps' => $play->mimic_clue_laps,
             'current_lap' => 1,
             'current_turn_index' => 0,
             'phase_started_at' => $now,
@@ -94,12 +94,12 @@ class ChameleonEngine
             return false;
         }
 
-        $round = $play->currentChameleonRound();
+        $round = $play->currentMimicRound();
         if ($round === null || ! $round->isGivingClues() || $round->currentSpeakerId() !== $user->getKey()) {
             return false;
         }
 
-        $trimmed = mb_substr(trim($text), 0, GamePlay::CHAMELEON_CLUE_MAX_LENGTH);
+        $trimmed = mb_substr(trim($text), 0, GamePlay::MIMIC_CLUE_MAX_LENGTH);
         $normalized = GamePlay::normalize($trimmed);
         if ($trimmed === '' || $normalized === '') {
             return false;
@@ -131,7 +131,7 @@ class ChameleonEngine
             return false;
         }
 
-        $round = $play->currentChameleonRound();
+        $round = $play->currentMimicRound();
         if (
             $round === null
             || ! $round->isVoting()
@@ -142,9 +142,9 @@ class ChameleonEngine
             return false;
         }
 
-        DB::table('game_chameleon_votes')->updateOrInsert(
+        DB::table('game_mimic_votes')->updateOrInsert(
             [
-                'game_chameleon_round_id' => $round->getKey(),
+                'game_mimic_round_id' => $round->getKey(),
                 'voter_id' => $voter->getKey(),
             ],
             [
@@ -156,8 +156,8 @@ class ChameleonEngine
 
         $connectedIds = $play->connectedParticipants()->modelKeys();
         $activeVoters = array_values(array_intersect($round->player_ids ?? [], $connectedIds));
-        $votedCount = DB::table('game_chameleon_votes')
-            ->where('game_chameleon_round_id', $round->getKey())
+        $votedCount = DB::table('game_mimic_votes')
+            ->where('game_mimic_round_id', $round->getKey())
             ->whereIn('voter_id', $activeVoters)
             ->count();
 
@@ -171,7 +171,7 @@ class ChameleonEngine
     }
 
     /**
-     * Submits the caught chameleon's single click-to-guess attempt on the grid.
+     * Submits the caught mimic's single click-to-guess attempt on the grid.
      */
     public function submitGuess(GamePlay $play, User $user, int $wordIndex): bool
     {
@@ -179,11 +179,11 @@ class ChameleonEngine
             return false;
         }
 
-        $round = $play->currentChameleonRound();
+        $round = $play->currentMimicRound();
         if (
             $round === null
             || ! $round->isGuessing()
-            || $round->chameleon_id !== $user->getKey()
+            || $round->mimic_id !== $user->getKey()
             || $wordIndex < 0
             || $wordIndex >= count($round->grid_words ?? [])
         ) {
@@ -191,22 +191,22 @@ class ChameleonEngine
         }
 
         if ($wordIndex === $round->secret_word_index) {
-            $this->awardPoints($play, [$user->getKey()], GamePlay::CHAMELEON_GUESSED_POINTS);
+            $this->awardPoints($play, [$user->getKey()], GamePlay::MIMIC_GUESSED_POINTS);
             $round->update([
-                'status' => GameChameleonRoundStatus::Revealing,
-                'chameleon_guess_index' => $wordIndex,
-                'outcome' => GameChameleonOutcome::ChameleonGuessed,
+                'status' => GameMimicRoundStatus::Revealing,
+                'mimic_guess_index' => $wordIndex,
+                'outcome' => GameMimicOutcome::MimicGuessed,
                 'phase_started_at' => null,
                 'phase_ends_at' => null,
                 'ended_at' => now(),
             ]);
         } else {
-            $insiderIds = array_values(array_diff($round->player_ids ?? [], [$round->chameleon_id]));
-            $this->awardPoints($play, $insiderIds, GamePlay::CHAMELEON_INSIDER_WIN_POINTS);
+            $insiderIds = array_values(array_diff($round->player_ids ?? [], [$round->mimic_id]));
+            $this->awardPoints($play, $insiderIds, GamePlay::MIMIC_INSIDER_WIN_POINTS);
             $round->update([
-                'status' => GameChameleonRoundStatus::Revealing,
-                'chameleon_guess_index' => $wordIndex,
-                'outcome' => GameChameleonOutcome::InsidersWon,
+                'status' => GameMimicRoundStatus::Revealing,
+                'mimic_guess_index' => $wordIndex,
+                'outcome' => GameMimicOutcome::InsidersWon,
                 'phase_started_at' => null,
                 'phase_ends_at' => null,
                 'ended_at' => now(),
@@ -223,12 +223,12 @@ class ChameleonEngine
      */
     public function startNextRound(GamePlay $play): bool
     {
-        $round = $play->currentChameleonRound();
+        $round = $play->currentMimicRound();
         if ($round === null || ! $round->isRevealing()) {
             return false;
         }
 
-        $round->update(['status' => GameChameleonRoundStatus::Ended]);
+        $round->update(['status' => GameMimicRoundStatus::Ended]);
         $started = $this->startRound($play);
         if ($started) {
             GamePlayUpdated::dispatch($play);
@@ -238,21 +238,21 @@ class ChameleonEngine
     }
 
     /**
-     * Applies any due transition on the current Chameleon round.
+     * Applies any due transition on the current Mimic round.
      */
     public function advance(GamePlay $play): bool
     {
-        $round = $play->currentChameleonRound();
+        $round = $play->currentMimicRound();
         if ($round === null) {
             return $this->startRound($play);
         }
 
         if ($round->isGivingClues()) {
             $connectedIds = $play->connectedParticipants()->modelKeys();
-            if ($round->chameleon_id !== null && ! in_array($round->chameleon_id, $connectedIds, true)) {
+            if ($round->mimic_id !== null && ! in_array($round->mimic_id, $connectedIds, true)) {
                 $round->update([
-                    'status' => GameChameleonRoundStatus::Revealing,
-                    'outcome' => GameChameleonOutcome::ChameleonLeft,
+                    'status' => GameMimicRoundStatus::Revealing,
+                    'outcome' => GameMimicOutcome::MimicLeft,
                     'phase_started_at' => null,
                     'phase_ends_at' => null,
                     'ended_at' => now(),
@@ -276,8 +276,8 @@ class ChameleonEngine
         if ($round->isVoting()) {
             $connectedIds = $play->connectedParticipants()->modelKeys();
             $activeVoters = array_values(array_intersect($round->player_ids ?? [], $connectedIds));
-            $votedCount = DB::table('game_chameleon_votes')
-                ->where('game_chameleon_round_id', $round->getKey())
+            $votedCount = DB::table('game_mimic_votes')
+                ->where('game_mimic_round_id', $round->getKey())
                 ->whereIn('voter_id', $activeVoters)
                 ->count();
             $allVoted = $activeVoters !== [] && $votedCount >= count($activeVoters);
@@ -295,11 +295,11 @@ class ChameleonEngine
         if ($round->isGuessing()) {
             $timeUp = $round->phase_ends_at !== null && now()->gte($round->phase_ends_at);
             if ($timeUp) {
-                $insiderIds = array_values(array_diff($round->player_ids ?? [], [$round->chameleon_id]));
-                $this->awardPoints($play, $insiderIds, GamePlay::CHAMELEON_INSIDER_WIN_POINTS);
+                $insiderIds = array_values(array_diff($round->player_ids ?? [], [$round->mimic_id]));
+                $this->awardPoints($play, $insiderIds, GamePlay::MIMIC_INSIDER_WIN_POINTS);
                 $round->update([
-                    'status' => GameChameleonRoundStatus::Revealing,
-                    'outcome' => GameChameleonOutcome::InsidersWon,
+                    'status' => GameMimicRoundStatus::Revealing,
+                    'outcome' => GameMimicOutcome::InsidersWon,
                     'phase_started_at' => null,
                     'phase_ends_at' => null,
                     'ended_at' => now(),
@@ -315,29 +315,27 @@ class ChameleonEngine
     /**
      * Shifts phase timestamps forward after resuming from a pause.
      */
-    public function unpause(GamePlay $play, int $pausedForMs): void
+    public function unpause(GamePlay $play, int $pausedForMs): bool
     {
-        $round = $play->currentChameleonRound();
-        if ($round === null || $round->isRevealing() || $round->isEnded()) {
-            return;
+        $round = $play->currentMimicRound();
+        if ($round === null || $round->isRevealing() || $round->isEnded() || $round->phase_ends_at === null) {
+            return false;
         }
 
         $updates = [];
         if ($round->phase_started_at !== null) {
             $updates['phase_started_at'] = $round->phase_started_at->copy()->addMilliseconds($pausedForMs);
         }
-        if ($round->phase_ends_at !== null) {
-            $updates['phase_ends_at'] = $round->phase_ends_at->copy()->addMilliseconds($pausedForMs);
+        $updates['phase_ends_at'] = $round->phase_ends_at->copy()->addMilliseconds($pausedForMs);
+        $round->update($updates);
+        if ($updates['phase_ends_at']->isFuture()) {
+            AdvanceGamePlay::dispatch($play)->delay($updates['phase_ends_at']);
         }
-        if ($updates !== []) {
-            $round->update($updates);
-            if (isset($updates['phase_ends_at']) && $updates['phase_ends_at']->isFuture()) {
-                AdvanceGamePlay::dispatch($play)->delay($updates['phase_ends_at']);
-            }
-        }
+
+        return true;
     }
 
-    private function advanceClueTurn(GamePlay $play, GameChameleonRound $round): void
+    private function advanceClueTurn(GamePlay $play, GameMimicRound $round): void
     {
         $playerIds = $round->player_ids ?? [];
         $count = count($playerIds);
@@ -353,9 +351,9 @@ class ChameleonEngine
             }
             if ($nextLap > $round->total_laps) {
                 $now = now();
-                $phaseEndsAt = $this->deadlineFor($now, $play->chameleon_voting_seconds);
+                $phaseEndsAt = $this->deadlineFor($now, $play->mimic_voting_seconds);
                 $round->update([
-                    'status' => GameChameleonRoundStatus::Voting,
+                    'status' => GameMimicRoundStatus::Voting,
                     'phase_started_at' => $now,
                     'phase_ends_at' => $phaseEndsAt,
                 ]);
@@ -367,7 +365,7 @@ class ChameleonEngine
             $candidateId = $playerIds[$nextIndex] ?? null;
             if ($candidateId !== null && in_array($candidateId, $connectedIds, true)) {
                 $now = now();
-                $phaseEndsAt = $this->deadlineFor($now, $play->chameleon_clue_seconds);
+                $phaseEndsAt = $this->deadlineFor($now, $play->mimic_clue_seconds);
                 $round->update([
                     'current_lap' => $nextLap,
                     'current_turn_index' => $nextIndex,
@@ -383,11 +381,11 @@ class ChameleonEngine
         }
     }
 
-    private function resolveVote(GamePlay $play, GameChameleonRound $round): void
+    private function resolveVote(GamePlay $play, GameMimicRound $round): void
     {
-        $tallies = DB::table('game_chameleon_votes')
+        $tallies = DB::table('game_mimic_votes')
             ->selectRaw('accused_id, count(*) as total')
-            ->where('game_chameleon_round_id', $round->getKey())
+            ->where('game_mimic_round_id', $round->getKey())
             ->groupBy('accused_id')
             ->get();
 
@@ -398,14 +396,14 @@ class ChameleonEngine
                 ->filter(fn ($row): bool => (int) $row->total === $max)
                 ->pluck('accused_id')
                 ->all();
-            $caught = count($leaders) === 1 && $leaders[0] === $round->chameleon_id;
+            $caught = count($leaders) === 1 && $leaders[0] === $round->mimic_id;
         }
 
         if ($caught) {
             $now = now();
-            $phaseEndsAt = $this->deadlineFor($now, $play->chameleon_guessing_seconds);
+            $phaseEndsAt = $this->deadlineFor($now, $play->mimic_guessing_seconds);
             $round->update([
-                'status' => GameChameleonRoundStatus::Guessing,
+                'status' => GameMimicRoundStatus::Guessing,
                 'phase_started_at' => $now,
                 'phase_ends_at' => $phaseEndsAt,
             ]);
@@ -414,12 +412,12 @@ class ChameleonEngine
             return;
         }
 
-        if ($round->chameleon_id !== null) {
-            $this->awardPoints($play, [$round->chameleon_id], GamePlay::CHAMELEON_WIN_POINTS);
+        if ($round->mimic_id !== null) {
+            $this->awardPoints($play, [$round->mimic_id], GamePlay::MIMIC_WIN_POINTS);
         }
         $round->update([
-            'status' => GameChameleonRoundStatus::Revealing,
-            'outcome' => GameChameleonOutcome::ChameleonEscaped,
+            'status' => GameMimicRoundStatus::Revealing,
+            'outcome' => GameMimicOutcome::MimicEscaped,
             'phase_started_at' => null,
             'phase_ends_at' => null,
             'ended_at' => now(),
@@ -448,6 +446,7 @@ class ChameleonEngine
 
     private function scheduleDeadline(GamePlay $play, ?Carbon $phaseEndsAt): void
     {
+        $play->syncPausedTimestamp();
         if ($phaseEndsAt !== null && $phaseEndsAt->isFuture()) {
             AdvanceGamePlay::dispatch($play)->delay($phaseEndsAt);
         }

@@ -3,9 +3,9 @@
 namespace App\Enums;
 
 /**
- * Final outcome of a Codenames round.
+ * Final outcome of a Spygrid round.
  */
-enum GameCodenamesOutcome: string
+enum GameSpygridOutcome: string
 {
     case TeamAFoundAll = 'team_a_found_all';
     case TeamBFoundAll = 'team_b_found_all';

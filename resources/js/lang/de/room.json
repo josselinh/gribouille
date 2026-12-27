@@ -225,7 +225,7 @@
         "enter": "Vollbildmodus aktivieren",
         "exit": "Vollbildmodus beenden"
     },
-    "codenames": {
+    "spygrid": {
         "round": "Runde {n}",
         "roles": {
             "spymaster": "Geheimdienstchef",
@@ -252,33 +252,33 @@
             "team_b_hit_assassin": "Team B hat den Attentäter getroffen — Team A gewinnt!"
         }
     },
-    "chameleon": {
+    "mimic": {
         "round": "Runde {n}",
         "lap": "Durchgang {current}/{total}",
         "roles": {
-            "chameleon": "Chamäleon",
+            "mimic": "Mimic",
             "insider": "Eingeweihter"
         },
         "roleHintInsider": "Das geheime Wort ist markiert. Gib einen Hinweis, ohne zu offensichtlich zu sein!",
-        "roleHintChameleon": "Du bist das Chamäleon! Tarn dich mit einem cleveren Hinweis.",
+        "roleHintMimic": "Du bist das Mimic! Tarn dich mit einem cleveren Hinweis.",
         "cluesTitle": "Hinweise",
         "waitingClue": "Warten auf den Hinweis von {name}…",
         "yourTurnClue": "Du bist dran! Gib einen Ein-Wort-Hinweis.",
         "cluePlaceholder": "Ein Hinweiswort…",
         "sendClue": "Senden",
-        "votingPrompt": "Stimme ab, wer deiner Meinung nach das Chamäleon ist.",
+        "votingPrompt": "Stimme ab, wer deiner Meinung nach das Mimic ist.",
         "votesCount": "{count} / {total} haben abgestimmt",
-        "guessingPrompt": "Chamäleon, klicke auf das geheime Wort im Raster!",
-        "waitingChameleonGuess": "{name} versucht, das geheime Wort zu erraten…",
+        "guessingPrompt": "Mimic, klicke auf das geheime Wort im Raster!",
+        "waitingMimicGuess": "{name} versucht, das geheime Wort zu erraten…",
         "secretWord": "Geheimes Wort",
-        "chameleonWas": "Das Chamäleon war {name}",
+        "mimicWas": "Das Mimic war {name}",
         "guessedWord": "Geraten: {word}",
         "nextRound": "Nächste Runde",
         "outcomes": {
             "insiders_won": "Die Eingeweihten gewinnen! (je +2 Pkt.)",
-            "chameleon_escaped": "Das Chamäleon ist entkommen! (+2 Pkt.)",
-            "chameleon_guessed": "Enttarnt, aber das Wort erraten! (+1 Pkt.)",
-            "chameleon_left": "Das Chamäleon hat den Raum verlassen."
+            "mimic_escaped": "Das Mimic ist entkommen! (+2 Pkt.)",
+            "mimic_guessed": "Enttarnt, aber das Wort erraten! (+1 Pkt.)",
+            "mimic_left": "Das Mimic hat den Raum verlassen."
         }
     },
     "intercept": {

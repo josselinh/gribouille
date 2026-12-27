@@ -2,28 +2,28 @@
 
 namespace App\Services\GamePlays;
 
-use App\Enums\GameCodenamesCardKind;
-use App\Enums\GameCodenamesOutcome;
-use App\Enums\GameCodenamesRoundStatus;
+use App\Enums\GameSpygridCardKind;
+use App\Enums\GameSpygridOutcome;
+use App\Enums\GameSpygridRoundStatus;
 use App\Enums\GameTeam;
 use App\Events\GamePlayUpdated;
 use App\Jobs\AdvanceGamePlay;
-use App\Models\GameCodenamesRound;
 use App\Models\GamePlay;
+use App\Models\GameSpygridRound;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Encapsulates Codenames mode mechanics inside a locked `GamePlay`:
+ * Encapsulates Spygrid mode mechanics inside a locked `GamePlay`:
  * rotating spymasters per team, 16/25-card boards, single-word clue validation,
  * operative guessing with bonus guess (`count + 1` or unlimited for `0`),
  * assassin/all-found winning rules, pause shifting, and deadlines.
  */
-class CodenamesEngine
+class SpygridEngine
 {
     /**
-     * Starts a new Codenames round, alternating the starting team and rotating spymasters.
+     * Starts a new Spygrid round, alternating the starting team and rotating spymasters.
      */
     public function startRound(GamePlay $play): bool
     {
@@ -38,14 +38,14 @@ class CodenamesEngine
             return false;
         }
 
-        $lastNumber = (int) $play->codenamesRounds()->max('number');
+        $lastNumber = (int) $play->spygridRounds()->max('number');
         $number = $lastNumber + 1;
         $startingTeam = $number % 2 === 1 ? GameTeam::A : GameTeam::B;
 
         $teamASpymasterId = $this->pickSpymaster($play, $teamAIds, 'team_a_spymaster_id');
         $teamBSpymasterId = $this->pickSpymaster($play, $teamBIds, 'team_b_spymaster_id');
 
-        $gridSize = max(4, min($play->codenames_grid_size, 25));
+        $gridSize = max(4, min($play->spygrid_grid_size, 25));
         $wordPool = $play->words()
             ->orderByRaw('offered_at is not null')
             ->orderBy('offered_at')
@@ -73,11 +73,11 @@ class CodenamesEngine
             ];
         }
 
-        $phaseEndsAt = $this->deadlineFor($now, $play->codenames_clue_seconds);
+        $phaseEndsAt = $this->deadlineFor($now, $play->spygrid_clue_seconds);
 
-        $play->codenamesRounds()->create([
+        $play->spygridRounds()->create([
             'number' => $number,
-            'status' => GameCodenamesRoundStatus::GivingClue,
+            'status' => GameSpygridRoundStatus::GivingClue,
             'starting_team' => $startingTeam,
             'current_team' => $startingTeam,
             'team_a_spymaster_id' => $teamASpymasterId,
@@ -104,7 +104,7 @@ class CodenamesEngine
             return false;
         }
 
-        $round = $play->currentCodenamesRound();
+        $round = $play->currentSpygridRound();
         if (
             $round === null
             || ! $round->isGivingClue()
@@ -113,7 +113,7 @@ class CodenamesEngine
             return false;
         }
 
-        $trimmed = mb_substr(trim($word), 0, GamePlay::CODENAMES_CLUE_MAX_LENGTH);
+        $trimmed = mb_substr(trim($word), 0, GamePlay::SPYGRID_CLUE_MAX_LENGTH);
         if ($trimmed === '' || preg_match('/\s/u', $trimmed) === 1 || $count < 0 || $count > 9) {
             return false;
         }
@@ -138,10 +138,10 @@ class CodenamesEngine
         ];
 
         $now = now();
-        $phaseEndsAt = $this->deadlineFor($now, $play->codenames_guessing_seconds);
+        $phaseEndsAt = $this->deadlineFor($now, $play->spygrid_guessing_seconds);
 
         $round->update([
-            'status' => GameCodenamesRoundStatus::Guessing,
+            'status' => GameSpygridRoundStatus::Guessing,
             'current_clue_word' => $trimmed,
             'current_clue_count' => $count,
             'guesses_remaining' => $count === 0 ? null : $count + 1,
@@ -166,7 +166,7 @@ class CodenamesEngine
             return false;
         }
 
-        $round = $play->currentCodenamesRound();
+        $round = $play->currentSpygridRound();
         if ($round === null || ! $round->isGuessing() || $round->isSpymaster($user->getKey())) {
             return false;
         }
@@ -191,11 +191,11 @@ class CodenamesEngine
             'guesses_made_this_turn' => $guessesMade,
         ]);
 
-        if ($kind === GameCodenamesCardKind::Assassin->value) {
+        if ($kind === GameSpygridCardKind::Assassin->value) {
             $winner = $round->current_team->opponent();
             $outcome = $round->current_team === GameTeam::A
-                ? GameCodenamesOutcome::TeamAHitAssassin
-                : GameCodenamesOutcome::TeamBHitAssassin;
+                ? GameSpygridOutcome::TeamAHitAssassin
+                : GameSpygridOutcome::TeamBHitAssassin;
             $this->finishRound($play, $round, $winner, $outcome);
             GamePlayUpdated::dispatch($play);
 
@@ -203,14 +203,14 @@ class CodenamesEngine
         }
 
         if ($round->remainingCardsFor(GameTeam::A) === 0) {
-            $this->finishRound($play, $round, GameTeam::A, GameCodenamesOutcome::TeamAFoundAll);
+            $this->finishRound($play, $round, GameTeam::A, GameSpygridOutcome::TeamAFoundAll);
             GamePlayUpdated::dispatch($play);
 
             return true;
         }
 
         if ($round->remainingCardsFor(GameTeam::B) === 0) {
-            $this->finishRound($play, $round, GameTeam::B, GameCodenamesOutcome::TeamBFoundAll);
+            $this->finishRound($play, $round, GameTeam::B, GameSpygridOutcome::TeamBFoundAll);
             GamePlayUpdated::dispatch($play);
 
             return true;
@@ -243,7 +243,7 @@ class CodenamesEngine
             return false;
         }
 
-        $round = $play->currentCodenamesRound();
+        $round = $play->currentSpygridRound();
         if (
             $round === null
             || ! $round->isGuessing()
@@ -265,16 +265,16 @@ class CodenamesEngine
     }
 
     /**
-     * Advances from `revealing` to a new Codenames round.
+     * Advances from `revealing` to a new Spygrid round.
      */
     public function startNextRound(GamePlay $play): bool
     {
-        $round = $play->currentCodenamesRound();
+        $round = $play->currentSpygridRound();
         if ($round === null || ! $round->isRevealing()) {
             return false;
         }
 
-        $round->update(['status' => GameCodenamesRoundStatus::Ended]);
+        $round->update(['status' => GameSpygridRoundStatus::Ended]);
         $started = $this->startRound($play);
         if ($started) {
             GamePlayUpdated::dispatch($play);
@@ -288,7 +288,7 @@ class CodenamesEngine
      */
     public function advance(GamePlay $play): bool
     {
-        $round = $play->currentCodenamesRound();
+        $round = $play->currentSpygridRound();
         if ($round === null) {
             return $this->startRound($play);
         }
@@ -309,35 +309,33 @@ class CodenamesEngine
     /**
      * Shifts phase timestamps forward after resuming from a pause.
      */
-    public function unpause(GamePlay $play, int $pausedForMs): void
+    public function unpause(GamePlay $play, int $pausedForMs): bool
     {
-        $round = $play->currentCodenamesRound();
-        if ($round === null || $round->isRevealing() || $round->isEnded()) {
-            return;
+        $round = $play->currentSpygridRound();
+        if ($round === null || $round->isRevealing() || $round->isEnded() || $round->phase_ends_at === null) {
+            return false;
         }
 
         $updates = [];
         if ($round->phase_started_at !== null) {
             $updates['phase_started_at'] = $round->phase_started_at->copy()->addMilliseconds($pausedForMs);
         }
-        if ($round->phase_ends_at !== null) {
-            $updates['phase_ends_at'] = $round->phase_ends_at->copy()->addMilliseconds($pausedForMs);
+        $updates['phase_ends_at'] = $round->phase_ends_at->copy()->addMilliseconds($pausedForMs);
+        $round->update($updates);
+        if ($updates['phase_ends_at']->isFuture()) {
+            AdvanceGamePlay::dispatch($play)->delay($updates['phase_ends_at']);
         }
-        if ($updates !== []) {
-            $round->update($updates);
-            if (isset($updates['phase_ends_at']) && $updates['phase_ends_at']->isFuture()) {
-                AdvanceGamePlay::dispatch($play)->delay($updates['phase_ends_at']);
-            }
-        }
+
+        return true;
     }
 
-    private function switchTurn(GamePlay $play, GameCodenamesRound $round): void
+    private function switchTurn(GamePlay $play, GameSpygridRound $round): void
     {
         $now = now();
-        $phaseEndsAt = $this->deadlineFor($now, $play->codenames_clue_seconds);
+        $phaseEndsAt = $this->deadlineFor($now, $play->spygrid_clue_seconds);
 
         $round->update([
-            'status' => GameCodenamesRoundStatus::GivingClue,
+            'status' => GameSpygridRoundStatus::GivingClue,
             'current_team' => $round->current_team->opponent(),
             'current_clue_word' => null,
             'current_clue_count' => null,
@@ -350,10 +348,10 @@ class CodenamesEngine
         $this->scheduleDeadline($play, $phaseEndsAt);
     }
 
-    private function finishRound(GamePlay $play, GameCodenamesRound $round, GameTeam $winner, GameCodenamesOutcome $outcome): void
+    private function finishRound(GamePlay $play, GameSpygridRound $round, GameTeam $winner, GameSpygridOutcome $outcome): void
     {
         $round->update([
-            'status' => GameCodenamesRoundStatus::Revealing,
+            'status' => GameSpygridRoundStatus::Revealing,
             'winner_team' => $winner,
             'outcome' => $outcome,
             'current_clue_word' => null,
@@ -375,12 +373,12 @@ class CodenamesEngine
     }
 
     /**
-     * @return list<GameCodenamesCardKind>
+     * @return list<GameSpygridCardKind>
      */
     private function buildCardKinds(int $total, GameTeam $startingTeam): array
     {
-        $startKind = $startingTeam === GameTeam::A ? GameCodenamesCardKind::TeamA : GameCodenamesCardKind::TeamB;
-        $otherKind = $startingTeam === GameTeam::A ? GameCodenamesCardKind::TeamB : GameCodenamesCardKind::TeamA;
+        $startKind = $startingTeam === GameTeam::A ? GameSpygridCardKind::TeamA : GameSpygridCardKind::TeamB;
+        $otherKind = $startingTeam === GameTeam::A ? GameSpygridCardKind::TeamB : GameSpygridCardKind::TeamA;
 
         if ($total === 25) {
             $startCount = 9;
@@ -398,8 +396,8 @@ class CodenamesEngine
         return [
             ...array_fill(0, $startCount, $startKind),
             ...array_fill(0, $otherCount, $otherKind),
-            GameCodenamesCardKind::Assassin,
-            ...array_fill(0, $neutralCount, GameCodenamesCardKind::Neutral),
+            GameSpygridCardKind::Assassin,
+            ...array_fill(0, $neutralCount, GameSpygridCardKind::Neutral),
         ];
     }
 
@@ -432,7 +430,7 @@ class CodenamesEngine
     private function pickSpymaster(GamePlay $play, array $teamIds, string $column): string
     {
         $counts = array_fill_keys($teamIds, 0);
-        foreach ($play->codenamesRounds()->pluck($column) as $spymasterId) {
+        foreach ($play->spygridRounds()->pluck($column) as $spymasterId) {
             if ($spymasterId !== null && isset($counts[$spymasterId])) {
                 $counts[$spymasterId]++;
             }
@@ -458,6 +456,7 @@ class CodenamesEngine
 
     private function scheduleDeadline(GamePlay $play, ?Carbon $phaseEndsAt): void
     {
+        $play->syncPausedTimestamp();
         if ($phaseEndsAt !== null && $phaseEndsAt->isFuture()) {
             AdvanceGamePlay::dispatch($play)->delay($phaseEndsAt);
         }

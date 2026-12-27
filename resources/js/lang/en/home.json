@@ -42,12 +42,12 @@
             "title": "Intercept",
             "description": "Two teams duel with word clues: guide your guessers with clever hints while the other team tries to predict the exact clues you picked."
         },
-        "chameleon": {
-            "title": "Chameleon",
-            "description": "Spot the bluffer on a shared word grid! Everyone gives a single-word clue — don't be too obvious, or the chameleon will guess the word."
+        "mimic": {
+            "title": "Mimic",
+            "description": "Spot the bluffer on a shared word grid! Everyone gives a single-word clue — don't be too obvious, or the mimic will guess the word."
         },
-        "codenames": {
-            "title": "Codenames",
+        "spygrid": {
+            "title": "Spy Grid",
             "description": "Two teams compete on a 25-card board! Spymasters give one word and a number to link their team's secret agents — avoid the assassin."
         }
     },

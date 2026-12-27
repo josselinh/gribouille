@@ -388,58 +388,58 @@ export async function startNextInterceptRound(gameId: string): Promise<GamePlay>
     return data.data;
 }
 
-/** Submits the current speaker's clue in a Chameleon round. */
-export async function submitChameleonClue(gameId: string, text: string): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/chameleon/clue`, { text });
+/** Submits the current speaker's clue in a Mimic round. */
+export async function submitMimicClue(gameId: string, text: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/mimic/clue`, { text });
 
     return data.data;
 }
 
-/** Casts a secret accusation vote during a Chameleon round. */
-export async function voteChameleon(gameId: string, accusedId: string): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/chameleon/vote`, { accused_id: accusedId });
+/** Casts a secret accusation vote during a Mimic round. */
+export async function voteMimic(gameId: string, accusedId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/mimic/vote`, { accused_id: accusedId });
 
     return data.data;
 }
 
-/** Submits the caught chameleon's click-to-guess index on the word grid. */
-export async function submitChameleonGuess(gameId: string, wordIndex: number): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/chameleon/guess`, { word_index: wordIndex });
+/** Submits the caught mimic's click-to-guess index on the word grid. */
+export async function submitMimicGuess(gameId: string, wordIndex: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/mimic/guess`, { word_index: wordIndex });
 
     return data.data;
 }
 
-/** Organizer starts the next Chameleon round after reveal. */
-export async function startNextChameleonRound(gameId: string): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/chameleon/next-round`);
+/** Organizer starts the next Mimic round after reveal. */
+export async function startNextMimicRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/mimic/next-round`);
 
     return data.data;
 }
 
-/** Submits the active spymaster's single-word clue and count in Codenames. */
-export async function submitCodenamesClue(gameId: string, word: string, count: number): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/codenames/clue`, { word, count });
+/** Submits the active spymaster's single-word clue and count in Spygrid. */
+export async function submitSpygridClue(gameId: string, word: string, count: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spygrid/clue`, { word, count });
 
     return data.data;
 }
 
-/** Selects a card on the Codenames board as an active operative. */
-export async function guessCodenamesCard(gameId: string, cardIndex: number): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/codenames/guess`, { card_index: cardIndex });
+/** Selects a card on the Spygrid board as an active operative. */
+export async function guessSpygridCard(gameId: string, cardIndex: number): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spygrid/guess`, { card_index: cardIndex });
 
     return data.data;
 }
 
-/** Ends the active team's guessing turn voluntarily in Codenames. */
-export async function endCodenamesTurn(gameId: string): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/codenames/end-turn`);
+/** Ends the active team's guessing turn voluntarily in Spygrid. */
+export async function endSpygridTurn(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spygrid/end-turn`);
 
     return data.data;
 }
 
-/** Organizer starts the next Codenames round after reveal. */
-export async function startNextCodenamesRound(gameId: string): Promise<GamePlay> {
-    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/codenames/next-round`);
+/** Organizer starts the next Spygrid round after reveal. */
+export async function startNextSpygridRound(gameId: string): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/spygrid/next-round`);
 
     return data.data;
 }

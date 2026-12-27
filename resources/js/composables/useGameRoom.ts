@@ -7,12 +7,12 @@ import {
     chooseGameWord,
     chooseInterceptTeam,
     deleteInterceptClue,
-    endCodenamesTurn,
+    endSpygridTurn,
     endGamePlay,
     excludeFromGamePlay,
     excludeGameSpectator,
     fetchGamePlay,
-    guessCodenamesCard,
+    guessSpygridCard,
     jumpTelephoneReveal,
     markAbsentFromGamePlay,
     markPresentInGamePlay,
@@ -29,15 +29,15 @@ import {
     sendGameMessage,
     sendInterceptMessage,
     startGamePlay,
-    startNextChameleonRound,
-    startNextCodenamesRound,
+    startNextMimicRound,
+    startNextSpygridRound,
     startNextImpostorRound,
     startNextInterceptRound,
     startNextTelephoneRound,
     stopWatchingGamePlay,
-    submitChameleonClue,
-    submitChameleonGuess,
-    submitCodenamesClue,
+    submitMimicClue,
+    submitMimicGuess,
+    submitSpygridClue,
     submitImpostorGuess,
     submitImpostorStroke,
     submitInterceptGuess,
@@ -46,7 +46,7 @@ import {
     toggleInterceptReady,
     unreadyTelephoneStep,
     validateInterceptGuess,
-    voteChameleon,
+    voteMimic,
     voteImpostor,
     voteInterceptGuess,
     voteInterceptMatch,
@@ -57,7 +57,7 @@ import {
 } from '@/api/gamePlays';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
-import type { GameChameleonRound, GameChameleonState, GameChatMessage, GameCodenamesRound, GameCodenamesState, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameInterceptChatScope, GameInterceptMessage, GameInterceptRound, GameInterceptState, GameMode, GamePlay, GamePlayParticipant, GameTeam, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
+import type { GameMimicRound, GameMimicState, GameChatMessage, GameSpygridRound, GameSpygridState, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameInterceptChatScope, GameInterceptMessage, GameInterceptRound, GameInterceptState, GameMode, GamePlay, GamePlayParticipant, GameTeam, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
 
 /** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
 export const ROOM_PRESENCE_INTERVAL_MS = 15000;
@@ -175,7 +175,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     }
 
     const mode = computed<GameMode>(() => play.value?.mode ?? 'guessing');
-    const minPlayers = computed(() => (mode.value === 'guessing' ? 2 : mode.value === 'intercept' || mode.value === 'codenames' ? 4 : 3));
+    const minPlayers = computed(() => (mode.value === 'guessing' ? 2 : mode.value === 'intercept' || mode.value === 'spygrid' ? 4 : 3));
     const telephone = computed<GameTelephoneState | null>(() => play.value?.telephone ?? null);
     const telephoneRound = computed<GameTelephoneRound | null>(() => telephone.value?.round ?? null);
     const telephoneMyStep = computed<GameTelephoneMyStep | null>(() => telephone.value?.my_step ?? null);
@@ -189,14 +189,14 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     const interceptMyTeam = computed<GameTeam | null>(() => intercept.value?.my_team ?? null);
     const interceptMyChatScope = computed<GameInterceptChatScope | null>(() => intercept.value?.my_chat_scope ?? null);
     const interceptMessages = ref<GameInterceptMessage[]>([]);
-    const chameleon = computed<GameChameleonState | null>(() => play.value?.chameleon ?? null);
-    const chameleonRound = computed<GameChameleonRound | null>(() => chameleon.value?.round ?? null);
-    const chameleonMyRole = computed<'chameleon' | 'insider' | null>(() => chameleon.value?.my_role ?? null);
-    const chameleonMyVote = computed<string | null>(() => chameleon.value?.my_vote ?? null);
-    const codenames = computed<GameCodenamesState | null>(() => play.value?.codenames ?? null);
-    const codenamesRound = computed<GameCodenamesRound | null>(() => codenames.value?.round ?? null);
-    const codenamesMyRole = computed<'spymaster' | 'operative' | null>(() => codenames.value?.my_role ?? null);
-    const codenamesMyTeam = computed<GameTeam | null>(() => codenames.value?.my_team ?? null);
+    const mimic = computed<GameMimicState | null>(() => play.value?.mimic ?? null);
+    const mimicRound = computed<GameMimicRound | null>(() => mimic.value?.round ?? null);
+    const mimicMyRole = computed<'mimic' | 'insider' | null>(() => mimic.value?.my_role ?? null);
+    const mimicMyVote = computed<string | null>(() => mimic.value?.my_vote ?? null);
+    const spygrid = computed<GameSpygridState | null>(() => play.value?.spygrid ?? null);
+    const spygridRound = computed<GameSpygridRound | null>(() => spygrid.value?.round ?? null);
+    const spygridMyRole = computed<'spymaster' | 'operative' | null>(() => spygrid.value?.my_role ?? null);
+    const spygridMyTeam = computed<GameTeam | null>(() => spygrid.value?.my_team ?? null);
     const turn = computed<GameTurn | null>(() => play.value?.turn ?? null);
     const isDrawer = computed(() => turn.value !== null && turn.value.drawer_id === myId.value && turn.value.status !== 'ended');
     const hasGuessed = computed(() => turn.value?.guesses.some((guess) => guess.user_id === myId.value) ?? false);
@@ -261,8 +261,8 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
 
             return null;
         }
-        if (mode.value === 'chameleon') {
-            const round = chameleonRound.value;
+        if (mode.value === 'mimic') {
+            const round = mimicRound.value;
             if (round === null || !round.phase_ends_at) {
                 return null;
             }
@@ -272,8 +272,8 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
 
             return null;
         }
-        if (mode.value === 'codenames') {
-            const round = codenamesRound.value;
+        if (mode.value === 'spygrid') {
+            const round = spygridRound.value;
             if (round === null || !round.phase_ends_at) {
                 return null;
             }
@@ -610,19 +610,19 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
                 nextImpostorRound?.status !== previousImpostorRound?.status ||
                 nextImpostorRound?.strokes_count !== previousImpostorRound?.strokes_count);
         const needsInterceptState = state.mode === 'intercept';
-        const needsChameleonState = state.mode === 'chameleon';
-        const needsCodenamesState = state.mode === 'codenames';
+        const needsMimicState = state.mode === 'mimic';
+        const needsSpygridState = state.mode === 'spygrid';
         const needsOwnState =
             state.status === 'ended' ||
             needsTelephoneState ||
             needsImpostorState ||
             needsInterceptState ||
-            needsChameleonState ||
-            needsCodenamesState ||
+            needsMimicState ||
+            needsSpygridState ||
             (next !== null && (next.id !== previousTurn?.id || next.status !== previousTurn.status) && (next.drawer_id === myId.value || hasGuessed.value));
         if (needsOwnState) {
             if (watching) {
-                if (needsImpostorState || needsInterceptState || needsChameleonState || needsCodenamesState) {
+                if (needsImpostorState || needsInterceptState || needsMimicState || needsSpygridState) {
                     void markPresent();
                 }
             } else {
@@ -857,36 +857,36 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         apply(await startNextInterceptRound(gameId), true);
     }
 
-    async function sendChameleonClue(text: string): Promise<void> {
-        apply(await submitChameleonClue(gameId, text), true);
+    async function sendMimicClue(text: string): Promise<void> {
+        apply(await submitMimicClue(gameId, text), true);
     }
 
-    async function castChameleonVote(accusedId: string): Promise<void> {
-        apply(await voteChameleon(gameId, accusedId), true);
+    async function castMimicVote(accusedId: string): Promise<void> {
+        apply(await voteMimic(gameId, accusedId), true);
     }
 
-    async function guessChameleonWord(wordIndex: number): Promise<void> {
-        apply(await submitChameleonGuess(gameId, wordIndex), true);
+    async function guessMimicWord(wordIndex: number): Promise<void> {
+        apply(await submitMimicGuess(gameId, wordIndex), true);
     }
 
-    async function nextChameleonRound(): Promise<void> {
-        apply(await startNextChameleonRound(gameId), true);
+    async function nextMimicRound(): Promise<void> {
+        apply(await startNextMimicRound(gameId), true);
     }
 
-    async function sendCodenamesClue(word: string, count: number): Promise<void> {
-        apply(await submitCodenamesClue(gameId, word, count), true);
+    async function sendSpygridClue(word: string, count: number): Promise<void> {
+        apply(await submitSpygridClue(gameId, word, count), true);
     }
 
-    async function pickCodenamesCard(cardIndex: number): Promise<void> {
-        apply(await guessCodenamesCard(gameId, cardIndex), true);
+    async function pickSpygridCard(cardIndex: number): Promise<void> {
+        apply(await guessSpygridCard(gameId, cardIndex), true);
     }
 
-    async function passCodenamesTurn(): Promise<void> {
-        apply(await endCodenamesTurn(gameId), true);
+    async function passSpygridTurn(): Promise<void> {
+        apply(await endSpygridTurn(gameId), true);
     }
 
-    async function nextCodenamesRound(): Promise<void> {
-        apply(await startNextCodenamesRound(gameId), true);
+    async function nextSpygridRound(): Promise<void> {
+        apply(await startNextSpygridRound(gameId), true);
     }
 
     /* Keep local private team chat synced from server payloads. */
@@ -1048,14 +1048,14 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         interceptMyTeam,
         interceptMyChatScope,
         interceptMessages,
-        chameleon,
-        chameleonRound,
-        chameleonMyRole,
-        chameleonMyVote,
-        codenames,
-        codenamesRound,
-        codenamesMyRole,
-        codenamesMyTeam,
+        mimic,
+        mimicRound,
+        mimicMyRole,
+        mimicMyVote,
+        spygrid,
+        spygridRound,
+        spygridMyRole,
+        spygridMyTeam,
         turn,
         isDrawer,
         hasGuessed,
@@ -1105,13 +1105,13 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         validateClueGuess,
         sayInterceptMessage,
         nextInterceptRound,
-        sendChameleonClue,
-        castChameleonVote,
-        guessChameleonWord,
-        nextChameleonRound,
-        sendCodenamesClue,
-        pickCodenamesCard,
-        passCodenamesTurn,
-        nextCodenamesRound,
+        sendMimicClue,
+        castMimicVote,
+        guessMimicWord,
+        nextMimicRound,
+        sendSpygridClue,
+        pickSpygridCard,
+        passSpygridTurn,
+        nextSpygridRound,
     };
 }

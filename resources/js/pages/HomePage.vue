@@ -38,7 +38,7 @@ const STEPS = [
     { key: 'prepare', icon: 'games', to: { name: 'games.create' } },
     { key: 'play', icon: 'brush', to: { name: 'games.find' } },
 ] as const satisfies readonly { key: string; icon: IconName; to: RouteLocationRaw }[];
-const MODES = ['guessing', 'telephone', 'impostor', 'intercept', 'chameleon', 'codenames'] as const;
+const MODES = ['guessing', 'telephone', 'impostor', 'intercept', 'mimic', 'spygrid'] as const;
 const QUESTIONS = ['customWords', 'playing', 'games', 'alerts', 'spectators', 'account', 'together', 'limits', 'languages', 'free'] as const;
 
 const { t } = useI18n();

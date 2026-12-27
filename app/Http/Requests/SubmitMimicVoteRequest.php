@@ -5,9 +5,9 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Casting a secret accusation vote during a Chameleon round.
+ * Casting a secret accusation vote during a Mimic round.
  */
-class SubmitChameleonVoteRequest extends FormRequest
+class SubmitMimicVoteRequest extends FormRequest
 {
     public function authorize(): bool
     {

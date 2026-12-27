@@ -6,9 +6,9 @@ use App\Models\GamePlay;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Submitting a clue on the player's turn during a Chameleon round.
+ * Submitting the active spymaster's single-word clue and count (`0..9`) in Spygrid.
  */
-class SubmitChameleonClueRequest extends FormRequest
+class SubmitSpygridClueRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -21,7 +21,8 @@ class SubmitChameleonClueRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'text' => ['required', 'string', 'max:'.GamePlay::CHAMELEON_CLUE_MAX_LENGTH],
+            'word' => ['required', 'string', 'max:'.GamePlay::SPYGRID_CLUE_MAX_LENGTH],
+            'count' => ['required', 'integer', 'min:0', 'max:9'],
         ];
     }
 
@@ -30,6 +31,9 @@ class SubmitChameleonClueRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['text' => __('fields.clue')];
+        return [
+            'word' => __('fields.clue'),
+            'count' => __('fields.count'),
+        ];
     }
 }

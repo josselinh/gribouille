@@ -3,9 +3,9 @@
 namespace App\Enums;
 
 /**
- * Secret identity of a card on the Codenames board.
+ * Secret identity of a card on the Spygrid board.
  */
-enum GameCodenamesCardKind: string
+enum GameSpygridCardKind: string
 {
     case TeamA = 'a';
     case TeamB = 'b';

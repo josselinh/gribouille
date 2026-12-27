@@ -225,7 +225,7 @@
         "enter": "Enter fullscreen",
         "exit": "Exit fullscreen"
     },
-    "codenames": {
+    "spygrid": {
         "round": "Round {n}",
         "roles": {
             "spymaster": "Spymaster",
@@ -252,33 +252,33 @@
             "team_b_hit_assassin": "Team B hit the assassin — Team A wins!"
         }
     },
-    "chameleon": {
+    "mimic": {
         "round": "Round {n}",
         "lap": "Lap {current}/{total}",
         "roles": {
-            "chameleon": "Chameleon",
+            "mimic": "Mimic",
             "insider": "Insider"
         },
         "roleHintInsider": "Secret word is highlighted. Give a clue without being too obvious!",
-        "roleHintChameleon": "You are the Chameleon! Blend in with a clever clue.",
+        "roleHintMimic": "You are the Mimic! Blend in with a clever clue.",
         "cluesTitle": "Clues",
         "waitingClue": "Waiting for {name}'s clue…",
         "yourTurnClue": "Your turn! Give a one-word clue.",
         "cluePlaceholder": "One clue word…",
         "sendClue": "Send clue",
-        "votingPrompt": "Vote for who you think is the Chameleon.",
+        "votingPrompt": "Vote for who you think is the Mimic.",
         "votesCount": "{count} / {total} voted",
-        "guessingPrompt": "Chameleon, click the secret word on the grid!",
-        "waitingChameleonGuess": "{name} is trying to guess the secret word…",
+        "guessingPrompt": "Mimic, click the secret word on the grid!",
+        "waitingMimicGuess": "{name} is trying to guess the secret word…",
         "secretWord": "Secret word",
-        "chameleonWas": "The Chameleon was {name}",
+        "mimicWas": "The Mimic was {name}",
         "guessedWord": "Guessed: {word}",
         "nextRound": "Next round",
         "outcomes": {
             "insiders_won": "Insiders win! (+2 pts each)",
-            "chameleon_escaped": "The Chameleon escaped! (+2 pts)",
-            "chameleon_guessed": "Caught, but guessed the word! (+1 pt)",
-            "chameleon_left": "The Chameleon left the room."
+            "mimic_escaped": "The Mimic escaped! (+2 pts)",
+            "mimic_guessed": "Caught, but guessed the word! (+1 pt)",
+            "mimic_left": "The Mimic left the room."
         }
     },
     "intercept": {

@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\GameCodenamesOutcome;
-use App\Enums\GameCodenamesRoundStatus;
+use App\Enums\GameSpygridOutcome;
+use App\Enums\GameSpygridRoundStatus;
 use App\Enums\GameTeam;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -12,12 +12,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * A round of Codenames: two teams race to uncover all of their secret agents using one-word spymaster clues.
+ * A round of Spygrid: two teams race to uncover all of their secret agents using one-word spymaster clues.
  *
  * @property string $id
  * @property string $game_play_id
  * @property int $number
- * @property GameCodenamesRoundStatus $status
+ * @property GameSpygridRoundStatus $status
  * @property GameTeam $starting_team
  * @property GameTeam $current_team
  * @property ?string $team_a_spymaster_id
@@ -29,7 +29,7 @@ use Illuminate\Support\Carbon;
  * @property int $guesses_made_this_turn
  * @property ?list<array{team: string, word: string, count: int, spymaster_id: ?string}> $clue_history
  * @property ?GameTeam $winner_team
- * @property ?GameCodenamesOutcome $outcome
+ * @property ?GameSpygridOutcome $outcome
  * @property ?Carbon $phase_started_at
  * @property ?Carbon $phase_ends_at
  * @property ?Carbon $started_at
@@ -56,7 +56,7 @@ use Illuminate\Support\Carbon;
     'started_at',
     'ended_at',
 ])]
-class GameCodenamesRound extends Model
+class GameSpygridRound extends Model
 {
     use HasUuids;
 
@@ -67,7 +67,7 @@ class GameCodenamesRound extends Model
     {
         return [
             'number' => 'integer',
-            'status' => GameCodenamesRoundStatus::class,
+            'status' => GameSpygridRoundStatus::class,
             'starting_team' => GameTeam::class,
             'current_team' => GameTeam::class,
             'cards' => 'array',
@@ -76,7 +76,7 @@ class GameCodenamesRound extends Model
             'guesses_made_this_turn' => 'integer',
             'clue_history' => 'array',
             'winner_team' => GameTeam::class,
-            'outcome' => GameCodenamesOutcome::class,
+            'outcome' => GameSpygridOutcome::class,
             'phase_started_at' => 'datetime',
             'phase_ends_at' => 'datetime',
             'started_at' => 'datetime',
@@ -120,22 +120,22 @@ class GameCodenamesRound extends Model
 
     public function isGivingClue(): bool
     {
-        return $this->status === GameCodenamesRoundStatus::GivingClue;
+        return $this->status === GameSpygridRoundStatus::GivingClue;
     }
 
     public function isGuessing(): bool
     {
-        return $this->status === GameCodenamesRoundStatus::Guessing;
+        return $this->status === GameSpygridRoundStatus::Guessing;
     }
 
     public function isRevealing(): bool
     {
-        return $this->status === GameCodenamesRoundStatus::Revealing;
+        return $this->status === GameSpygridRoundStatus::Revealing;
     }
 
     public function isEnded(): bool
     {
-        return $this->status === GameCodenamesRoundStatus::Ended;
+        return $this->status === GameSpygridRoundStatus::Ended;
     }
 
     public function remainingCardsFor(GameTeam $team): int

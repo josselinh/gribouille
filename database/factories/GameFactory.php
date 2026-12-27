@@ -98,32 +98,32 @@ class GameFactory extends Factory
     }
 
     /**
-     * Played on Gribouille in Chameleon mode.
+     * Played on Gribouille in Mimic mode.
      */
-    public function chameleon(): static
+    public function mimic(): static
     {
         return $this->state(fn (): array => [
-            'mode' => GameMode::Chameleon,
+            'mode' => GameMode::Mimic,
             'capacity' => 6,
-            'chameleon_grid_size' => 16,
-            'chameleon_clue_laps' => 1,
-            'chameleon_clue_seconds' => 45,
-            'chameleon_voting_seconds' => 60,
-            'chameleon_guessing_seconds' => 30,
+            'mimic_grid_size' => 16,
+            'mimic_clue_laps' => 1,
+            'mimic_clue_seconds' => 45,
+            'mimic_voting_seconds' => 60,
+            'mimic_guessing_seconds' => 30,
         ]);
     }
 
     /**
-     * Played on Gribouille in Codenames mode.
+     * Played on Gribouille in Spygrid mode.
      */
-    public function codenames(): static
+    public function spygrid(): static
     {
         return $this->state(fn (): array => [
-            'mode' => GameMode::Codenames,
+            'mode' => GameMode::Spygrid,
             'capacity' => 6,
-            'codenames_grid_size' => 25,
-            'codenames_clue_seconds' => 90,
-            'codenames_guessing_seconds' => 120,
+            'spygrid_grid_size' => 25,
+            'spygrid_clue_seconds' => 90,
+            'spygrid_guessing_seconds' => 120,
         ]);
     }
 

@@ -4,8 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { fetchGame } from '@/api/games';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
-import GameRoomChameleon from '@/components/GameRoomChameleon.vue';
-import GameRoomCodenames from '@/components/GameRoomCodenames.vue';
+import GameRoomMimic from '@/components/GameRoomMimic.vue';
+import GameRoomSpygrid from '@/components/GameRoomSpygrid.vue';
 import GameRoomGuessing from '@/components/GameRoomGuessing.vue';
 import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
@@ -28,7 +28,7 @@ const { showToast } = useToasts();
 const gameId = String(route.params.id);
 const game = ref<Game | null>(null);
 const room = useGameRoom(gameId, { watching: true });
-const { play, mode, telephone, telephoneRound, impostorRound, intercept, interceptRound, chameleonRound, codenames, codenamesRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
+const { play, mode, telephone, telephoneRound, impostorRound, intercept, interceptRound, mimicRound, spygrid, spygridRound, turn, lines, channel, onlyOrganizerDraws, isPaused, connectedCount, minPlayers, hasConnectedDrawer, lobbyWaitsFor, secondsLeft, connectionStatus } = room;
 useRoomDevice();
 
 usePageTitle(() => game.value?.title);
@@ -216,9 +216,9 @@ function confirmLeave(): void {
             @leave="leave"
         />
 
-        <GameRoomChameleon
-            v-else-if="mode === 'chameleon'"
-            :round="chameleonRound"
+        <GameRoomMimic
+            v-else-if="mode === 'mimic'"
+            :round="mimicRound"
             :my-role="null"
             :my-vote="null"
             my-id=""
@@ -231,20 +231,20 @@ function confirmLeave(): void {
             watching
             read-only
             :send="room.say"
-            :submit-clue="room.sendChameleonClue"
-            :vote="room.castChameleonVote"
-            :submit-guess="room.guessChameleonWord"
-            :next-round="room.nextChameleonRound"
+            :submit-clue="room.sendMimicClue"
+            :vote="room.castMimicVote"
+            :submit-guess="room.guessMimicWord"
+            :next-round="room.nextMimicRound"
             @leave="leave"
         />
 
-        <GameRoomCodenames
-            v-else-if="mode === 'codenames'"
-            :round="codenamesRound"
-            :team-a-score="codenames?.team_a_score ?? 0"
-            :team-b-score="codenames?.team_b_score ?? 0"
-            :team-a-remaining="codenames?.team_a_remaining ?? 0"
-            :team-b-remaining="codenames?.team_b_remaining ?? 0"
+        <GameRoomSpygrid
+            v-else-if="mode === 'spygrid'"
+            :round="spygridRound"
+            :team-a-score="spygrid?.team_a_score ?? 0"
+            :team-b-score="spygrid?.team_b_score ?? 0"
+            :team-a-remaining="spygrid?.team_a_remaining ?? 0"
+            :team-b-remaining="spygrid?.team_b_remaining ?? 0"
             my-id=""
             :my-role="null"
             :my-team="null"
@@ -256,10 +256,10 @@ function confirmLeave(): void {
             watching
             read-only
             :send="room.say"
-            :submit-clue="room.sendCodenamesClue"
-            :guess-card="room.pickCodenamesCard"
-            :end-turn="room.passCodenamesTurn"
-            :next-round="room.nextCodenamesRound"
+            :submit-clue="room.sendSpygridClue"
+            :guess-card="room.pickSpygridCard"
+            :end-turn="room.passSpygridTurn"
+            :next-round="room.nextSpygridRound"
             @leave="leave"
         />
 

@@ -8,17 +8,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A single-word clue submitted by a player during a Chameleon round.
+ * A single-word clue submitted by a player during a Mimic round.
  *
  * @property string $id
- * @property string $game_chameleon_round_id
+ * @property string $game_mimic_round_id
  * @property int $lap
  * @property int $turn_index
  * @property ?string $author_id
  * @property string $text
  */
-#[Fillable(['game_chameleon_round_id', 'lap', 'turn_index', 'author_id', 'text'])]
-class GameChameleonClue extends Model
+#[Fillable(['game_mimic_round_id', 'lap', 'turn_index', 'author_id', 'text'])]
+class GameMimicClue extends Model
 {
     use HasUuids;
 
@@ -34,11 +34,11 @@ class GameChameleonClue extends Model
     }
 
     /**
-     * @return BelongsTo<GameChameleonRound, $this>
+     * @return BelongsTo<GameMimicRound, $this>
      */
     public function round(): BelongsTo
     {
-        return $this->belongsTo(GameChameleonRound::class, 'game_chameleon_round_id');
+        return $this->belongsTo(GameMimicRound::class, 'game_mimic_round_id');
     }
 
     /**

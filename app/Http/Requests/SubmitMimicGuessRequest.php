@@ -2,13 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Models\GamePlay;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Submitting the active spymaster's single-word clue and count (`0..9`) in Codenames.
+ * Submitting the caught mimic's click-to-guess index on the word grid.
  */
-class SubmitCodenamesClueRequest extends FormRequest
+class SubmitMimicGuessRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -21,8 +20,7 @@ class SubmitCodenamesClueRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'word' => ['required', 'string', 'max:'.GamePlay::CODENAMES_CLUE_MAX_LENGTH],
-            'count' => ['required', 'integer', 'min:0', 'max:9'],
+            'word_index' => ['required', 'integer', 'min:0', 'max:15'],
         ];
     }
 
@@ -31,9 +29,6 @@ class SubmitCodenamesClueRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return [
-            'word' => __('fields.clue'),
-            'count' => __('fields.count'),
-        ];
+        return ['word_index' => __('fields.word_index')];
     }
 }

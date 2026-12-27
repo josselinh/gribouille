@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\GameChameleonOutcome;
-use App\Enums\GameChameleonRoundStatus;
+use App\Enums\GameMimicOutcome;
+use App\Enums\GameMimicRoundStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -12,22 +12,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * A round of a Chameleon play: everyone sees the same word grid, insiders see the secret word,
- * the chameleon bluffs a clue, players vote, and a caught chameleon gets one click-to-guess attempt.
+ * A round of a Mimic play: everyone sees the same word grid, insiders see the secret word,
+ * the mimic bluffs a clue, players vote, and a caught mimic gets one click-to-guess attempt.
  *
  * @property string $id
  * @property string $game_play_id
  * @property int $number
- * @property GameChameleonRoundStatus $status
+ * @property GameMimicRoundStatus $status
  * @property list<array{name: string, word_group_name: ?string}> $grid_words
  * @property int $secret_word_index
- * @property ?string $chameleon_id
+ * @property ?string $mimic_id
  * @property list<string> $player_ids
  * @property int $total_laps
  * @property int $current_lap
  * @property int $current_turn_index
- * @property ?int $chameleon_guess_index
- * @property ?GameChameleonOutcome $outcome
+ * @property ?int $mimic_guess_index
+ * @property ?GameMimicOutcome $outcome
  * @property ?Carbon $phase_started_at
  * @property ?Carbon $phase_ends_at
  * @property ?Carbon $started_at
@@ -39,19 +39,19 @@ use Illuminate\Support\Carbon;
     'status',
     'grid_words',
     'secret_word_index',
-    'chameleon_id',
+    'mimic_id',
     'player_ids',
     'total_laps',
     'current_lap',
     'current_turn_index',
-    'chameleon_guess_index',
+    'mimic_guess_index',
     'outcome',
     'phase_started_at',
     'phase_ends_at',
     'started_at',
     'ended_at',
 ])]
-class GameChameleonRound extends Model
+class GameMimicRound extends Model
 {
     use HasUuids;
 
@@ -62,15 +62,15 @@ class GameChameleonRound extends Model
     {
         return [
             'number' => 'integer',
-            'status' => GameChameleonRoundStatus::class,
+            'status' => GameMimicRoundStatus::class,
             'grid_words' => 'array',
             'secret_word_index' => 'integer',
             'player_ids' => 'array',
             'total_laps' => 'integer',
             'current_lap' => 'integer',
             'current_turn_index' => 'integer',
-            'chameleon_guess_index' => 'integer',
-            'outcome' => GameChameleonOutcome::class,
+            'mimic_guess_index' => 'integer',
+            'outcome' => GameMimicOutcome::class,
             'phase_started_at' => 'datetime',
             'phase_ends_at' => 'datetime',
             'started_at' => 'datetime',
@@ -89,25 +89,25 @@ class GameChameleonRound extends Model
     /**
      * @return BelongsTo<User, $this>
      */
-    public function chameleon(): BelongsTo
+    public function mimic(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'chameleon_id');
+        return $this->belongsTo(User::class, 'mimic_id');
     }
 
     /**
-     * @return HasMany<GameChameleonClue, $this>
+     * @return HasMany<GameMimicClue, $this>
      */
     public function clues(): HasMany
     {
-        return $this->hasMany(GameChameleonClue::class)->orderBy('lap')->orderBy('turn_index');
+        return $this->hasMany(GameMimicClue::class)->orderBy('lap')->orderBy('turn_index');
     }
 
     /**
-     * @return HasMany<GameChameleonVote, $this>
+     * @return HasMany<GameMimicVote, $this>
      */
     public function votes(): HasMany
     {
-        return $this->hasMany(GameChameleonVote::class);
+        return $this->hasMany(GameMimicVote::class);
     }
 
     public function hasPlayer(string $userId): bool
@@ -134,26 +134,26 @@ class GameChameleonRound extends Model
 
     public function isGivingClues(): bool
     {
-        return $this->status === GameChameleonRoundStatus::GivingClues;
+        return $this->status === GameMimicRoundStatus::GivingClues;
     }
 
     public function isVoting(): bool
     {
-        return $this->status === GameChameleonRoundStatus::Voting;
+        return $this->status === GameMimicRoundStatus::Voting;
     }
 
     public function isGuessing(): bool
     {
-        return $this->status === GameChameleonRoundStatus::Guessing;
+        return $this->status === GameMimicRoundStatus::Guessing;
     }
 
     public function isRevealing(): bool
     {
-        return $this->status === GameChameleonRoundStatus::Revealing;
+        return $this->status === GameMimicRoundStatus::Revealing;
     }
 
     public function isEnded(): bool
     {
-        return $this->status === GameChameleonRoundStatus::Ended;
+        return $this->status === GameMimicRoundStatus::Ended;
     }
 }

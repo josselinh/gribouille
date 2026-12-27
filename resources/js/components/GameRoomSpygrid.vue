@@ -6,11 +6,11 @@ import GameRoomControls from '@/components/GameRoomControls.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { CODENAMES_CLUE_MAX_LENGTH } from '@/lib/games';
-import type { GameCodenamesCard, GameCodenamesRound, GamePlayParticipant, GameTeam } from '@/types/models';
+import { SPYGRID_CLUE_MAX_LENGTH } from '@/lib/games';
+import type { GameSpygridCard, GameSpygridRound, GamePlayParticipant, GameTeam } from '@/types/models';
 
 const props = defineProps<{
-    round: GameCodenamesRound | null;
+    round: GameSpygridRound | null;
     teamAScore: number;
     teamBScore: number;
     teamARemaining: number;
@@ -84,7 +84,7 @@ const gridColsClass = computed(() =>
     (props.round?.cards.length ?? 25) <= 16 ? 'grid-cols-4' : 'grid-cols-4 sm:grid-cols-5',
 );
 
-function cardClass(card: GameCodenamesCard): string {
+function cardClass(card: GameSpygridCard): string {
     if (card.revealed || props.round?.status === 'revealing') {
         if (card.kind === 'a') {
             return 'border-blue-600 bg-blue-600 text-white';
@@ -148,7 +148,7 @@ async function sendClue(): Promise<void> {
                         v-if="myRole"
                         class="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 sm:inline-block dark:bg-zinc-800 dark:text-zinc-200"
                     >
-                        {{ $t(`room.codenames.roles.${myRole}`) }}
+                        {{ $t(`room.spygrid.roles.${myRole}`) }}
                     </span>
                     <span
                         v-if="timer"
@@ -218,7 +218,7 @@ async function sendClue(): Promise<void> {
                     v-if="round.status === 'revealing'"
                     class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center dark:border-zinc-700 dark:bg-zinc-800/60"
                 >
-                    <p v-if="round.outcome" class="text-base font-bold">{{ $t(`room.codenames.outcomes.${round.outcome}`) }}</p>
+                    <p v-if="round.outcome" class="text-base font-bold">{{ $t(`room.spygrid.outcomes.${round.outcome}`) }}</p>
                     <button
                         v-if="isOrganizer"
                         type="button"
@@ -226,7 +226,7 @@ async function sendClue(): Promise<void> {
                         :class="[primaryButtonClass, 'mt-3 justify-center']"
                         @click="run(() => nextRound())"
                     >
-                        {{ $t('room.codenames.nextRound') }}
+                        {{ $t('room.spygrid.nextRound') }}
                     </button>
                 </div>
 
@@ -240,12 +240,12 @@ async function sendClue(): Promise<void> {
                     "
                 >
                     <div class="flex items-center gap-2 text-sm">
-                        <strong class="text-base uppercase">{{ $t('room.codenames.clueDisplay', { word: round.current_clue_word, count: round.current_clue_count }) }}</strong>
+                        <strong class="text-base uppercase">{{ $t('room.spygrid.clueDisplay', { word: round.current_clue_word, count: round.current_clue_count }) }}</strong>
                         <span class="text-xs text-zinc-600 dark:text-zinc-300">
                             {{
                                 round.guesses_remaining === null
-                                    ? $t('room.codenames.guessesUnlimited')
-                                    : $t('room.codenames.guessesLeft', round.guesses_remaining)
+                                    ? $t('room.spygrid.guessesUnlimited')
+                                    : $t('room.spygrid.guessesLeft', round.guesses_remaining)
                             }}
                         </span>
                     </div>
@@ -256,7 +256,7 @@ async function sendClue(): Promise<void> {
                         :class="[secondaryButtonClass, 'px-3! py-1! text-xs!']"
                         @click="run(() => endTurn())"
                     >
-                        {{ $t('room.codenames.endTurn') }}
+                        {{ $t('room.spygrid.endTurn') }}
                     </button>
                 </div>
 
@@ -265,8 +265,8 @@ async function sendClue(): Promise<void> {
                         <input
                             v-model="clueWord"
                             type="text"
-                            :maxlength="CODENAMES_CLUE_MAX_LENGTH"
-                            :placeholder="$t('room.codenames.cluePlaceholder')"
+                            :maxlength="SPYGRID_CLUE_MAX_LENGTH"
+                            :placeholder="$t('room.spygrid.cluePlaceholder')"
                             class="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
                             :class="focusRingClass"
                         />
@@ -277,7 +277,7 @@ async function sendClue(): Promise<void> {
                             <option v-for="n in 10" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
                         </select>
                         <button type="submit" :disabled="isBusy || !clueWord.trim()" :class="primaryButtonClass">
-                            {{ $t('room.codenames.sendClue') }}
+                            {{ $t('room.spygrid.sendClue') }}
                         </button>
                     </form>
                 </div>
@@ -285,8 +285,8 @@ async function sendClue(): Promise<void> {
                 <p v-else class="rounded-lg bg-zinc-100 px-3 py-2 text-center text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                     {{
                         round.status === 'giving_clue'
-                            ? $t('room.codenames.waitingClue', { team: $t(round.current_team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') })
-                            : $t('room.codenames.waitingGuesses', { team: $t(round.current_team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') })
+                            ? $t('room.spygrid.waitingClue', { team: $t(round.current_team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') })
+                            : $t('room.spygrid.waitingGuesses', { team: $t(round.current_team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') })
                     }}
                 </p>
 
@@ -310,7 +310,7 @@ async function sendClue(): Promise<void> {
 
                 <!-- Clue history -->
                 <div v-if="round.clue_history.length > 0" class="space-y-1.5">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ $t('room.codenames.historyTitle') }}</p>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ $t('room.spygrid.historyTitle') }}</p>
                     <div class="flex flex-wrap gap-1.5">
                         <span
                             v-for="(entry, idx) in round.clue_history"
@@ -331,7 +331,7 @@ async function sendClue(): Promise<void> {
             <aside class="hidden w-80 shrink-0 lg:flex xl:w-96">
                 <div class="flex min-h-0 flex-1 flex-col gap-1">
                     <p v-if="myRole === 'spymaster' && round.status !== 'revealing'" class="text-center text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {{ $t('room.codenames.spymasterChatMuted') }}
+                        {{ $t('room.spygrid.spymasterChatMuted') }}
                     </p>
                     <GameRoomChat
                         :lines="lines"

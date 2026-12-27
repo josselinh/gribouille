@@ -7,25 +7,25 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A player's secret vote accusing another player during a Chameleon round.
+ * A player's secret vote accusing another player during a Mimic round.
  *
- * @property string $game_chameleon_round_id
+ * @property string $game_mimic_round_id
  * @property string $voter_id
  * @property string $accused_id
  */
-#[Fillable(['game_chameleon_round_id', 'voter_id', 'accused_id'])]
-class GameChameleonVote extends Model
+#[Fillable(['game_mimic_round_id', 'voter_id', 'accused_id'])]
+class GameMimicVote extends Model
 {
     public $incrementing = false;
 
     protected $primaryKey = null;
 
     /**
-     * @return BelongsTo<GameChameleonRound, $this>
+     * @return BelongsTo<GameMimicRound, $this>
      */
     public function round(): BelongsTo
     {
-        return $this->belongsTo(GameChameleonRound::class, 'game_chameleon_round_id');
+        return $this->belongsTo(GameMimicRound::class, 'game_mimic_round_id');
     }
 
     /**

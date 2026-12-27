@@ -382,11 +382,11 @@ class ImpostorEngine
     /**
      * Shifts deadlines on the active Impostor round by the pause duration and re-dispatches jobs.
      */
-    public function unpause(GamePlay $play, int $pausedForMs): void
+    public function unpause(GamePlay $play, int $pausedForMs): bool
     {
         $round = $play->currentImpostorRound();
-        if ($round === null || $round->isEnded() || $round->isRevealing()) {
-            return;
+        if ($round === null || $round->isEnded() || $round->isRevealing() || $round->phase_ends_at === null) {
+            return false;
         }
 
         $shifted = collect(['phase_started_at', 'phase_ends_at'])
@@ -398,9 +398,11 @@ class ImpostorEngine
             $round->update($shifted);
         }
 
-        if ($round->phase_ends_at !== null && $round->phase_ends_at->isFuture()) {
+        if ($round->phase_ends_at->isFuture()) {
             AdvanceGamePlay::dispatch($play)->delay($round->phase_ends_at);
         }
+
+        return true;
     }
 
     private function advanceDrawingTurn(GamePlay $play, GameImpostorRound $round): void

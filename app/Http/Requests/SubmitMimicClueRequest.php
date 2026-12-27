@@ -2,12 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Models\GamePlay;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Submitting the caught chameleon's click-to-guess index on the word grid.
+ * Submitting a clue on the player's turn during a Mimic round.
  */
-class SubmitChameleonGuessRequest extends FormRequest
+class SubmitMimicClueRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -20,7 +21,7 @@ class SubmitChameleonGuessRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'word_index' => ['required', 'integer', 'min:0', 'max:15'],
+            'text' => ['required', 'string', 'max:'.GamePlay::MIMIC_CLUE_MAX_LENGTH],
         ];
     }
 
@@ -29,6 +30,6 @@ class SubmitChameleonGuessRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['word_index' => __('fields.word_index')];
+        return ['text' => __('fields.clue')];
     }
 }

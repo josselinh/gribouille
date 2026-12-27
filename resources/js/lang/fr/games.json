@@ -76,8 +76,8 @@
                 "telephone": "Réglages Téléphone arabe",
                 "impostor": "Réglages Imposteur",
                 "intercept": "Réglages Interception",
-                "chameleon": "Réglages Caméléon",
-                "codenames": "Réglages Codenames",
+                "mimic": "Réglages Camouflage",
+                "spygrid": "Réglages Grille secrète",
                 "turn": "Réglages Dessiner & deviner",
                 "hints": "Indices pour les joueurs",
                 "drawers": "Qui dessine",
@@ -100,12 +100,12 @@
                     "label": "Interception",
                     "description": "Deux équipes s’affrontent avec des indices : guidez vos devineurs pendant que l’autre équipe tente d’intercepter vos indices."
                 },
-                "chameleon": {
-                    "label": "Caméléon",
-                    "description": "Tout le monde voit une grille de mots et donne un indice pendant qu’un caméléon secret bluffe."
+                "mimic": {
+                    "label": "Camouflage",
+                    "description": "Tout le monde voit une grille de mots et donne un indice pendant qu’un camouflé secret bluffe."
                 },
-                "codenames": {
-                    "label": "Codenames",
+                "spygrid": {
+                    "label": "Grille secrète",
                     "description": "Deux équipes s’affrontent pour trouver leurs agents grâce aux indices en un mot des maîtres-espions."
                 }
             },
@@ -142,17 +142,17 @@
             "guessers": "{n} devineur | {n} devineurs",
             "showsWordGroupIntercept": "Afficher le nom du groupe du mot en indice",
             "showsWordGroupInterceptHint": "Affiché aux devineurs et aux équipes comme indice supplémentaire.",
-            "chameleonGridSize": "Taille de la grille",
-            "chameleonWords": "{n} mots",
-            "chameleonClueLaps": "Tours d’indices par manche",
-            "chameleonClueSeconds": "Temps par indice",
-            "chameleonVotingSeconds": "Temps pour voter",
-            "chameleonGuessingSeconds": "Temps laissé au caméléon pour deviner",
-            "chameleonLaps": "{n} tour | {n} tours",
-            "codenamesGridSize": "Taille du plateau",
-            "codenamesCards": "{n} cartes",
-            "codenamesClueSeconds": "Temps pour l’indice du maître-espion",
-            "codenamesGuessingSeconds": "Temps pour deviner les cartes",
+            "mimicGridSize": "Taille de la grille",
+            "mimicWords": "{n} mots",
+            "mimicClueLaps": "Tours d’indices par manche",
+            "mimicClueSeconds": "Temps par indice",
+            "mimicVotingSeconds": "Temps pour voter",
+            "mimicGuessingSeconds": "Temps laissé au camouflé pour deviner",
+            "mimicLaps": "{n} tour | {n} tours",
+            "spygridGridSize": "Taille du plateau",
+            "spygridCards": "{n} cartes",
+            "spygridClueSeconds": "Temps pour l’indice du maître-espion",
+            "spygridGuessingSeconds": "Temps pour deviner les cartes",
             "preview": {
                 "label": "Ce que voient les joueurs",
                 "word": "papillon",
@@ -470,11 +470,11 @@
         "interceptRevealOneByOne": "Indices révélés un par un dans l’ordre choisi",
         "interceptRevealAll": "Tous les indices révélés d’un coup",
         "interceptGuessersPerTeam": "{n} devineur par équipe | {n} devineurs par équipe",
-        "modeChameleon": "Mode : Caméléon (bluff sur grille de mots)",
-        "chameleonGridSize": "Grille de {n} mots",
-        "chameleonClueLaps": "{n} tour d’indices | {n} tours d’indices",
-        "modeCodenames": "Mode : Codenames (grille d’espions en équipes)",
-        "codenamesGridSize": "Plateau de {n} cartes"
+        "modeMimic": "Mode : Camouflage (bluff sur grille de mots)",
+        "mimicGridSize": "Grille de {n} mots",
+        "mimicClueLaps": "{n} tour d’indices | {n} tours d’indices",
+        "modeSpygrid": "Mode : Grille secrète (grille d’espions en équipes)",
+        "spygridGridSize": "Plateau de {n} cartes"
     },
     "alerts": {
         "createButton": "Créer une alerte",

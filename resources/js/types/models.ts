@@ -489,7 +489,7 @@ export interface GameWordSettings {
 }
 
 /** The game mode played in a Gribouille room (`App\Enums\GameMode`). */
-export type GameMode = 'guessing' | 'telephone' | 'impostor' | 'intercept' | 'chameleon' | 'codenames';
+export type GameMode = 'guessing' | 'telephone' | 'impostor' | 'intercept' | 'mimic' | 'spygrid';
 
 export type GameTeam = 'a' | 'b';
 
@@ -543,22 +543,22 @@ export interface GameRoomSettings {
     intercept_comparing_seconds: number | null;
     /** Optional guessing timer in seconds (null = unlimited). */
     intercept_guessing_seconds: number | null;
-    /** Number of words in the Chameleon grid (9, 12, or 16). */
-    chameleon_grid_size: number;
-    /** Number of clue laps per round in Chameleon mode. */
-    chameleon_clue_laps: number;
-    /** Optional clue timer per player in Chameleon mode (null = unlimited). */
-    chameleon_clue_seconds: number | null;
-    /** Optional voting timer in Chameleon mode (null = unlimited). */
-    chameleon_voting_seconds: number | null;
-    /** Optional chameleon guess timer in Chameleon mode (null = unlimited). */
-    chameleon_guessing_seconds: number | null;
-    /** Board size in Codenames mode (16 or 25). */
-    codenames_grid_size: number;
-    /** Optional clue timer in Codenames mode (null = unlimited). */
-    codenames_clue_seconds: number | null;
-    /** Optional guessing timer in Codenames mode (null = unlimited). */
-    codenames_guessing_seconds: number | null;
+    /** Number of words in the Mimic grid (9, 12, or 16). */
+    mimic_grid_size: number;
+    /** Number of clue laps per round in Mimic mode. */
+    mimic_clue_laps: number;
+    /** Optional clue timer per player in Mimic mode (null = unlimited). */
+    mimic_clue_seconds: number | null;
+    /** Optional voting timer in Mimic mode (null = unlimited). */
+    mimic_voting_seconds: number | null;
+    /** Optional mimic guess timer in Mimic mode (null = unlimited). */
+    mimic_guessing_seconds: number | null;
+    /** Board size in Spygrid mode (16 or 25). */
+    spygrid_grid_size: number;
+    /** Optional clue timer in Spygrid mode (null = unlimited). */
+    spygrid_clue_seconds: number | null;
+    /** Optional guessing timer in Spygrid mode (null = unlimited). */
+    spygrid_guessing_seconds: number | null;
 }
 
 export interface Game {
@@ -721,78 +721,78 @@ export interface GameResults {
     telephone_rounds?: GameTelephoneResultRound[];
     impostor_rounds?: GameImpostorResultRound[];
     intercept_rounds?: GameInterceptResultRound[];
-    chameleon_rounds?: GameChameleonResultRound[];
-    codenames_rounds?: GameCodenamesResultRound[];
+    mimic_rounds?: GameMimicResultRound[];
+    spygrid_rounds?: GameSpygridResultRound[];
     team_a_score?: number;
     team_b_score?: number;
 }
 
-export type GameCodenamesRoundStatus = 'giving_clue' | 'guessing' | 'revealing' | 'ended';
+export type GameSpygridRoundStatus = 'giving_clue' | 'guessing' | 'revealing' | 'ended';
 
-export type GameCodenamesCardKind = 'a' | 'b' | 'neutral' | 'assassin';
+export type GameSpygridCardKind = 'a' | 'b' | 'neutral' | 'assassin';
 
-export type GameCodenamesOutcome = 'team_a_found_all' | 'team_b_found_all' | 'team_a_hit_assassin' | 'team_b_hit_assassin';
+export type GameSpygridOutcome = 'team_a_found_all' | 'team_b_found_all' | 'team_a_hit_assassin' | 'team_b_hit_assassin';
 
-export interface GameCodenamesCard {
+export interface GameSpygridCard {
     index: number;
     word: string;
-    kind: GameCodenamesCardKind | null;
+    kind: GameSpygridCardKind | null;
     revealed: boolean;
     revealed_by_team: GameTeam | null;
 }
 
-export interface GameCodenamesClueEntry {
+export interface GameSpygridClueEntry {
     team: GameTeam;
     word: string;
     count: number;
     spymaster_id: string | null;
 }
 
-export interface GameCodenamesRound {
+export interface GameSpygridRound {
     id: string;
     number: number;
-    status: GameCodenamesRoundStatus;
+    status: GameSpygridRoundStatus;
     starting_team: GameTeam;
     current_team: GameTeam;
     team_a_spymaster_id: string | null;
     team_b_spymaster_id: string | null;
-    cards: GameCodenamesCard[];
+    cards: GameSpygridCard[];
     current_clue_word: string | null;
     current_clue_count: number | null;
     guesses_remaining: number | null;
     guesses_made_this_turn: number;
-    clue_history: GameCodenamesClueEntry[];
+    clue_history: GameSpygridClueEntry[];
     winner_team: GameTeam | null;
-    outcome: GameCodenamesOutcome | null;
+    outcome: GameSpygridOutcome | null;
     phase_started_at: string | null;
     phase_ends_at: string | null;
 }
 
-export interface GameCodenamesState {
+export interface GameSpygridState {
     team_a_score: number;
     team_b_score: number;
     team_a_remaining: number;
     team_b_remaining: number;
-    round: GameCodenamesRound | null;
+    round: GameSpygridRound | null;
     my_role?: 'spymaster' | 'operative' | null;
     my_team?: GameTeam | null;
 }
 
-export interface GameCodenamesResultRound {
+export interface GameSpygridResultRound {
     id: string;
     number: number;
     starting_team: GameTeam;
     winner_team: GameTeam | null;
-    outcome: GameCodenamesOutcome | null;
-    cards: { word: string; kind: GameCodenamesCardKind; revealed: boolean; revealed_by_team: GameTeam | null }[];
-    clue_history: GameCodenamesClueEntry[];
+    outcome: GameSpygridOutcome | null;
+    cards: { word: string; kind: GameSpygridCardKind; revealed: boolean; revealed_by_team: GameTeam | null }[];
+    clue_history: GameSpygridClueEntry[];
 }
 
-export type GameChameleonRoundStatus = 'giving_clues' | 'voting' | 'guessing' | 'revealing' | 'ended';
+export type GameMimicRoundStatus = 'giving_clues' | 'voting' | 'guessing' | 'revealing' | 'ended';
 
-export type GameChameleonOutcome = 'insiders_won' | 'chameleon_escaped' | 'chameleon_guessed' | 'chameleon_left';
+export type GameMimicOutcome = 'insiders_won' | 'mimic_escaped' | 'mimic_guessed' | 'mimic_left';
 
-export interface GameChameleonClue {
+export interface GameMimicClue {
     id: string;
     lap: number;
     turn_index: number;
@@ -800,43 +800,43 @@ export interface GameChameleonClue {
     text: string;
 }
 
-export interface GameChameleonRound {
+export interface GameMimicRound {
     id: string;
     number: number;
-    status: GameChameleonRoundStatus;
+    status: GameMimicRoundStatus;
     grid_words: { name: string; word_group_name: string | null }[];
     secret_word_index: number | null;
     secret_word: string | null;
-    chameleon_id: string | null;
-    chameleon_guess_index: number | null;
+    mimic_id: string | null;
+    mimic_guess_index: number | null;
     player_ids: string[];
     total_laps: number;
     current_lap: number;
     current_turn_index: number;
     current_speaker_id: string | null;
-    outcome: GameChameleonOutcome | null;
+    outcome: GameMimicOutcome | null;
     phase_started_at: string | null;
     phase_ends_at: string | null;
-    clues: GameChameleonClue[];
+    clues: GameMimicClue[];
     votes_count: number;
     voted_user_ids: string[];
     votes: { voter_id: string; accused_id: string }[];
 }
 
-export interface GameChameleonState {
-    round: GameChameleonRound | null;
-    my_role?: 'chameleon' | 'insider' | null;
+export interface GameMimicState {
+    round: GameMimicRound | null;
+    my_role?: 'mimic' | 'insider' | null;
     my_vote?: string | null;
 }
 
-export interface GameChameleonResultRound {
+export interface GameMimicResultRound {
     id: string;
     number: number;
     secret_word: string;
     secret_word_group_name: string | null;
-    chameleon: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
+    mimic: (Pick<User, 'id' | 'name'> & { avatar_url?: string | null }) | null;
     guessed_word: string | null;
-    outcome: GameChameleonOutcome | null;
+    outcome: GameMimicOutcome | null;
     clues: {
         id: string;
         lap: number;
@@ -1153,10 +1153,10 @@ export interface GamePlay {
     impostor?: GameImpostorState;
     /** Present in Intercept mode. */
     intercept?: GameInterceptState;
-    /** Present in Chameleon mode. */
-    chameleon?: GameChameleonState;
-    /** Present in Codenames mode. */
-    codenames?: GameCodenamesState;
+    /** Present in Mimic mode. */
+    mimic?: GameMimicState;
+    /** Present in Spygrid mode. */
+    spygrid?: GameSpygridState;
     /** The last messages of the chat, while the room is open. */
     messages?: GameChatMessage[];
     server_time: string;

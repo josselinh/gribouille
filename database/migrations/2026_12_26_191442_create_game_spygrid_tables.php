@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Creates the Codenames rounds table.
+     * Creates the Spygrid rounds table.
      */
     public function up(): void
     {
-        Schema::create('game_codenames_rounds', function (Blueprint $table) {
+        Schema::create('game_spygrid_rounds', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('game_play_id')->constrained('game_plays')->cascadeOnDelete();
             $table->unsignedInteger('number');
@@ -43,6 +43,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('game_codenames_rounds');
+        Schema::dropIfExists('game_spygrid_rounds');
     }
 };

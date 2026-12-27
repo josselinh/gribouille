@@ -101,17 +101,17 @@ const roomRules = computed(() => {
             room.shows_word_group ? t('games.rules.showsWordGroup') : null,
         ].filter((rule): rule is string => rule !== null);
     }
-    if (room.mode === 'codenames') {
+    if (room.mode === 'spygrid') {
         return [
-            t('games.rules.modeCodenames'),
-            t('games.rules.codenamesGridSize', { n: room.codenames_grid_size }),
+            t('games.rules.modeSpygrid'),
+            t('games.rules.spygridGridSize', { n: room.spygrid_grid_size }),
         ];
     }
-    if (room.mode === 'chameleon') {
+    if (room.mode === 'mimic') {
         return [
-            t('games.rules.modeChameleon'),
-            t('games.rules.chameleonGridSize', { n: room.chameleon_grid_size }),
-            t('games.rules.chameleonClueLaps', { n: room.chameleon_clue_laps }, room.chameleon_clue_laps),
+            t('games.rules.modeMimic'),
+            t('games.rules.mimicGridSize', { n: room.mimic_grid_size }),
+            t('games.rules.mimicClueLaps', { n: room.mimic_clue_laps }, room.mimic_clue_laps),
             room.shows_word_group ? t('games.rules.showsWordGroup') : null,
         ].filter((rule): rule is string => rule !== null);
     }
