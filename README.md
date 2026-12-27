@@ -27,7 +27,7 @@ It runs at <https://gribouille.josselinh.fr/>.
 
 ## Tech stack
 
-- [Laravel](https://laravel.com) 13 (PHP 8.5): JSON API
+- [Laravel](https://laravel.com) 13 (PHP 8.6): JSON API
 - [Laravel Sanctum](https://laravel.com/docs/sanctum) (SPA mode) and [Laravel Fortify](https://laravel.com/docs/fortify) (headless) for authentication, [Laravel Socialite](https://laravel.com/docs/socialite) for logging in with Google
 - [Laravel Reverb](https://reverb.laravel.com) (WebSocket server) and [Laravel Echo](https://laravel.com/docs/broadcasting) for real time: the rooms of the games and the notifications
 - [Vue 3](https://vuejs.org) + [TypeScript](https://www.typescriptlang.org), with [Vue Router](https://router.vuejs.org), [Pinia](https://pinia.vuejs.org), [vue-i18n](https://vue-i18n.intlify.dev) and [axios](https://axios-http.com): single-page application
@@ -76,7 +76,7 @@ PHP, Composer and Node do not need to be installed on your machine: everything r
        composer install --ignore-platform-reqs
    ```
 
-   There is no `laravelsail/php85-composer` image yet: the PHP 8.4 one is enough to install the dependencies. The application itself runs on PHP 8.5 in the Sail container.
+   There is no `laravelsail/php86-composer` image yet: the PHP 8.4 one is enough to install the dependencies. The application itself runs on PHP 8.6 in the Sail container.
 
 4. Build the application image, then start the containers:
 
@@ -85,7 +85,7 @@ PHP, Composer and Node do not need to be installed on your machine: everything r
    ./vendor/bin/sail up -d
    ```
 
-   The `sail-8.5/app` image is not published on any registry: it is built locally from `vendor/laravel/sail/runtimes/8.5`. Without `sail build`, `sail up -d` first tries to download it and fails with `failed to resolve reference "sail-8.5/app:latest"`. The first build takes about ten minutes. Run `./vendor/bin/sail build` again after updating `laravel/sail`.
+   The `sail-8.6/app` image is not published on any registry: it is built locally from `vendor/laravel/sail/runtimes/8.6`. Without `sail build`, `sail up -d` first tries to download it and fails with `failed to resolve reference "sail-8.6/app:latest"`. The first build takes about ten minutes. Run `./vendor/bin/sail build` again after updating `laravel/sail`.
 
 5. Generate the application key:
 
