@@ -43,16 +43,14 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 /**
- * The room of a game played on Gribouille and its single play. The organizer opens the room from shortly before the
- * start (otherwise it opens by itself a little after, see `ManageGameRooms`) and launches the play once two players are
- * there; not launched a little after the start, it launches by itself as soon as two players are connected. The players
+ * The room of a game played on Gribouille and its single play. The organizer opens the room whenever they like and
+ * launches the play once enough players are connected. The players
  * then take turns drawing, in order of arrival (the absent ones skipped), and guessing, until the organizer ends the play;
  * the organizer excludes a player from the room, the others vote to (`excludeBy()`), and the players report a drawing
  * (`report()`), cancelling its turn when they are enough. The organizer pauses the play (`pause()`): its time stands
  * still, nobody draws, picks a word nor guesses (the players still chat), until they resume it (`resume()`), the turn
- * going on with the time it had left; it resumes by itself once the organizer has been absent a while. It also ends
- * by itself when the organizer is absent a while after the end of the game, in any case some hours after,
- * and when a single player has been left for some minutes. Its ranking and the drawings of its turns are kept; the words
+ * going on with the time it had left; it resumes by itself once the organizer has been absent a while. Its ranking and
+ * the drawings of its turns are kept; the words
  * it could offer and its chat are not.
  *
  * Whoever sees the game also watches the room (`markWatching()`), registered or not, a player too on another screen:
