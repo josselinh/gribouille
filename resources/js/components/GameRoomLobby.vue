@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
@@ -8,6 +8,7 @@ import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass, primaryButtonClass } from '@/lib/buttons';
+import { formatRoomRules } from '@/lib/games';
 import type { Game, GamePlay, GamePlayParticipant, GamePlaySpectator, GameTeam } from '@/types/models';
 
 /**
@@ -23,7 +24,7 @@ const props = defineProps<{
     connectedCount: number;
     minPlayers: number;
     hasConnectedDrawer: boolean;
-    lobbyWaitsFor: 'organizer' | 'start' | 'countdown' | 'player';
+    lobbyWaitsFor: 'organizer' | 'start' | 'player';
     secondsLeft: number | null;
     send: (text: string) => Promise<unknown>;
     watching?: boolean;
@@ -43,6 +44,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const isPlayersOpen = ref(false);
+const isRulesOpen = ref(false);
+const roomRules = computed(() => formatRoomRules(props.play.settings, t));
 
 const participants = computed(() => props.play.participants);
 const spectators = computed(() => props.play.spectators);
@@ -61,14 +64,39 @@ const lobbyPlayers = computed(() => {
         }));
 });
 
-const playersTitle = computed(() => t('room.lobby.players', { connected: props.connectedCount, registered: lobbyPlayers.value.length }));
+const maxPlayers = computed(() => props.play.capacity ?? props.game?.capacity ?? lobbyPlayers.value.length);
+const registeredWaitingCount = computed(() => lobbyPlayers.value.filter((player) => !player.isConnected).length);
+const playersTitle = computed(() => t('room.lobby.players', { connected: props.connectedCount, max: maxPlayers.value }));
 
-const timer = computed(() => {
-    if (props.secondsLeft === null) {
+const nowMs = ref(Date.now());
+let clockTimer: number | undefined;
+onMounted(() => {
+    clockTimer = window.setInterval(() => {
+        nowMs.value = Date.now();
+    }, 1000);
+});
+onUnmounted(() => {
+    if (clockTimer !== undefined) {
+        window.clearInterval(clockTimer);
+    }
+});
+
+/**
+ * Signed countdown relative to the scheduled start of the game: negative before it (`-1:35`),
+ * positive at or after it (`+0:12`). Always visible in the waiting room.
+ */
+const countdown = computed(() => {
+    const scheduledAt = props.game?.scheduled_at;
+    if (!scheduledAt) {
         return null;
     }
+    const diffSeconds = Math.floor((nowMs.value - Date.parse(scheduledAt)) / 1000);
+    const sign = diffSeconds < 0 ? '-' : '+';
+    const abs = Math.abs(diffSeconds);
+    const minutes = Math.floor(abs / 60);
+    const seconds = String(abs % 60).padStart(2, '0');
 
-    return `${Math.floor(props.secondsLeft / 60)}:${String(props.secondsLeft % 60).padStart(2, '0')}`;
+    return `${sign}${minutes}:${seconds}`;
 });
 
 const lobbyWait = computed(() => {
@@ -77,8 +105,6 @@ const lobbyWait = computed(() => {
             return t('room.lobby.waitingForOrganizer');
         case 'start':
             return t('room.lobby.waitingToStart');
-        case 'countdown':
-            return t('room.lobby.countdown', { time: timer.value ?? '0:00' });
         default:
             return props.minPlayers > 2 ? t('room.lobby.waitingForPlayers', { min: props.minPlayers }) : t('room.lobby.waitingForPlayer');
     }
@@ -122,31 +148,30 @@ const canStart = computed(
                         <AppIcon name="play" class="size-4!" />
                         <span>{{ $t('room.lobby.start') }}</span>
                         <span
-                            v-if="lobbyWaitsFor === 'countdown' && timer"
+                            v-if="countdown"
                             class="rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
                             role="timer"
                         >
-                            -{{ timer }}
+                            {{ countdown }}
                         </span>
                     </button>
-                    <span
-                        v-else-if="lobbyWaitsFor === 'countdown' && timer"
-                        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-zinc-100 px-2.5 text-xs font-semibold text-zinc-700 tabular-nums dark:bg-zinc-800 dark:text-zinc-200"
-                        :title="$t('room.lobby.countdown', { time: timer })"
-                        role="timer"
-                    >
-                        <AppIcon name="clock" class="size-4! shrink-0 text-zinc-500 dark:text-zinc-400" />
-                        <span>-{{ timer }}</span>
-                        <span class="sr-only">{{ $t('room.lobby.countdown', { time: timer }) }}</span>
-                    </span>
-                    <p
-                        v-else
-                        class="truncate text-sm font-medium text-zinc-800 tabular-nums dark:text-zinc-200"
-                        role="status"
-                        :title="lobbyWait"
-                    >
-                        {{ lobbyWait }}
-                    </p>
+                    <template v-else>
+                        <span
+                            v-if="countdown"
+                            class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-zinc-100 px-2.5 text-xs font-semibold text-zinc-700 tabular-nums dark:bg-zinc-800 dark:text-zinc-200"
+                            role="timer"
+                        >
+                            <AppIcon name="clock" class="size-4! shrink-0 text-zinc-500 dark:text-zinc-400" />
+                            <span>{{ countdown }}</span>
+                        </span>
+                        <p
+                            class="truncate text-sm font-medium text-zinc-800 tabular-nums dark:text-zinc-200"
+                            role="status"
+                            :title="lobbyWait"
+                        >
+                            {{ lobbyWait }}
+                        </p>
+                    </template>
                     <span
                         v-if="watching"
                         class="inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
@@ -166,7 +191,17 @@ const canStart = computed(
                         @click="isPlayersOpen = true"
                     >
                         <AppIcon name="players" class="size-4!" />
-                        <span>{{ connectedCount }}/{{ lobbyPlayers.length }}</span>
+                        <span>{{ connectedCount }}/{{ maxPlayers }}</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                        :class="focusRingClass"
+                        :aria-label="$t('games.rules.title')"
+                        :title="$t('games.rules.title')"
+                        @click="isRulesOpen = true"
+                    >
+                        <AppIcon name="info" class="size-5!" />
                     </button>
                     <GameRoomControls />
                     <button
@@ -251,6 +286,9 @@ const canStart = computed(
             <aside class="hidden w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex xl:w-[28rem] dark:border-zinc-800 dark:bg-zinc-900">
                 <div class="shrink-0 border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
                     <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ playersTitle }}</h2>
+                    <p v-if="registeredWaitingCount > 0" class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                        {{ $t('room.lobby.waitingRegistered', { count: registeredWaitingCount }, registeredWaitingCount) }}
+                    </p>
                 </div>
                 <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
                     <GameRoomLobbyPlayers
@@ -267,6 +305,27 @@ const canStart = computed(
             </aside>
         </div>
 
+        <!-- Rules modal -->
+        <ModalDialog v-model:open="isRulesOpen" :title="$t('games.rules.title')">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isRulesOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+
+            <ul v-if="roomRules.length > 0" class="list-disc space-y-1.5 pl-5 text-sm text-zinc-700 dark:text-zinc-300">
+                <li v-for="rule in roomRules" :key="rule">{{ rule }}</li>
+            </ul>
+            <p v-else class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.rules.none') }}</p>
+        </ModalDialog>
+
         <!-- Players & spectators modal (mobile / tablet) -->
         <ModalDialog v-model:open="isPlayersOpen" :title="playersTitle">
             <template #title-end>
@@ -282,6 +341,9 @@ const canStart = computed(
                 </button>
             </template>
 
+            <p v-if="registeredWaitingCount > 0" class="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
+                {{ $t('room.lobby.waitingRegistered', { count: registeredWaitingCount }, registeredWaitingCount) }}
+            </p>
             <GameRoomLobbyPlayers
                 :players="lobbyPlayers"
                 :spectators="spectators"

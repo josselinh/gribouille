@@ -16,7 +16,6 @@ use App\Enums\SortDirection;
 use App\Enums\Visibility;
 use App\Enums\WordGroupsMatch;
 use App\Models\Game;
-use App\Models\GamePlay;
 use App\Models\User;
 use DateTimeInterface;
 use DateTimeZone;
@@ -77,18 +76,14 @@ class GameBuilder extends Builder
     }
 
     /**
-     * Keeps the games not over yet (ongoing included), or the past ones, as `Game::isOver()` decides: ended, or long
-     * enough after their estimated end.
+     * Keeps the games not over yet (ongoing included), or the past ones, as `Game::isOver()` decides: ended by their
+     * organizer.
      */
     public function inPeriod(GamePeriod $period): static
     {
-        $automaticEndBefore = now()->subHours(Game::AUTOMATIC_END_HOURS_AFTER);
-
         return $period === GamePeriod::Upcoming
-            ? $this->whereNull($this->qualifyColumn('ended_at'))->where($this->qualifyColumn('ends_at'), '>', $automaticEndBefore)
-            : $this->where(fn (self $query) => $query
-                ->whereNotNull($this->qualifyColumn('ended_at'))
-                ->orWhere($this->qualifyColumn('ends_at'), '<=', $automaticEndBefore));
+            ? $this->whereNull($this->qualifyColumn('ended_at'))
+            : $this->whereNotNull($this->qualifyColumn('ended_at'));
     }
 
     /**
@@ -107,17 +102,6 @@ class GameBuilder extends Builder
         return $this->active()
             ->where($this->qualifyColumn('ends_at'), '<=', now())
             ->whereNull($this->qualifyColumn('overtime_notified_at'));
-    }
-
-    /**
-     * Keeps the games whose room is due to open (see `GamePlay::OPENS_MINUTES_BEFORE`) and is not
-     * open yet, while they are still to be played.
-     */
-    public function awaitingTheirRoom(): static
-    {
-        return $this->active()
-            ->where($this->qualifyColumn('scheduled_at'), '<=', now()->addMinutes(GamePlay::OPENS_MINUTES_BEFORE))
-            ->whereDoesntHave('play');
     }
 
     public function notCancelled(): static

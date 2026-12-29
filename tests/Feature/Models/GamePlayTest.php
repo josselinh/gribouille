@@ -45,7 +45,7 @@ class GamePlayTest extends TestCase
         $this->assertTrue(GamePlay::open($game)->is($play));
     }
 
-    public function test_the_play_launches_at_the_scheduled_time_when_the_organizer_is_absent(): void
+    public function test_the_play_does_not_launch_by_itself_at_or_after_the_scheduled_time(): void
     {
         $game = $this->gameWithWords(['apple'], startsIn: 2);
         $play = GamePlay::open($game);
@@ -53,19 +53,13 @@ class GamePlayTest extends TestCase
         $other = $this->registeredPlayer($game);
 
         $play->markPresent($player);
-        $this->assertNull($play->launches_at, 'A single player waits.');
         $play->markPresent($other);
-        $launchesAt = $game->scheduled_at->copy();
-        $this->assertTrue($play->launches_at->equalTo($launchesAt));
+        $this->assertSame(GamePlayStatus::Lobby, $play->status);
 
-        while (now()->lt($launchesAt)) {
-            $this->assertSame(GamePlayStatus::Lobby, $play->status);
-            $this->travel(30)->seconds();
-            $this->keepConnected($play, $player, $other);
-        }
+        $this->travelTo($game->scheduled_at->copy()->addMinutes(10));
+        $this->keepConnected($play, $player, $other);
 
-        $this->assertSame(GamePlayStatus::Playing, $play->status);
-        $this->assertNull($play->launches_at);
+        $this->assertSame(GamePlayStatus::Lobby, $play->status);
     }
 
     public function test_the_end_of_a_play_launched_tells_its_players_in_the_app_that_its_results_are_there(): void
@@ -92,35 +86,6 @@ class GamePlayTest extends TestCase
         GamePlay::open($game)->finish(GamePlayEndReason::Organizer);
 
         Notification::assertNotSentTo($game->players, GameResults::class);
-    }
-
-    public function test_the_play_launches_five_minutes_after_start_when_the_organizer_is_present_and_stops_if_a_player_leaves(): void
-    {
-        $this->freezeSecond();
-        $game = $this->gameWithWords(['apple'], startsIn: 2);
-        $play = GamePlay::open($game);
-        $player = $this->registeredPlayer($game);
-        $other = $this->registeredPlayer($game);
-
-        $this->keepConnected($play, $player, $other);
-        $this->assertTrue($play->launches_at->equalTo($game->scheduled_at));
-
-        $play->markPresent($game->organizer);
-        $this->assertTrue(
-            $play->launches_at->equalTo($game->scheduled_at->copy()->addMinutes(GamePlay::AUTOMATIC_START_MINUTES_AFTER)),
-            'When the organizer is present, auto-launch moves to +5 minutes.',
-        );
-
-        $this->travel(GamePlay::AUTOMATIC_START_MINUTES_AFTER)->minutes();
-        $this->keepConnected($play, $game->organizer, $player, $other);
-        $this->assertSame(GamePlayStatus::Lobby, $play->status);
-
-        $play->markAbsent($game->organizer);
-        $play->markAbsent($other);
-        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
-        $this->keepConnected($play, $player);
-        $this->assertNull($play->launches_at);
-        $this->assertSame(GamePlayStatus::Lobby, $play->status);
     }
 
     public function test_the_organizer_launches_the_play_only_with_two_players_connected(): void
@@ -292,56 +257,17 @@ class GamePlayTest extends TestCase
         $this->assertSame(2, $play->participants()->count());
     }
 
-    public function test_the_play_ends_once_its_room_is_deserted_for_some_minutes_after_the_estimated_end(): void
+    public function test_the_play_does_not_end_by_itself_when_deserted_or_past_its_estimated_end(): void
     {
         $game = $this->gameWithWords(['apple']);
         [$play, $player] = $this->launchedPlay($game);
 
-        $this->travel(30)->minutes();
-        $this->keepConnected($play, $player);
-        $this->assertNull($play->deserted_since, 'Nothing ends the play before the estimated end.');
-
-        $this->travelTo($game->ends_at);
-        $this->keepConnected($play, $player);
-        $this->assertNotNull($play->deserted_since);
-
-        $this->travel(GamePlay::DESERTED_MINUTES)->minutes();
+        $this->travelTo($game->ends_at->copy()->addHours(10));
         $this->keepConnected($play, $player);
 
-        $this->assertSame(GamePlayEndReason::Deserted, $play->end_reason);
-        $this->assertSame(GameStatus::Past, $game->fresh()->status());
-    }
-
-    public function test_the_play_goes_on_after_the_estimated_end_while_the_organizer_or_two_players_are_there(): void
-    {
-        $game = $this->gameWithWords(['apple']);
-        [$play, $player, $other] = $this->launchedPlay($game, players: 2);
-
-        $this->travelTo($game->ends_at->copy()->addHour());
-        $this->keepConnected($play, $player, $other);
-        $this->travel(GamePlay::DESERTED_MINUTES + 1)->minutes();
-        $this->keepConnected($play, $player, $other);
-        $this->assertFalse($play->isEnded(), 'Two players are there.');
-
-        $play->markAbsent($other);
-        $this->travel(GamePlay::LEAVING_GRACE_SECONDS + 1)->seconds();
-        $this->keepConnected($play, $game->organizer, $player);
-        $this->travel(GamePlay::DESERTED_MINUTES + 1)->minutes();
-        $this->keepConnected($play, $game->organizer, $player);
-
-        $this->assertFalse($play->isEnded(), 'The organizer is there.');
-        $this->assertNull($play->deserted_since);
-    }
-
-    public function test_the_play_ends_with_its_game_some_hours_after_the_estimated_end_whoever_is_there(): void
-    {
-        $game = $this->gameWithWords(['apple']);
-        [$play, $player] = $this->launchedPlay($game);
-
-        $this->travelTo($game->automaticEndAt());
-        $this->keepConnected($play, $game->organizer, $player);
-
-        $this->assertSame(GamePlayEndReason::TimeLimit, $play->end_reason);
+        $this->assertFalse($play->isEnded());
+        $this->assertNull($play->end_reason);
+        $this->assertSame(GameStatus::Ongoing, $game->fresh()->status());
     }
 
     public function test_cancelling_the_game_closes_its_room(): void
@@ -363,7 +289,6 @@ class GamePlayTest extends TestCase
         $play->markPresent($guesser);
         $play->markPresent($other);
         $this->assertFalse($play->canLaunch());
-        $this->assertNull($play->launches_at);
 
         $play->markPresent($game->organizer);
         $this->assertTrue($play->canLaunch());

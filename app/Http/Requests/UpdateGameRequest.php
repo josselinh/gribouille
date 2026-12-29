@@ -57,7 +57,7 @@ class UpdateGameRequest extends FormRequest
                 ],
                 default => [],
             },
-            ...($this->game()->hasStarted() || $this->game()->hasLockedRules() ? [] : $this->placeRules()),
+            ...($this->game()->hasLockedRules() ? [] : $this->placeRules()),
         ];
     }
 
@@ -150,11 +150,8 @@ class UpdateGameRequest extends FormRequest
             'capacity' => (int) $this->validated('capacity'),
             'description' => $description === '' ? null : $description,
             ...$scheduleAttributes,
-            ...match (true) {
-                $this->game()->hasStarted() => ['ends_at' => $this->endsAt()],
-                $this->game()->hasLockedRules() => [],
-                default => [...$this->placeAttributes(), 'mode' => $this->game()->mode],
-            },
+            ...($this->game()->hasStarted() ? ['ends_at' => $this->endsAt()] : []),
+            ...($this->game()->hasLockedRules() ? [] : [...$this->placeAttributes(), 'mode' => $this->game()->mode]),
         ];
     }
 

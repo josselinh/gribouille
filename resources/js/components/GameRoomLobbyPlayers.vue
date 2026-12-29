@@ -40,7 +40,7 @@ function canModerate(participant: GamePlayParticipant | null): boolean {
 <template>
     <div>
         <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
-            <li v-for="player in players" :key="player.id" class="flex items-center gap-2.5 py-2">
+            <li v-for="player in players" :key="player.id" class="flex items-center gap-2.5 py-2" :class="!player.isConnected && 'opacity-50'">
                 <div class="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700 dark:bg-brand-950 dark:text-brand-300">
                     {{ initialOf(player.name) }}
                     <span

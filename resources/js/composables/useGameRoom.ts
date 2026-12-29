@@ -212,11 +212,8 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     const frozenSince = computed<number | null>(() => (play.value?.frozen_at ? Date.parse(play.value.frozen_at) : null));
     const isExcluded = computed(() => play.value?.participants.some((participant) => participant.id === myId.value && participant.is_excluded) ?? false);
 
-    /** The moment the current phase ends: the countdown of the waiting room, the choice, the turn, the pause, or Telephone step/reveal. */
+    /** The moment the current phase ends: the choice, the turn, the pause, or Telephone step/reveal. */
     const deadline = computed<number | null>(() => {
-        if (play.value?.status === 'lobby') {
-            return play.value.launches_at ? Date.parse(play.value.launches_at) : null;
-        }
         if (play.value?.status !== 'playing') {
             return null;
         }
@@ -297,13 +294,9 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         return current.ended_at ? Date.parse(current.ended_at) + ROOM_PAUSE_SECONDS * 1000 : null;
     });
     /**
-     * What the waiting room waits for: its organizer, who launches the play when there; the end of its countdown, while
-     * two players wait without them (`launches_at`); otherwise a second player.
+     * What the waiting room waits for: the organizer to launch the play when there are enough players, or more players.
      */
-    const lobbyWaitsFor = computed<'organizer' | 'countdown' | 'start' | 'player'>(() => {
-        if (play.value?.launches_at) {
-            return 'countdown';
-        }
+    const lobbyWaitsFor = computed<'organizer' | 'start' | 'player'>(() => {
         if (isOrganizerConnected.value || onlyOrganizerDraws.value) {
             return 'organizer';
         }

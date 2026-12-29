@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { openGamePlay } from '@/api/gamePlays';
 import {
     endGame,
     fetchGame,
@@ -33,7 +34,7 @@ import { useToasts } from '@/composables/useToasts';
 import { useBreadcrumb } from '@/lib/breadcrumb';
 import { listPillClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { cardGridItemClass } from '@/lib/cards';
-import { canStillRemind, formatGameStart, ROOM_LAUNCHES_MINUTES_AFTER, ROOM_OPENS_MINUTES_BEFORE } from '@/lib/games';
+import { canStillRemind, formatRoomRules } from '@/lib/games';
 import { intlLocale } from '@/lib/i18n';
 import { cardSectionHeaderClass, cardSectionTitleClass, listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
@@ -85,70 +86,7 @@ const wordRules = computed(() => {
     ].filter((rule): rule is string => rule !== null);
 });
 /** On Gribouille, how its room plays, before what its settings change of the words. */
-const roomRules = computed(() => {
-    const room = game.value?.room;
-    if (!room) {
-        return [];
-    }
-    if (room.mode === 'telephone') {
-        return [
-            t('games.rules.modeTelephone'),
-            t('games.rules.drawSeconds', { n: room.turn_seconds }),
-            t('games.rules.descriptionSeconds', { n: room.description_seconds }),
-            room.max_chain_steps !== null
-                ? t('games.rules.maxChainSteps', { n: room.max_chain_steps })
-                : t('games.rules.unlimitedChainSteps'),
-            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
-        ].filter((rule): rule is string => rule !== null);
-    }
-    if (room.mode === 'spygrid') {
-        return [
-            t('games.rules.modeSpygrid'),
-            t('games.rules.spygridGridSize', { n: room.spygrid_grid_size }),
-        ];
-    }
-    if (room.mode === 'mimic') {
-        return [
-            t('games.rules.modeMimic'),
-            t('games.rules.mimicGridSize', { n: room.mimic_grid_size }),
-            t('games.rules.mimicClueLaps', { n: room.mimic_clue_laps }, room.mimic_clue_laps),
-            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
-        ].filter((rule): rule is string => rule !== null);
-    }
-    if (room.mode === 'intercept') {
-        return [
-            t('games.rules.modeIntercept'),
-            t('games.rules.interceptRounds', { n: room.intercept_rounds }, room.intercept_rounds),
-            t('games.rules.interceptCluesCount', { n: room.intercept_clues_count }),
-            t('games.rules.interceptMaxGuesses', { n: room.intercept_max_guesses }, room.intercept_max_guesses),
-            room.intercept_clue_reveal_mode === 'all'
-                ? t('games.rules.interceptRevealAll')
-                : t('games.rules.interceptRevealOneByOne'),
-            t('games.rules.interceptGuessersPerTeam', { n: room.intercept_guessers_per_team }, room.intercept_guessers_per_team),
-            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
-        ].filter((rule): rule is string => rule !== null);
-    }
-    if (room.mode === 'impostor') {
-        return [
-            t('games.rules.modeImpostor'),
-            t('games.rules.impostorTurnSeconds', { n: room.turn_seconds }),
-            t('games.rules.impostorLaps', { n: room.impostor_laps }, room.impostor_laps),
-            t('games.rules.votingSeconds', { n: room.voting_seconds }),
-            t('games.rules.guessingSeconds', { n: room.guessing_seconds }),
-            room.shows_word_group ? t('games.rules.showsWordGroupImpostor') : null,
-        ].filter((rule): rule is string => rule !== null);
-    }
-
-    return [
-        t('games.rules.turnSeconds', { n: room.turn_seconds }),
-        room.word_choices > 0 ? t('games.rules.choosingSeconds', { n: room.choosing_seconds }) : null,
-        room.word_choices === 0 ? t('games.rules.randomWord') : t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),
-        t('games.rules.revealedLetters', { n: room.revealed_letters }, room.revealed_letters),
-        room.shows_first_letter ? t('games.rules.showsFirstLetter') : null,
-        room.shows_word_group ? t('games.rules.showsWordGroup') : null,
-        room.only_organizer_draws ? t('games.rules.onlyOrganizerDraws') : null,
-    ].filter((rule): rule is string => rule !== null);
-});
+const roomRules = computed(() => (game.value?.room ? formatRoomRules(game.value.room, t) : []));
 const rules = computed(() => [...roomRules.value, ...(wordRules.value.length > 0 || roomRules.value.length === 0 ? wordRules.value : [t('games.rules.none')])]);
 /** Like the title the server gives the page (`seo.game.title`), for the previews of a shared link. */
 usePageTitle(() => (game.value ? t('games.show.pageTitle', { name: game.value.title }) : null));
@@ -278,6 +216,24 @@ async function end(): Promise<void> {
  * from its management page and never unregisters.
  */
 const canUnregister = computed(() => !isOrganizer.value && (game.value?.can.unregister ?? false));
+const canOpenRoom = computed(() => game.value?.can.open_play === true && game.value.play == null);
+const isOpening = ref(false);
+
+async function openRoom(): Promise<void> {
+    if (!game.value) {
+        return;
+    }
+    isOpening.value = true;
+    try {
+        await openGamePlay(game.value.id);
+        await router.push({ name: 'games.play', params: { id: game.value.id } });
+    } catch (error) {
+        showToast(errorMessage(error, t('common.unexpectedError')), 'error');
+    } finally {
+        isOpening.value = false;
+    }
+}
+
 const canEnterRoom = computed(() => game.value?.can.play === true && game.value.play != null && game.value.play.status !== 'ended');
 /** Whoever sees the game watches its open room, a player too (on a TV, for example). */
 const canWatchRoom = computed(() => game.value?.can.watch === true && game.value.play != null && game.value.play.status !== 'ended');
@@ -419,9 +375,6 @@ const hasActions = computed(
                 <div v-if="playerNotice && playerNotice !== 'sign-in'" class="border-t border-zinc-200 dark:border-zinc-800 px-4 py-3">
                     <p v-if="playerNotice === 'link-not-yet'" class="text-sm">
                         <span class="font-medium">{{ $t('room.join.notYet') }}</span>
-                        <span v-if="opensAt" class="text-zinc-500 dark:text-zinc-400">
-                            · {{ $t('games.join.opensAt', { time: formatGameStart(opensAt) }) }}
-                        </span>
                     </p>
                     <p v-else class="text-sm text-zinc-500 dark:text-zinc-400">
                         {{ game.players_count >= game.capacity ? $t('games.registration.full') : $t('games.registration.closed') }}
@@ -492,8 +445,8 @@ const hasActions = computed(
                 </div>
 
                 <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
-                    <li>{{ $t('room.join.how', { minutes: ROOM_OPENS_MINUTES_BEFORE }) }}</li>
-                    <li>{{ $t('room.join.howLaunch', { minutes: ROOM_LAUNCHES_MINUTES_AFTER }) }}</li>
+                    <li>{{ $t('room.join.how') }}</li>
+                    <li>{{ $t('room.join.howLaunch') }}</li>
                     <li>{{ $t('room.join.howNotified') }}</li>
                     <li>{{ $t('room.join.howWords') }}</li>
                     <li>{{ $t('games.join.howEnd') }}</li>
@@ -505,7 +458,7 @@ const hasActions = computed(
                     :message="auth.isAuthenticated ? $t('games.registration.verifyEmail') : $t('games.registration.guest')"
                 />
 
-                <div v-if="game.can.register || canUnregister || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
+                <div v-if="game.can.register || canUnregister || canOpenRoom || canEnterRoom || canWatchRoom" class="mt-4 flex flex-wrap justify-end gap-2">
                     <button v-if="canUnregister" type="button" :class="secondaryButtonClass" aria-haspopup="dialog" @click="isConfirmingUnregister = true">
                         <AppIcon name="leave" />
                         {{ $t('games.registration.unregister') }}
@@ -528,6 +481,16 @@ const hasActions = computed(
                         <AppIcon name="eye" />
                         {{ $t('room.join.watch') }}
                     </RouterLink>
+                    <button
+                        v-if="canOpenRoom"
+                        type="button"
+                        :disabled="isOpening"
+                        :class="primaryButtonClass"
+                        @click="openRoom"
+                    >
+                        <AppIcon name="play" />
+                        {{ $t('room.join.open') }}
+                    </button>
                     <RouterLink v-if="canEnterRoom" :to="{ name: 'games.play', params: { id: game.id } }" :class="primaryButtonClass">
                         <AppIcon name="play" />
                         {{ $t('room.join.enter') }}

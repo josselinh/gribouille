@@ -15,7 +15,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 
-#[Signature('games:dev-room {mode=intercept : Game mode (guessing, telephone, impostor, intercept, mimic, spygrid)} {--players=4 : Number of players to register} {--language= : Word language (en, fr, de, zh)} {--launch : Mark players present and launch immediately}')]
+#[Signature('games:dev-room {mode=intercept : Game mode (guessing, telephone, impostor, intercept, mimic, spygrid)} {--players=4 : Number of players to register} {--language= : Word language (en, fr, de, zh)} {--launch : Mark players present and launch immediately} {--containers= : Comma-separated Firefox container names (defaults to Player 1, Player 2, ...)}')]
 #[Description('Create an open local game room with seeded players and print one-click login links')]
 class CreateDevGameRoom extends Command
 {
@@ -32,6 +32,22 @@ class CreateDevGameRoom extends Command
         'noah@example.com',
         'chloe@example.com',
     ];
+
+    /**
+     * @var list<string>
+     */
+    private const array CONTAINER_COLORS = [
+        'blue',
+        'green',
+        'orange',
+        'purple',
+        'pink',
+        'turquoise',
+        'yellow',
+        'red',
+    ];
+
+    private const string CONTAINER_ICON = 'circle';
 
     /**
      * Execute the console command.
@@ -124,11 +140,31 @@ class CreateDevGameRoom extends Command
         $this->newLine();
         $this->info('One-click login links (open one per Firefox Container):');
 
+        $containers = $this->resolveContainerNames($players->count());
+        $firefoxEntries = [];
+
         foreach ($players as $index => $player) {
             $tag = $index === 0 ? ' — organizer' : '';
+            $label = "{$player->name}{$tag} [{$containers[$index]}]";
             $url = "{$baseUrl}/dev/login/{$player->email}?redirect=/games/{$game->id}/play";
-            $this->line("  {$player->name}{$tag}:");
+            $containerUri = $this->buildContainerUri($containers[$index], $index, $url);
+            $firefoxEntries[] = [
+                'label' => $label,
+                'command' => $this->formatFirefoxCommand($containerUri),
+            ];
+            $this->line("  {$label}:");
             $this->line("    {$url}");
+        }
+
+        $this->newLine();
+        $this->info('Firefox commands (open one by one — requires the "Open external links in a container" add-on):');
+
+        foreach ($firefoxEntries as $index => $entry) {
+            if ($index > 0) {
+                $this->newLine();
+            }
+            $this->line("  {$entry['label']}:");
+            $this->line("    {$entry['command']}");
         }
 
         $this->newLine();
@@ -227,5 +263,41 @@ class CreateDevGameRoom extends Command
         }
 
         return [$language, $selected, $totalWords];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function resolveContainerNames(int $count): array
+    {
+        $raw = (string) ($this->option('containers') ?? '');
+        $custom = array_values(array_filter(
+            array_map('trim', explode(',', $raw)),
+            static fn (string $name): bool => $name !== '',
+        ));
+
+        $names = [];
+        for ($i = 0; $i < $count; $i++) {
+            $names[] = $custom[$i] ?? 'Player '.($i + 1);
+        }
+
+        return $names;
+    }
+
+    private function buildContainerUri(string $containerName, int $index, string $url): string
+    {
+        $color = self::CONTAINER_COLORS[$index % count(self::CONTAINER_COLORS)];
+
+        return 'ext+container:'.http_build_query([
+            'name' => $containerName,
+            'color' => $color,
+            'icon' => self::CONTAINER_ICON,
+            'url' => $url,
+        ], '', '&', PHP_QUERY_RFC3986);
+    }
+
+    private function formatFirefoxCommand(string $containerUri): string
+    {
+        return 'firefox --new-window '.escapeshellarg($containerUri).' &';
     }
 }

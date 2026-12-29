@@ -31,7 +31,8 @@
         "settingsOnlyOrganizerDraws": "仅组织者作画",
         "settingsTelephone": "绘画 {draw} 秒 · 描述 {describe} 秒",
         "settingsImpostor": "每笔 {seconds} 秒 · {laps} 圈",
-        "players": "玩家：{registered} 名报名者中 {connected} 名已连接",
+        "players": "玩家：{connected}/{max}",
+        "waitingRegistered": "正在等待 {count} 名已报名玩家",
         "notThere": "尚未到场",
         "start": "开始游戏",
         "countdown": "游戏将在 {time} 后开始",
@@ -175,13 +176,14 @@
         "message": "房间将对所有人关闭；排名和画作会保留在游戏页面上。"
     },
     "join": {
-        "how": "房间会在开始前 {minutes} 分钟自动开放。只有报名的玩家参加游戏；能看到这场游戏的人都可以观看，例如在电视上。",
+        "how": "由组织者开放房间。只有报名的玩家参加游戏；能看到这场游戏的人都可以观看，例如在电视上。",
         "howWords": "在房间开放前，词组中的词语可能会有变化。",
+        "open": "开放房间",
         "enter": "加入游戏",
         "watch": "加入观看",
         "watchTv": "只读观看（电视）",
         "notYet": "房间尚未开放",
-        "howLaunch": "组织者开始后游戏才会开始。若组织者不在，在开始时间 {minutes} 分钟后、只要有两名玩家在场，倒计时结束后游戏会自动开始。",
+        "howLaunch": "组织者开始后游戏才会开始。",
         "howNotified": "房间开放时会通知已报名的玩家，此外还有他们选择的提醒。"
     },
     "results": {

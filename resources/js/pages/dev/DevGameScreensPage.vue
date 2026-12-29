@@ -62,180 +62,162 @@ const screen = computed<ScreenKey>(() => {
     return 'index';
 });
 
-type DevLink = { label: string; screen: ScreenKey; variant?: string; mode?: string };
+type DevLink = { label: string; screen: ScreenKey; variant?: string; mode?: string; query?: Record<string, string> };
+
+function stepRow(step: number, links: DevLink[]): DevLink[] {
+    return links.map((link, index) => ({
+        ...link,
+        label: `${step}.${String.fromCharCode(97 + index)}. ${link.label}`,
+    }));
+}
+
+function lobbyStep(game: Exclude<ScreenKey, 'index' | 'lobby'>, teams = false): DevLink[] {
+    const label = teams ? 'Waiting room (teams' : 'Waiting room (';
+    const suffix = teams ? ', ' : '';
+    const baseVariant = teams ? 'teams' : undefined;
+
+    return stepRow(1, [
+        { label: `${label}${suffix}organizer)`, screen: 'lobby', variant: baseVariant, query: { game } },
+        { label: `${label}${suffix}player)`, screen: 'lobby', variant: baseVariant, query: { game, player: '1' } },
+        { label: `${label}${suffix}watch)`, screen: 'lobby', variant: baseVariant ?? 'watch', mode: baseVariant ? 'watch' : undefined, query: { game } },
+    ]);
+}
+
+function roleLinks(
+    screen: ScreenKey,
+    variant: string,
+    label: string,
+    mode?: string,
+    includeWatch = true,
+): DevLink[] {
+    const links: DevLink[] = [
+        { label: `${label} (organizer)`, screen, variant, mode },
+        { label: `${label} (player)`, screen, variant, mode, query: { player: '1' } },
+    ];
+    if (includeWatch) {
+        links.push({ label: `${label} (watch)`, screen, variant, mode: 'watch' });
+    }
+
+    return links;
+}
+
+function formatDevPath(link: DevLink): string {
+    const segments = ['/dev', link.screen, link.variant, link.mode].filter(Boolean).join('/');
+    const query = link.query ? new URLSearchParams(link.query).toString() : '';
+
+    return query ? `${segments}?${query}` : segments;
+}
 
 const INDEX_SECTIONS: Array<{ key: ScreenKey; title: string; rows: DevLink[][] }> = [
-    {
-        key: 'lobby',
-        title: 'Lobby',
-        rows: [
-            [
-                { label: 'Waiting room', screen: 'lobby' },
-                { label: 'Waiting room (teams)', screen: 'lobby', variant: 'teams' },
-                { label: 'Waiting room (watch)', screen: 'lobby', variant: 'watch' },
-            ],
-        ],
-    },
     {
         key: 'guessing',
         title: 'Guess & Draw',
         rows: [
-            [
-                { label: 'Guesser', screen: 'guessing', variant: 'guesser' },
-                { label: 'Guesser (watch)', screen: 'guessing', variant: 'guesser', mode: 'watch' },
-            ],
-            [
-                { label: 'Drawer', screen: 'guessing', variant: 'drawer' },
-                { label: 'Drawer (watch)', screen: 'guessing', variant: 'drawer', mode: 'watch' },
-            ],
-            [
-                { label: 'Choosing word', screen: 'guessing', variant: 'choosing' },
-                { label: 'Choosing word (watch)', screen: 'guessing', variant: 'choosing', mode: 'watch' },
-            ],
-            [
-                { label: 'Paused', screen: 'guessing', variant: 'paused' },
-                { label: 'Paused (watch)', screen: 'guessing', variant: 'paused', mode: 'watch' },
-            ],
+            lobbyStep('guessing'),
+            stepRow(2, roleLinks('guessing', 'choosing', 'Choosing word')),
+            stepRow(3, roleLinks('guessing', 'guesser', 'Guesser')),
+            stepRow(4, roleLinks('guessing', 'drawer', 'Drawer')),
+            stepRow(5, roleLinks('guessing', 'paused', 'Paused')),
         ],
     },
     {
         key: 'telephone',
         title: 'Telephone',
         rows: [
-            [
-                { label: 'Draw', screen: 'telephone', variant: 'draw' },
-                { label: 'Draw (watch)', screen: 'telephone', variant: 'draw', mode: 'watch' },
-            ],
-            [
-                { label: 'Describe', screen: 'telephone', variant: 'describe' },
-                { label: 'Describe (watch)', screen: 'telephone', variant: 'describe', mode: 'watch' },
-            ],
-            [
-                { label: 'Reveal', screen: 'telephone', variant: 'reveal' },
-                { label: 'Reveal (watch)', screen: 'telephone', variant: 'reveal', mode: 'watch' },
-            ],
-            [
-                { label: 'Paused', screen: 'telephone', variant: 'paused' },
-                { label: 'Paused (watch)', screen: 'telephone', variant: 'paused', mode: 'watch' },
-            ],
+            lobbyStep('telephone'),
+            stepRow(2, roleLinks('telephone', 'draw', 'Draw')),
+            stepRow(3, roleLinks('telephone', 'describe', 'Describe')),
+            stepRow(4, roleLinks('telephone', 'reveal', 'Reveal')),
+            stepRow(5, roleLinks('telephone', 'paused', 'Paused')),
         ],
     },
     {
         key: 'impostor',
         title: 'Impostor',
         rows: [
-            [
-                { label: 'Draw', screen: 'impostor', variant: 'draw' },
-                { label: 'Draw (impostor)', screen: 'impostor', variant: 'draw', mode: 'impostor' },
-                { label: 'Draw (watch)', screen: 'impostor', variant: 'draw', mode: 'watch' },
-            ],
-            [
-                { label: 'Vote', screen: 'impostor', variant: 'vote' },
-                { label: 'Vote (watch)', screen: 'impostor', variant: 'vote', mode: 'watch' },
-            ],
-            [
-                { label: 'Guess', screen: 'impostor', variant: 'guess' },
-                { label: 'Guess (watch)', screen: 'impostor', variant: 'guess', mode: 'watch' },
-            ],
-            [
-                { label: 'Reveal', screen: 'impostor', variant: 'reveal' },
-                { label: 'Reveal (watch)', screen: 'impostor', variant: 'reveal', mode: 'watch' },
-            ],
-            [
-                { label: 'Paused', screen: 'impostor', variant: 'paused' },
-                { label: 'Paused (watch)', screen: 'impostor', variant: 'paused', mode: 'watch' },
-            ],
+            lobbyStep('impostor'),
+            stepRow(2, roleLinks('impostor', 'draw', 'Draw (artist)')),
+            stepRow(3, roleLinks('impostor', 'draw', 'Draw (impostor)', 'impostor', false)),
+            stepRow(4, roleLinks('impostor', 'vote', 'Vote')),
+            stepRow(5, roleLinks('impostor', 'guess', 'Guess')),
+            stepRow(6, roleLinks('impostor', 'reveal', 'Reveal')),
+            stepRow(7, roleLinks('impostor', 'paused', 'Paused')),
         ],
     },
     {
         key: 'intercept',
         title: 'Intercept',
         rows: [
-            [
-                { label: 'Choosing word (clue giver)', screen: 'intercept', variant: 'choosing' },
-                { label: 'Choosing word (guesser)', screen: 'intercept', variant: 'choosing', mode: 'guesser' },
-                { label: 'Choosing word (defender)', screen: 'intercept', variant: 'choosing', mode: 'defender' },
+            lobbyStep('intercept', true),
+            stepRow(2, [
+                ...roleLinks('intercept', 'choosing', 'Choosing word (clue giver)', undefined, false),
+                ...roleLinks('intercept', 'choosing', 'Choosing word (guesser)', 'guesser', false),
+                ...roleLinks('intercept', 'choosing', 'Choosing word (defender)', 'defender', false),
                 { label: 'Choosing word (watch)', screen: 'intercept', variant: 'choosing', mode: 'watch' },
-            ],
-            [
-                { label: 'Writing clues (clue giver)', screen: 'intercept', variant: 'writing' },
-                { label: 'Writing clues (guesser)', screen: 'intercept', variant: 'writing', mode: 'guesser' },
-                { label: 'Writing clues (defender)', screen: 'intercept', variant: 'writing', mode: 'defender' },
+            ]),
+            stepRow(3, [
+                ...roleLinks('intercept', 'writing', 'Writing clues (clue giver)', undefined, false),
+                ...roleLinks('intercept', 'writing', 'Writing clues (guesser)', 'guesser', false),
+                ...roleLinks('intercept', 'writing', 'Writing clues (defender)', 'defender', false),
                 { label: 'Writing clues (watch)', screen: 'intercept', variant: 'writing', mode: 'watch' },
-            ],
-            [
-                { label: 'Comparing (clue giver)', screen: 'intercept', variant: 'comparing' },
-                { label: 'Comparing (guesser)', screen: 'intercept', variant: 'comparing', mode: 'guesser' },
-                { label: 'Comparing (defender)', screen: 'intercept', variant: 'comparing', mode: 'defender' },
+            ]),
+            stepRow(4, [
+                ...roleLinks('intercept', 'comparing', 'Comparing (clue giver)', undefined, false),
+                ...roleLinks('intercept', 'comparing', 'Comparing (guesser)', 'guesser', false),
+                ...roleLinks('intercept', 'comparing', 'Comparing (defender)', 'defender', false),
                 { label: 'Comparing (watch)', screen: 'intercept', variant: 'comparing', mode: 'watch' },
-            ],
-            [
-                { label: 'Guessing (clue giver)', screen: 'intercept', variant: 'guessing' },
-                { label: 'Guessing (guesser)', screen: 'intercept', variant: 'guessing', mode: 'guesser' },
-                { label: 'Guessing (defender)', screen: 'intercept', variant: 'guessing', mode: 'defender' },
+            ]),
+            stepRow(5, [
+                ...roleLinks('intercept', 'guessing', 'Guessing (clue giver)', undefined, false),
+                ...roleLinks('intercept', 'guessing', 'Guessing (guesser)', 'guesser', false),
+                ...roleLinks('intercept', 'guessing', 'Guessing (defender)', 'defender', false),
                 { label: 'Guessing (watch)', screen: 'intercept', variant: 'guessing', mode: 'watch' },
-            ],
-            [
-                { label: 'Summary', screen: 'intercept', variant: 'summary' },
-                { label: 'Summary (watch)', screen: 'intercept', variant: 'summary', mode: 'watch' },
-            ],
-            [
-                { label: 'Paused', screen: 'intercept', variant: 'paused' },
-                { label: 'Paused (watch)', screen: 'intercept', variant: 'paused', mode: 'watch' },
-            ],
+            ]),
+            stepRow(6, roleLinks('intercept', 'summary', 'Summary')),
+            stepRow(7, roleLinks('intercept', 'paused', 'Paused')),
         ],
     },
     {
         key: 'mimic',
         title: 'Mimic',
         rows: [
-            [
-                { label: 'Clues (insider)', screen: 'mimic', variant: 'clues' },
-                { label: 'Clues (mimic)', screen: 'mimic', variant: 'clues', mode: 'mimic' },
+            lobbyStep('mimic'),
+            stepRow(2, [
+                ...roleLinks('mimic', 'clues', 'Clues (insider)', undefined, false),
+                ...roleLinks('mimic', 'clues', 'Clues (mimic)', 'mimic', false),
                 { label: 'Clues (watch)', screen: 'mimic', variant: 'clues', mode: 'watch' },
-            ],
-            [
-                { label: 'Vote (insider)', screen: 'mimic', variant: 'vote' },
-                { label: 'Vote (mimic)', screen: 'mimic', variant: 'vote', mode: 'mimic' },
+            ]),
+            stepRow(3, [
+                ...roleLinks('mimic', 'vote', 'Vote (insider)', undefined, false),
+                ...roleLinks('mimic', 'vote', 'Vote (mimic)', 'mimic', false),
                 { label: 'Vote (watch)', screen: 'mimic', variant: 'vote', mode: 'watch' },
-            ],
-            [
-                { label: 'Guess (mimic)', screen: 'mimic', variant: 'guess' },
-                { label: 'Guess (insider)', screen: 'mimic', variant: 'guess', mode: 'insider' },
+            ]),
+            stepRow(4, [
+                ...roleLinks('mimic', 'guess', 'Guess (mimic)', undefined, false),
+                ...roleLinks('mimic', 'guess', 'Guess (insider)', 'insider', false),
                 { label: 'Guess (watch)', screen: 'mimic', variant: 'guess', mode: 'watch' },
-            ],
-            [
-                { label: 'Reveal', screen: 'mimic', variant: 'reveal' },
-                { label: 'Reveal (watch)', screen: 'mimic', variant: 'reveal', mode: 'watch' },
-            ],
-            [
-                { label: 'Paused', screen: 'mimic', variant: 'paused' },
-                { label: 'Paused (watch)', screen: 'mimic', variant: 'paused', mode: 'watch' },
-            ],
+            ]),
+            stepRow(5, roleLinks('mimic', 'reveal', 'Reveal')),
+            stepRow(6, roleLinks('mimic', 'paused', 'Paused')),
         ],
     },
     {
         key: 'spygrid',
         title: 'Spy Grid',
         rows: [
-            [
-                { label: 'Clue (spymaster)', screen: 'spygrid', variant: 'clue' },
-                { label: 'Clue (operative)', screen: 'spygrid', variant: 'clue', mode: 'operative' },
+            lobbyStep('spygrid', true),
+            stepRow(2, [
+                ...roleLinks('spygrid', 'clue', 'Clue (spymaster)', undefined, false),
+                ...roleLinks('spygrid', 'clue', 'Clue (operative)', 'operative', false),
                 { label: 'Clue (watch)', screen: 'spygrid', variant: 'clue', mode: 'watch' },
-            ],
-            [
-                { label: 'Guessing (operative)', screen: 'spygrid', variant: 'guessing' },
-                { label: 'Guessing (spymaster)', screen: 'spygrid', variant: 'guessing', mode: 'spymaster' },
+            ]),
+            stepRow(3, [
+                ...roleLinks('spygrid', 'guessing', 'Guessing (operative)', undefined, false),
+                ...roleLinks('spygrid', 'guessing', 'Guessing (spymaster)', 'spymaster', false),
                 { label: 'Guessing (watch)', screen: 'spygrid', variant: 'guessing', mode: 'watch' },
-            ],
-            [
-                { label: 'Reveal', screen: 'spygrid', variant: 'reveal' },
-                { label: 'Reveal (watch)', screen: 'spygrid', variant: 'reveal', mode: 'watch' },
-            ],
-            [
-                { label: 'Paused', screen: 'spygrid', variant: 'paused' },
-                { label: 'Paused (watch)', screen: 'spygrid', variant: 'paused', mode: 'watch' },
-            ],
+            ]),
+            stepRow(4, roleLinks('spygrid', 'reveal', 'Reveal')),
+            stepRow(5, roleLinks('spygrid', 'paused', 'Paused')),
         ],
     },
 ];
@@ -263,7 +245,22 @@ const SPYGRID_VARIANTS: SpygridVariant[] = ['clue', 'guessing', 'reveal', 'pause
 
 const isWatch = computed(() => route.params.variant === 'watch' || route.params.mode === 'watch');
 const isTeamsLobby = computed(() => screen.value === 'lobby' && route.params.variant === 'teams');
+const isPlayer = computed(
+    () =>
+        !isWatch.value &&
+        (route.query.player === '1' ||
+            (screen.value === 'lobby' && (route.params.variant === 'player' || route.params.mode === 'player'))),
+);
 const isImpostorMode = computed(() => screen.value === 'impostor' && route.params.mode === 'impostor');
+const LOBBY_GAME_MODES = ['guessing', 'telephone', 'impostor', 'intercept', 'mimic', 'spygrid'] as const;
+const lobbyGameMode = computed<(typeof LOBBY_GAME_MODES)[number]>(() => {
+    const raw = String(route.query.game ?? '');
+    if (LOBBY_GAME_MODES.includes(raw as (typeof LOBBY_GAME_MODES)[number])) {
+        return raw as (typeof LOBBY_GAME_MODES)[number];
+    }
+
+    return isTeamsLobby.value ? 'intercept' : 'guessing';
+});
 
 const guessingVariant = computed<GuessingVariant>(() => {
     const raw = String(route.params.variant ?? 'guesser');
@@ -313,8 +310,8 @@ function randomizeTeams(): void {
 }
 
 const participants = computed<GamePlayParticipant[]>(() => [
-    { id: ME, name: 'Josselin', score: 1240, turn_order: 1, team: playerTeams.value[ME] ?? null, is_connected: true, is_organizer: true, is_excluded: false, exclusion_votes: 0, exclusion_votes_needed: 2 },
-    { id: ALICE, name: 'Alice', score: 980, turn_order: 2, team: playerTeams.value[ALICE] ?? null, is_connected: true, is_organizer: false, is_excluded: false, exclusion_votes: 0, exclusion_votes_needed: 2 },
+    { id: ME, name: 'Josselin', score: 1240, turn_order: 1, team: playerTeams.value[ME] ?? null, is_connected: true, is_organizer: !isPlayer.value, is_excluded: false, exclusion_votes: 0, exclusion_votes_needed: 2 },
+    { id: ALICE, name: 'Alice', score: 980, turn_order: 2, team: playerTeams.value[ALICE] ?? null, is_connected: true, is_organizer: isPlayer.value, is_excluded: false, exclusion_votes: 0, exclusion_votes_needed: 2 },
     { id: BOB, name: 'Bob', score: 750, turn_order: 3, team: playerTeams.value[BOB] ?? null, is_connected: true, is_organizer: false, is_excluded: false, exclusion_votes: 0, exclusion_votes_needed: 2 },
     { id: CLAIRE, name: 'Claire', score: 420, turn_order: 4, team: playerTeams.value[CLAIRE] ?? null, is_connected: true, is_organizer: false, is_excluded: false, exclusion_votes: 0, exclusion_votes_needed: 2 },
     { id: DIANE, name: 'Diane', score: 610, turn_order: 5, team: playerTeams.value[DIANE] ?? null, is_connected: true, is_organizer: false, is_excluded: false, exclusion_votes: 0, exclusion_votes_needed: 2 },
@@ -371,26 +368,26 @@ const mockGame = computed<Game>(
             title: '🌆 Soirée jeux (dev)',
             visibility: 'public',
             status: 'open',
-            mode: screen.value === 'lobby' ? (isTeamsLobby.value ? 'intercept' : 'guessing') : screen.value,
+            mode: screen.value === 'lobby' ? lobbyGameMode.value : screen.value,
             language: 'fr',
             players: participants.value.map((p) => ({ id: p.id, name: p.name })),
         }) as unknown as Game,
 );
 
 const mockLobbyPlay = computed<GamePlay>(() => {
-    const mode = isTeamsLobby.value ? 'intercept' : 'guessing';
+    const mode = lobbyGameMode.value;
     return {
         id: 'dev-play-1',
         game_id: 'dev-game-1',
         status: 'lobby',
         mode,
         settings: { mode, ...baseSettings },
+        opened_at: new Date(Date.now() - 60_000).toISOString(),
         started_at: null,
         ended_at: null,
         end_reason: null,
         paused_at: null,
         frozen_at: null,
-        launches_at: new Date(Date.now() + 95_000).toISOString(),
         participants: participants.value,
         spectators,
         my_exclusion_votes: [],
@@ -952,27 +949,10 @@ watch(
             </div>
             <template v-if="!isSectionIndex">
                 <section class="space-y-2">
-                    <h2 class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Lobby</h2>
-                    <div class="grid gap-2 sm:grid-cols-3">
-                        <RouterLink
-                            v-for="link in INDEX_SECTIONS[0]!.rows[0]"
-                            :key="`${link.screen}-${link.variant ?? ''}`"
-                            :to="{
-                                name: 'dev.screens',
-                                params: link.variant ? { screen: link.screen, variant: link.variant } : { screen: link.screen },
-                            }"
-                            class="flex flex-col gap-0.5 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-700 dark:hover:bg-brand-950/40"
-                        >
-                            <span>{{ link.label }}</span>
-                            <span class="font-mono text-xs font-normal text-zinc-400">/dev/{{ link.screen }}{{ link.variant ? `/${link.variant}` : '' }}</span>
-                        </RouterLink>
-                    </div>
-                </section>
-                <section class="space-y-2">
                     <h2 class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Game modes</h2>
-                    <div class="grid gap-2 sm:grid-cols-3">
+                    <div class="grid gap-2">
                         <RouterLink
-                            v-for="section in INDEX_SECTIONS.filter((s) => s.key !== 'lobby')"
+                            v-for="section in INDEX_SECTIONS"
                             :key="section.key"
                             :to="{ name: 'dev.screens', params: { screen: section.key } }"
                             class="flex flex-col gap-0.5 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-700 dark:hover:bg-brand-950/40"
@@ -983,30 +963,29 @@ watch(
                     </div>
                 </section>
             </template>
-            <section v-for="section in visibleSections" v-else :key="section.key" class="space-y-2">
-                <div class="space-y-2">
-                    <div
-                        v-for="(row, rowIndex) in section.rows"
-                        :key="rowIndex"
-                        class="grid gap-2 sm:grid-cols-4"
+            <section v-for="section in visibleSections" v-else :key="section.key" class="space-y-4">
+                <div
+                    v-for="(row, rowIndex) in section.rows"
+                    :key="rowIndex"
+                    class="grid gap-2 sm:grid-cols-3"
+                >
+                    <RouterLink
+                        v-for="link in row"
+                        :key="formatDevPath(link)"
+                        :to="{
+                            name: 'dev.screens',
+                            params: link.mode
+                                ? { screen: link.screen, variant: link.variant, mode: link.mode }
+                                : link.variant
+                                  ? { screen: link.screen, variant: link.variant }
+                                  : { screen: link.screen },
+                            query: link.query,
+                        }"
+                        class="flex flex-col gap-0.5 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-700 dark:hover:bg-brand-950/40"
                     >
-                        <RouterLink
-                            v-for="link in row"
-                            :key="`${link.screen}-${link.variant ?? ''}-${link.mode ?? ''}`"
-                            :to="{
-                                name: 'dev.screens',
-                                params: link.mode
-                                    ? { screen: link.screen, variant: link.variant, mode: link.mode }
-                                    : link.variant
-                                      ? { screen: link.screen, variant: link.variant }
-                                      : { screen: link.screen },
-                            }"
-                            class="flex flex-col gap-0.5 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-700 dark:hover:bg-brand-950/40"
-                        >
-                            <span>{{ link.label }}</span>
-                            <span class="font-mono text-xs font-normal text-zinc-400">/dev/{{ link.screen }}{{ link.variant ? `/${link.variant}` : '' }}{{ link.mode ? `/${link.mode}` : '' }}</span>
-                        </RouterLink>
-                    </div>
+                        <span>{{ link.label }}</span>
+                        <span class="font-mono text-xs font-normal text-zinc-400">{{ formatDevPath(link) }}</span>
+                    </RouterLink>
                 </div>
             </section>
         </main>
@@ -1017,12 +996,12 @@ watch(
             :play="mockLobbyPlay"
             :lines="lines"
             :my-id="isWatch ? '' : ME"
-            :is-organizer="!isWatch"
+            :is-organizer="!isWatch && !isPlayer"
             :watching="isWatch"
             :connected-count="6"
             :min-players="isTeamsLobby ? 4 : 2"
             has-connected-drawer
-            lobby-waits-for="countdown"
+            lobby-waits-for="organizer"
             :seconds-left="95"
             :send="fakeSend"
             @choose-team="setMyTeam"
@@ -1055,7 +1034,7 @@ watch(
             "
             :is-drawer="!isWatch && (guessingVariant === 'drawer' || guessingVariant === 'choosing')"
             :has-guessed="false"
-            :is-organizer="!isWatch"
+            :is-organizer="!isWatch && !isPlayer"
             :only-organizer-draws="false"
             :is-paused="guessingVariant === 'paused'"
             :watching="isWatch"
@@ -1077,7 +1056,7 @@ watch(
             :lines="lines"
             :my-id="isWatch ? '' : ME"
             :my-votes="[]"
-            :is-organizer="!isWatch"
+            :is-organizer="!isWatch && !isPlayer"
             :connected-count="6"
             :is-paused="telephoneVariant === 'paused'"
             :watching="isWatch"
@@ -1105,7 +1084,7 @@ watch(
             :spectators="spectators"
             :lines="lines"
             :channel="null"
-            :is-organizer="!isWatch"
+            :is-organizer="!isWatch && !isPlayer"
             :connected-count="6"
             :is-paused="impostorVariant === 'paused'"
             :watching="isWatch"
@@ -1134,7 +1113,7 @@ watch(
             :messages="interceptMessages"
             :lines="lines"
             :participants="participants"
-            :is-organizer="!isWatch"
+            :is-organizer="!isWatch && !isPlayer"
             :is-paused="interceptVariant === 'paused'"
             :seconds-left="75"
             :watching="isWatch"
@@ -1165,7 +1144,7 @@ watch(
             :my-votes="[]"
             :participants="participants.slice(0, 4)"
             :lines="lines"
-            :is-organizer="!isWatch"
+            :is-organizer="!isWatch && !isPlayer"
             :is-paused="mimicVariant === 'paused'"
             :seconds-left="45"
             :watching="isWatch"
@@ -1190,7 +1169,7 @@ watch(
             :my-team="spygridMyTeam"
             :participants="participants"
             :lines="lines"
-            :is-organizer="!isWatch"
+            :is-organizer="!isWatch && !isPlayer"
             :is-paused="spygridVariant === 'paused'"
             :seconds-left="95"
             :watching="isWatch"

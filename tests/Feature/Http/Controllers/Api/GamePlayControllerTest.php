@@ -24,6 +24,23 @@ class GamePlayControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_only_the_organizer_opens_the_room(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        $player = $this->registeredPlayer($game);
+
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play")->assertForbidden();
+        $this->assertFalse($game->play()->exists());
+
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play")
+            ->assertCreated()
+            ->assertJsonPath('data.opened_at', fn (?string $openedAt): bool => $openedAt !== null);
+        $this->assertTrue($game->play()->exists());
+        $this->assertNotNull($game->play()->firstOrFail()->opened_at);
+
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play")->assertForbidden();
+    }
+
     public function test_the_room_takes_the_settings_of_the_game_and_its_players_are_told_once_it_opens(): void
     {
         Notification::fake();

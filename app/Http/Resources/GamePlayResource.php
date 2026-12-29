@@ -93,6 +93,7 @@ class GamePlayResource extends JsonResource
             'game_id' => $this->game_id,
             'status' => $this->status->value,
             'mode' => $this->mode->value,
+            'capacity' => $this->game->capacity,
             'settings' => [
                 'mode' => $this->mode->value,
                 'turn_seconds' => $this->turn_seconds,
@@ -125,7 +126,7 @@ class GamePlayResource extends JsonResource
                 'spygrid_clue_seconds' => $this->spygrid_clue_seconds,
                 'spygrid_guessing_seconds' => $this->spygrid_guessing_seconds,
             ],
-            'launches_at' => $this->launches_at?->toIso8601String(),
+            'opened_at' => $this->opened_at?->toIso8601String(),
             'started_at' => $this->started_at?->toIso8601String(),
             'ended_at' => $this->ended_at?->toIso8601String(),
             'end_reason' => $this->end_reason?->value,

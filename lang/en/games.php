@@ -17,6 +17,7 @@ return [
     'share_public' => 'A public game needs no share link: everyone can see it.',
     'play' => [
         'not_open' => 'The room of this game is not open.',
+        'already_open' => 'The room of this game is already open.',
         'anonymous_player' => 'Player :number',
         'cannot_launch' => 'The game starts once two players are in the room.',
         'cannot_pause' => 'The game can only be paused while it is being played.',
@@ -96,7 +97,7 @@ return [
         ],
         'overtime' => [
             'subject' => 'Your game “:name” is running past its estimated end',
-            'line' => 'Your game “:name” of :date was expected to end at :time. Once it is over, end it from its page: it stays ongoing until then, at most :hours hours after its estimated end.',
+            'line' => 'Your game “:name” of :date was expected to end at :time. Once it is over, end it from its page: it stays ongoing until then.',
         ],
         'full' => [
             'subject' => 'Your game “:name” is full',

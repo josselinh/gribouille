@@ -17,6 +17,7 @@ return [
     'share_public' => '公开游戏不需要分享链接：所有人都能看到它。',
     'play' => [
         'not_open' => '这场游戏的房间尚未开放。',
+        'already_open' => '这场游戏的房间已经开放。',
         'anonymous_player' => '玩家 :number',
         'cannot_launch' => '房间里有两名玩家后游戏即可开始。',
         'cannot_pause' => '游戏只能在进行中暂停。',
@@ -96,7 +97,7 @@ return [
         ],
         'overtime' => [
             'subject' => '你的游戏“:name”已超过预计结束时间',
-            'line' => ':date 的游戏“:name”预计在 :time 结束。游戏结束后，请在其页面上结束它：在此之前它会一直进行，最多持续到预计结束后 :hours 小时。',
+            'line' => ':date 的游戏“:name”预计在 :time 结束。游戏结束后，请在其页面上结束它：在此之前它会一直进行。',
         ],
         'full' => [
             'subject' => '你的游戏“:name”已满员',
