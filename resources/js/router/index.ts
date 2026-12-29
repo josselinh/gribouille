@@ -254,16 +254,6 @@ export const router = createRouter({
                     component: () => import('@/pages/auth/VerifyEmailPage.vue'),
                     meta: { requiresAuth: true },
                 },
-                ...(import.meta.env.DEV
-                    ? [
-                          {
-                              path: 'dev/:screen?/:variant?/:mode?',
-                              name: 'dev.screens',
-                              component: () => import('@/pages/dev/DevGameScreensPage.vue'),
-                              meta: { isPublic: true },
-                          },
-                      ]
-                    : []),
                 {
                     path: ':pathMatch(.*)*',
                     name: 'not-found',

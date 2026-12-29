@@ -160,7 +160,6 @@ Ports can be changed in the `.env` file (`APP_PORT`, `VITE_PORT`, `FORWARD_REVER
 ./vendor/bin/sail bin pint            # Format the PHP code
 ./vendor/bin/sail npm run type-check  # Check the TypeScript types
 ./vendor/bin/sail npm run build       # Check the types, then build the front-end
-./vendor/bin/sail artisan games:dev-room # Create a local room with 4 seeded players and login links
 ./vendor/bin/sail shell               # Open a shell in the container
 ```
 

@@ -19,8 +19,6 @@ Schedule::command('games:send-overtime-notices')->everyMinute()->withoutOverlapp
 Schedule::command('games:send-registration-digests')->everyFifteenMinutes()->withoutOverlapping(5);
 
 /*
- * Rooms of the games played on Gribouille: opened a little after the start when their organizer did not, their plays
- * moved on (the delayed jobs and the players' devices usually do it first); the drawings of deleted games removed.
+ * Rooms of the games played on Gribouille: the drawings of deleted games removed.
  */
-Schedule::command('games:manage-rooms')->everyMinute()->withoutOverlapping(5);
 Schedule::command('games:prune-drawings')->daily();
