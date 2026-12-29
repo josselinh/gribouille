@@ -13,6 +13,7 @@ use App\Models\Word;
 use App\Models\WordGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -57,6 +58,51 @@ class DevGameRoomTest extends TestCase
         $this->assertCount(4, $game->players);
         $this->assertTrue($game->wordGroups->contains($group));
         $this->assertSame(GamePlayStatus::Lobby, $game->play->status);
+    }
+
+    public function test_dev_room_prints_firefox_container_commands_with_default_containers(): void
+    {
+        Event::fake();
+        $this->app->detectEnvironment(fn (): string => 'local');
+        config(['app.url' => 'http://localhost']);
+        $this->seedLocalUsersAndWords(4);
+
+        $exitCode = Artisan::call('games:dev-room', ['mode' => 'intercept']);
+        $output = Artisan::output();
+        $game = Game::query()->firstOrFail();
+
+        $expectedCommands = [
+            "firefox --new-window 'ext+container:name=Player%201&color=blue&icon=circle&url=http%3A%2F%2Flocalhost%2Fdev%2Flogin%2Ftest%40example.com%3Fredirect%3D%2Fgames%2F{$game->id}%2Fplay' &",
+            "firefox --new-window 'ext+container:name=Player%202&color=green&icon=circle&url=http%3A%2F%2Flocalhost%2Fdev%2Flogin%2Femma%40example.com%3Fredirect%3D%2Fgames%2F{$game->id}%2Fplay' &",
+            "firefox --new-window 'ext+container:name=Player%203&color=orange&icon=circle&url=http%3A%2F%2Flocalhost%2Fdev%2Flogin%2Foliver%40example.com%3Fredirect%3D%2Fgames%2F{$game->id}%2Fplay' &",
+            "firefox --new-window 'ext+container:name=Player%204&color=purple&icon=circle&url=http%3A%2F%2Flocalhost%2Fdev%2Flogin%2Fsophia%40example.com%3Fredirect%3D%2Fgames%2F{$game->id}%2Fplay' &",
+        ];
+
+        $this->assertSame(0, $exitCode);
+        foreach ($expectedCommands as $command) {
+            $this->assertStringContainsString($command, $output);
+        }
+    }
+
+    public function test_dev_room_uses_custom_containers_option_and_falls_back_to_default_names(): void
+    {
+        Event::fake();
+        $this->app->detectEnvironment(fn (): string => 'local');
+        config(['app.url' => 'http://localhost']);
+        $this->seedLocalUsersAndWords(4);
+
+        $exitCode = Artisan::call('games:dev-room', [
+            'mode' => 'intercept',
+            '--containers' => ' Personnel , , Travail ',
+        ]);
+        $output = Artisan::output();
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('name=Personnel&color=blue&icon=circle&url=', $output);
+        $this->assertStringContainsString('name=Travail&color=green&icon=circle&url=', $output);
+        $this->assertStringContainsString('name=Player%203&color=orange&icon=circle&url=', $output);
+        $this->assertStringContainsString('name=Player%204&color=purple&icon=circle&url=', $output);
+        $this->assertStringNotContainsString('name=&', $output);
     }
 
     public function test_dev_room_launch_starts_spygrid_with_split_teams(): void

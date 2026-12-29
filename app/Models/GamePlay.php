@@ -101,11 +101,10 @@ use Illuminate\Support\Str;
  * @property int $spygrid_grid_size
  * @property ?int $spygrid_clue_seconds
  * @property ?int $spygrid_guessing_seconds
- * @property ?Carbon $launches_at
+ * @property ?Carbon $opened_at
  * @property ?Carbon $started_at
  * @property ?Carbon $ended_at
  * @property ?GamePlayEndReason $end_reason
- * @property ?Carbon $deserted_since
  * @property ?Carbon $paused_at
  * @property ?Carbon $frozen_at
  */
@@ -119,14 +118,8 @@ class GamePlay extends Model
     /** Players needed to launch the play, and to go on taking turns. */
     public const int MIN_PLAYERS = 2;
 
-    /** How long before the start of the game its room opens by itself (its organizer does not open it). */
+    /** How long before the start of the game its rules no longer change. */
     public const int OPENS_MINUTES_BEFORE = Game::LINK_OPENS_MINUTES_BEFORE;
-
-    /** How long after the start of the game its play may launch by itself, its organizer absent. */
-    public const int AUTOMATIC_START_MINUTES_AFTER = 5;
-
-    /** How long the waiting room counts down before its play launches by itself. */
-    public const int LAUNCH_COUNTDOWN_SECONDS = 60;
 
     /** How long a player stays connected after their device last told the room (it does every 15 seconds). */
     public const int CONNECTED_SECONDS = 45;
@@ -140,14 +133,8 @@ class GamePlay extends Model
     /** How long without news of the organizer's device before they count as absent. */
     public const int ORGANIZER_ABSENT_SECONDS = 120;
 
-    /**
-     * How long the room may stay deserted (its organizer absent, a single player or none connected) once the estimated
-     * end of the game passed, before the play ends.
-     */
-    public const int DESERTED_MINUTES = 10;
-
     /** How long the last messages stay cached after the latest one: longer than any play lasts. */
-    private const int CACHED_MESSAGES_HOURS = Game::MAX_DURATION_MINUTES / 60 + Game::AUTOMATIC_END_HOURS_AFTER + 1;
+    private const int CACHED_MESSAGES_HOURS = Game::MAX_DURATION_MINUTES / 60 + 4;
 
     /** How long the drawer may have to pick the word (`choosing_seconds`); past it, one is picked for them. */
     public const array CHOOSING_SECONDS = [10, 15, 20, 30, 45, 60];
@@ -370,11 +357,10 @@ class GamePlay extends Model
             'spygrid_grid_size' => 'integer',
             'spygrid_clue_seconds' => 'integer',
             'spygrid_guessing_seconds' => 'integer',
-            'launches_at' => 'datetime',
+            'opened_at' => 'datetime',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'end_reason' => GamePlayEndReason::class,
-            'deserted_since' => 'datetime',
             'paused_at' => 'datetime',
             'frozen_at' => 'datetime',
         ];
@@ -515,6 +501,7 @@ class GamePlay extends Model
 
             $isOpening = true;
             $play = new self($game->only(Game::ROOM_SETTINGS));
+            $play->forceFill(['opened_at' => now()]);
             $play->game()->associate($game)->save();
             $words = $play->wordsOf($game)->map(fn (array $word): array => [
                 'id' => (string) Str::uuid7(),
@@ -1277,20 +1264,17 @@ class GamePlay extends Model
     }
 
     /**
-     * Launches or ends the play, then moves its turns on, as due; returns whether anything changed.
+     * Moves the turns of a running play on, as due; returns whether anything changed.
      */
     private function applyRules(): bool
     {
-        if ($this->isEnded() || $this->isFrozen()) {
+        if ($this->isEnded() || $this->isFrozen() || $this->status !== GamePlayStatus::Playing) {
             return false;
         }
-        $hasChanged = $this->applyLifecycle();
-        if ($this->status !== GamePlayStatus::Playing) {
-            return $hasChanged;
-        }
+        $hasChanged = false;
         if ($this->isPaused()) {
             if (! $this->isOrganizerAbsent()) {
-                return $hasChanged;
+                return false;
             }
             $this->unpause();
             $hasChanged = true;
@@ -1313,98 +1297,6 @@ class GamePlay extends Model
         }
 
         return $this->advanceTurns() || $hasChanged;
-    }
-
-    /**
-     * Ends the play when its game ends by itself, or once its room was deserted for a while after the estimated end of
-     * the game, and launches it by itself in time (see `applyAutomaticLaunch()`);
-     * returns whether it changed.
-     */
-    private function applyLifecycle(): bool
-    {
-        $game = $this->game;
-        if (! $game->automaticEndAt()->isFuture()) {
-            $this->end(GamePlayEndReason::TimeLimit);
-
-            return true;
-        }
-        if ($this->endIfDeserted()) {
-            return true;
-        }
-        if ($this->status === GamePlayStatus::Lobby) {
-            return $this->applyAutomaticLaunch();
-        }
-
-        return false;
-    }
-
-    /**
-     * Once enough players are connected, the waiting room counts down (`launches_at`) to the moment its play launches
-     * by itself: at the scheduled time when the organizer is absent, or AUTOMATIC_START_MINUTES_AFTER after the
-     * scheduled time when the organizer is connected. Clears the countdown when fewer than the required players remain.
-     */
-    private function applyAutomaticLaunch(): bool
-    {
-        if (! $this->canLaunch()) {
-            if ($this->launches_at === null) {
-                return false;
-            }
-            $this->forceFill(['launches_at' => null])->save();
-
-            return true;
-        }
-        $isOrganizerConnected = in_array($this->game->organizer_id, $this->connectedParticipants()->modelKeys(), true);
-        $target = $isOrganizerConnected
-            ? $this->game->scheduled_at->copy()->addMinutes(self::AUTOMATIC_START_MINUTES_AFTER)
-            : $this->game->scheduled_at->copy();
-
-        if ($this->launches_at === null || ! $this->launches_at->equalTo($target)) {
-            if ($target->lte(now())) {
-                $this->launch();
-
-                return true;
-            }
-            $this->forceFill(['launches_at' => $target])->save();
-            AdvanceGamePlay::dispatch($this)->delay($target);
-
-            return true;
-        }
-        if ($this->launches_at->isFuture()) {
-            return false;
-        }
-        $this->launch();
-
-        return true;
-    }
-
-    /**
-     * Once the estimated end of the game passed, ends the play when its room was deserted, its organizer absent and a
-     * single player or none connected, for DESERTED_MINUTES (`deserted_since`); returns whether it ended.
-     */
-    private function endIfDeserted(): bool
-    {
-        $isDeserted = ! $this->game->ends_at->isFuture()
-            && $this->isOrganizerAbsent()
-            && $this->connectedParticipants()->count() <= 1;
-        if (! $isDeserted) {
-            if ($this->deserted_since !== null) {
-                $this->forceFill(['deserted_since' => null])->save();
-            }
-
-            return false;
-        }
-        if ($this->deserted_since === null) {
-            $this->forceFill(['deserted_since' => now()])->save();
-
-            return false;
-        }
-        if ($this->deserted_since->lte(now()->subMinutes(self::DESERTED_MINUTES))) {
-            $this->end(GamePlayEndReason::Deserted);
-
-            return true;
-        }
-
-        return false;
     }
 
     /**
@@ -1444,21 +1336,7 @@ class GamePlay extends Model
     private function shiftDeadlines(int $pausedFor): bool
     {
         if ($this->status === GamePlayStatus::Lobby) {
-            if ($this->launches_at === null) {
-                return false;
-            }
-            $launchesAt = $this->launches_at->copy()->addMilliseconds($pausedFor);
-            $game = $this->game;
-            $game->forceFill([
-                'scheduled_at' => $game->scheduled_at->copy()->addMilliseconds($pausedFor),
-                'ends_at' => $game->ends_at->copy()->addMilliseconds($pausedFor),
-            ])->save();
-            $this->forceFill(['launches_at' => $launchesAt])->save();
-            if ($launchesAt->isFuture()) {
-                AdvanceGamePlay::dispatch($this)->delay($launchesAt);
-            }
-
-            return true;
+            return false;
         }
         if ($this->mode === GameMode::Telephone) {
             return app(TelephoneEngine::class)->unpause($this, $pausedFor);
@@ -1541,7 +1419,7 @@ class GamePlay extends Model
 
     private function launch(): void
     {
-        $this->forceFill(['status' => GamePlayStatus::Playing, 'launches_at' => null, 'started_at' => now()])->save();
+        $this->forceFill(['status' => GamePlayStatus::Playing, 'started_at' => now()])->save();
         if ($this->mode === GameMode::Telephone) {
             app(TelephoneEngine::class)->startRound($this);
 
@@ -1804,8 +1682,6 @@ class GamePlay extends Model
             'status' => GamePlayStatus::Ended,
             'ended_at' => now(),
             'end_reason' => $reason,
-            'deserted_since' => null,
-            'launches_at' => null,
             'paused_at' => null,
             'frozen_at' => null,
         ])->save();

@@ -65,6 +65,16 @@ class GamePlayController extends Controller
     }
 
     /**
+     * The organizer opens the room of a game played on Gribouille.
+     */
+    public function open(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('openPlay', $game);
+
+        return new GamePlayResource(GamePlay::open($game));
+    }
+
+    /**
      * The organizer launches the play, once two players are in the room.
      */
     public function start(Request $request, Game $game): GamePlayResource

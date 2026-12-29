@@ -628,6 +628,8 @@ export interface Game {
         play: boolean;
         /** Whoever sees the game watches its room, a player too (on another screen). */
         watch: boolean;
+        /** The organizer opens the room of the game while it is not open yet. */
+        open_play: boolean;
         /** The organizer launches or ends the play of the open room. */
         manage_play: boolean;
     };
@@ -1129,7 +1131,9 @@ export interface GamePlay {
     game_id: string;
     status: GamePlayStatus;
     mode: GameMode;
+    capacity?: number;
     settings: GameRoomSettings;
+    opened_at: string | null;
     started_at: string | null;
     ended_at: string | null;
     end_reason: GamePlayEndReason | null;
@@ -1137,8 +1141,6 @@ export interface GamePlay {
     paused_at: string | null;
     /** When the timer was frozen via CLI without blocking play; null while it goes on. */
     frozen_at: string | null;
-    /** When the waiting room launches its play by itself (its organizer absent, two players there); null otherwise. */
-    launches_at: string | null;
     participants: GamePlayParticipant[];
     /** The spectators watching the room, its players left out. */
     spectators: GamePlaySpectator[];

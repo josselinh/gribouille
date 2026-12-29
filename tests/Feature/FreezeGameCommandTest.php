@@ -90,50 +90,6 @@ class FreezeGameCommandTest extends TestCase
             ->assertFailed();
     }
 
-    public function test_freeze_stops_the_lobby_countdown_and_unfreeze_shifts_launches_at(): void
-    {
-        Event::fake([GamePlayUpdated::class]);
-
-        $organizer = User::factory()->create();
-        $first = User::factory()->create();
-        $second = User::factory()->create();
-        $group = WordGroup::factory()->public()->createdBy($organizer)->create();
-        Word::factory()->for($group)->create(['name' => 'apple']);
-
-        $game = Game::factory()
-            ->onGribouille()
-            ->organizedBy($organizer)
-            ->on($group)
-            ->create([
-                'scheduled_at' => now()->addMinutes(2),
-                'ends_at' => now()->addHour(),
-                'score_threshold' => -1,
-            ]);
-        $game->players()->attach([$first->id, $second->id]);
-
-        $play = GamePlay::open($game);
-        $play->markPresent($first);
-        $play->markPresent($second);
-        $this->assertNotNull($play->launches_at);
-        $originalLaunchesAt = $play->launches_at->copy();
-
-        $this->artisan('games:freeze', ['game' => $game->id])
-            ->assertSuccessful();
-
-        $this->travel(300)->seconds();
-        $play->refresh();
-        $play->progress();
-        $this->assertSame(GamePlayStatus::Lobby, $play->fresh()->status);
-
-        $this->artisan('games:freeze', ['game' => $game->id, '--unfreeze' => true])
-            ->assertSuccessful();
-
-        $play->refresh();
-        $this->assertFalse($play->isFrozen());
-        $this->assertTrue($play->launches_at->greaterThan($originalLaunchesAt->copy()->addSeconds(290)));
-        $this->assertTrue($play->launches_at->isFuture());
-    }
-
     public function test_unfreeze_fails_when_game_is_not_frozen(): void
     {
         [$game] = $this->startedGuessingGame(['apple']);

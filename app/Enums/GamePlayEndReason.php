@@ -10,9 +10,9 @@ enum GamePlayEndReason: string
     /** The organizer ended it. */
     case Organizer = 'organizer';
 
-    /** Once the estimated end of the game passed, its room was deserted for a while (`GamePlay::DESERTED_MINUTES`). */
+    /** Legacy: the room was deserted after the estimated end of the game (no longer triggered). */
     case Deserted = 'deserted';
 
-    /** The game had been past its estimated end for too long (`Game::AUTOMATIC_END_HOURS_AFTER`). */
+    /** Legacy: the game was past its estimated end for too long (no longer triggered). */
     case TimeLimit = 'time_limit';
 }

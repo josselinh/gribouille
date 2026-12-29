@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Api;
 
+use App\Enums\GamePlayStatus;
 use App\Enums\GameReminderTime;
 use App\Enums\Locale;
 use App\Models\Game;
@@ -467,24 +468,33 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.word_settings', ['score_threshold' => -1]);
     }
 
-    public function test_the_rules_of_a_game_no_longer_change_once_its_room_is_open(): void
+    public function test_the_rules_of_a_game_change_in_lobby_and_lock_once_launched(): void
     {
         $game = Game::factory()->startingAt(now()->addMinutes(20))->create(['turn_seconds' => 80]);
-        $edit = fn (): array => [
+        $edit = fn (int $turnSeconds): array => [
             'title' => 'Renamed',
             'visibility' => 'public',
             'capacity' => 8,
-            ...$this->placePayload(['turn_seconds' => 60, 'word_choices' => 2, 'revealed_letters' => 1, 'shows_first_letter' => false, 'shows_word_group' => false]),
+            ...$this->placePayload(['turn_seconds' => $turnSeconds, 'word_choices' => 2, 'revealed_letters' => 1, 'shows_first_letter' => false, 'shows_word_group' => false]),
         ];
         $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', true);
 
-        GamePlay::open($game);
+        $play = GamePlay::open($game);
 
-        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', false);
-        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit())
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', true);
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit(60))
             ->assertOk()
             ->assertJsonPath('data.title', 'Renamed')
-            ->assertJsonPath('data.room.turn_seconds', 80);
+            ->assertJsonPath('data.room.turn_seconds', 60);
+        $this->assertSame(60, $play->fresh()->turn_seconds);
+
+        $play->forceFill(['status' => GamePlayStatus::Playing, 'started_at' => now()])->save();
+
+        $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")->assertJsonPath('data.can.edit_rules', false);
+        $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit(45))
+            ->assertOk()
+            ->assertJsonPath('data.room.turn_seconds', 60);
+        $this->assertSame(60, $play->fresh()->turn_seconds);
     }
 
     public function test_the_organizer_cancels_a_game(): void
@@ -578,17 +588,17 @@ class GameControllerTest extends TestCase
         $this->assertTrue($game->play()->firstOrFail()->isEnded());
     }
 
-    public function test_a_game_its_organizer_does_not_end_is_over_hours_after_its_estimated_end(): void
+    public function test_a_game_its_organizer_does_not_end_stays_ongoing_past_its_estimated_end(): void
     {
         $game = Game::factory()->startingAt(now()->subHour())->create();
 
-        $this->travelTo($game->ends_at->copy()->addHours(Game::AUTOMATIC_END_HOURS_AFTER)->subMinute());
+        $this->travelTo($game->ends_at->copy()->addHours(10));
         $this->getJson('/api/games?status=ongoing')->assertJsonPath('data.*.id', [$game->id]);
+        $this->getJson('/api/games?status=past')->assertJsonCount(0, 'data');
 
-        $this->travel(1)->minutes();
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/end")->assertOk();
         $this->getJson('/api/games?status=ongoing')->assertJsonCount(0, 'data');
         $this->getJson('/api/games?status=past')->assertJsonPath('data.*.id', [$game->id]);
-        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/end")->assertForbidden();
     }
 
     public function test_a_game_past_its_estimated_end_is_edited_without_changing_its_duration_and_told_again_after_a_new_one(): void
@@ -599,6 +609,7 @@ class GameControllerTest extends TestCase
             'visibility' => 'public',
             'capacity' => 8,
             'duration_minutes' => $durationMinutes,
+            ...$this->placePayload(),
         ];
 
         $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}", $edit(60))->assertOk();
@@ -739,7 +750,7 @@ class GameControllerTest extends TestCase
             ->assertJsonPath('data.title', 'Food night')
             ->assertJsonPath('data.capacity', 10)
             ->assertJsonPath('data.duration_minutes', 180)
-            ->assertJsonPath('data.room.turn_seconds', 80);
+            ->assertJsonPath('data.room.turn_seconds', 120);
         $this->assertTrue($start->equalTo($game->fresh()->scheduled_at));
         $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/reschedule", $this->payload())
             ->assertForbidden()
@@ -916,8 +927,8 @@ class GameControllerTest extends TestCase
 
     public function test_sorts_the_past_games_the_most_recent_first_only_when_they_are_alone(): void
     {
-        $older = Game::factory()->startingAt(now()->subDays(3))->create();
-        $recent = Game::factory()->startingAt(now()->subDays(2))->create();
+        $older = Game::factory()->startingAt(now()->subDays(3))->create(['ended_at' => now()->subDays(3)->addHour()]);
+        $recent = Game::factory()->startingAt(now()->subDays(2))->create(['ended_at' => now()->subDays(2)->addHour()]);
         $upcoming = Game::factory()->startingAt(now()->addDay())->create();
 
         $this->getJson('/api/games?status=past')->assertJsonPath('data.*.id', [$recent->id, $older->id]);
@@ -927,7 +938,7 @@ class GameControllerTest extends TestCase
     public function test_lists_the_past_and_cancelled_games_a_user_played_the_most_recent_first(): void
     {
         $user = User::factory()->create();
-        $older = Game::factory()->startingAt(now()->subDays(3))->create();
+        $older = Game::factory()->startingAt(now()->subDays(3))->create(['ended_at' => now()->subDays(3)->addHour()]);
         $moved = Game::factory()->startingAt(now()->addDays(2))->create();
         $recent = Game::factory()->past()->create();
         foreach ([$older, $moved, $recent] as $game) {

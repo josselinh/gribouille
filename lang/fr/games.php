@@ -17,6 +17,7 @@ return [
     'share_public' => 'Une partie publique n’a pas besoin de lien de partage : tout le monde peut la voir.',
     'play' => [
         'not_open' => 'Le salon de cette partie n’est pas ouvert.',
+        'already_open' => 'Le salon de cette partie est déjà ouvert.',
         'anonymous_player' => 'Joueur :number',
         'cannot_launch' => 'La partie commence dès que deux joueurs sont dans le salon.',
         'cannot_pause' => 'La partie ne peut être mise en pause que pendant qu’elle se joue.',
@@ -96,7 +97,7 @@ return [
         ],
         'overtime' => [
             'subject' => 'Votre partie « :name » dépasse sa fin estimée',
-            'line' => 'Votre partie « :name » du :date devait normalement se terminer à :time. Une fois finie, terminez-la depuis sa page : elle reste en cours jusque-là, au plus :hours heures après sa fin estimée.',
+            'line' => 'Votre partie « :name » du :date devait normalement se terminer à :time. Une fois finie, terminez-la depuis sa page : elle reste en cours jusque-là.',
         ],
         'full' => [
             'subject' => 'Votre partie « :name » est complète',

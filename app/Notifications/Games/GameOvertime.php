@@ -14,8 +14,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 
 /**
- * Tells the organizer of a game that it went past its estimated end: it stays ongoing until they end it from its page,
- * or until it ends by itself (`Game::AUTOMATIC_END_HOURS_AFTER`).
+ * Tells the organizer of a game that it went past its estimated end: it stays ongoing until they end it from its page.
  *
  * Dropped when the game was deleted before it was sent.
  */
@@ -53,7 +52,6 @@ class GameOvertime extends Notification implements ShouldQueue
             'name' => $this->game->title,
             'date' => $this->game->formattedStart(),
             'time' => $this->game->ends_at->copy()->setTimezone($this->game->timezone)->locale(app()->getLocale())->isoFormat('LT'),
-            'hours' => Game::AUTOMATIC_END_HOURS_AFTER,
         ];
 
         return (new MailMessage)

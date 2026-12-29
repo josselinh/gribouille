@@ -5,10 +5,12 @@ namespace App\Models;
 use App\Enums\GameInterceptClueRevealMode;
 use App\Enums\GameMode;
 use App\Enums\GamePlayEndReason;
+use App\Enums\GamePlayStatus;
 use App\Enums\GameReminderTime;
 use App\Enums\GameStatus;
 use App\Enums\Locale;
 use App\Enums\Visibility;
+use App\Events\GamePlayUpdated;
 use App\Jobs\NotifyGameAlerts;
 use App\Models\Builders\GameBuilder;
 use App\Models\Concerns\HasGeneratedTitle;
@@ -145,11 +147,8 @@ class Game extends Model
     /** How many groups the words of a game come from, at most. */
     public const int MAX_WORD_GROUPS = 50;
 
-    /** How long after its estimated end a game its organizer did not end is over. */
-    public const int AUTOMATIC_END_HOURS_AFTER = 3;
-
     /**
-     * How long before the start the room opens by itself (`GamePlay::OPENS_MINUTES_BEFORE`), and its rules no longer change.
+     * How long before the start the game's rules no longer change (`GamePlay::OPENS_MINUTES_BEFORE`).
      */
     public const int LINK_OPENS_MINUTES_BEFORE = 10;
 
@@ -365,13 +364,34 @@ class Game extends Model
                 $this->wordGroups()->withCount('words')->get(),
             );
         }
-        DB::transaction(function () use ($attributes): void {
+        $updatedLobbyPlay = DB::transaction(function () use ($attributes): ?GamePlay {
             $this->fill($attributes);
             if ($this->isDirty('ends_at')) {
                 $this->overtime_notified_at = null;
             }
             $this->save();
+
+            $play = $this->play()->first();
+            if ($play !== null && $play->status === GamePlayStatus::Lobby) {
+                $settings = array_diff(self::ROOM_SETTINGS, ['mode']);
+                $play->forceFill($this->only($settings));
+                $playDirty = $play->isDirty();
+                if ($playDirty) {
+                    $play->save();
+                }
+                if ($playDirty || $this->wasChanged('capacity')) {
+                    $play->setRelation('game', $this);
+
+                    return $play;
+                }
+            }
+
+            return null;
         });
+
+        if ($updatedLobbyPlay !== null) {
+            GamePlayUpdated::dispatch($updatedLobbyPlay);
+        }
     }
 
     /**
@@ -568,19 +588,11 @@ class Game extends Model
     }
 
     /**
-     * Whether the game is over: ended (by its organizer, or with its room), or long enough after its estimated end.
+     * Whether the game is over: ended by its organizer.
      */
     public function isOver(): bool
     {
-        return $this->ended_at !== null || ! $this->automaticEndAt()->isFuture();
-    }
-
-    /**
-     * When the game is over if its organizer does not end it.
-     */
-    public function automaticEndAt(): CarbonImmutable
-    {
-        return $this->ends_at->toImmutable()->addHours(self::AUTOMATIC_END_HOURS_AFTER);
+        return $this->ended_at !== null;
     }
 
     public function status(): GameStatus
@@ -602,12 +614,14 @@ class Game extends Model
     }
 
     /**
-     * Whether its place and rules no longer change: from shortly before the start, when its players see its link or its
-     * room opens (LINK_OPENS_MINUTES_BEFORE), or once its room opened, which took them.
+     * Whether its rules no longer change: once its play has been launched (or ended).
+     * They stay editable while the room is not open yet or still in the waiting room.
      */
     public function hasLockedRules(): bool
     {
-        return now()->greaterThanOrEqualTo($this->roomOpensAt()) || $this->play()->exists();
+        $play = $this->play;
+
+        return $play !== null && $play->status !== GamePlayStatus::Lobby;
     }
 
     public function isActive(): bool

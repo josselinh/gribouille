@@ -23,12 +23,9 @@ export const GAME_DEFAULT_DURATION_MINUTES = 60;
 export const GAME_MAX_MONTHS_AHEAD = 3;
 export const GAME_DESCRIPTION_MAX_LENGTH = 500;
 /**
- * How long before the start the room opens by itself and the game's rules no longer change (`GamePlay::OPENS_MINUTES_BEFORE`).
+ * How long before the start the game's rules no longer change (`GamePlay::OPENS_MINUTES_BEFORE`).
  */
 export const ROOM_OPENS_MINUTES_BEFORE = 10;
-
-/** How long after the start the play launches by itself while its organizer is away (`GamePlay::AUTOMATIC_START_MINUTES_AFTER`). */
-export const ROOM_LAUNCHES_MINUTES_AFTER = 5;
 
 /** The settings of a room on Gribouille offered, matching `App\Models\GamePlay`. */
 export const ROOM_TURN_SECONDS = [30, 45, 60, 80, 100, 120, 150, 180, 240] as const;
@@ -233,4 +230,69 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
         spygrid_clue_seconds: settings.spygrid_clue_seconds,
         spygrid_guessing_seconds: settings.spygrid_guessing_seconds,
     };
+}
+
+/** Human-readable list of a room's configured rules, shared by the game page and the waiting room dialog. */
+export function formatRoomRules(
+    room: GameRoomSettings,
+    t: (key: string, values?: Record<string, unknown>, plural?: number) => string,
+): string[] {
+    if (room.mode === 'telephone') {
+        return [
+            t('games.rules.modeTelephone'),
+            t('games.rules.drawSeconds', { n: room.turn_seconds }),
+            t('games.rules.descriptionSeconds', { n: room.description_seconds }),
+            room.max_chain_steps !== null
+                ? t('games.rules.maxChainSteps', { n: room.max_chain_steps })
+                : t('games.rules.unlimitedChainSteps'),
+            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
+    if (room.mode === 'spygrid') {
+        return [
+            t('games.rules.modeSpygrid'),
+            t('games.rules.spygridGridSize', { n: room.spygrid_grid_size }),
+        ];
+    }
+    if (room.mode === 'mimic') {
+        return [
+            t('games.rules.modeMimic'),
+            t('games.rules.mimicGridSize', { n: room.mimic_grid_size }),
+            t('games.rules.mimicClueLaps', { n: room.mimic_clue_laps }, room.mimic_clue_laps),
+            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
+    if (room.mode === 'intercept') {
+        return [
+            t('games.rules.modeIntercept'),
+            t('games.rules.interceptRounds', { n: room.intercept_rounds }, room.intercept_rounds),
+            t('games.rules.interceptCluesCount', { n: room.intercept_clues_count }),
+            t('games.rules.interceptMaxGuesses', { n: room.intercept_max_guesses }, room.intercept_max_guesses),
+            room.intercept_clue_reveal_mode === 'all'
+                ? t('games.rules.interceptRevealAll')
+                : t('games.rules.interceptRevealOneByOne'),
+            t('games.rules.interceptGuessersPerTeam', { n: room.intercept_guessers_per_team }, room.intercept_guessers_per_team),
+            room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
+    if (room.mode === 'impostor') {
+        return [
+            t('games.rules.modeImpostor'),
+            t('games.rules.impostorTurnSeconds', { n: room.turn_seconds }),
+            t('games.rules.impostorLaps', { n: room.impostor_laps }, room.impostor_laps),
+            t('games.rules.votingSeconds', { n: room.voting_seconds }),
+            t('games.rules.guessingSeconds', { n: room.guessing_seconds }),
+            room.shows_word_group ? t('games.rules.showsWordGroupImpostor') : null,
+        ].filter((rule): rule is string => rule !== null);
+    }
+
+    return [
+        t('games.rules.turnSeconds', { n: room.turn_seconds }),
+        room.word_choices > 0 ? t('games.rules.choosingSeconds', { n: room.choosing_seconds }) : null,
+        room.word_choices === 0 ? t('games.rules.randomWord') : t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),
+        t('games.rules.revealedLetters', { n: room.revealed_letters }, room.revealed_letters),
+        room.shows_first_letter ? t('games.rules.showsFirstLetter') : null,
+        room.shows_word_group ? t('games.rules.showsWordGroup') : null,
+        room.only_organizer_draws ? t('games.rules.onlyOrganizerDraws') : null,
+    ].filter((rule): rule is string => rule !== null);
 }

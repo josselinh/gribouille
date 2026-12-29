@@ -147,6 +147,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
         // The room of a game played on Gribouille, its play, and the drawings of its gallery.
         Route::controller(GamePlayController::class)->prefix('games/{game}/play')->name('games.play.')->group(function () {
             Route::get('/', 'show')->name('show');
+            Route::post('/', 'open')->name('open');
             Route::post('start', 'start')->name('start');
             Route::post('end', 'end')->name('end');
             Route::post('pause', 'pause')->name('pause');

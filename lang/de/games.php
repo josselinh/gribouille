@@ -17,6 +17,7 @@ return [
     'share_public' => 'Ein öffentliches Spiel braucht keinen Teilen-Link: Alle können es sehen.',
     'play' => [
         'not_open' => 'Der Raum dieses Spiels ist nicht geöffnet.',
+        'already_open' => 'Der Raum dieses Spiels ist bereits geöffnet.',
         'anonymous_player' => 'Spieler :number',
         'cannot_launch' => 'Das Spiel beginnt, sobald zwei Spieler im Raum sind.',
         'cannot_pause' => 'Das Spiel kann nur pausiert werden, während es läuft.',
@@ -96,7 +97,7 @@ return [
         ],
         'overtime' => [
             'subject' => 'Dein Spiel „:name“ dauert länger als geplant',
-            'line' => 'Dein Spiel „:name“ am :date sollte voraussichtlich um :time enden. Beende es auf seiner Seite, sobald es vorbei ist: Bis dahin läuft es weiter, höchstens :hours Stunden nach dem geplanten Ende.',
+            'line' => 'Dein Spiel „:name“ am :date sollte voraussichtlich um :time enden. Beende es auf seiner Seite, sobald es vorbei ist: Bis dahin läuft es weiter.',
         ],
         'full' => [
             'subject' => 'Dein Spiel „:name“ ist voll',

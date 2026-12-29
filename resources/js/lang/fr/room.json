@@ -31,7 +31,8 @@
         "settingsOnlyOrganizerDraws": "Seul l’organisateur dessine",
         "settingsTelephone": "{draw} s pour dessiner · {describe} s pour décrire",
         "settingsImpostor": "{seconds} s par trait · {laps} tours",
-        "players": "Joueurs : {connected} connectés sur {registered} inscrits",
+        "players": "Joueurs : {connected}/{max}",
+        "waitingRegistered": "En attente de {count} joueur inscrit | En attente de {count} joueurs inscrits",
         "notThere": "pas encore là",
         "start": "Lancer la partie",
         "countdown": "La partie commence dans {time}",
@@ -175,13 +176,14 @@
         "message": "Le salon se ferme pour tout le monde ; le classement et les dessins restent sur la page de la partie."
     },
     "join": {
-        "how": "Le salon s’ouvre seul {minutes} minutes avant le début. Seuls les joueurs inscrits jouent ; quiconque voit la partie peut la regarder, sur une télévision par exemple.",
+        "how": "L’organisateur ouvre le salon. Seuls les joueurs inscrits jouent ; quiconque voit la partie peut la regarder, sur une télévision par exemple.",
         "howWords": "Les mots des groupes peuvent varier d’ici l’ouverture du salon.",
+        "open": "Ouvrir le salon",
         "enter": "Rejoindre pour jouer",
         "watch": "Rejoindre pour regarder",
         "watchTv": "Regarder en lecture seule (TV)",
         "notYet": "Salon pas encore ouvert",
-        "howLaunch": "La partie démarre quand l’organisateur la lance. S’il est absent, elle démarre seule {minutes} minutes après l’heure de début, dès que deux joueurs sont là, après un compte à rebours.",
+        "howLaunch": "La partie démarre quand l’organisateur la lance.",
         "howNotified": "Les inscrits sont prévenus à l’ouverture du salon, en plus du rappel qu’ils choisissent."
     },
     "results": {

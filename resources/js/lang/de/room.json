@@ -31,7 +31,8 @@
         "settingsOnlyOrganizerDraws": "Nur der Organisator zeichnet",
         "settingsTelephone": "{draw} s zum Zeichnen · {describe} s zum Beschreiben",
         "settingsImpostor": "{seconds} s pro Strich · {laps} Runden",
-        "players": "Spieler: {connected} verbunden von {registered} angemeldeten",
+        "players": "Spieler: {connected}/{max}",
+        "waitingRegistered": "Warten auf {count} angemeldeten Spieler | Warten auf {count} angemeldete Spieler",
         "notThere": "noch nicht da",
         "start": "Spiel starten",
         "countdown": "Das Spiel beginnt in {time}",
@@ -175,13 +176,14 @@
         "message": "Der Raum schließt sich für alle; Rangliste und Zeichnungen bleiben auf der Seite des Spiels."
     },
     "join": {
-        "how": "Der Raum öffnet sich {minutes} Minuten vor dem Start von selbst. Nur angemeldete Spieler spielen; wer das Spiel sieht, kann zuschauen, zum Beispiel auf einem Fernseher.",
+        "how": "Der Organisator öffnet den Raum. Nur angemeldete Spieler spielen; wer das Spiel sieht, kann zuschauen, zum Beispiel auf einem Fernseher.",
         "howWords": "Die Wörter der Gruppen können sich bis zum Öffnen des Raums ändern.",
+        "open": "Raum öffnen",
         "enter": "Mitspielen",
         "watch": "Zuschauen",
         "watchTv": "Nur lesend zuschauen (TV)",
         "notYet": "Raum noch nicht geöffnet",
-        "howLaunch": "Das Spiel beginnt, wenn der Organisator es startet. Ist er nicht da, startet es von selbst {minutes} Minuten nach der Startzeit, sobald zwei Spieler da sind, nach einem Countdown.",
+        "howLaunch": "Das Spiel beginnt, wenn der Organisator es startet.",
         "howNotified": "Angemeldete Spieler werden benachrichtigt, wenn der Raum öffnet, zusätzlich zu der Erinnerung, die sie wählen."
     },
     "results": {

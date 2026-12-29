@@ -12,7 +12,7 @@ It runs at <https://gribouille.josselinh.fr/>.
 
 - **Word groups and collections**: gather words in groups, and groups in collections, in English, French or German.
 - **Collaboration**: open a group or a collection to contributions from everyone, or only from the people you invite; the words you add stay yours to rename or delete.
-- **Planned games**: plan a game on groups of words, on a date, public or shared by a private link, to be played on Gribouille, on Skribbl.io or elsewhere; players find it in "Find a game" (or save alerts on their filters to be notified of new matching games), register, choose a reminder and are told when its room opens or its link comes, shortly before it starts; its organizer ends it when it is over.
+- **Planned games**: plan a game on groups of words, on a date, public or shared by a private link, to be played on Gribouille, on Skribbl.io or elsewhere; players find it in "Find a game" (or save alerts on their filters to be notified of new matching games), register, choose a reminder and are told when its organizer opens the room; its organizer launches and ends it when they like.
 - **Play on Gribouille**: the room of a game opens on the site, in real time, in six modes (**Draw & guess**, **Telephone**, **Impostor**, **Intercept**, **Mimic**, and **Spy Grid**): players draw, guess, describe, vote, give clues, and reveal results together with points, a ranking, a gallery of the drawings, a pause that turns the room into a big chat, quick reactions for spectators and players who found the word, PNG capture of the current drawing, and votes to exclude a player or report a drawing. Drawers get a colour palette with dark, normal and light shades, undo and redo, and can place the tools on the right, left or both sides of the canvas. Each player gets a screen made for their role, on a computer as on a phone.
 - **Export for Skribbl.io and elsewhere**: the organizer exports the words of a game, a comma-separated list ready to paste, with duplicate removal, shuffling, a random selection that fits Skribbl.io's limit, and the option to leave out the words voted down.
 - **Spectators**: watch a game without playing it, and comment on it with the other spectators, out of the players' sight.
@@ -134,7 +134,7 @@ The rooms of the games and the notifications need three more processes besides V
 ```sh
 ./vendor/bin/sail artisan reverb:start      # WebSocket server, published on port 8080
 ./vendor/bin/sail artisan queue:work        # Jobs: emails, notifications, deadlines of the rooms
-./vendor/bin/sail artisan schedule:work     # Scheduled tasks: reminders, digests, opening and moving on the rooms
+./vendor/bin/sail artisan schedule:work     # Scheduled tasks: reminders, digests, and moving on the rooms
 ```
 
 Jobs go to a queue stored in the database (`jobs` table). `./vendor/bin/sail composer run dev` starts Reverb, a queue worker, the scheduler, the logs and Vite in a single terminal instead, if none of them is running yet. Without Reverb, the pages still work, but the rooms of the games stay on "Reconnecting" and the bell's badge only updates when the page is reloaded.

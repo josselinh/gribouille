@@ -129,6 +129,20 @@ class GamePolicy
     }
 
     /**
+     * The organizer opens the room of an active game while it is not open yet.
+     */
+    public function openPlay(User $user, Game $game): Response
+    {
+        $response = $this->manageActive($user, $game);
+
+        return match (true) {
+            $response->denied() => $response,
+            $game->play !== null => Response::deny(__('games.play.already_open')),
+            default => Response::allow(),
+        };
+    }
+
+    /**
      * The organizer launches, pauses, resumes or ends the play of its room while it is open (launching it also needs two
      * players and words, checked by `GamePlay::canLaunch()`).
      */
