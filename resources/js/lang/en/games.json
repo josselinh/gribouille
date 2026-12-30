@@ -20,7 +20,10 @@
     "modes": {
         "guessing": "Draw & guess",
         "telephone": "Telephone",
-        "impostor": "Impostor"
+        "impostor": "Impostor",
+        "intercept": "Intercept",
+        "mimic": "Mimic",
+        "spygrid": "Spy Grid"
     },
     "moved": "Moved",
     "organizedBy": "Organized by {user}",
@@ -358,7 +361,10 @@
                 "legend": "Mode:",
                 "guessing": "Draw & guess",
                 "telephone": "Telephone",
-                "impostor": "Impostor"
+                "impostor": "Impostor",
+                "intercept": "Intercept",
+                "mimic": "Mimic",
+                "spygrid": "Spy Grid"
             },
             "drawers": {
                 "legend": "Who draws:",
@@ -410,7 +416,7 @@
         "forbidden": "Only the organizer can manage this game.",
         "started": "The game has started: its date and rules no longer change. Its duration can still be adjusted.",
         "closed": "This game is over or cancelled: it can no longer be changed.",
-        "over": "This game is over: only its visibility can still change.",
+        "over": "This game is over: only its title, description and visibility can still change.",
         "sections": {
             "ending": "End, leave or delete the game",
             "sharing": "Sharing"

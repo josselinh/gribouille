@@ -20,7 +20,10 @@
     "modes": {
         "guessing": "你画我猜",
         "telephone": "传话画画",
-        "impostor": "绘画卧底"
+        "impostor": "绘画卧底",
+        "intercept": "截击线索",
+        "mimic": "拟态",
+        "spygrid": "特工网格"
     },
     "moved": "已改期",
     "organizedBy": "由 {user} 组织",
@@ -358,7 +361,10 @@
                 "legend": "模式：",
                 "guessing": "你画我猜",
                 "telephone": "传话画画",
-                "impostor": "绘画卧底"
+                "impostor": "绘画卧底",
+                "intercept": "截击线索",
+                "mimic": "拟态",
+                "spygrid": "特工网格"
             },
             "drawers": {
                 "legend": "谁来画：",
@@ -410,7 +416,7 @@
         "forbidden": "只有组织者可以管理这场游戏。",
         "started": "游戏已经开始：日期和规则不再更改。时长仍可调整。",
         "closed": "这场游戏已结束或已取消：无法再修改。",
-        "over": "这场游戏已结束：只能再更改其可见性。",
+        "over": "这场游戏已结束：只能再更改其标题、说明和可见性。",
         "sections": {
             "ending": "结束、退出或删除游戏",
             "sharing": "分享"

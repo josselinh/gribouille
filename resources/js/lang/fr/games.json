@@ -20,7 +20,10 @@
     "modes": {
         "guessing": "Dessiner & deviner",
         "telephone": "Téléphone arabe",
-        "impostor": "Imposteur"
+        "impostor": "Imposteur",
+        "intercept": "Interception",
+        "mimic": "Camouflage",
+        "spygrid": "Grille secrète"
     },
     "moved": "Déplacée",
     "organizedBy": "Organisée par {user}",
@@ -358,7 +361,10 @@
                 "legend": "Mode :",
                 "guessing": "Dessiner & deviner",
                 "telephone": "Téléphone arabe",
-                "impostor": "Imposteur"
+                "impostor": "Imposteur",
+                "intercept": "Interception",
+                "mimic": "Camouflage",
+                "spygrid": "Grille secrète"
             },
             "drawers": {
                 "legend": "Qui dessine :",
@@ -410,7 +416,7 @@
         "forbidden": "Seul l’organisateur peut gérer cette partie.",
         "started": "La partie a commencé : sa date et ses règles ne changent plus. Sa durée peut encore être ajustée.",
         "closed": "Cette partie est terminée ou annulée : elle ne peut plus être modifiée.",
-        "over": "Cette partie est terminée : seule sa visibilité peut encore changer.",
+        "over": "Cette partie est terminée : seuls son titre, sa description et sa visibilité peuvent encore changer.",
         "sections": {
             "ending": "Terminer, quitter ou supprimer la partie",
             "sharing": "Partage"

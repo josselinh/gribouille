@@ -349,6 +349,26 @@ class Game extends Model
     }
 
     /**
+     * Edits the title, description and optionally visibility of a game in any state, without telling its players. An
+     * empty title is generated again (generatedTitle()).
+     *
+     * @param  array<string, mixed>  $attributes  see UpdateGameDetailsRequest
+     */
+    public function editDetails(array $attributes): void
+    {
+        if (blank($attributes['title'] ?? null)) {
+            $attributes['title'] = self::generatedTitle(
+                $this->language,
+                $this->scheduled_at,
+                $this->timezone,
+                $this->wordGroups()->withCount('words')->get(),
+            );
+        }
+
+        $this->update($attributes);
+    }
+
+    /**
      * Edits the details and rules of a game before it ends, without telling its players. An empty title is generated
      * again (generatedTitle()). Its organizer is told again when it goes past a new estimated end.
      *

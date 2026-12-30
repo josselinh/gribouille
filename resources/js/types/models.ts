@@ -617,6 +617,8 @@ export interface Game {
         reschedule: boolean;
         /** The organizer changes its visibility, once over too, unless it is cancelled. */
         change_visibility: boolean;
+        /** The organizer edits its title, description and visibility in any state, once over or cancelled too. */
+        update_details: boolean;
         /** Its rules still change: until it starts or its room opens. */
         edit_rules: boolean;
         delete: boolean;

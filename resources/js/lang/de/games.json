@@ -20,7 +20,10 @@
     "modes": {
         "guessing": "Zeichnen & Raten",
         "telephone": "Stille Post",
-        "impostor": "Hochstapler"
+        "impostor": "Hochstapler",
+        "intercept": "Interception",
+        "mimic": "Mimic",
+        "spygrid": "Spionageraster"
     },
     "moved": "Verschoben",
     "organizedBy": "Organisiert von {user}",
@@ -358,7 +361,10 @@
                 "legend": "Modus:",
                 "guessing": "Zeichnen & Raten",
                 "telephone": "Stille Post",
-                "impostor": "Hochstapler"
+                "impostor": "Hochstapler",
+                "intercept": "Interception",
+                "mimic": "Mimic",
+                "spygrid": "Spionageraster"
             },
             "drawers": {
                 "legend": "Wer zeichnet:",
@@ -410,7 +416,7 @@
         "forbidden": "Nur der Organisator kann dieses Spiel verwalten.",
         "started": "Das Spiel hat begonnen: Datum und Regeln ändern sich nicht mehr. Seine Dauer kann noch angepasst werden.",
         "closed": "Dieses Spiel ist vorbei oder abgesagt: Es kann nicht mehr geändert werden.",
-        "over": "Dieses Spiel ist vorbei: Nur seine Sichtbarkeit kann noch geändert werden.",
+        "over": "Dieses Spiel ist vorbei: Nur Titel, Beschreibung und Sichtbarkeit können noch geändert werden.",
         "sections": {
             "ending": "Spiel beenden, verlassen oder löschen",
             "sharing": "Teilen"

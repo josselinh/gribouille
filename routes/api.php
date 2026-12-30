@@ -134,6 +134,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
         Route::controller(GameController::class)->prefix('games/{game}')->name('games.')->group(function () {
             Route::put('/', 'update')->name('update');
             Route::put('visibility', 'updateVisibility')->name('visibility.update');
+            Route::put('details', 'updateDetails')->name('details.update');
             Route::get('share-link', 'shareLink')->name('share-link');
             Route::post('share-link/regenerate', 'regenerateShareLink')->name('share-link.regenerate');
             Route::get('viewers', 'viewers')->name('viewers.index');
