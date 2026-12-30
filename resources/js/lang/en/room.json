@@ -3,6 +3,7 @@
     "loading": "Entering the room…",
     "backToGame": "Back to the game",
     "leave": {
+        "button": "Leave the room",
         "title": "Leave the room?",
         "message": "You can come back while the game is still running.",
         "confirm": "Leave"
@@ -434,6 +435,53 @@
         "revealTitle": "Reveal",
         "revealDetails": "The word was “{word}” · Impostor: {name}",
         "guessedWord": "Guessed: “{guess}”"
+    },
+    "rules": {
+        "button": "Rules",
+        "howToPlay": "How to play",
+        "settingsTitle": "Room settings",
+        "modes": {
+            "guessing": {
+                "summary": "Take turns drawing a secret word while everyone else tries to guess it in the chat.",
+                "step1": "On your turn, pick a word from the choices (or draw the word assigned to you) and sketch it on the canvas without writing letters.",
+                "step2": "Other players type their guesses in the chat. Close guesses are flagged privately to help you zero in.",
+                "step3": "The faster you guess, the more points you earn (from 100 to 500 pts); the drawer earns the average of the guessers' points."
+            },
+            "telephone": {
+                "summary": "Everyone draws and describes in parallel to build hilarious chains, then reveals each album together.",
+                "step1": "Each player starts a chain with a secret word and draws it before the timer runs out.",
+                "step2": "Chains rotate between players, alternating between describing the previous drawing and drawing the previous description.",
+                "step3": "Once every step is done, reveal each album step by step together and vote on your favourite drawings and descriptions (+50 / −25 pts)."
+            },
+            "impostor": {
+                "summary": "Draw one continuous stroke per turn on a shared canvas while a secret impostor tries to blend in.",
+                "step1": "Everyone sees the secret word except one hidden impostor, who only sees the canvas (and the category if enabled).",
+                "step2": "Players take turns adding a single continuous stroke in their assigned colour. Be clear enough to prove you know the word, without making it too obvious.",
+                "step3": "After the drawing laps, vote secretly for who you think is the impostor. If there is a tie or someone else gets the most votes, the impostor escapes (+200 pts).",
+                "step4": "If the impostor is caught, they get one last chance to guess the secret word (+200 pts). If they miss, every artist wins (+100 pts, plus +50 pts for voting correctly)."
+            },
+            "intercept": {
+                "summary": "Two teams clash with clues: guide your guessers to the secret word while the opponents try to intercept your clues.",
+                "step1": "Each round, one team attacks (clue-givers and guessers) and the other defends. Attacking clue-givers first choose a secret word.",
+                "step2": "Both teams write and select clues for the secret word in parallel — attackers to help their guessers, defenders to anticipate and block the attackers' clues.",
+                "step3": "During confrontation, both teams match identical or equivalent clues. Each intercepted clue scores 1 pt for the defenders (+1 bonus for a clean sweep).",
+                "step4": "Finally, the attacking guessers try to find the word from the remaining clues. Fewer clues or attempts needed means more points for the attacking team."
+            },
+            "mimic": {
+                "summary": "Spot the bluffer on a shared word grid! Give a one-word clue without making the secret word too obvious.",
+                "step1": "Everyone sees the same grid of words. One word is highlighted in green for the insiders, while one hidden mimic sees no highlight and does not know the secret word.",
+                "step2": "Players take turns giving a single clue (the secret word itself is forbidden). Insiders must prove they know the word without giving it away; the mimic must bluff to blend in.",
+                "step3": "After the clue laps, everyone votes secretly for who they suspect is the mimic. If the mimic is not the sole top vote-getter, they escape and win (+2 pts).",
+                "step4": "If caught, the mimic gets one click on the grid to guess the secret word: a right guess earns +1 pt for the mimic; a wrong guess (or timeout) gives +2 pts to every insider."
+            },
+            "spygrid": {
+                "summary": "Two teams race to uncover all their secret agents on a shared word board using one-word clues from their spymaster.",
+                "step1": "Each team has one spymaster (who sees the colour key of every card and cannot chat during the round) and one or more operatives (who guess).",
+                "step2": "On their team's turn, the spymaster gives a single-word clue and a number (how many of their team's words it links).",
+                "step3": "Operatives click cards to uncover their agents (up to the clue number + 1 bonus guess, or unlimited for 0). Clicking a neutral or opponent card ends the turn.",
+                "step4": "The first team to reveal all of its agents wins the round (+1 pt). Clicking the black assassin card loses the round immediately!"
+            }
+        }
     },
     "rotate": {
         "title": "Rotate your phone",

@@ -3,6 +3,7 @@
     "loading": "Raum wird betreten…",
     "backToGame": "Zurück zum Spiel",
     "leave": {
+        "button": "Raum verlassen",
         "title": "Raum verlassen?",
         "message": "Du kannst zurückkommen, solange das Spiel läuft.",
         "confirm": "Verlassen"
@@ -434,6 +435,53 @@
         "revealTitle": "Auflösung",
         "revealDetails": "Das Wort war „{word}“ · Hochstapler: {name}",
         "guessedWord": "Geraten: „{guess}“"
+    },
+    "rules": {
+        "button": "Regeln",
+        "howToPlay": "Spielanleitung",
+        "settingsTitle": "Raumeinstellungen",
+        "modes": {
+            "guessing": {
+                "summary": "Zeichnet abwechselnd ein geheimes Wort, während alle anderen es im Chat erraten.",
+                "step1": "Wenn du dran bist, wähle ein Wort aus den Vorschlägen (oder zeichne das vorgegebene Wort), ohne Buchstaben zu schreiben.",
+                "step2": "Die anderen Spieler tippen ihre Versuche in den Chat. Knappe Tipps werden privat angezeigt.",
+                "step3": "Je schneller du rätst, desto mehr Punkte bekommst du (100 bis 500 Pkt.); der Zeichner erhält den Durchschnitt der Punkte."
+            },
+            "telephone": {
+                "summary": "Alle zeichnen und beschreiben gleichzeitig, um lustige Ketten zu bilden, die anschließend gemeinsam aufgedeckt werden.",
+                "step1": "Jeder Spieler startet eine Kette mit einem geheimen Wort und zeichnet es, bevor die Zeit abläuft.",
+                "step2": "Die Ketten wechseln zwischen den Spielern und wechseln sich mit Beschreiben und Zeichnen ab.",
+                "step3": "Sobald alle Schritte fertig sind, deckt ihr jedes Album gemeinsam auf und stimmt für eure Favoriten ab (+50 / −25 Pkt.)."
+            },
+            "impostor": {
+                "summary": "Zeichnet pro Zug einen durchgehenden Strich auf einer gemeinsamen Leinwand, während ein geheimer Hochstapler blufft.",
+                "step1": "Alle sehen das geheime Wort außer dem versteckten Hochstapler, der nur die Leinwand sieht (und ggf. die Kategorie).",
+                "step2": "Jeder fügt abwechselnd einen einzelnen durchgehenden Strich in seiner Farbe hinzu. Sei klar genug, aber nicht zu offensichtlich.",
+                "step3": "Nach den Zeichenrunden stimmen alle geheim ab. Bei Gleichstand oder falscher Wahl entkommt der Hochstapler (+200 Pkt.).",
+                "step4": "Wird er enttarnt, hat er eine letzte Chance, das Wort zu erraten (+200 Pkt.). Rät er falsch, gewinnen alle Künstler (+100 Pkt., plus +50 Pkt. für die richtige Stimme)."
+            },
+            "intercept": {
+                "summary": "Zwei Teams treten mit Hinweisen gegeneinander an: führt euer Team zum Wort, während die Gegner eure Hinweise abfangen.",
+                "step1": "Jede Runde greift ein Team an (Hinweisgeber und Rater) und das andere verteidigt. Die angreifenden Hinweisgeber wählen zuerst ein geheimes Wort.",
+                "step2": "Beide Teams schreiben und wählen parallel Hinweise: Angreifer helfen ihren Ratern, Verteidiger versuchen die Hinweise vorherzusehen.",
+                "step3": "Im Vergleich ordnen die Teams gleiche oder ähnliche Hinweise zu. Jeder abgefangene Hinweis bringt 1 Pkt. für die Verteidiger (+1 Bonus für alle).",
+                "step4": "Danach versuchen die angreifenden Rater, das Wort aus den übrigen Hinweisen zu erraten. Weniger Hinweise oder Versuche bedeuten mehr Punkte."
+            },
+            "mimic": {
+                "summary": "Entlarvt den Bluffer auf einem gemeinsamen Wortraster! Gebt einen Hinweis, ohne das Geheimwort zu offensichtlich zu machen.",
+                "step1": "Alle sehen dasselbe Wortraster. Ein Wort ist für die Eingeweihten grün markiert; der versteckte Nachahmer sieht keine Markierung.",
+                "step2": "Reihum gibt jeder einen Hinweis (das Geheimwort selbst ist verboten). Eingeweihte zeigen ihr Wissen ohne zu viel zu verraten; der Nachahmer blufft.",
+                "step3": "Nach den Hinweisrunden stimmt jeder geheim ab. Liegt der Nachahmer nicht allein vorn, entkommt er (+2 Pkt.).",
+                "step4": "Wird er erwischt, hat er einen Klick im Raster: richtig = +1 Pkt. für ihn; falsch (oder Zeit abgelaufen) = +2 Pkt. für jeden Eingeweihten."
+            },
+            "spygrid": {
+                "summary": "Zwei Teams suchen ihre geheimen Agenten auf einem Wortfeld anhand von Ein-Wort-Hinweisen ihrer Geheimdienstchefs.",
+                "step1": "Jedes Team hat einen Geheimdienstchef (sieht alle Farben und darf während der Runde nicht chatten) und einen oder mehrere Agenten.",
+                "step2": "In seinem Zug gibt der Geheimdienstchef ein Hinweiswort und eine Zahl (wie viele Wörter seines Teams dazugehören).",
+                "step3": "Die Agenten klicken Karten an (bis zu Zahl + 1 Bonusversuch, oder unbegrenzt bei 0). Neutrale oder gegnerische Karten beenden den Zug.",
+                "step4": "Das Team, das zuerst alle eigenen Agenten findet, gewinnt die Runde (+1 Pkt.). Der schwarze Attentäter beendet die Runde sofort als Niederlage!"
+            }
+        }
     },
     "rotate": {
         "title": "Drehe dein Handy",

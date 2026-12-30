@@ -11,6 +11,7 @@ import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
 import GameRoomLobby from '@/components/GameRoomLobby.vue';
 import GameRoomRotatePrompt from '@/components/GameRoomRotatePrompt.vue';
+import GameRoomRulesDialog from '@/components/GameRoomRulesDialog.vue';
 import GameRoomTelephone from '@/components/GameRoomTelephone.vue';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -48,6 +49,7 @@ watch(
 );
 
 const isConfirmingLeave = ref(false);
+const isRulesOpen = ref(false);
 
 function leave(): void {
     isConfirmingLeave.value = true;
@@ -99,6 +101,7 @@ function confirmLeave(): void {
             :send="room.say"
             watching
             read-only
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -122,6 +125,7 @@ function confirmLeave(): void {
             read-only
             :send="room.say"
             :choose="async () => undefined"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -150,6 +154,7 @@ function confirmLeave(): void {
             :next-round="room.nextRound"
             :report-step="room.reportStep"
             :vote-step="room.voteStep"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -177,6 +182,7 @@ function confirmLeave(): void {
             :submit-guess="room.guessImpostorWord"
             :next-round="room.nextImpostorRound"
             :report-round="room.reportImpostor"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -213,6 +219,7 @@ function confirmLeave(): void {
             :vote-guess="room.voteOnInterceptGuess"
             :validate-guess="room.validateClueGuess"
             :next-round="room.nextInterceptRound"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -235,6 +242,7 @@ function confirmLeave(): void {
             :vote="room.castMimicVote"
             :submit-guess="room.guessMimicWord"
             :next-round="room.nextMimicRound"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -260,6 +268,7 @@ function confirmLeave(): void {
             :guess-card="room.pickSpygridCard"
             :end-turn="room.passSpygridTurn"
             :next-round="room.nextSpygridRound"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -274,6 +283,8 @@ function confirmLeave(): void {
             :confirm-label="$t('room.leave.confirm')"
             @confirm="confirmLeave"
         />
+
+        <GameRoomRulesDialog v-if="play" v-model:open="isRulesOpen" :settings="play.settings" />
 
         <GameRoomRotatePrompt />
     </div>

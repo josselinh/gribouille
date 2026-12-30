@@ -46,6 +46,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    openRules: [];
     togglePause: [];
     requestEnd: [];
     moderate: [participant: GamePlayParticipant];
@@ -238,24 +239,18 @@ async function handleReport(): Promise<void> {
                 <GameRoomControls
                     :timer="timer"
                     :is-last-seconds="isLastSeconds"
+                    shows-rules
                     shows-ranking
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-end="isOrganizer"
+                    can-leave
+                    @open-rules="emit('openRules')"
                     @open-ranking="isRankingOpen = true"
                     @toggle-pause="emit('togglePause')"
                     @end="emit('requestEnd')"
+                    @leave="emit('leave')"
                 />
-                <button
-                    type="button"
-                    class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                    :class="focusRingClass"
-                    :aria-label="$t('room.backToGame')"
-                    :title="$t('room.backToGame')"
-                    @click="emit('leave')"
-                >
-                    <AppIcon name="close" />
-                </button>
             </div>
         </div>
 

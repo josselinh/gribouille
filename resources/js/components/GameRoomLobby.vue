@@ -8,7 +8,6 @@ import GameRoomLobbyPlayers from '@/components/GameRoomLobbyPlayers.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass, primaryButtonClass } from '@/lib/buttons';
-import { formatRoomRules } from '@/lib/games';
 import type { Game, GamePlay, GamePlayParticipant, GamePlaySpectator, GameTeam } from '@/types/models';
 
 /**
@@ -34,6 +33,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    openRules: [];
     start: [];
     moderate: [participant: GamePlayParticipant];
     excludeSpectator: [spectator: GamePlaySpectator];
@@ -44,8 +44,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const isPlayersOpen = ref(false);
-const isRulesOpen = ref(false);
-const roomRules = computed(() => formatRoomRules(props.play.settings, t));
 
 const participants = computed(() => props.play.participants);
 const spectators = computed(() => props.play.spectators);
@@ -53,9 +51,19 @@ const myVotes = computed(() => props.play.my_exclusion_votes ?? []);
 
 const lobbyPlayers = computed(() => {
     const connected = new Set(participants.value.filter((p) => p.is_connected).map((p) => p.id));
-    const players = props.game?.players ?? participants.value.map(({ id, name }) => ({ id, name }));
+    const registered = props.play.registered_players ?? props.game?.players;
+    const byId = new Map<string, { id: string; name: string }>();
 
-    return [...players]
+    for (const player of registered ?? []) {
+        byId.set(player.id, { id: player.id, name: player.name });
+    }
+    for (const participant of participants.value) {
+        if (!byId.has(participant.id) && (registered === undefined || participant.is_connected || participant.is_excluded)) {
+            byId.set(participant.id, { id: participant.id, name: participant.name });
+        }
+    }
+
+    return [...byId.values()]
         .sort((a, b) => Number(connected.has(b.id)) - Number(connected.has(a.id)))
         .map((player) => ({
             ...player,
@@ -193,27 +201,7 @@ const canStart = computed(
                         <AppIcon name="players" class="size-4!" />
                         <span>{{ connectedCount }}/{{ maxPlayers }}</span>
                     </button>
-                    <button
-                        type="button"
-                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                        :class="focusRingClass"
-                        :aria-label="$t('games.rules.title')"
-                        :title="$t('games.rules.title')"
-                        @click="isRulesOpen = true"
-                    >
-                        <AppIcon name="info" class="size-5!" />
-                    </button>
-                    <GameRoomControls />
-                    <button
-                        type="button"
-                        class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                        :class="focusRingClass"
-                        :aria-label="$t('room.backToGame')"
-                        :title="$t('room.backToGame')"
-                        @click="emit('leave')"
-                    >
-                        <AppIcon name="close" />
-                    </button>
+                    <GameRoomControls shows-rules can-leave @open-rules="emit('openRules')" @leave="emit('leave')" />
                 </div>
             </div>
 
@@ -304,27 +292,6 @@ const canStart = computed(
                 </div>
             </aside>
         </div>
-
-        <!-- Rules modal -->
-        <ModalDialog v-model:open="isRulesOpen" :title="$t('games.rules.title')">
-            <template #title-end>
-                <button
-                    type="button"
-                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                    :class="focusRingClass"
-                    :aria-label="$t('common.close')"
-                    :title="$t('common.close')"
-                    @click="isRulesOpen = false"
-                >
-                    <AppIcon name="close" />
-                </button>
-            </template>
-
-            <ul v-if="roomRules.length > 0" class="list-disc space-y-1.5 pl-5 text-sm text-zinc-700 dark:text-zinc-300">
-                <li v-for="rule in roomRules" :key="rule">{{ rule }}</li>
-            </ul>
-            <p v-else class="text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.rules.none') }}</p>
-        </ModalDialog>
 
         <!-- Players & spectators modal (mobile / tablet) -->
         <ModalDialog v-model:open="isPlayersOpen" :title="playersTitle">

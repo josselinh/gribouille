@@ -3,6 +3,7 @@
     "loading": "Entrée dans le salon…",
     "backToGame": "Retour à la partie",
     "leave": {
+        "button": "Quitter la salle",
         "title": "Quitter la salle ?",
         "message": "Vous pourrez revenir tant que la partie est en cours.",
         "confirm": "Quitter"
@@ -434,6 +435,53 @@
         "revealTitle": "Révélation",
         "revealDetails": "Le mot était « {word} » · Imposteur : {name}",
         "guessedWord": "Proposition : « {guess} »"
+    },
+    "rules": {
+        "button": "Règles",
+        "howToPlay": "Comment jouer",
+        "settingsTitle": "Réglages de la salle",
+        "modes": {
+            "guessing": {
+                "summary": "Dessinez un mot secret à tour de rôle pendant que les autres essaient de le deviner dans le chat.",
+                "step1": "À votre tour, choisissez un mot parmi ceux proposés (ou dessinez le mot imposé) et esquissez-le sans écrire de lettres.",
+                "step2": "Les autres joueurs proposent leurs réponses dans le chat. Les propositions proches sont signalées en privé.",
+                "step3": "Plus vous trouvez vite, plus vous marquez de points (de 100 à 500 pts) ; le dessinateur gagne la moyenne des points des devineurs."
+            },
+            "telephone": {
+                "summary": "Tout le monde dessine et décrit en parallèle pour former des chaînes hilarantes, puis chaque album est révélé ensemble.",
+                "step1": "Chaque joueur démarre une chaîne avec un mot secret et le dessine avant la fin du chrono.",
+                "step2": "Les chaînes passent d’un joueur à l’autre en alternant description du dessin précédent et dessin de la description précédente.",
+                "step3": "Une fois toutes les étapes terminées, révélez chaque album étape par étape et votez pour vos préférés (+50 / −25 pts)."
+            },
+            "impostor": {
+                "summary": "Tracez un seul trait continu par tour sur une toile commune pendant qu’un imposteur secret tente de se fondre dans la masse.",
+                "step1": "Tout le monde voit le mot secret sauf un imposteur caché, qui ne voit que la toile (et la catégorie si elle est activée).",
+                "step2": "Chacun ajoute à tour de rôle un unique trait continu dans sa couleur. Soyez assez clair pour prouver que vous connaissez le mot, sans être trop évident.",
+                "step3": "Après les tours de dessin, votez secrètement pour démasquer l’imposteur. En cas d’égalité ou d’erreur, il s’échappe (+200 pts).",
+                "step4": "S’il est démasqué, il a une dernière chance de deviner le mot secret (+200 pts). S’il se trompe, chaque artiste gagne (+100 pts, plus +50 pts pour un bon vote)."
+            },
+            "intercept": {
+                "summary": "Deux équipes s’affrontent avec des indices : guidez vos devineurs vers le mot secret pendant que l’autre équipe tente d’intercepter vos indices.",
+                "step1": "À chaque manche, une équipe attaque (donneurs d’indices et devineurs) et l’autre défend. Les donneurs d’indices de l’attaque choisissent d’abord un mot secret.",
+                "step2": "Les deux équipes écrivent et sélectionnent leurs indices en parallèle : les attaquants pour aider leurs devineurs, les défenseurs pour anticiper et bloquer ces indices.",
+                "step3": "Lors de la confrontation, les équipes associent les indices identiques ou équivalents. Chaque indice intercepté rapporte 1 pt aux défenseurs (+1 bonus en cas de sans-faute).",
+                "step4": "Enfin, les devineurs attaquants tentent de trouver le mot avec les indices restants. Moins ils utilisent d’indices ou d’essais, plus l’équipe marque de points."
+            },
+            "mimic": {
+                "summary": "Démasquez le bluffeur sur une grille de mots partagée ! Donnez un mot d’indice sans rendre le mot secret trop évident.",
+                "step1": "Tout le monde voit la même grille de mots. Un mot est surligné en vert pour les initiés, tandis qu’un camouflé caché ne voit rien et ignore le mot secret.",
+                "step2": "Chacun donne à tour de rôle un mot d’indice (le mot secret lui-même est interdit). Les initiés prouvent qu’ils connaissent le mot sans le dévoiler ; le camouflé bluffe.",
+                "step3": "Après les tours d’indices, votez secrètement pour le joueur que vous soupçonnez d’être le camouflé. S’il n’est pas seul en tête, il s’échappe et gagne (+2 pts).",
+                "step4": "S’il est démasqué, il dispose d’un seul clic sur la grille pour deviner le mot : bonne réponse = +1 pt pour lui ; erreur (ou temps écoulé) = +2 pts pour chaque initié."
+            },
+            "spygrid": {
+                "summary": "Deux équipes s’affrontent pour découvrir tous leurs agents sur un plateau de mots grâce aux indices en un mot de leur maître-espion.",
+                "step1": "Chaque équipe a un maître-espion (qui voit la couleur de toutes les cartes et ne peut pas parler dans le chat pendant la manche) et un ou plusieurs agents.",
+                "step2": "À son tour, le maître-espion donne un mot d’indice et un chiffre (le nombre de mots de son équipe reliés à cet indice).",
+                "step3": "Les agents cliquent sur des cartes pour révéler leurs agents (jusqu’au chiffre annoncé + 1 essai bonus, ou illimité pour 0). Une carte neutre ou adverse met fin au tour.",
+                "step4": "La première équipe qui révèle tous ses agents gagne la manche (+1 pt). Cliquer sur l’assassin noir fait perdre la manche immédiatement !"
+            }
+        }
     },
     "rotate": {
         "title": "Tournez votre téléphone",

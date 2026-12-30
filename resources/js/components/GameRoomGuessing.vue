@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
@@ -43,6 +43,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    openRules: [];
     togglePause: [];
     requestEnd: [];
     requestReport: [canvas: Blob | null];
@@ -131,7 +132,19 @@ const lettersCount = computed(() => props.turn?.hint?.filter((c) => c === null |
 const isChoosingWord = computed(() => props.isDrawer && props.turn?.status === 'choosing' && !props.isPaused);
 const isDrawerOfTurn = computed(() => props.myId !== '' && props.turn?.drawer_id === props.myId);
 const isWaitingForWord = computed(() => !props.isDrawer && props.turn?.status === 'choosing');
-const showsFullChat = computed(() => isWaitingForWord.value || props.isPaused);
+const allGuessed = computed(() => props.turn?.status === 'ended' && props.turn.end_reason === 'all_guessed');
+const showsFullChat = computed(() => isWaitingForWord.value || props.isPaused || allGuessed.value);
+
+const isChatInputFocused = ref(false);
+const chatDraft = ref('');
+
+watch(showsFullChat, (full, wasFull) => {
+    if (full && isChatOpen.value) {
+        closeChat();
+    } else if (wasFull && !full && isPortrait.value && !isChatReadOnly.value && isChatInputFocused.value && props.turn?.status === 'drawing' && !props.isDrawer) {
+        openChat(true);
+    }
+});
 const canReport = computed(() => !props.watching && !props.isDrawer && props.turn?.status === 'drawing');
 
 const chatFieldLabel = computed(() => {
@@ -177,24 +190,18 @@ async function onReportClick(): Promise<void> {
                 <GameRoomControls
                     :timer="timer"
                     :is-last-seconds="isLastSeconds"
+                    shows-rules
                     shows-ranking
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-end="isOrganizer"
+                    can-leave
+                    @open-rules="emit('openRules')"
                     @open-ranking="isRankingOpen = true"
                     @toggle-pause="emit('togglePause')"
                     @end="emit('requestEnd')"
+                    @leave="emit('leave')"
                 />
-                <button
-                    type="button"
-                    class="flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                    :class="focusRingClass"
-                    :aria-label="$t('room.backToGame')"
-                    :title="$t('room.backToGame')"
-                    @click="emit('leave')"
-                >
-                    <AppIcon name="close" />
-                </button>
             </div>
         </div>
 
@@ -248,6 +255,7 @@ async function onReportClick(): Promise<void> {
                 </aside>
 
                 <GameRoomChat
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
@@ -263,7 +271,7 @@ async function onReportClick(): Promise<void> {
 
         <!-- Drawer: drawing (canvas + adaptive tools on desktop/wide-landscape, chat on right; untouched on mobile) -->
         <div
-            v-else-if="isDrawerOfTurn && !isPaused"
+            v-else-if="isDrawerOfTurn && !isPaused && !allGuessed"
             class="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden sm:landscape:flex-row"
         >
             <div class="relative flex min-h-0 min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-2 sm:landscape:h-full sm:landscape:flex-1 sm:landscape:overflow-hidden dark:border-zinc-800 dark:bg-zinc-900">
@@ -353,6 +361,7 @@ async function onReportClick(): Promise<void> {
                 </aside>
 
                 <GameRoomChat
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
@@ -488,6 +497,7 @@ async function onReportClick(): Promise<void> {
                 </aside>
 
                 <GameRoomChat
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
@@ -496,6 +506,7 @@ async function onReportClick(): Promise<void> {
                     :read-only="isChatReadOnly"
                     :expandable="!isChatReadOnly && !showsFullChat"
                     @expand="openChat(false)"
+                    @typing-change="isChatInputFocused = $event"
                     @focus-input="() => { if (isPortrait && !showsFullChat) { openChat(true); } }"
                 />
             </div>
@@ -517,6 +528,7 @@ async function onReportClick(): Promise<void> {
             <div class="-mb-[max(1.25rem,env(safe-area-inset-bottom))] flex h-[calc(min(var(--room-height,100dvh),90dvh)-3.75rem)] min-h-0 flex-col pb-[env(safe-area-inset-bottom)] sm:-mb-6 sm:h-[calc(min(var(--room-height,100dvh),90dvh)-4rem)] sm:pb-0">
                 <GameRoomChat
                     ref="modalChatRef"
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
