@@ -13,6 +13,7 @@ import {
     SPYGRID_GRID_SIZES,
     SPYGRID_GUESSING_SECONDS,
     IMPOSTOR_GUESSING_SECONDS,
+    IMPOSTOR_GUESS_VOTE_SECONDS,
     IMPOSTOR_LAPS,
     IMPOSTOR_TURN_SECONDS,
     IMPOSTOR_VOTING_SECONDS,
@@ -242,6 +243,19 @@ const errorClass = 'mt-2 text-sm text-red-600 dark:text-red-400';
                                     </div>
                                 </fieldset>
                                 <p v-if="errors.guessing_seconds" :class="errorClass">{{ errors.guessing_seconds }}</p>
+                            </div>
+
+                            <div class="p-4">
+                                <fieldset>
+                                    <legend class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $t('games.form.room.guessVoteSeconds') }}</legend>
+                                    <div class="mt-2 flex flex-wrap gap-2" :aria-invalid="errors.guess_vote_seconds ? true : undefined">
+                                        <label v-for="seconds in IMPOSTOR_GUESS_VOTE_SECONDS" :key="seconds" :class="chipClass">
+                                            <input v-model.number="settings.guess_vote_seconds" type="radio" name="game-guess-vote-seconds" :value="seconds" class="sr-only" />
+                                            {{ $t('games.form.room.seconds', { n: seconds }) }}
+                                        </label>
+                                    </div>
+                                </fieldset>
+                                <p v-if="errors.guess_vote_seconds" :class="errorClass">{{ errors.guess_vote_seconds }}</p>
                             </div>
 
                             <label :class="checkboxRowClass">

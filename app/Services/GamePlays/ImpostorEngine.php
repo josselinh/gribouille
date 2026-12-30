@@ -163,6 +163,24 @@ class ImpostorEngine
 
         if ($round->isGuessing()) {
             $connectedIds = $play->connectedParticipants()->modelKeys();
+            if ($round->impostor_guess !== null) {
+                $eligibleVoters = array_values(array_filter(
+                    array_intersect($round->playerIds(), $connectedIds),
+                    fn (string $playerId): bool => $playerId !== $round->impostor_id,
+                ));
+                $votes = $round->impostor_guess_votes ?? [];
+                $votedCount = count(array_intersect($eligibleVoters, array_keys($votes)));
+                $allVoted = $eligibleVoters !== [] && $votedCount >= count($eligibleVoters);
+                $timeUp = $round->phase_ends_at !== null && now()->gte($round->phase_ends_at);
+                if ($eligibleVoters === [] || $allVoted || $timeUp) {
+                    $this->resolveGuessVote($play, $round);
+
+                    return true;
+                }
+
+                return false;
+            }
+
             $impostorAbsent = $round->impostor_id === null || ! in_array($round->impostor_id, $connectedIds, true);
             $timeUp = $round->phase_ends_at !== null && now()->gte($round->phase_ends_at);
             if ($impostorAbsent || $timeUp) {
@@ -248,12 +266,12 @@ class ImpostorEngine
     }
 
     /**
-     * Handles the caught impostor's last-chance guess (multiple attempts allowed until the timer expires).
+     * Records the caught impostor's single guess and opens a yes/no validation vote for the other players.
      */
     public function submitGuess(GamePlay $play, User $user, string $guess): bool
     {
         $round = $play->currentImpostorRound();
-        if ($play->isPaused() || $round === null || ! $round->isGuessing() || $round->impostor_id !== $user->getKey()) {
+        if ($play->isPaused() || $round === null || ! $round->isGuessing() || $round->impostor_id !== $user->getKey() || $round->impostor_guess !== null) {
             return false;
         }
 
@@ -262,13 +280,38 @@ class ImpostorEngine
             return false;
         }
 
-        if (GamePlay::normalize($trimmed) === GamePlay::normalize($round->word)) {
-            $this->recordCorrectGuess($play, $round, $trimmed);
+        $now = now();
+        $phaseEndsAt = $now->copy()->addSeconds($play->guess_vote_seconds);
+        $round->update([
+            'impostor_guess' => mb_substr($trimmed, 0, GamePlay::IMPOSTOR_GUESS_MAX_LENGTH),
+            'impostor_guess_votes' => [],
+            'phase_started_at' => $now,
+            'phase_ends_at' => $phaseEndsAt,
+        ]);
+        AdvanceGamePlay::dispatch($play)->delay($phaseEndsAt);
+        GamePlayUpdated::dispatch($play);
 
-            return true;
+        return true;
+    }
+
+    /**
+     * Records or updates a non-impostor player's yes/no vote on the impostor's proposed guess.
+     */
+    public function voteGuess(GamePlay $play, User $voter, bool $accept): bool
+    {
+        $round = $play->currentImpostorRound();
+        if ($play->isPaused() || $round === null || ! $round->isGuessing() || $round->impostor_guess === null) {
+            return false;
+        }
+        if ($voter->getKey() === $round->impostor_id || ! $round->hasPlayer($voter->getKey())) {
+            return false;
         }
 
-        $round->update(['impostor_guess' => mb_substr($trimmed, 0, GamePlay::IMPOSTOR_GUESS_MAX_LENGTH)]);
+        $votes = $round->impostor_guess_votes ?? [];
+        $votes[$voter->getKey()] = $accept;
+        $round->update(['impostor_guess_votes' => $votes]);
+
+        $this->advance($play);
         GamePlayUpdated::dispatch($play);
 
         return true;
@@ -487,6 +530,21 @@ class ImpostorEngine
             'phase_started_at' => null,
             'phase_ends_at' => null,
         ]);
+    }
+
+    private function resolveGuessVote(GamePlay $play, GameImpostorRound $round): void
+    {
+        $votes = $round->impostor_guess_votes ?? [];
+        $yesCount = count(array_filter($votes, fn (mixed $value): bool => $value === true));
+        $noCount = count(array_filter($votes, fn (mixed $value): bool => $value === false));
+
+        if ($yesCount > $noCount) {
+            $this->recordCorrectGuess($play, $round, (string) $round->impostor_guess);
+
+            return;
+        }
+
+        $this->finishWithArtistsWin($play, $round);
     }
 
     private function finishWithArtistsWin(GamePlay $play, GameImpostorRound $round): void

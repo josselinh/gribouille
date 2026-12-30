@@ -54,6 +54,7 @@ trait ValidatesGamePlace
             'guessing_seconds' => $isImpostor
                 ? ['required', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_GUESSING_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_GUESSING_SECONDS]
                 : ['nullable', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_GUESSING_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_GUESSING_SECONDS],
+            'guess_vote_seconds' => ['nullable', 'integer', 'min:'.GamePlay::IMPOSTOR_MIN_GUESS_VOTE_SECONDS, 'max:'.GamePlay::IMPOSTOR_MAX_GUESS_VOTE_SECONDS],
             'intercept_rounds' => $isIntercept
                 ? ['required', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_ROUNDS, 'max:'.GamePlay::INTERCEPT_MAX_ROUNDS]
                 : ['nullable', 'integer', 'min:'.GamePlay::INTERCEPT_MIN_ROUNDS, 'max:'.GamePlay::INTERCEPT_MAX_ROUNDS],
@@ -118,6 +119,7 @@ trait ValidatesGamePlace
             'impostor_laps' => __('fields.impostor_laps'),
             'voting_seconds' => __('fields.voting_seconds'),
             'guessing_seconds' => __('fields.guessing_seconds'),
+            'guess_vote_seconds' => __('fields.guess_vote_seconds'),
             'intercept_rounds' => __('fields.intercept_rounds'),
             'intercept_clues_count' => __('fields.intercept_clues_count'),
             'intercept_max_guesses' => __('fields.intercept_max_guesses'),
@@ -179,6 +181,7 @@ trait ValidatesGamePlace
             'impostor_laps' => $isImpostor ? (int) $this->validated('impostor_laps') : 2,
             'voting_seconds' => $isImpostor ? (int) $this->validated('voting_seconds') : 60,
             'guessing_seconds' => $isImpostor ? (int) $this->validated('guessing_seconds') : 20,
+            'guess_vote_seconds' => $isImpostor ? (int) ($this->validated('guess_vote_seconds') ?? 30) : 30,
             'intercept_rounds' => $isIntercept ? (int) $this->validated('intercept_rounds') : 3,
             'intercept_clues_count' => $isIntercept ? (int) $this->validated('intercept_clues_count') : 3,
             'intercept_max_guesses' => $isIntercept ? (int) $this->validated('intercept_max_guesses') : 3,

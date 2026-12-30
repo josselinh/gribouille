@@ -87,6 +87,7 @@ const isRankingOpen = ref(false);
 const isChatOpen = ref(false);
 const focusChatInput = ref(false);
 const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
+const inlineChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 let ignoreFocusUntil = 0;
 
 function openChat(withInputFocus: boolean): void {
@@ -135,14 +136,28 @@ const isWaitingForWord = computed(() => !props.isDrawer && props.turn?.status ==
 const allGuessed = computed(() => props.turn?.status === 'ended' && props.turn.end_reason === 'all_guessed');
 const showsFullChat = computed(() => isWaitingForWord.value || props.isPaused || allGuessed.value);
 
-const isChatInputFocused = ref(false);
 const chatDraft = ref('');
+const stepKey = computed(() => `${props.turn?.id ?? ''}:${props.turn?.status ?? ''}:${props.isPaused ? '1' : '0'}`);
 
 watch(showsFullChat, (full, wasFull) => {
     if (full && isChatOpen.value) {
         closeChat();
-    } else if (wasFull && !full && isPortrait.value && !isChatReadOnly.value && isChatInputFocused.value && props.turn?.status === 'drawing' && !props.isDrawer) {
+    } else if (
+        wasFull &&
+        !full &&
+        isPortrait.value &&
+        !isChatReadOnly.value &&
+        inlineChatRef.value?.isInputFocused() &&
+        props.turn?.status === 'drawing' &&
+        !props.isDrawer
+    ) {
         openChat(true);
+    }
+});
+
+watch(stepKey, () => {
+    if (isChatOpen.value && (showsFullChat.value || !modalChatRef.value?.isInputFocused())) {
+        closeChat();
     }
 });
 const canReport = computed(() => !props.watching && !props.isDrawer && props.turn?.status === 'drawing');
@@ -497,6 +512,7 @@ async function onReportClick(): Promise<void> {
                 </aside>
 
                 <GameRoomChat
+                    ref="inlineChatRef"
                     v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
@@ -506,7 +522,6 @@ async function onReportClick(): Promise<void> {
                     :read-only="isChatReadOnly"
                     :expandable="!isChatReadOnly && !showsFullChat"
                     @expand="openChat(false)"
-                    @typing-change="isChatInputFocused = $event"
                     @focus-input="() => { if (isPortrait && !showsFullChat) { openChat(true); } }"
                 />
             </div>

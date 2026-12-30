@@ -51,6 +51,12 @@ const canVoteActiveStep = computed(() => {
     if (!step || props.readOnly || !props.myId || !props.voteStep) {
         return false;
     }
+    if (props.round.is_reveal_complete) {
+        return false;
+    }
+    if (props.round.eligible_voters_count > 0 && props.round.active_vote_count >= props.round.eligible_voters_count) {
+        return false;
+    }
     if (step.author_id === props.myId || step.is_hidden) {
         return false;
     }
@@ -148,7 +154,7 @@ async function handleReport(stepId: string): Promise<void> {
 </script>
 
 <template>
-    <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+    <div class="flex min-h-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white portrait:max-h-[calc(100%-8.25rem)] portrait:shrink-0 landscape:flex-1 dark:border-zinc-800 dark:bg-zinc-900">
         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
             <div class="min-w-0 shrink-0">
                 <p class="text-[11px] font-medium text-brand-700 dark:text-brand-300">
@@ -173,7 +179,7 @@ async function handleReport(stepId: string): Promise<void> {
             </div>
         </div>
 
-        <div ref="feedEl" class="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 sm:p-4">
+        <div ref="feedEl" class="flex min-h-0 flex-col gap-2 overflow-hidden p-2.5 sm:gap-3 sm:p-4 landscape:flex-1">
             <template v-if="activeChain && visiblePair">
                 <div class="mx-auto w-full shrink-0 rounded-lg border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-center wide-landscape:hidden dark:border-brand-900 dark:bg-brand-950/40">
                     <p class="text-[11px] font-medium text-brand-700 dark:text-brand-300">{{ visiblePair.promptLabel }}</p>
@@ -185,12 +191,12 @@ async function handleReport(stepId: string): Promise<void> {
                     </p>
                 </div>
 
-                <div class="flex min-h-0 flex-1 flex-col gap-3">
+                <div class="flex min-h-0 flex-col gap-2 sm:gap-3 landscape:flex-1">
                     <div
                         v-for="step in visiblePair.steps"
                         :key="step.id"
                         class="flex w-full flex-col"
-                        :class="step.kind === 'draw' ? 'min-h-0 flex-1' : 'shrink-0'"
+                        :class="step.kind === 'draw' ? 'min-h-0 landscape:flex-1' : 'shrink-0'"
                     >
                         <p class="mb-1 shrink-0 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                             {{ $t(step.kind === 'draw' ? 'room.telephone.stepDrew' : 'room.telephone.stepDescribed', { name: participantName(step.author_id) }) }}
@@ -198,7 +204,7 @@ async function handleReport(stepId: string): Promise<void> {
 
                         <div
                             v-if="step.kind === 'draw'"
-                            class="relative flex min-h-0 flex-1 items-center justify-center [container-type:size]"
+                            class="relative flex min-h-0 w-full items-center justify-center [container-type:size] portrait:aspect-[4/3] portrait:shrink-0 landscape:flex-1"
                         >
                             <div class="relative aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))] overflow-hidden rounded-lg border border-zinc-300 bg-white shadow-xs dark:border-zinc-600">
                                 <img

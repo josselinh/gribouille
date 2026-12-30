@@ -1,20 +1,30 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
+import AppIcon from '@/components/AppIcon.vue';
+import { focusRingClass } from '@/lib/buttons';
 import { INTERCEPT_MESSAGE_MAX_LENGTH } from '@/lib/games';
-import { focusRingClass, primaryButtonClass } from '@/lib/buttons';
 import type { GameInterceptChatScope, GameInterceptMessage } from '@/types/models';
 
 const props = defineProps<{
     scope: GameInterceptChatScope;
     messages: GameInterceptMessage[];
     myId: string;
-    send: (text: string) => Promise<void>;
+    send: (text: string) => Promise<unknown>;
     disabled?: boolean;
+    placeholder?: string;
+    maxLength?: number;
+    accent?: boolean;
 }>();
 
-const draft = ref('');
+const draft = defineModel<string>('draft', { default: '' });
 const isSending = ref(false);
 const listRef = ref<HTMLElement | null>(null);
+const inputEl = ref<HTMLInputElement | null>(null);
+
+defineExpose({
+    focusInput: () => inputEl.value?.focus(),
+    isInputFocused: () => inputEl.value !== null && document.activeElement === inputEl.value,
+});
 
 watch(
     () => props.messages.length,
@@ -73,18 +83,34 @@ async function submit(): Promise<void> {
             </div>
         </div>
 
-        <form class="flex shrink-0 items-center gap-2 border-t border-zinc-100 p-2 dark:border-zinc-800" @submit.prevent="submit">
+        <form class="flex shrink-0 items-center gap-2 border-t border-zinc-100 bg-zinc-50/70 p-2 dark:border-zinc-800 dark:bg-zinc-900/80" @submit.prevent="submit">
+            <slot name="input-prefix" />
             <input
+                ref="inputEl"
                 v-model="draft"
                 type="text"
-                :maxlength="INTERCEPT_MESSAGE_MAX_LENGTH"
+                :maxlength="maxLength ?? INTERCEPT_MESSAGE_MAX_LENGTH"
                 :disabled="disabled || isSending"
-                :placeholder="$t('room.intercept.chatPlaceholder')"
-                class="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                :class="focusRingClass"
+                :placeholder="placeholder ?? $t('room.intercept.chatPlaceholder')"
+                autocomplete="off"
+                inputmode="text"
+                enterkeyhint="send"
+                class="min-w-0 flex-1 rounded-full border px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
+                :class="
+                    accent
+                        ? 'border-brand-500 bg-brand-50/40 dark:border-brand-400 dark:bg-brand-950/30'
+                        : 'border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-950'
+                "
             />
-            <button type="submit" :disabled="disabled || isSending || !draft.trim()" :class="[primaryButtonClass, 'shrink-0 px-3! py-2! text-xs!']">
-                {{ $t('room.intercept.addClue') }}
+            <button
+                type="submit"
+                :disabled="disabled || isSending || !draft.trim()"
+                class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white transition-colors hover:bg-brand-700 disabled:opacity-40 dark:bg-brand-500 dark:hover:bg-brand-400"
+                :class="focusRingClass"
+                :aria-label="$t('room.chat.send')"
+                @pointerdown.prevent
+            >
+                <AppIcon name="send" class="size-4!" />
             </button>
         </form>
     </section>

@@ -51,6 +51,7 @@ export const IMPOSTOR_TURN_SECONDS = [10, 15, 20, 30, 45] as const;
 export const IMPOSTOR_LAPS = [1, 2, 3] as const;
 export const IMPOSTOR_VOTING_SECONDS = [30, 45, 60, 90, 120] as const;
 export const IMPOSTOR_GUESSING_SECONDS = [15, 20, 30, 45] as const;
+export const IMPOSTOR_GUESS_VOTE_SECONDS = [15, 20, 30, 45, 60] as const;
 export const IMPOSTOR_GUESS_MAX_LENGTH = 100;
 export const INTERCEPT_ROUNDS = [1, 2, 3, 4, 5] as const;
 export const INTERCEPT_CLUES_COUNTS = [2, 3, 4, 5] as const;
@@ -87,6 +88,7 @@ export const DEFAULT_ROOM_SETTINGS: GameRoomSettings = {
     impostor_laps: 2,
     voting_seconds: 60,
     guessing_seconds: 20,
+    guess_vote_seconds: 30,
     intercept_rounds: 3,
     intercept_clues_count: 3,
     intercept_max_guesses: 3,
@@ -221,6 +223,7 @@ export function placePayload(settings: GamePlaceSettings): GamePlacePayload {
         impostor_laps: settings.impostor_laps,
         voting_seconds: settings.voting_seconds,
         guessing_seconds: settings.guessing_seconds,
+        guess_vote_seconds: settings.guess_vote_seconds,
         intercept_rounds: settings.intercept_rounds,
         intercept_clues_count: settings.intercept_clues_count,
         intercept_max_guesses: settings.intercept_max_guesses,
@@ -298,6 +301,7 @@ export function formatRoomRules(
             t('games.rules.impostorLaps', { n: room.impostor_laps }, room.impostor_laps),
             t('games.rules.votingSeconds', { n: room.voting_seconds }),
             t('games.rules.guessingSeconds', { n: room.guessing_seconds }),
+            t('games.rules.guessVoteSeconds', { n: room.guess_vote_seconds }),
             room.shows_word_group ? t('games.rules.showsWordGroupImpostor') : null,
         ].filter((rule): rule is string => rule !== null);
     }

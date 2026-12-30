@@ -525,6 +525,8 @@ export interface GameRoomSettings {
     voting_seconds: number;
     /** Last-chance guess duration in Impostor mode. */
     guessing_seconds: number;
+    /** Duration for other players to vote on the impostor's guess. */
+    guess_vote_seconds: number;
     /** Number of full turns (A attacks then B attacks) in Intercept mode. */
     intercept_rounds: number;
     /** Number of clues selected per team in Intercept mode (2..5). */
@@ -994,6 +996,9 @@ export interface GameImpostorRound {
     word_group_name: string | null;
     impostor_id: string | null;
     impostor_guess: string | null;
+    impostor_guess_yes_count?: number;
+    impostor_guess_no_count?: number;
+    impostor_guess_voted_user_ids?: string[];
     outcome: GameImpostorOutcome | null;
     has_drawing: boolean;
     is_hidden: boolean;
@@ -1009,6 +1014,7 @@ export interface GameImpostorState {
     round: GameImpostorRound | null;
     my_role?: 'impostor' | 'artist' | null;
     my_vote?: string | null;
+    my_guess_vote?: boolean | null;
 }
 
 export interface GameImpostorResultRound {
@@ -1151,6 +1157,14 @@ export interface GamePlay {
     /** The players the current user votes to exclude (not broadcast). */
     my_exclusion_votes?: string[];
     turn: GameTurn | null;
+    /** Summary of the just-ended turn (for instant transitions with no pause). */
+    previous_turn?: {
+        id: string;
+        drawer_id: string | null;
+        end_reason: GameTurn['end_reason'];
+        word: string | null;
+        guesses: GameTurn['guesses'];
+    } | null;
     /** Only to the drawer while they choose. */
     choices?: { id: string; name: string; word_group_name: string | null }[];
     /** Present in Telephone mode. */

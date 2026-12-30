@@ -38,6 +38,7 @@ return [
     'impostor_laps' => '每位玩家的笔画数',
     'voting_seconds' => '投票选出卧底的时间',
     'guessing_seconds' => '卧底猜词的时间',
+    'guess_vote_seconds' => '对卧底猜词投票的时间',
     'intercept_rounds' => '完整回合数',
     'intercept_clues_count' => '提示词数量',
     'intercept_max_guesses' => '尝试次数',

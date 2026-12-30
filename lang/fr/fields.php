@@ -38,6 +38,7 @@ return [
     'impostor_laps' => 'nombre de traits par joueur',
     'voting_seconds' => 'temps pour voter qui est l’imposteur',
     'guessing_seconds' => 'temps laissé à l’imposteur pour deviner le mot',
+    'guess_vote_seconds' => 'temps pour voter sur la proposition de l’imposteur',
     'intercept_rounds' => 'nombre de tours complets',
     'intercept_clues_count' => 'nombre d’indices',
     'intercept_max_guesses' => 'nombre d’essais',

@@ -142,20 +142,27 @@ class ImpostorGamePlayTest extends TestCase
         $round = $play->fresh()->currentImpostorRound();
         $this->assertSame(GameImpostorRoundStatus::Guessing, $round->status);
 
-        // Wrong guesses in chat keep the round in guessing until the timer expires (artists win +100 + 50 vote bonus = 150 each).
+        // Single guess in chat starts the validation vote; tie or majority 'no' lets artists win (+100 + 50 vote bonus = 150 each).
         $this->assertSame(GuessOutcome::Sent, $play->say($impostor, 'definitely wrong')['outcome']);
         $round = $play->fresh()->currentImpostorRound();
         $this->assertSame(GameImpostorRoundStatus::Guessing, $round->status);
+        $this->assertSame('definitely wrong', $round->impostor_guess);
 
-        $this->travel(30)->seconds();
-        $play->progress();
+        // Impostor cannot vote on their own guess or submit a second guess.
+        $this->assertFalse($play->voteImpostorGuess($impostor, true));
+        $this->assertFalse($play->submitImpostorGuess($impostor, 'second try'));
+
+        // Majority 'no' -> artists win immediately once all connected non-impostors vote.
+        $this->assertTrue($play->voteImpostorGuess($artists[0], false));
+        $this->assertTrue($play->voteImpostorGuess($artists[1], true));
+        $this->assertTrue($play->voteImpostorGuess($artists[2], false));
         $round = $play->fresh()->currentImpostorRound();
         $this->assertSame(GameImpostorRoundStatus::Revealing, $round->status);
         $this->assertSame(GameImpostorOutcome::ArtistsWon, $round->outcome);
         $this->assertSame(150, $play->fresh()->participationOf($artists[0])->score);
         $this->assertSame(0, $play->fresh()->participationOf($impostor)->score);
 
-        // Start round 2 and test impostor stealing victory with correct guess (case/accents normalized).
+        // Start round 2 and test impostor stealing victory when majority votes 'yes'.
         $this->assertTrue($play->startNextImpostorRound());
         $round2 = $play->fresh()->currentImpostorRound();
         $this->assertSame(2, $round2->number);
@@ -175,6 +182,9 @@ class ImpostorGamePlayTest extends TestCase
 
         $scoreBefore = $play->fresh()->participationOf($impostor2)->score;
         $this->assertTrue($play->submitImpostorGuess($impostor2, strtoupper($round2->word)));
+        $this->assertTrue($play->voteImpostorGuess($artists2[0], true));
+        $this->assertTrue($play->voteImpostorGuess($artists2[1], true));
+        $this->assertTrue($play->voteImpostorGuess($artists2[2], false));
         $round2 = $play->fresh()->currentImpostorRound();
         $this->assertSame(GameImpostorOutcome::ImpostorGuessed, $round2->outcome);
         $this->assertSame($scoreBefore + GamePlay::IMPOSTOR_WIN_POINTS, $play->fresh()->participationOf($impostor2)->score);
