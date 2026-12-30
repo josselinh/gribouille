@@ -450,6 +450,7 @@
         "title": "Règles de la partie",
         "lowScored": "Mots notés {threshold} ou moins exclus",
         "none": "Tous les mots des groupes sont joués.",
+        "minPlayers": "Au moins {n} joueurs requis",
         "turnSeconds": "{n} secondes par tour",
         "choosingSeconds": "{n} secondes pour choisir le mot",
         "randomWord": "Le mot du dessinateur est tiré au hasard, sans choix",

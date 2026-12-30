@@ -16,15 +16,10 @@ import {
     GAME_DEFAULT_DURATION_MINUTES,
     GAME_DESCRIPTION_MAX_LENGTH,
     GAME_DURATIONS_MINUTES,
-    GAME_MIMIC_MIN_CAPACITY,
-    GAME_SPYGRID_MIN_CAPACITY,
-    GAME_IMPOSTOR_MIN_CAPACITY,
-    GAME_INTERCEPT_MIN_CAPACITY,
     GAME_MAX_CAPACITY,
     GAME_MAX_MONTHS_AHEAD,
-    GAME_MIN_CAPACITY,
-    GAME_TELEPHONE_MIN_CAPACITY,
     GAME_TITLE_MAX_LENGTH,
+    MODE_MIN_PLAYERS,
     placePayload,
     placeSettingsOf,
     timeZoneCity,
@@ -187,26 +182,8 @@ const changesDates = computed(
 );
 watch(changesDates, (changes) => (isRescheduling.value = changes), { immediate: true });
 
-/** A game edited keeps a seat for each player registered; Telephone requires 3+, Impostor requires 4+. */
-const modeMinCapacity = computed(() => {
-    if (place.mode === 'spygrid') {
-        return GAME_SPYGRID_MIN_CAPACITY;
-    }
-    if (place.mode === 'mimic') {
-        return GAME_MIMIC_MIN_CAPACITY;
-    }
-    if (place.mode === 'intercept') {
-        return GAME_INTERCEPT_MIN_CAPACITY;
-    }
-    if (place.mode === 'impostor') {
-        return GAME_IMPOSTOR_MIN_CAPACITY;
-    }
-    if (place.mode === 'telephone') {
-        return GAME_TELEPHONE_MIN_CAPACITY;
-    }
-
-    return GAME_MIN_CAPACITY;
-});
+/** A game edited keeps a seat for each player registered; each mode also has its own minimum capacity. */
+const modeMinCapacity = computed(() => MODE_MIN_PLAYERS[place.mode]);
 const minCapacity = computed(() =>
     props.game && !changesDates.value ? Math.max(modeMinCapacity.value, props.game.players_count) : modeMinCapacity.value,
 );
