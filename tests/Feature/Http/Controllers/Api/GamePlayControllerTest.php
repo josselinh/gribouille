@@ -157,7 +157,9 @@ class GamePlayControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('outcome', 'correct')
             ->assertJsonPath('word', 'apple')
-            ->assertJsonPath('play.turn.word', 'apple');
+            ->assertJsonPath('play.turn.number', 2)
+            ->assertJsonPath('play.previous_turn.word', 'apple')
+            ->assertJsonPath('play.previous_turn.guesses.0.user_id', $player->id);
         $this->actingAs($player)->postJson("/api/games/{$game->id}/play/messages", ['text' => str_repeat('a', GamePlay::MESSAGE_MAX_LENGTH + 1)])
             ->assertJsonValidationErrors('text');
     }
@@ -218,8 +220,8 @@ class GamePlayControllerTest extends TestCase
         $game = $this->gameWithWords(['apple']);
         [$play, $player] = $this->launchedPlay($game);
         $play->choose($game->organizer, $play->words()->value('id'));
-        $play->say($player, 'apple');
         $turn = $play->currentTurn();
+        $play->say($player, 'apple');
         $turn->update(['drawing_path' => UploadedFile::fake()->image('drawing.png')->store('game-drawings', 'local')]);
         $play->finish(GamePlayEndReason::Organizer);
 
@@ -293,8 +295,8 @@ class GamePlayControllerTest extends TestCase
         $game = $this->gameWithWords(['apple']);
         [$play, $player] = $this->launchedPlay($game);
         $play->choose($game->organizer, $play->words()->value('id'));
-        $play->say($player, 'apple');
         $turn = $play->currentTurn();
+        $play->say($player, 'apple');
 
         $this->actingAs($game->organizer)->put(
             "/api/games/{$game->id}/play/turns/{$turn->id}/drawing",

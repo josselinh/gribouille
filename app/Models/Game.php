@@ -81,6 +81,7 @@ use Illuminate\Support\Str;
  * @property int $impostor_laps
  * @property int $voting_seconds
  * @property int $guessing_seconds
+ * @property int $guess_vote_seconds
  * @property int $intercept_rounds
  * @property int $intercept_clues_count
  * @property int $intercept_max_guesses
@@ -103,7 +104,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $registrations_digest_sent_at
  * @property string $organizer_id
  */
-#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'])]
+#[Fillable(['title', 'visibility', 'scheduled_at', 'ends_at', 'timezone', 'capacity', 'description', 'mode', 'score_threshold', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'guess_vote_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'])]
 #[UseEloquentBuilder(GameBuilder::class)]
 class Game extends Model
 {
@@ -125,7 +126,7 @@ class Game extends Model
     public const array WORD_SETTINGS = ['score_threshold'];
 
     /** The settings of the room of a game played on Gribouille (see GamePlay). */
-    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'];
+    public const array ROOM_SETTINGS = ['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'guess_vote_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'];
 
     public const int MIN_DURATION_MINUTES = 15;
 
@@ -178,6 +179,7 @@ class Game extends Model
         'impostor_laps' => 2,
         'voting_seconds' => 60,
         'guessing_seconds' => 20,
+        'guess_vote_seconds' => 30,
         'intercept_rounds' => 3,
         'intercept_clues_count' => 3,
         'intercept_max_guesses' => 3,
@@ -225,6 +227,7 @@ class Game extends Model
             'impostor_laps' => 'integer',
             'voting_seconds' => 'integer',
             'guessing_seconds' => 'integer',
+            'guess_vote_seconds' => 'integer',
             'intercept_rounds' => 'integer',
             'intercept_clues_count' => 'integer',
             'intercept_max_guesses' => 'integer',

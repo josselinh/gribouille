@@ -39,6 +39,7 @@ const {
     impostorRound,
     impostorMyRole,
     impostorMyVote,
+    impostorMyGuessVote,
     intercept,
     interceptRound,
     interceptMyRole,
@@ -332,6 +333,7 @@ function confirmLeave(): void {
             :round="impostorRound"
             :my-role="impostorMyRole"
             :my-vote="impostorMyVote"
+            :my-guess-vote="impostorMyGuessVote"
             :my-id="myId"
             :my-votes="myVotes"
             :participants="play.participants"
@@ -345,6 +347,7 @@ function confirmLeave(): void {
             :send="room.say"
             :submit-stroke="room.drawImpostorStroke"
             :vote="room.castImpostorVote"
+            :vote-guess="room.castImpostorGuessVote"
             :submit-guess="room.guessImpostorWord"
             :next-round="room.nextImpostorRound"
             :report-round="room.reportImpostor"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 import { uploadGameDrawing } from '@/api/gamePlays';
 import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import type { RoomChannel } from '@/composables/useGameRoom';
@@ -134,6 +134,7 @@ let syncRetryTimer: number | undefined;
 let syncAnswerTimer: number | undefined;
 let flushTimer: number | undefined;
 let uploadedTurnId: string | null = null;
+let activeDrawTurnId: string | null = null;
 /** The number of the last `draw` whisper of the turn: sent by the drawer's device, received by the others. */
 let sentCount = 0;
 let receivedCount = 0;
@@ -603,36 +604,74 @@ function onSync(data: { t?: string; to?: string | null; n?: number; part?: numbe
 
 /* The gallery: the drawer's device sends the picture once their turn is over. */
 
+function uploadCanvasSnapshot(turnIdToUpload: string): void {
+    if (uploadedTurnId === turnIdToUpload || operations.length === 0 || !canvas.value || !props.gameId) {
+        return;
+    }
+    uploadedTurnId = turnIdToUpload;
+    currentStroke = null;
+    flush();
+    render();
+    const copy = document.createElement('canvas');
+    copy.width = canvas.value.width;
+    copy.height = canvas.value.height;
+    const copyContext = copy.getContext('2d');
+    if (!copyContext) {
+        return;
+    }
+    copyContext.drawImage(canvas.value, 0, 0);
+    void exportDrawing(copy).then((picture) => {
+        if (picture && props.gameId) {
+            void uploadGameDrawing(props.gameId, turnIdToUpload, picture).catch(() => undefined);
+        }
+    });
+}
+
+watch(
+    () => [props.turn?.id, props.turn?.status, props.turn?.drawer_id, props.turn?.word, props.turn?.end_reason] as const,
+    ([id, status, drawerId, word, endReason]) => {
+        if (endReason === 'reported') {
+            if (activeDrawTurnId === id) {
+                activeDrawTurnId = null;
+            }
+            return;
+        }
+        if (id && status === 'drawing' && drawerId === props.myId && word !== null) {
+            activeDrawTurnId = id;
+        }
+    },
+    { immediate: true },
+);
+
 watch(
     () => props.turn?.status,
-    async (status) => {
+    (status) => {
         const turn = props.turn;
         if (
             status !== 'ended' ||
             turn === null ||
             turn.drawer_id !== props.myId ||
             turn.word === null ||
-            turn.end_reason === 'reported' ||
-            uploadedTurnId === turn.id ||
-            operations.length === 0 ||
-            !canvas.value
+            turn.end_reason === 'reported'
         ) {
             return;
         }
-        uploadedTurnId = turn.id;
-        currentStroke = null;
-        flush();
-        render();
-        const picture = await exportDrawing(canvas.value);
-        if (picture) {
-            void uploadGameDrawing(props.gameId, turn.id, picture).catch(() => undefined);
-        }
+        uploadCanvasSnapshot(turn.id);
     },
 );
 
 watch(turnId, (current, previous) => {
     if (current !== previous) {
+        if (previous && activeDrawTurnId === previous && uploadedTurnId !== previous) {
+            uploadCanvasSnapshot(previous);
+        }
         resetForTurn(false);
+    }
+});
+
+onBeforeUnmount(() => {
+    if (activeDrawTurnId && uploadedTurnId !== activeDrawTurnId) {
+        uploadCanvasSnapshot(activeDrawTurnId);
     }
 });
 

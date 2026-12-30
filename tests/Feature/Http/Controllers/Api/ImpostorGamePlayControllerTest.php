@@ -54,6 +54,7 @@ class ImpostorGamePlayControllerTest extends TestCase
             'impostor_laps' => 2,
             'voting_seconds' => 60,
             'guessing_seconds' => 20,
+            'guess_vote_seconds' => 45,
             'shows_word_group' => true,
             ...$overrides,
         ];
@@ -76,7 +77,8 @@ class ImpostorGamePlayControllerTest extends TestCase
             ->assertJsonPath('data.room.mode', 'impostor')
             ->assertJsonPath('data.room.impostor_laps', 2)
             ->assertJsonPath('data.room.voting_seconds', 60)
-            ->assertJsonPath('data.room.guessing_seconds', 20);
+            ->assertJsonPath('data.room.guessing_seconds', 20)
+            ->assertJsonPath('data.room.guess_vote_seconds', 45);
 
         $this->actingAs($organizer)
             ->getJson('/api/games?language=en&modes[]=impostor')
@@ -175,17 +177,26 @@ class ImpostorGamePlayControllerTest extends TestCase
         // Non-impostor cannot submit last-chance guess.
         $this->actingAs($artists[0])->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'compass'])->assertUnprocessable();
 
-        // Wrong guess is exposed during guessing so every client can show it in the chat.
-        $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'anchor'])
+        // Single guess is exposed during guessing so every non-impostor can vote yes/no.
+        $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'compass'])
             ->assertOk()
             ->assertJsonPath('data.impostor.round.status', GameImpostorRoundStatus::Guessing->value)
-            ->assertJsonPath('data.impostor.round.impostor_guess', 'anchor');
+            ->assertJsonPath('data.impostor.round.impostor_guess', 'compass');
         $this->actingAs($artists[0])->getJson("/api/games/{$game->id}/play")
             ->assertOk()
-            ->assertJsonPath('data.impostor.round.impostor_guess', 'anchor');
+            ->assertJsonPath('data.impostor.round.impostor_guess', 'compass');
 
-        // Impostor guesses right and steals victory!
-        $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'compass'])
+        // Second guess is rejected, and impostor cannot vote on their own guess.
+        $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'anchor'])->assertUnprocessable();
+        $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/impostor/guess-vote", ['accept' => true])->assertUnprocessable();
+
+        // Majority of artists accept the guess -> impostor wins and round moves to revealing.
+        $this->actingAs($artists[0])->postJson("/api/games/{$game->id}/play/impostor/guess-vote", ['accept' => true])
+            ->assertOk()
+            ->assertJsonPath('data.impostor.my_guess_vote', true)
+            ->assertJsonPath('data.impostor.round.impostor_guess_yes_count', 1);
+        $this->actingAs($artists[1])->postJson("/api/games/{$game->id}/play/impostor/guess-vote", ['accept' => true])->assertOk();
+        $this->actingAs($artists[2])->postJson("/api/games/{$game->id}/play/impostor/guess-vote", ['accept' => false])
             ->assertOk()
             ->assertJsonPath('data.impostor.round.status', GameImpostorRoundStatus::Revealing->value)
             ->assertJsonPath('data.impostor.round.outcome', GameImpostorOutcome::ImpostorGuessed->value);

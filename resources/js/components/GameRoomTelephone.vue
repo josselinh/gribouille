@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
@@ -10,6 +10,7 @@ import GameRoomTelephoneReveal from '@/components/GameRoomTelephoneReveal.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass, primaryButtonClass } from '@/lib/buttons';
+import { TELEPHONE_DESCRIPTION_MAX_LENGTH } from '@/lib/games';
 import type {
     GamePlayParticipant,
     GamePlaySpectator,
@@ -60,10 +61,12 @@ const { t } = useI18n();
 const playRef = ref<InstanceType<typeof GameRoomTelephonePlay> | null>(null);
 const isRankingOpen = ref(false);
 const isChatOpen = ref(false);
-const isDescribeTyping = ref(false);
+const chatDraft = ref('');
 const focusChatInput = ref(false);
 const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
+const pausedChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 let ignoreFocusUntil = 0;
+let autoSubmittedStepId: string | null = null;
 
 const isPortrait = ref(false);
 function updateIsPortrait(): void {
@@ -125,7 +128,83 @@ const isLastSeconds = computed(() => {
     return showsTimer && (props.secondsLeft ?? 99) <= 10;
 });
 const showsChat = true;
-const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone') : t('room.chat.message')));
+const isDescribing = computed(
+    () =>
+        !props.watching &&
+        !props.readOnly &&
+        props.round?.status === 'playing' &&
+        props.myStep?.kind === 'describe' &&
+        !props.myStep.is_ready &&
+        !props.isPaused,
+);
+const chatFieldLabel = computed(() => {
+    if (props.watching) {
+        return t('room.chat.toEveryone');
+    }
+
+    return isDescribing.value ? t('room.telephone.describePlaceholder') : t('room.chat.message');
+});
+const chatMaxLength = computed(() => (isDescribing.value ? TELEPHONE_DESCRIPTION_MAX_LENGTH : undefined));
+
+async function sendOrDescribe(text: string): Promise<unknown> {
+    if (isDescribing.value) {
+        await props.submitStep({ description: text, ready: true });
+
+        return;
+    }
+
+    return props.send(text);
+}
+
+watch(
+    () => props.myStep?.id,
+    () => {
+        autoSubmittedStepId = null;
+    },
+);
+
+const stepKey = computed(
+    () =>
+        `${props.round?.id ?? ''}:${props.round?.status ?? ''}:${props.round?.current_step ?? ''}:${props.round?.reveal_chain_index ?? ''}:${props.round?.reveal_step_number ?? ''}:${props.isPaused ? '1' : '0'}`,
+);
+
+watch(stepKey, () => {
+    if (isChatOpen.value && (props.isPaused || !modalChatRef.value?.isInputFocused())) {
+        closeChat();
+    }
+});
+
+watch(
+    () => props.isPaused,
+    (paused, wasPaused) => {
+        if (paused && isChatOpen.value) {
+            closeChat();
+        } else if (wasPaused && !paused && isPortrait.value && !isChatReadOnly.value && pausedChatRef.value?.isInputFocused()) {
+            openChat(true);
+        }
+    },
+);
+
+watch(
+    () => props.secondsLeft,
+    async (seconds) => {
+        const step = props.myStep;
+        if (!step || !isDescribing.value || seconds !== 0 || autoSubmittedStepId === step.id) {
+            return;
+        }
+        const trimmed = chatDraft.value.trim();
+        if (trimmed === '') {
+            return;
+        }
+        autoSubmittedStepId = step.id;
+        try {
+            await props.submitStep({ description: trimmed, ready: true });
+            chatDraft.value = '';
+        } catch {
+            // The server timer advances even if this request fails.
+        }
+    },
+);
 </script>
 
 <template>
@@ -187,6 +266,8 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
         <!-- Body -->
         <div v-if="isPaused" class="flex min-h-0 w-full flex-1 gap-2">
             <GameRoomChat
+                ref="pausedChatRef"
+                v-model:draft="chatDraft"
                 :lines="lines"
                 :participants="participants"
                 :my-id="myId"
@@ -225,7 +306,6 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                 :submit-step="submitStep"
                 :unready-step="unreadyStep"
                 :report-step="reportStep"
-                @describe-typing-change="isDescribeTyping = $event"
             />
             <GameRoomTelephoneReveal
                 v-else-if="round?.status === 'revealing'"
@@ -246,15 +326,8 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
             />
 
             <div
-                v-if="showsChat && !(isDescribeTyping && isPortrait)"
-                class="flex min-h-0 flex-col gap-2 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]"
-                :class="
-                    round?.status === 'revealing'
-                        ? isChatReadOnly
-                            ? 'h-[4.5rem] shrink-0 sm:landscape:h-auto sm:landscape:shrink'
-                            : 'h-[7.75rem] shrink-0 sm:landscape:h-auto sm:landscape:shrink'
-                        : 'flex-1'
-                "
+                v-if="showsChat"
+                class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]"
             >
                 <aside class="hidden max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex dark:border-zinc-800 dark:bg-zinc-900">
                     <div class="shrink-0 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
@@ -275,11 +348,13 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
                 </aside>
 
                 <GameRoomChat
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
                     :field-label="chatFieldLabel"
-                    :send="send"
+                    :max-length="chatMaxLength"
+                    :send="sendOrDescribe"
                     :read-only="isChatReadOnly"
                     :expandable="!isChatReadOnly"
                     @expand="openChat(false)"
@@ -325,11 +400,13 @@ const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone'
             <div class="-mb-[max(1.25rem,env(safe-area-inset-bottom))] flex h-[calc(min(var(--room-height,100dvh),90dvh)-3.75rem)] min-h-0 flex-col pb-[env(safe-area-inset-bottom)] sm:-mb-6 sm:h-[calc(min(var(--room-height,100dvh),90dvh)-4rem)] sm:pb-0">
                 <GameRoomChat
                     ref="modalChatRef"
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
                     :field-label="chatFieldLabel"
-                    :send="send"
+                    :max-length="chatMaxLength"
+                    :send="sendOrDescribe"
                     :read-only="isChatReadOnly"
                     :autofocus="focusChatInput"
                     is-borderless

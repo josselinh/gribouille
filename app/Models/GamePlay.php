@@ -80,6 +80,7 @@ use Illuminate\Support\Str;
  * @property int $impostor_laps
  * @property int $voting_seconds
  * @property int $guessing_seconds
+ * @property int $guess_vote_seconds
  * @property int $intercept_rounds
  * @property int $intercept_clues_count
  * @property int $intercept_max_guesses
@@ -106,7 +107,7 @@ use Illuminate\Support\Str;
  * @property ?Carbon $paused_at
  * @property ?Carbon $frozen_at
  */
-#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'team_a_score', 'team_b_score', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'])]
+#[Fillable(['mode', 'turn_seconds', 'choosing_seconds', 'word_choices', 'revealed_letters', 'shows_first_letter', 'shows_word_group', 'only_organizer_draws', 'description_seconds', 'max_chain_steps', 'impostor_laps', 'voting_seconds', 'guessing_seconds', 'guess_vote_seconds', 'intercept_rounds', 'intercept_clues_count', 'intercept_max_guesses', 'intercept_clue_reveal_mode', 'intercept_guessers_per_team', 'intercept_choosing_seconds', 'intercept_writing_seconds', 'intercept_comparing_seconds', 'intercept_guessing_seconds', 'team_a_score', 'team_b_score', 'mimic_grid_size', 'mimic_clue_laps', 'mimic_clue_seconds', 'mimic_voting_seconds', 'mimic_guessing_seconds', 'spygrid_grid_size', 'spygrid_clue_seconds', 'spygrid_guessing_seconds'])]
 #[UseEloquentBuilder(GamePlayBuilder::class)]
 class GamePlay extends Model
 {
@@ -187,6 +188,10 @@ class GamePlay extends Model
     public const int IMPOSTOR_MIN_GUESSING_SECONDS = 15;
 
     public const int IMPOSTOR_MAX_GUESSING_SECONDS = 45;
+
+    public const int IMPOSTOR_MIN_GUESS_VOTE_SECONDS = 15;
+
+    public const int IMPOSTOR_MAX_GUESS_VOTE_SECONDS = 60;
 
     public const int IMPOSTOR_GUESS_MAX_LENGTH = 100;
 
@@ -293,6 +298,7 @@ class GamePlay extends Model
         'impostor_laps' => 2,
         'voting_seconds' => 60,
         'guessing_seconds' => 20,
+        'guess_vote_seconds' => 30,
         'intercept_rounds' => 3,
         'intercept_clues_count' => 3,
         'intercept_max_guesses' => 3,
@@ -336,6 +342,7 @@ class GamePlay extends Model
             'impostor_laps' => 'integer',
             'voting_seconds' => 'integer',
             'guessing_seconds' => 'integer',
+            'guess_vote_seconds' => 'integer',
             'intercept_rounds' => 'integer',
             'intercept_clues_count' => 'integer',
             'intercept_max_guesses' => 'integer',
@@ -785,18 +792,9 @@ class GamePlay extends Model
                 if ($round !== null && ! $round->isRevealing() && ! $round->isEnded()) {
                     $normalizedWord = self::normalize($round->word);
                     $normalizedGuess = self::normalize($text);
-                    $isImpostorGuessing = ! $this->isPaused() && $round->isGuessing() && $round->impostor_id === $user->getKey();
+                    $isImpostorGuessing = ! $this->isPaused() && $round->isGuessing() && $round->impostor_id === $user->getKey() && $round->impostor_guess === null;
                     if ($isImpostorGuessing) {
-                        if ($normalizedGuess === $normalizedWord) {
-                            app(ImpostorEngine::class)->recordCorrectGuess($this, $round, $text);
-
-                            return ['outcome' => GuessOutcome::Correct, 'points' => self::IMPOSTOR_WIN_POINTS, 'word' => (string) $round->word];
-                        }
-                        $round->update(['impostor_guess' => mb_substr(trim($text), 0, self::IMPOSTOR_GUESS_MAX_LENGTH)]);
-                        GamePlayUpdated::dispatch($this);
-                        if (mb_strlen($normalizedWord) >= 3 && levenshtein($normalizedGuess, $normalizedWord) === 1) {
-                            return ['outcome' => GuessOutcome::Close];
-                        }
+                        app(ImpostorEngine::class)->submitGuess($this, $user, $text);
 
                         return ['outcome' => GuessOutcome::Sent];
                     }
@@ -1063,6 +1061,11 @@ class GamePlay extends Model
     public function submitImpostorGuess(User $user, string $guess): bool
     {
         return $this->withLock(fn (): bool => app(ImpostorEngine::class)->submitGuess($this, $user, $guess));
+    }
+
+    public function voteImpostorGuess(User $voter, bool $accept): bool
+    {
+        return $this->withLock(fn (): bool => app(ImpostorEngine::class)->voteGuess($this, $voter, $accept));
     }
 
     public function startNextImpostorRound(): bool
@@ -1628,6 +1631,12 @@ class GamePlay extends Model
         ]);
         if ($drawerPoints > 0 && $turn->drawer_id !== null) {
             $this->addPoints($turn->drawer_id, $drawerPoints);
+        }
+        if ($reason === GameGuessingTurnEndReason::AllGuessed) {
+            $this->syncPausedTimestamp();
+            $this->startTurn();
+
+            return;
         }
         if ($reason !== GameGuessingTurnEndReason::PlayEnded) {
             $this->syncPausedTimestamp();

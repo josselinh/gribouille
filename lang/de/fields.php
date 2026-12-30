@@ -38,6 +38,7 @@ return [
     'impostor_laps' => 'Striche pro Spieler',
     'voting_seconds' => 'Zeit zum Abstimmen, wer der Hochstapler ist',
     'guessing_seconds' => 'Zeit für den Hochstapler, das Wort zu erraten',
+    'guess_vote_seconds' => 'Zeit für die Abstimmung über den Tipp des Hochstaplers',
     'intercept_rounds' => 'Anzahl voller Runden',
     'intercept_clues_count' => 'Anzahl der Hinweise',
     'intercept_max_guesses' => 'Anzahl der Versuche',

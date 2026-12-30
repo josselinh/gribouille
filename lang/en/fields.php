@@ -38,6 +38,7 @@ return [
     'impostor_laps' => 'strokes per player',
     'voting_seconds' => 'time to vote who the impostor is',
     'guessing_seconds' => 'time for the impostor to guess the word',
+    'guess_vote_seconds' => 'time to vote on the impostor’s guess',
     'intercept_rounds' => 'number of full turns',
     'intercept_clues_count' => 'number of clues',
     'intercept_max_guesses' => 'number of attempts',

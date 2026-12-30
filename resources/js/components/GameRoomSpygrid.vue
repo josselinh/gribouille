@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
@@ -9,6 +10,12 @@ import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/
 import { SPYGRID_CLUE_MAX_LENGTH } from '@/lib/games';
 import type { GameSpygridCard, GameSpygridRound, GamePlayParticipant, GameTeam } from '@/types/models';
 
+/**
+ * Mobile-first Spygrid room screen matching Guessing, Telephone, Impostor and Mimic:
+ * - Compact borderless top bar with `GameRoomControls`.
+ * - Spymaster enters their clue word + count directly in the chat bar (number selector in `#input-prefix`).
+ * - Chat always visible in portrait and landscape, opening the translucent modal on input focus / expand.
+ */
 const props = defineProps<{
     round: GameSpygridRound | null;
     teamAScore: number;
@@ -39,10 +46,30 @@ const emit = defineEmits<{
     leave: [];
 }>();
 
-const clueWord = ref('');
+const { t } = useI18n();
+const chatDraft = ref('');
 const clueCount = ref(1);
 const isBusy = ref(false);
 const isChatOpen = ref(false);
+const focusChatInput = ref(false);
+const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
+const pausedChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
+let ignoreFocusUntil = 0;
+
+const isPortrait = ref(false);
+function updateIsPortrait(): void {
+    const orientationType = window.screen.orientation?.type;
+    isPortrait.value = orientationType ? orientationType.startsWith('portrait') : window.innerHeight >= window.innerWidth;
+}
+onMounted(() => {
+    updateIsPortrait();
+    window.screen.orientation?.addEventListener('change', updateIsPortrait);
+    window.addEventListener('resize', updateIsPortrait);
+});
+onUnmounted(() => {
+    window.screen.orientation?.removeEventListener('change', updateIsPortrait);
+    window.removeEventListener('resize', updateIsPortrait);
+});
 
 async function run(action: () => Promise<void>): Promise<void> {
     if (isBusy.value) {
@@ -63,10 +90,20 @@ const timer = computed(() => {
 
     return `${Math.floor(props.secondsLeft / 60)}:${String(props.secondsLeft % 60).padStart(2, '0')}`;
 });
+const isLastSeconds = computed(
+    () =>
+        Boolean(
+            props.round &&
+                (props.round.status === 'giving_clue' || props.round.status === 'guessing') &&
+                (props.secondsLeft ?? 99) <= 10,
+        ),
+);
 
 const isActiveSpymaster = computed(
     () =>
         !props.isPaused &&
+        !props.watching &&
+        !props.readOnly &&
         props.round?.status === 'giving_clue' &&
         props.myRole === 'spymaster' &&
         props.myTeam === props.round.current_team,
@@ -78,9 +115,78 @@ const isActiveOperative = computed(
         props.myRole === 'operative' &&
         props.myTeam === props.round.current_team,
 );
-const isChatReadOnly = computed(
-    () => Boolean(props.readOnly || props.watching || (props.myRole === 'spymaster' && props.round?.status !== 'revealing')),
+const isSpymasterMuted = computed(
+    () => props.myRole === 'spymaster' && props.round?.status !== 'revealing' && !isActiveSpymaster.value,
 );
+const isChatReadOnly = computed(() => Boolean(props.readOnly || props.watching || isSpymasterMuted.value));
+const chatFieldLabel = computed(() => {
+    if (props.watching) {
+        return t('room.chat.toEveryone');
+    }
+
+    return isActiveSpymaster.value ? t('room.spygrid.cluePlaceholder') : t('room.chat.message');
+});
+const chatMaxLength = computed(() => (isActiveSpymaster.value ? SPYGRID_CLUE_MAX_LENGTH : undefined));
+const stepKey = computed(
+    () => `${props.round?.id ?? ''}:${props.round?.status ?? ''}:${props.round?.current_team ?? ''}:${props.isPaused ? '1' : '0'}`,
+);
+
+watch(stepKey, () => {
+    if (isChatOpen.value && (props.isPaused || isChatReadOnly.value || !modalChatRef.value?.isInputFocused())) {
+        closeChat();
+    }
+});
+
+watch(
+    () => props.isPaused,
+    (paused, wasPaused) => {
+        if (paused && isChatOpen.value) {
+            closeChat();
+        } else if (wasPaused && !paused && isPortrait.value && !isChatReadOnly.value && pausedChatRef.value?.isInputFocused()) {
+            openChat(true);
+        }
+    },
+);
+
+async function sendOrClue(text: string): Promise<unknown> {
+    if (isActiveSpymaster.value) {
+        await props.submitClue(text, clueCount.value);
+
+        return;
+    }
+
+    return props.send(text);
+}
+
+function openChat(withInputFocus: boolean): void {
+    if (isChatReadOnly.value || isChatOpen.value || Date.now() < ignoreFocusUntil) {
+        return;
+    }
+    if (withInputFocus && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+    }
+    focusChatInput.value = withInputFocus;
+    isChatOpen.value = true;
+    if (withInputFocus) {
+        void nextTick().then(() => {
+            if (isChatOpen.value && focusChatInput.value) {
+                modalChatRef.value?.focusInput();
+                window.setTimeout(() => {
+                    if (isChatOpen.value && focusChatInput.value) {
+                        modalChatRef.value?.focusInput();
+                    }
+                }, 50);
+            }
+        });
+    }
+}
+
+function closeChat(): void {
+    ignoreFocusUntil = Date.now() + 250;
+    isChatOpen.value = false;
+    focusChatInput.value = false;
+}
+
 const gridColsClass = computed(() =>
     (props.round?.cards.length ?? 25) <= 16 ? 'grid-cols-4' : 'grid-cols-4 sm:grid-cols-5',
 );
@@ -117,77 +223,63 @@ function cardClass(card: GameSpygridCard): string {
 
     return 'border-zinc-200 bg-white text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-100';
 }
-
-async function sendClue(): Promise<void> {
-    const word = clueWord.value.trim();
-    if (!word) {
-        return;
-    }
-    clueWord.value = '';
-    try {
-        await run(() => props.submitClue(word, clueCount.value));
-    } catch {
-        clueWord.value = word;
-    }
-}
 </script>
 
 <template>
-    <main class="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3">
-        <!-- Top Bar -->
-        <header class="shrink-0 rounded-xl border border-zinc-200 bg-white px-2.5 py-2 sm:px-3 dark:border-zinc-800 dark:bg-zinc-900">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
-                    <span class="rounded-lg bg-blue-50 px-2 py-1 font-bold text-blue-700 tabular-nums dark:bg-blue-950/50 dark:text-blue-300">
+    <main class="relative flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3">
+        <!-- Compact top bar -->
+        <div class="flex min-h-9 shrink-0 items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-1 items-center gap-2 text-xs sm:text-sm" aria-live="polite">
+                <span
+                    v-if="watching"
+                    class="inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+                >
+                    <AppIcon name="eye" class="size-3.5!" />
+                    <span class="sr-only sm:not-sr-only">{{ $t('room.watch.badge') }}</span>
+                </span>
+                <span v-if="isPaused" class="truncate text-sm font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
+                <button
+                    v-else-if="isOrganizer && round?.status === 'revealing'"
+                    type="button"
+                    :class="[primaryButtonClass, 'h-9 shrink-0 px-3! py-0! text-xs! sm:text-sm!']"
+                    :disabled="isBusy"
+                    @click="run(() => nextRound())"
+                >
+                    <AppIcon name="play" class="size-4!" />
+                    <span>{{ $t('room.spygrid.nextRound') }}</span>
+                </button>
+                <template v-else>
+                    <span class="rounded-lg bg-blue-50 px-2 py-0.5 font-bold text-blue-700 tabular-nums dark:bg-blue-950/50 dark:text-blue-300">
                         A: {{ teamARemaining }}
                     </span>
-                    <span class="text-xs font-semibold text-zinc-400 tabular-nums">({{ teamAScore }}–{{ teamBScore }})</span>
-                    <span class="rounded-lg bg-rose-50 px-2 py-1 font-bold text-rose-700 tabular-nums dark:bg-rose-950/50 dark:text-rose-300">
+                    <span class="text-xs font-semibold text-zinc-400 tabular-nums">{{ teamAScore }}–{{ teamBScore }}</span>
+                    <span class="rounded-lg bg-rose-50 px-2 py-0.5 font-bold text-rose-700 tabular-nums dark:bg-rose-950/50 dark:text-rose-300">
                         B: {{ teamBRemaining }}
                     </span>
-                    <span
-                        v-if="myRole"
-                        class="hidden rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 sm:inline-block dark:bg-zinc-800 dark:text-zinc-200"
-                    >
-                        {{ $t(`room.spygrid.roles.${myRole}`) }}
-                    </span>
-                    <span
-                        v-if="timer"
-                        class="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 font-semibold tabular-nums dark:bg-zinc-800"
-                        role="timer"
-                    >
-                        <AppIcon name="clock" class="size-3.5!" />
-                        {{ timer }}
-                    </span>
-                </div>
-
-                <div class="flex shrink-0 items-center gap-1">
-                    <button
-                        v-if="!isPaused"
-                        type="button"
-                        class="inline-flex h-9 items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium lg:hidden dark:border-zinc-700 dark:bg-zinc-800"
-                        :class="focusRingClass"
-                        @click="isChatOpen = true"
-                    >
-                        {{ $t('room.chat.message') }}
-                    </button>
-                    <GameRoomControls
-                        shows-rules
-                        :can-pause="isOrganizer"
-                        :is-paused="isPaused"
-                        :can-end="isOrganizer"
-                        can-leave
-                        @open-rules="emit('openRules')"
-                        @toggle-pause="emit('togglePause')"
-                        @end="emit('requestEnd')"
-                        @leave="emit('leave')"
-                    />
-                </div>
+                </template>
             </div>
-        </header>
+
+            <div class="flex shrink-0 items-center gap-1">
+                <GameRoomControls
+                    :timer="timer"
+                    :is-last-seconds="isLastSeconds"
+                    shows-rules
+                    :can-pause="isOrganizer"
+                    :is-paused="isPaused"
+                    :can-end="isOrganizer"
+                    can-leave
+                    @open-rules="emit('openRules')"
+                    @toggle-pause="emit('togglePause')"
+                    @end="emit('requestEnd')"
+                    @leave="emit('leave')"
+                />
+            </div>
+        </div>
 
         <GameRoomChat
             v-if="isPaused"
+            ref="pausedChatRef"
+            v-model:draft="chatDraft"
             :lines="lines"
             :participants="participants"
             :my-id="myId"
@@ -196,36 +288,27 @@ async function sendClue(): Promise<void> {
             :read-only="readOnly || watching"
         />
 
-        <div v-else-if="round" class="flex min-h-0 flex-1 gap-2 overflow-hidden">
-            <section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <div v-else-if="round" class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:flex-row">
+            <section class="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 sm:p-3 portrait:max-h-[calc(100%-8.25rem)] portrait:shrink-0 landscape:flex-1 dark:border-zinc-800 dark:bg-zinc-900">
                 <!-- Status / Clue Banner -->
                 <div
-                    v-if="round.status === 'revealing'"
-                    class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center dark:border-zinc-700 dark:bg-zinc-800/60"
+                    v-if="round.status === 'revealing' && round.outcome"
+                    class="shrink-0 rounded-lg bg-zinc-50 px-3 py-1.5 text-center text-sm font-bold dark:bg-zinc-800/60"
                 >
-                    <p v-if="round.outcome" class="text-base font-bold">{{ $t(`room.spygrid.outcomes.${round.outcome}`) }}</p>
-                    <button
-                        v-if="isOrganizer"
-                        type="button"
-                        :disabled="isBusy"
-                        :class="[primaryButtonClass, 'mt-3 justify-center']"
-                        @click="run(() => nextRound())"
-                    >
-                        {{ $t('room.spygrid.nextRound') }}
-                    </button>
+                    {{ $t(`room.spygrid.outcomes.${round.outcome}`) }}
                 </div>
 
                 <div
                     v-else-if="round.status === 'guessing' && round.current_clue_word"
-                    class="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2"
+                    class="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5"
                     :class="
                         round.current_team === 'a'
                             ? 'border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40'
                             : 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40'
                     "
                 >
-                    <div class="flex items-center gap-2 text-sm">
-                        <strong class="text-base uppercase">{{ $t('room.spygrid.clueDisplay', { word: round.current_clue_word, count: round.current_clue_count }) }}</strong>
+                    <div class="flex items-center gap-2 text-xs sm:text-sm">
+                        <strong class="uppercase">{{ $t('room.spygrid.clueDisplay', { word: round.current_clue_word, count: round.current_clue_count }) }}</strong>
                         <span class="text-xs text-zinc-600 dark:text-zinc-300">
                             {{
                                 round.guesses_remaining === null
@@ -238,36 +321,21 @@ async function sendClue(): Promise<void> {
                         v-if="isActiveOperative && round.guesses_made_this_turn >= 1"
                         type="button"
                         :disabled="isBusy"
-                        :class="[secondaryButtonClass, 'px-3! py-1! text-xs!']"
+                        :class="[secondaryButtonClass, 'h-7 px-2.5! py-0! text-xs!']"
                         @click="run(() => endTurn())"
                     >
                         {{ $t('room.spygrid.endTurn') }}
                     </button>
                 </div>
 
-                <div v-else-if="isActiveSpymaster" class="rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/40">
-                    <form class="flex flex-wrap items-center gap-2" @submit.prevent="sendClue">
-                        <input
-                            v-model="clueWord"
-                            type="text"
-                            :maxlength="SPYGRID_CLUE_MAX_LENGTH"
-                            :placeholder="$t('room.spygrid.cluePlaceholder')"
-                            class="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-                            :class="focusRingClass"
-                        />
-                        <select
-                            v-model.number="clueCount"
-                            class="rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm tabular-nums dark:border-zinc-700 dark:bg-zinc-950"
-                        >
-                            <option v-for="n in 10" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
-                        </select>
-                        <button type="submit" :disabled="isBusy || !clueWord.trim()" :class="primaryButtonClass">
-                            {{ $t('room.spygrid.sendClue') }}
-                        </button>
-                    </form>
-                </div>
+                <p
+                    v-else-if="isActiveSpymaster"
+                    class="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-center text-xs font-medium text-brand-800 dark:bg-brand-950/40 dark:text-brand-200"
+                >
+                    {{ $t('room.spygrid.cluePlaceholder') }}
+                </p>
 
-                <p v-else class="rounded-lg bg-zinc-100 px-3 py-2 text-center text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                <p v-else class="shrink-0 rounded-lg bg-zinc-100 px-3 py-1.5 text-center text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                     {{
                         round.status === 'giving_clue'
                             ? $t('room.spygrid.waitingClue', { team: $t(round.current_team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') })
@@ -275,28 +343,27 @@ async function sendClue(): Promise<void> {
                     }}
                 </p>
 
-                <!-- Card Grid -->
-                <div class="grid gap-1.5 sm:gap-2" :class="gridColsClass">
-                    <button
-                        v-for="card in round.cards"
-                        :key="card.index"
-                        type="button"
-                        :disabled="!isActiveOperative || card.revealed || isBusy"
-                        class="flex min-h-14 sm:min-h-16 flex-col items-center justify-center rounded-lg border-2 px-1.5 py-2 text-center text-xs sm:text-sm font-semibold uppercase tracking-wide transition-colors disabled:cursor-default"
-                        :class="cardClass(card)"
-                        @click="isActiveOperative && !card.revealed && run(() => guessCard(card.index))"
-                    >
-                        <span class="break-words">{{ card.word }}</span>
-                        <span v-if="card.kind === 'assassin' && (card.revealed || myRole === 'spymaster' || round.status === 'revealing')" class="mt-0.5 text-[10px] font-bold">
-                            ✕
-                        </span>
-                    </button>
-                </div>
+                <!-- Scrollable Card Grid + History -->
+                <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-0.5">
+                    <div class="grid gap-1.5 sm:gap-2" :class="gridColsClass">
+                        <button
+                            v-for="card in round.cards"
+                            :key="card.index"
+                            type="button"
+                            :disabled="!isActiveOperative || card.revealed || isBusy"
+                            class="flex min-h-12 flex-col items-center justify-center rounded-lg border-2 px-1 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wide transition-colors disabled:cursor-default sm:min-h-14 sm:px-1.5 sm:py-2 sm:text-sm"
+                            :class="cardClass(card)"
+                            @click="isActiveOperative && !card.revealed && run(() => guessCard(card.index))"
+                        >
+                            <span class="break-words">{{ card.word }}</span>
+                            <span v-if="card.kind === 'assassin' && (card.revealed || myRole === 'spymaster' || round.status === 'revealing')" class="mt-0.5 text-[10px] font-bold">
+                                ✕
+                            </span>
+                        </button>
+                    </div>
 
-                <!-- Clue history -->
-                <div v-if="round.clue_history.length > 0" class="space-y-1.5">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ $t('room.spygrid.historyTitle') }}</p>
-                    <div class="flex flex-wrap gap-1.5">
+                    <div v-if="round.clue_history.length > 0" class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{{ $t('room.spygrid.historyTitle') }}</span>
                         <span
                             v-for="(entry, idx) in round.clue_history"
                             :key="idx"
@@ -313,33 +380,77 @@ async function sendClue(): Promise<void> {
                 </div>
             </section>
 
-            <aside class="hidden w-80 shrink-0 lg:flex xl:w-96">
-                <div class="flex min-h-0 flex-1 flex-col gap-1">
-                    <p v-if="myRole === 'spymaster' && round.status !== 'revealing'" class="text-center text-[11px] text-zinc-500 dark:text-zinc-400">
-                        {{ $t('room.spygrid.spymasterChatMuted') }}
-                    </p>
-                    <GameRoomChat
-                        :lines="lines"
-                        :participants="participants"
-                        :my-id="myId"
-                        :field-label="$t('room.chat.message')"
-                        :send="send"
-                        :read-only="isChatReadOnly"
-                    />
-                </div>
-            </aside>
-        </div>
-
-        <ModalDialog v-model:open="isChatOpen" :title="$t('room.chat.message')" is-dialog-focused>
-            <div class="flex h-[60vh] flex-col">
+            <!-- Right column / portrait bottom chat -->
+            <div class="flex min-h-0 flex-1 flex-col gap-1 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]">
+                <p v-if="isSpymasterMuted" class="shrink-0 text-center text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {{ $t('room.spygrid.spymasterChatMuted') }}
+                </p>
                 <GameRoomChat
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
-                    :field-label="$t('room.chat.message')"
-                    :send="send"
+                    :field-label="chatFieldLabel"
+                    :max-length="chatMaxLength"
+                    :accent="isActiveSpymaster"
+                    :send="sendOrClue"
                     :read-only="isChatReadOnly"
-                />
+                    :expandable="!isChatReadOnly"
+                    @expand="openChat(false)"
+                    @focus-input="() => { if (isPortrait) { openChat(true); } }"
+                >
+                    <template v-if="isActiveSpymaster" #input-prefix>
+                        <select
+                            v-model.number="clueCount"
+                            class="h-9 shrink-0 rounded-full border border-brand-400 bg-white px-2.5 text-xs font-semibold tabular-nums text-zinc-900 dark:border-brand-500 dark:bg-zinc-950 dark:text-zinc-100"
+                            :class="focusRingClass"
+                            @pointerdown.stop
+                        >
+                            <option v-for="n in 10" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
+                        </select>
+                    </template>
+                </GameRoomChat>
+            </div>
+        </div>
+
+        <!-- Mobile chat modal -->
+        <ModalDialog v-if="!isChatReadOnly" :open="isChatOpen" :title="$t('room.chat.title')" is-large is-translucent :is-dialog-focused="!focusChatInput" @update:open="(open) => (open ? (isChatOpen = true) : closeChat())">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    @click="closeChat"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <div class="-mb-[max(1.25rem,env(safe-area-inset-bottom))] flex h-[calc(min(var(--room-height,100dvh),90dvh)-3.75rem)] min-h-0 flex-col pb-[env(safe-area-inset-bottom)] sm:-mb-6 sm:h-[calc(min(var(--room-height,100dvh),90dvh)-4rem)] sm:pb-0">
+                <GameRoomChat
+                    ref="modalChatRef"
+                    v-model:draft="chatDraft"
+                    :lines="lines"
+                    :participants="participants"
+                    :my-id="myId"
+                    :field-label="chatFieldLabel"
+                    :max-length="chatMaxLength"
+                    :accent="isActiveSpymaster"
+                    :send="sendOrClue"
+                    :read-only="isChatReadOnly"
+                    :autofocus="focusChatInput"
+                    is-borderless
+                >
+                    <template v-if="isActiveSpymaster" #input-prefix>
+                        <select
+                            v-model.number="clueCount"
+                            class="h-9 shrink-0 rounded-full border border-brand-400 bg-white px-2.5 text-xs font-semibold tabular-nums text-zinc-900 dark:border-brand-500 dark:bg-zinc-950 dark:text-zinc-100"
+                            :class="focusRingClass"
+                        >
+                            <option v-for="n in 10" :key="n - 1" :value="n - 1">{{ n - 1 }}</option>
+                        </select>
+                    </template>
+                </GameRoomChat>
             </div>
         </ModalDialog>
     </main>

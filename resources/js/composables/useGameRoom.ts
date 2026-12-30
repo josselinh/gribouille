@@ -48,6 +48,7 @@ import {
     validateInterceptGuess,
     voteMimic,
     voteImpostor,
+    voteImpostorGuess,
     voteInterceptGuess,
     voteInterceptMatch,
     voteInterceptWord,
@@ -58,7 +59,7 @@ import {
 import { MODE_MIN_PLAYERS } from '@/lib/games';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
-import type { GameMimicRound, GameMimicState, GameChatMessage, GameSpygridRound, GameSpygridState, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameInterceptChatScope, GameInterceptMessage, GameInterceptRound, GameInterceptState, GameMode, GamePlay, GamePlayParticipant, GameTeam, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
+import type { GameMimicOutcome, GameMimicRound, GameMimicState, GameChatMessage, GameSpygridOutcome, GameSpygridRound, GameSpygridState, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameInterceptChatScope, GameInterceptMessage, GameInterceptRound, GameInterceptState, GameMode, GamePlay, GamePlayParticipant, GameTeam, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
 
 /** How often the device tells the room the player is there (the server counts them connected for 45 seconds). */
 export const ROOM_PRESENCE_INTERVAL_MS = 15000;
@@ -108,7 +109,14 @@ export type RoomLine =
     | { id: string; kind: 'telephoneReady'; userId: string }
     | { id: string; kind: 'telephoneRevealing' }
     | { id: string; kind: 'telephoneVoting' }
-    | { id: string; kind: 'telephoneVoted'; userId: string };
+    | { id: string; kind: 'telephoneVoted'; userId: string }
+    | { id: string; kind: 'telephoneRoundEnded'; round: number }
+    | { id: string; kind: 'mimicClue'; userId: string | null; text: string }
+    | { id: string; kind: 'mimicUnmasked'; userId: string | null }
+    | { id: string; kind: 'mimicReveal'; outcome: GameMimicOutcome | null; word: string | null; mimicId: string | null }
+    | { id: string; kind: 'spygridClue'; team: GameTeam; word: string; count: number }
+    | { id: string; kind: 'spygridCard'; word: string; cardKind: string }
+    | { id: string; kind: 'spygridReveal'; outcome: GameSpygridOutcome | null };
 
 /**
  * The lines added to the chat since it held `previous`: those after the latest line it held then. The chat keeping its
@@ -185,6 +193,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     const impostorRound = computed<GameImpostorRound | null>(() => impostor.value?.round ?? null);
     const impostorMyRole = computed<'impostor' | 'artist' | null>(() => impostor.value?.my_role ?? null);
     const impostorMyVote = computed<string | null>(() => impostor.value?.my_vote ?? null);
+    const impostorMyGuessVote = computed<boolean | null>(() => impostor.value?.my_guess_vote ?? null);
     const intercept = computed<GameInterceptState | null>(() => play.value?.intercept ?? null);
     const interceptRound = computed<GameInterceptRound | null>(() => intercept.value?.round ?? null);
     const interceptMyRole = computed<'clue_giver' | 'guesser' | 'defender' | null>(() => intercept.value?.my_role ?? null);
@@ -409,12 +418,18 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         if (isOwn && state.messages) {
             state.messages.forEach(addMessage);
         }
-        announceChanges(previousTurn, nextTurn, isSameTurn);
+        announceChanges(previousTurn, nextTurn, isSameTurn, state.previous_turn ?? null);
         if (state.mode === 'telephone') {
             announceTelephoneStep(previous?.telephone?.round ?? null, state.telephone?.round ?? null);
         }
         if (state.mode === 'impostor') {
             announceImpostor(previous?.impostor?.round ?? null, state.impostor?.round ?? null);
+        }
+        if (state.mode === 'mimic') {
+            announceMimic(previous?.mimic?.round ?? null, state.mimic?.round ?? null);
+        }
+        if (state.mode === 'spygrid') {
+            announceSpygrid(previous?.spygrid?.round ?? null, state.spygrid?.round ?? null);
         }
         if (previous !== null) {
             announceModeration(previous.participants, state.participants);
@@ -458,6 +473,9 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
                         }
                     }
                 }
+            }
+            if (nextRound.is_reveal_complete && (!isSameRound || !previousRound.is_reveal_complete)) {
+                addLine({ kind: 'telephoneRoundEnded', round: nextRound.number });
             }
 
             return;
@@ -523,8 +541,86 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         ) {
             addLine({ kind: 'impostorGuess', userId: nextRound.impostor_id, word: nextRound.impostor_guess });
         }
+        if (isSameRound && (nextRound.status === 'guessing' || nextRound.status === 'revealing') && nextRound.impostor_guess !== null) {
+            const previousGuessVoters = previousRound.impostor_guess_voted_user_ids ?? [];
+            for (const userId of nextRound.impostor_guess_voted_user_ids ?? []) {
+                if (!previousGuessVoters.includes(userId)) {
+                    addLine({ kind: 'impostorVoted', userId });
+                }
+            }
+        }
         if (nextRound.status === 'revealing' && (!isSameRound || previousRound.status !== 'revealing')) {
             addLine({ kind: 'impostorReveal', outcome: nextRound.outcome, word: nextRound.word, impostorId: nextRound.impostor_id });
+        }
+    }
+
+    /** Announces live Mimic actions in the chat: clues, voting, unmasking, and reveal. */
+    function announceMimic(previousRound: GameMimicRound | null, nextRound: GameMimicRound | null): void {
+        if (nextRound === null) {
+            return;
+        }
+        const isSameRound = previousRound !== null && previousRound.id === nextRound.id;
+        const previousClueIds = new Set(isSameRound ? previousRound.clues.map((c) => c.id) : []);
+        for (const clue of nextRound.clues) {
+            if (!previousClueIds.has(clue.id)) {
+                addLine({ kind: 'mimicClue', userId: clue.author_id, text: clue.text });
+            }
+        }
+        if (nextRound.status === 'voting') {
+            if (!isSameRound || previousRound.status !== 'voting') {
+                addLine({ kind: 'impostorVoting' });
+            } else {
+                for (const userId of nextRound.voted_user_ids) {
+                    if (!previousRound.voted_user_ids.includes(userId)) {
+                        addLine({ kind: 'impostorVoted', userId });
+                    }
+                }
+            }
+        }
+        if (
+            isSameRound &&
+            (nextRound.status === 'guessing' || nextRound.status === 'revealing') &&
+            previousRound.status === 'voting'
+        ) {
+            for (const userId of nextRound.voted_user_ids) {
+                if (!previousRound.voted_user_ids.includes(userId)) {
+                    addLine({ kind: 'impostorVoted', userId });
+                }
+            }
+        }
+        if (nextRound.status === 'guessing' && (!isSameRound || previousRound.status !== 'guessing')) {
+            addLine({ kind: 'mimicUnmasked', userId: nextRound.mimic_id });
+        }
+        if (nextRound.status === 'revealing' && (!isSameRound || previousRound.status !== 'revealing')) {
+            addLine({
+                kind: 'mimicReveal',
+                outcome: nextRound.outcome,
+                word: nextRound.secret_word,
+                mimicId: nextRound.mimic_id,
+            });
+        }
+    }
+
+    /** Announces live Spygrid actions in the chat: clues, revealed cards, and round end. */
+    function announceSpygrid(previousRound: GameSpygridRound | null, nextRound: GameSpygridRound | null): void {
+        if (nextRound === null) {
+            return;
+        }
+        const isSameRound = previousRound !== null && previousRound.id === nextRound.id;
+        const previousCluesCount = isSameRound ? previousRound.clue_history.length : 0;
+        for (const entry of nextRound.clue_history.slice(previousCluesCount)) {
+            addLine({ kind: 'spygridClue', team: entry.team, word: entry.word, count: entry.count });
+        }
+        if (isSameRound) {
+            for (const card of nextRound.cards) {
+                const before = previousRound.cards.find((c) => c.index === card.index);
+                if (card.revealed && before && !before.revealed) {
+                    addLine({ kind: 'spygridCard', word: card.word, cardKind: card.kind ?? 'neutral' });
+                }
+            }
+        }
+        if (nextRound.status === 'revealing' && (!isSameRound || previousRound.status !== 'revealing')) {
+            addLine({ kind: 'spygridReveal', outcome: nextRound.outcome });
         }
     }
 
@@ -540,9 +636,34 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         }
     }
 
-    function announceChanges(previousTurn: GameTurn | null, nextTurn: GameTurn | null, isSameTurn: boolean): void {
+    function announceChanges(
+        previousTurn: GameTurn | null,
+        nextTurn: GameTurn | null,
+        isSameTurn: boolean,
+        settledPreviousTurn: GamePlay['previous_turn'] = null,
+    ): void {
         if (nextTurn === null) {
             return;
+        }
+        if (!isSameTurn && previousTurn !== null && settledPreviousTurn && settledPreviousTurn.id === previousTurn.id) {
+            const previousKnownGuesses = previousTurn.guesses.map((guess) => guess.user_id);
+            for (const guess of settledPreviousTurn.guesses) {
+                if (!previousKnownGuesses.includes(guess.user_id)) {
+                    addLine({ kind: 'found', userId: guess.user_id, points: guess.points });
+                    if (play.value !== null) {
+                        playRoomSound('found');
+                    }
+                }
+            }
+            if (previousTurn.status !== 'ended') {
+                if (settledPreviousTurn.end_reason === 'reported') {
+                    addLine({ kind: 'reported', drawerId: settledPreviousTurn.drawer_id });
+                    playRoomSound('turnEnd');
+                } else if (settledPreviousTurn.word !== null) {
+                    addLine({ kind: 'word', word: settledPreviousTurn.word, drawerId: settledPreviousTurn.drawer_id });
+                    playRoomSound('turnEnd');
+                }
+            }
         }
         const knownGuesses = isSameTurn ? previousTurn!.guesses.map((guess) => guess.user_id) : [];
         if (!isSameTurn && nextTurn.drawer_id === myId.value && play.value !== null) {
@@ -784,6 +905,10 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
 
     async function guessImpostorWord(guess: string): Promise<void> {
         apply(await submitImpostorGuess(gameId, guess), true);
+    }
+
+    async function castImpostorGuessVote(accept: boolean): Promise<void> {
+        apply(await voteImpostorGuess(gameId, accept), true);
     }
 
     async function nextImpostorRound(): Promise<void> {
@@ -1040,6 +1165,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         impostorRound,
         impostorMyRole,
         impostorMyVote,
+        impostorMyGuessVote,
         intercept,
         interceptRound,
         interceptMyRole,
@@ -1085,6 +1211,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         voteStep,
         drawImpostorStroke,
         castImpostorVote,
+        castImpostorGuessVote,
         guessImpostorWord,
         nextImpostorRound,
         reportImpostor,

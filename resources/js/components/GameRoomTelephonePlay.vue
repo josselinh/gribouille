@@ -7,13 +7,12 @@ import GameRoomCanvas from '@/components/GameRoomCanvas.vue';
 import { useFittedCanvasLayout } from '@/composables/useFittedCanvasLayout';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { TELEPHONE_DESCRIPTION_MAX_LENGTH } from '@/lib/games';
 import type { GameTelephoneMyStep, GameTelephoneRound } from '@/types/models';
 
 /**
  * Active step of a Telephone round:
  * - Draw: exact `/draw` full-height fitted canvas layout with compact prompt + Ready button.
- * - Describe: full visible 4:3 drawing preview aligned top + description input right below (keyboard-safe).
+ * - Describe: full visible 4:3 drawing preview (the description is typed and submitted via the room chat).
  * - Spectator / latecomer: centered ready progress card.
  */
 const props = defineProps<{
@@ -25,10 +24,6 @@ const props = defineProps<{
     submitStep: (payload: { description?: string; drawing?: Blob | null; ready?: boolean }) => Promise<void>;
     unreadyStep: () => Promise<void>;
     reportStep: (stepId: string) => Promise<void>;
-}>();
-
-const emit = defineEmits<{
-    describeTypingChange: [isTyping: boolean];
 }>();
 
 const { t } = useI18n();
@@ -50,8 +45,6 @@ onUnmounted(() => {
 });
 
 const canvasRef = ref<InstanceType<typeof GameRoomCanvas> | null>(null);
-const description = ref('');
-const isDescribeTyping = ref(false);
 const isBusy = ref(false);
 const error = ref<string | null>(null);
 const autoSubmittedStepId = ref<string | null>(null);
@@ -67,7 +60,6 @@ watch(
     () => props.myStep?.id,
     (nextId, previousId) => {
         if (nextId !== previousId) {
-            description.value = props.myStep?.description ?? '';
             error.value = null;
             autoSubmittedStepId.value = null;
             canvasRef.value?.reset();
@@ -78,21 +70,14 @@ watch(
 
 async function submitCurrent(ready: boolean): Promise<void> {
     const step = props.myStep;
-    if (!step || props.isPaused) {
-        return;
-    }
-    if (step.kind === 'describe' && ready && description.value.trim() === '') {
+    if (!step || props.isPaused || step.kind !== 'draw') {
         return;
     }
     isBusy.value = true;
     error.value = null;
     try {
-        if (step.kind === 'draw') {
-            const blob = await canvasRef.value?.snapshot();
-            await props.submitStep({ drawing: blob ?? null, ready });
-        } else {
-            await props.submitStep({ description: description.value.trim(), ready });
-        }
+        const blob = await canvasRef.value?.snapshot();
+        await props.submitStep({ drawing: blob ?? null, ready });
     } catch {
         error.value = t('room.telephone.submitFailed');
     } finally {
@@ -130,17 +115,13 @@ watch(
             return;
         }
         autoSubmittedStepId.value = step.id;
-        if (step.is_ready) {
+        if (step.is_ready || step.kind !== 'draw') {
             return;
         }
         try {
-            if (step.kind === 'draw') {
-                const blob = await canvasRef.value?.snapshot();
-                if (blob) {
-                    await props.submitStep({ drawing: blob, ready: true });
-                }
-            } else if (description.value.trim() !== '') {
-                await props.submitStep({ description: description.value.trim(), ready: true });
+            const blob = await canvasRef.value?.snapshot();
+            if (blob) {
+                await props.submitStep({ drawing: blob, ready: true });
             }
         } catch {
             // The server timer advances even if this upload fails.
@@ -154,7 +135,7 @@ defineExpose({ leavesMoreRoomBelow });
 <template>
     <div
         class="flex min-h-0 flex-col gap-1.5 overflow-hidden"
-        :class="myStep && !isDescribeTyping ? 'portrait:shrink-0 landscape:min-w-0 landscape:flex-1' : 'flex-1'"
+        :class="myStep ? 'portrait:shrink-0 landscape:min-w-0 landscape:flex-1' : 'flex-1'"
     >
         <!-- Waiting screen (spectators, TV, latecomers) -->
         <div
@@ -280,41 +261,22 @@ defineExpose({ leavesMoreRoomBelow });
                     </div>
                 </div>
 
-                <form class="flex w-full shrink-0 items-center gap-1.5" @submit.prevent="toggleReady">
-                    <label for="telephone-description" class="sr-only">{{ $t('room.telephone.describeLabel') }}</label>
-                    <input
-                        id="telephone-description"
-                        v-model="description"
-                        type="text"
-                        :maxlength="TELEPHONE_DESCRIPTION_MAX_LENGTH"
-                        :placeholder="$t('room.telephone.describePlaceholder')"
-                        :disabled="isPaused || isReady"
-                        autocomplete="off"
-                        inputmode="text"
-                        enterkeyhint="send"
-                        class="h-10 min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                        @focus="
-                            isDescribeTyping = true;
-                            emit('describeTypingChange', true);
-                        "
-                        @blur="
-                            isDescribeTyping = false;
-                            emit('describeTypingChange', false);
-                        "
-                    />
-                    <span class="hidden text-xs text-zinc-500 tabular-nums sm:inline dark:text-zinc-400">
+                <div class="flex w-full shrink-0 items-center justify-between gap-2 px-0.5 py-0.5 sm:px-1">
+                    <div class="flex min-w-0 flex-1 items-center gap-1.5">
+                        <template v-if="isReady">
+                            <AppIcon name="check" class="size-4! shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <p class="min-w-0 truncate text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                                {{ myStep.description ?? $t('room.telephone.readyDone') }}
+                            </p>
+                        </template>
+                        <p v-else class="min-w-0 truncate text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                            {{ $t('room.telephone.describeLabel') }}
+                        </p>
+                    </div>
+                    <span class="shrink-0 rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 tabular-nums dark:bg-zinc-800 dark:text-zinc-300">
                         {{ round.ready_count }}/{{ round.active_count }}
                     </span>
-                    <button
-                        type="submit"
-                        :class="[isReady ? secondaryButtonClass : primaryButtonClass, 'h-10 shrink-0 px-3! py-0! text-xs! sm:text-sm!']"
-                        :disabled="isBusy || isPaused || isReady || description.trim() === ''"
-                        @pointerdown.prevent
-                    >
-                        <AppIcon v-if="isReady" name="check" class="size-4!" />
-                        <span>{{ isReady ? $t('room.telephone.readyDone') : $t('room.telephone.ready') }}</span>
-                    </button>
-                </form>
+                </div>
                 <p v-if="error" class="shrink-0 text-center text-xs text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
             </div>
         </template>

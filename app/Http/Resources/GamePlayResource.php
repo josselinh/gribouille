@@ -109,6 +109,7 @@ class GamePlayResource extends JsonResource
                 'impostor_laps' => $this->impostor_laps,
                 'voting_seconds' => $this->voting_seconds,
                 'guessing_seconds' => $this->guessing_seconds,
+                'guess_vote_seconds' => $this->guess_vote_seconds,
                 'intercept_rounds' => $this->intercept_rounds,
                 'intercept_clues_count' => $this->intercept_clues_count,
                 'intercept_max_guesses' => $this->intercept_max_guesses,
@@ -167,6 +168,25 @@ class GamePlayResource extends JsonResource
                 ->all(),
             'my_exclusion_votes' => $this->when(! $this->isForRoom && ! $this->isForSpectator && $viewer !== null && ! $this->isEnded(), fn (): array => $this->exclusionVotesOf($viewer)),
             'turn' => $this->mode === GameMode::Guessing && $turn !== null ? $this->turnState($turn, $viewer) : null,
+            'previous_turn' => $this->when(
+                $this->mode === GameMode::Guessing && $turn !== null && $turn->number > 1,
+                function () use ($turn): ?array {
+                    $previousTurn = $this->turns()->with('guessers')->where('number', $turn->number - 1)->first();
+                    if ($previousTurn === null || ! $previousTurn->isEnded()) {
+                        return null;
+                    }
+
+                    return [
+                        'id' => $previousTurn->id,
+                        'drawer_id' => $previousTurn->drawer_id,
+                        'end_reason' => $previousTurn->end_reason?->value,
+                        'word' => $previousTurn->isReported() ? null : $previousTurn->word,
+                        'guesses' => $previousTurn->guessers
+                            ->map(fn (User $guesser): array => ['user_id' => $guesser->id, 'points' => $guesser->guess->points])
+                            ->all(),
+                    ];
+                },
+            ),
             'choices' => $this->when(! $this->isForRoom, fn (): array => $this->mode === GameMode::Guessing ? $this->choicesFor($turn, $viewer) : []),
             'telephone' => $this->when($this->mode === GameMode::Telephone, fn (): array => $this->telephoneState($viewer)),
             'impostor' => $this->when($this->mode === GameMode::Impostor, fn (): array => $this->impostorState($viewer)),
@@ -406,6 +426,12 @@ class GamePlayResource extends JsonResource
         $myVote = $isPrivateViewer
             ? $votes->firstWhere('voter_id', $viewer->getKey())?->accused_id
             : null;
+        $guessVotes = $round->impostor_guess_votes ?? [];
+        $guessYesCount = count(array_filter($guessVotes, fn (mixed $value): bool => $value === true));
+        $guessNoCount = count(array_filter($guessVotes, fn (mixed $value): bool => $value === false));
+        $myGuessVote = $isPrivateViewer && array_key_exists($viewer->getKey(), $guessVotes)
+            ? (bool) $guessVotes[$viewer->getKey()]
+            : null;
         $strokes = $round->strokes()->get();
 
         return [
@@ -424,6 +450,9 @@ class GamePlayResource extends JsonResource
                 'word_group_name' => $this->shows_word_group && ($isWordPublic || $isArtist || $isImpostor) ? $round->word_group_name : null,
                 'impostor_id' => $isImpostorPublic || $isImpostor ? $round->impostor_id : null,
                 'impostor_guess' => $isWordPublic || $round->isGuessing() ? $round->impostor_guess : null,
+                'impostor_guess_yes_count' => $isWordPublic || $round->isGuessing() ? $guessYesCount : 0,
+                'impostor_guess_no_count' => $isWordPublic || $round->isGuessing() ? $guessNoCount : 0,
+                'impostor_guess_voted_user_ids' => $isWordPublic || $round->isGuessing() ? array_values(array_keys($guessVotes)) : [],
                 'outcome' => $round->outcome?->value,
                 'has_drawing' => $round->drawing_path !== null && ! $round->is_hidden,
                 'is_hidden' => $round->is_hidden,
@@ -461,6 +490,7 @@ class GamePlayResource extends JsonResource
                 default => null,
             }),
             'my_vote' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?string => $myVote),
+            'my_guess_vote' => $this->when(! $this->isForRoom && ! $this->isForSpectator, fn (): ?bool => $myGuessVote),
         ];
     }
 

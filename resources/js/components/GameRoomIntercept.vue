@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
@@ -63,7 +64,11 @@ const clueDraft = ref('');
 const guessDraft = ref('');
 const selectedAttackingClueId = ref<string | null>(null);
 const selectedDefendingClueId = ref<string | null>(null);
+const { t } = useI18n();
+const chatDraft = ref('');
+const chatMode = ref<'action' | 'chat'>('action');
 const isChatModalOpen = ref(false);
+const modalChatRef = ref<InstanceType<typeof GameRoomInterceptChat> | null>(null);
 const isBusy = ref(false);
 
 async function run(action: () => Promise<void>): Promise<void> {
@@ -89,6 +94,82 @@ const timer = computed(() => {
 const isClueGiver = computed(() => props.myRole === 'clue_giver');
 const isDefender = computed(() => props.myRole === 'defender');
 const isGuesser = computed(() => props.myRole === 'guesser');
+const canWriteClue = computed(
+    () =>
+        !props.isPaused &&
+        !props.watching &&
+        !props.readOnly &&
+        props.round?.status === 'writing_clues' &&
+        (isClueGiver.value || isDefender.value) &&
+        !myTeamLocked.value,
+);
+const canSubmitGuess = computed(
+    () => !props.isPaused && !props.watching && !props.readOnly && props.round?.status === 'guessing' && isGuesser.value,
+);
+const activeChatAction = computed<'clue' | 'guess' | null>(() => {
+    if (canWriteClue.value) {
+        return 'clue';
+    }
+    if (canSubmitGuess.value) {
+        return 'guess';
+    }
+
+    return null;
+});
+const isActionMode = computed(() => activeChatAction.value !== null && chatMode.value === 'action');
+const chatPlaceholder = computed(() => {
+    if (activeChatAction.value === 'clue' && isActionMode.value) {
+        return t('room.intercept.cluePlaceholder');
+    }
+    if (activeChatAction.value === 'guess' && isActionMode.value) {
+        return t('room.intercept.guessPlaceholder');
+    }
+
+    return t('room.intercept.chatPlaceholder');
+});
+const chatMaxLength = computed(() => {
+    if (activeChatAction.value === 'clue' && isActionMode.value) {
+        return INTERCEPT_CLUE_MAX_LENGTH;
+    }
+    if (activeChatAction.value === 'guess' && isActionMode.value) {
+        return INTERCEPT_GUESS_MAX_LENGTH;
+    }
+
+    return undefined;
+});
+
+const stepKey = computed(() => `${props.round?.id ?? ''}:${props.round?.status ?? ''}:${props.isPaused ? '1' : '0'}`);
+
+watch(stepKey, () => {
+    if (isChatModalOpen.value && (props.isPaused || !modalChatRef.value?.isInputFocused())) {
+        isChatModalOpen.value = false;
+    }
+});
+
+watch(activeChatAction, (action) => {
+    if (action !== null) {
+        chatMode.value = 'action';
+    }
+});
+
+async function sendOrAction(text: string): Promise<unknown> {
+    if (activeChatAction.value === 'clue' && isActionMode.value) {
+        await props.addClue(text);
+
+        return;
+    }
+    if (activeChatAction.value === 'guess' && isActionMode.value) {
+        await props.submitGuess(text);
+
+        return;
+    }
+
+    return props.sendTeamMessage(text);
+}
+
+function toggleChatMode(): void {
+    chatMode.value = chatMode.value === 'action' ? 'chat' : 'action';
+}
 const isMyReady = computed(() => props.round?.ready_user_ids.includes(props.myId) ?? false);
 const myTeamClues = computed<GameInterceptClue[]>(() => {
     if (!props.round) {
@@ -137,19 +218,6 @@ function clueTextById(id: string): string {
     return all.find((clue) => clue.id === id)?.text ?? '';
 }
 
-async function submitClue(): Promise<void> {
-    const text = clueDraft.value.trim();
-    if (!text) {
-        return;
-    }
-    clueDraft.value = '';
-    try {
-        await run(() => props.addClue(text));
-    } catch {
-        clueDraft.value = text;
-    }
-}
-
 async function moveClue(index: number, delta: -1 | 1): Promise<void> {
     const clues = [...myTeamClues.value];
     const target = index + delta;
@@ -170,19 +238,6 @@ async function submitProposal(): Promise<void> {
     selectedAttackingClueId.value = null;
     selectedDefendingClueId.value = null;
     await run(() => props.proposeMatch(aId, dId));
-}
-
-async function sendGuess(): Promise<void> {
-    const text = guessDraft.value.trim();
-    if (!text) {
-        return;
-    }
-    guessDraft.value = '';
-    try {
-        await run(() => props.submitGuess(text));
-    } catch {
-        guessDraft.value = text;
-    }
 }
 </script>
 
@@ -330,19 +385,12 @@ async function sendGuess(): Promise<void> {
                             {{ $t('room.intercept.tieBanner') }}
                         </p>
 
-                        <form v-if="!myTeamLocked" class="flex gap-2" @submit.prevent="submitClue">
-                            <input
-                                v-model="clueDraft"
-                                type="text"
-                                :maxlength="INTERCEPT_CLUE_MAX_LENGTH"
-                                :placeholder="$t('room.intercept.cluePlaceholder')"
-                                class="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-                                :class="focusRingClass"
-                            />
-                            <button type="submit" :disabled="isBusy || !clueDraft.trim()" :class="primaryButtonClass">
-                                {{ $t('room.intercept.addClue') }}
-                            </button>
-                        </form>
+                        <p
+                            v-if="!myTeamLocked"
+                            class="rounded-lg bg-brand-50 px-3 py-1.5 text-center text-xs font-medium text-brand-800 dark:bg-brand-950/40 dark:text-brand-200"
+                        >
+                            {{ $t('room.intercept.cluePlaceholder') }}
+                        </p>
 
                         <ul class="space-y-2">
                             <li
@@ -593,19 +641,11 @@ async function sendGuess(): Promise<void> {
                             >
                                 {{ $t('room.intercept.tieBanner') }}
                             </p>
-                            <form class="flex gap-2" @submit.prevent="sendGuess">
-                                <input
-                                    v-model="guessDraft"
-                                    type="text"
-                                    :maxlength="INTERCEPT_GUESS_MAX_LENGTH"
-                                    :placeholder="$t('room.intercept.guessPlaceholder')"
-                                    class="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
-                                    :class="focusRingClass"
-                                />
-                                <button type="submit" :disabled="isBusy || !guessDraft.trim()" :class="primaryButtonClass">
-                                    {{ $t('room.intercept.submitGuess') }}
-                                </button>
-                            </form>
+                            <p
+                                class="rounded-lg bg-brand-50 px-3 py-1.5 text-center text-xs font-medium text-brand-800 dark:bg-brand-950/40 dark:text-brand-200"
+                            >
+                                {{ $t('room.intercept.guessPlaceholder') }}
+                            </p>
 
                             <div v-if="proposedGuesses.length > 0" class="space-y-2">
                                 <p class="text-xs font-semibold uppercase tracking-wide text-zinc-500">{{ $t('room.intercept.proposedGuesses') }}</p>
@@ -709,12 +749,52 @@ async function sendGuess(): Promise<void> {
             <!-- Desktop private team chat sidebar -->
             <aside v-if="myChatScope && !watching" class="hidden w-80 shrink-0 lg:flex xl:w-96">
                 <GameRoomInterceptChat
+                    v-model:draft="chatDraft"
                     :scope="myChatScope"
                     :messages="messages"
                     :my-id="myId"
-                    :send="sendTeamMessage"
+                    :send="sendOrAction"
+                    :placeholder="chatPlaceholder"
+                    :max-length="chatMaxLength"
+                    :accent="isActionMode"
                     :disabled="readOnly || isPaused"
-                />
+                >
+                    <template v-if="activeChatAction" #input-prefix>
+                        <button
+                            type="button"
+                            class="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
+                            :class="[
+                                focusRingClass,
+                                isActionMode
+                                    ? 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500'
+                                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                            ]"
+                            :aria-label="
+                                $t(
+                                    isActionMode
+                                        ? activeChatAction === 'clue'
+                                            ? 'room.mimic.modeClue'
+                                            : 'room.intercept.modeGuess'
+                                        : 'room.mimic.modeChat',
+                                )
+                            "
+                            :title="
+                                $t(
+                                    isActionMode
+                                        ? activeChatAction === 'clue'
+                                            ? 'room.mimic.modeClue'
+                                            : 'room.intercept.modeGuess'
+                                        : 'room.mimic.modeChat',
+                                )
+                            "
+                            :aria-pressed="isActionMode"
+                            @pointerdown.prevent
+                            @click="toggleChatMode"
+                        >
+                            <AppIcon :name="isActionMode ? (activeChatAction === 'clue' ? 'clue' : 'search') : 'chat'" class="size-4!" />
+                        </button>
+                    </template>
+                </GameRoomInterceptChat>
             </aside>
         </div>
 
@@ -722,12 +802,53 @@ async function sendGuess(): Promise<void> {
         <ModalDialog v-if="myChatScope && !watching" v-model:open="isChatModalOpen" :title="$t(`room.intercept.chatScopes.${myChatScope}`)" is-dialog-focused>
             <div class="flex h-[60vh] flex-col">
                 <GameRoomInterceptChat
+                    ref="modalChatRef"
+                    v-model:draft="chatDraft"
                     :scope="myChatScope"
                     :messages="messages"
                     :my-id="myId"
-                    :send="sendTeamMessage"
+                    :send="sendOrAction"
+                    :placeholder="chatPlaceholder"
+                    :max-length="chatMaxLength"
+                    :accent="isActionMode"
                     :disabled="readOnly || isPaused"
-                />
+                >
+                    <template v-if="activeChatAction" #input-prefix>
+                        <button
+                            type="button"
+                            class="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
+                            :class="[
+                                focusRingClass,
+                                isActionMode
+                                    ? 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500'
+                                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                            ]"
+                            :aria-label="
+                                $t(
+                                    isActionMode
+                                        ? activeChatAction === 'clue'
+                                            ? 'room.mimic.modeClue'
+                                            : 'room.intercept.modeGuess'
+                                        : 'room.mimic.modeChat',
+                                )
+                            "
+                            :title="
+                                $t(
+                                    isActionMode
+                                        ? activeChatAction === 'clue'
+                                            ? 'room.mimic.modeClue'
+                                            : 'room.intercept.modeGuess'
+                                        : 'room.mimic.modeChat',
+                                )
+                            "
+                            :aria-pressed="isActionMode"
+                            @pointerdown.prevent
+                            @click="toggleChatMode"
+                        >
+                            <AppIcon :name="isActionMode ? (activeChatAction === 'clue' ? 'clue' : 'search') : 'chat'" class="size-4!" />
+                        </button>
+                    </template>
+                </GameRoomInterceptChat>
             </div>
         </ModalDialog>
     </main>

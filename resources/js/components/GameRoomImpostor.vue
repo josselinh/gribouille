@@ -11,7 +11,7 @@ import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomChannel, RoomLine } from '@/composables/useGameRoom';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { GAME_IMPOSTOR_MIN_CAPACITY, IMPOSTOR_GUESS_MAX_LENGTH } from '@/lib/games';
+import { GAME_IMPOSTOR_MIN_CAPACITY } from '@/lib/games';
 import type { GameImpostorRound, GamePlayParticipant, GamePlaySpectator } from '@/types/models';
 
 /**
@@ -25,6 +25,7 @@ const props = defineProps<{
     round: GameImpostorRound | null;
     myRole: 'impostor' | 'artist' | null;
     myVote: string | null;
+    myGuessVote?: boolean | null;
     myId: string;
     myVotes: string[];
     participants: GamePlayParticipant[];
@@ -40,6 +41,7 @@ const props = defineProps<{
     send: (text: string) => Promise<unknown>;
     submitStroke: (points: number[], size: number) => Promise<void>;
     vote: (accusedId: string) => Promise<void>;
+    voteGuess?: (accept: boolean) => Promise<void>;
     submitGuess: (guess: string) => Promise<void>;
     nextRound: () => Promise<void>;
     reportRound: (roundId: string, drawing?: Blob | null) => Promise<void>;
@@ -58,13 +60,13 @@ const { t } = useI18n();
 const { showToast } = useToasts();
 const canvasRef = ref<InstanceType<typeof GameRoomImpostorCanvas> | null>(null);
 const highlightedAuthorId = ref<string | null>(null);
-const guessInput = ref('');
 const isBusy = ref(false);
 const isRankingOpen = ref(false);
 const isChatOpen = ref(false);
-const isGuessTyping = ref(false);
+const chatDraft = ref('');
 const focusChatInput = ref(false);
 const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
+const pausedChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 const uploadedRoundId = ref<string | null>(null);
 let ignoreFocusUntil = 0;
 
@@ -134,8 +136,48 @@ const canDraw = computed(
     () => !props.isPaused && props.round?.status === 'drawing' && props.round.current_drawer_id === props.myId && props.myId !== '',
 );
 const canVote = computed(() => !props.isPaused && props.round?.status === 'voting' && props.myRole !== null);
-const canGuess = computed(() => !props.isPaused && props.round?.status === 'guessing' && props.myRole === 'impostor');
-const chatFieldLabel = computed(() => (props.watching ? t('room.chat.toEveryone') : t('room.chat.message')));
+const canGuess = computed(
+    () => !props.isPaused && props.round?.status === 'guessing' && props.myRole === 'impostor' && !props.round.impostor_guess,
+);
+const canVoteGuess = computed(
+    () =>
+        !props.isPaused &&
+        !props.watching &&
+        !props.readOnly &&
+        props.round?.status === 'guessing' &&
+        Boolean(props.round.impostor_guess) &&
+        props.myRole === 'artist' &&
+        Boolean(props.voteGuess),
+);
+const guessVotersTotal = computed(() => (props.round ? Math.max(0, props.round.players.length - 1) : 0));
+const guessVotedCount = computed(() => props.round?.impostor_guess_voted_user_ids?.length ?? 0);
+const chatFieldLabel = computed(() => {
+    if (props.watching) {
+        return t('room.chat.toEveryone');
+    }
+
+    return canGuess.value ? t('room.impostor.guessPlaceholder') : t('room.chat.message');
+});
+const stepKey = computed(
+    () => `${props.round?.id ?? ''}:${props.round?.status ?? ''}:${props.round?.impostor_guess ? '1' : '0'}:${props.isPaused ? '1' : '0'}`,
+);
+
+watch(stepKey, () => {
+    if (isChatOpen.value && (props.isPaused || !modalChatRef.value?.isInputFocused())) {
+        closeChat();
+    }
+});
+
+watch(
+    () => props.isPaused,
+    (paused, wasPaused) => {
+        if (paused && isChatOpen.value) {
+            closeChat();
+        } else if (wasPaused && !paused && isPortrait.value && !isChatReadOnly.value && pausedChatRef.value?.isInputFocused()) {
+            openChat(true);
+        }
+    },
+);
 
 function participantName(userId: string | null): string {
     return userId ? (props.participants.find((p) => p.id === userId)?.name ?? '') : '';
@@ -153,7 +195,6 @@ watch(
     () => props.round?.id,
     () => {
         highlightedAuthorId.value = null;
-        guessInput.value = '';
         uploadedRoundId.value = null;
     },
 );
@@ -257,6 +298,8 @@ async function handleReport(): Promise<void> {
         <!-- Pause: full-height chat + players sidebar on right (sm:landscape) -->
         <div v-if="isPaused" class="flex min-h-0 w-full flex-1 gap-2">
             <GameRoomChat
+                ref="pausedChatRef"
+                v-model:draft="chatDraft"
                 :lines="lines"
                 :participants="participants"
                 :my-id="myId"
@@ -286,8 +329,7 @@ async function handleReport(): Promise<void> {
         <!-- Active round -->
         <div v-else-if="round" class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:flex-row">
             <div
-                class="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 dark:border-zinc-800 dark:bg-zinc-900"
-                :class="isGuessTyping && isPortrait ? 'flex-1' : 'portrait:shrink-0 landscape:flex-1'"
+                class="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 portrait:shrink-0 landscape:flex-1 dark:border-zinc-800 dark:bg-zinc-900"
             >
                 <!-- Role / outcome strip -->
                 <div class="flex shrink-0 items-center justify-between gap-2 px-0.5 py-0.5 sm:px-1">
@@ -423,23 +465,56 @@ async function handleReport(): Promise<void> {
                                 {{ participantName(entry.user_id) }}
                             </button>
                         </div>
-                        <form v-else-if="canGuess" class="flex w-full shrink-0 items-center gap-1.5" @submit.prevent="run(() => submitGuess(guessInput))">
-                            <input
-                                v-model="guessInput"
-                                type="text"
-                                :maxlength="IMPOSTOR_GUESS_MAX_LENGTH"
-                                :placeholder="$t('room.impostor.guessPlaceholder')"
-                                autocomplete="off"
-                                inputmode="text"
-                                enterkeyhint="send"
-                                class="h-10 min-w-0 flex-1 rounded-full border border-zinc-300 bg-white px-3.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                                @focus="isGuessTyping = true"
-                                @blur="isGuessTyping = false"
-                            />
-                            <button type="submit" :class="[primaryButtonClass, 'h-10 shrink-0 px-3! py-0! text-xs! sm:text-sm!']" :disabled="isBusy || guessInput.trim() === ''" @pointerdown.prevent>
-                                {{ $t('room.impostor.guessSubmit') }}
-                            </button>
-                        </form>
+                        <template v-else-if="round.status === 'guessing' && round.impostor_guess">
+                            <div v-if="canVoteGuess" class="flex shrink-0 flex-wrap items-center justify-center gap-2 pt-0.5">
+                                <span class="w-full text-center text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                                    {{ $t('room.impostor.guessVotePrompt', { name: participantName(round.impostor_id), guess: round.impostor_guess }) }}
+                                </span>
+                                <button
+                                    type="button"
+                                    :class="[
+                                        myGuessVote === true
+                                            ? 'border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950'
+                                            : 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900 dark:bg-zinc-900 dark:text-emerald-400 dark:hover:bg-emerald-950/50',
+                                        focusRingClass,
+                                        'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-60',
+                                    ]"
+                                    :disabled="isBusy"
+                                    :aria-pressed="myGuessVote === true"
+                                    @click="run(() => voteGuess!(true))"
+                                >
+                                    <AppIcon name="thumbs-up" class="size-4!" />
+                                    <span>{{ $t('room.impostor.guessVoteAccept') }}</span>
+                                    <span v-if="round.impostor_guess_yes_count" class="tabular-nums">({{ round.impostor_guess_yes_count }})</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    :class="[
+                                        myGuessVote === false
+                                            ? 'border-red-600 bg-red-600 text-white dark:border-red-500 dark:bg-red-500 dark:text-zinc-950'
+                                            : 'border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-950/50',
+                                        focusRingClass,
+                                        'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-60',
+                                    ]"
+                                    :disabled="isBusy"
+                                    :aria-pressed="myGuessVote === false"
+                                    @click="run(() => voteGuess!(false))"
+                                >
+                                    <AppIcon name="thumbs-down" class="size-4!" />
+                                    <span>{{ $t('room.impostor.guessVoteReject') }}</span>
+                                    <span v-if="round.impostor_guess_no_count" class="tabular-nums">({{ round.impostor_guess_no_count }})</span>
+                                </button>
+                                <span class="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+                                    {{ $t('room.impostor.guessVotesProgress', { voted: guessVotedCount, total: guessVotersTotal }) }}
+                                </span>
+                            </div>
+                            <p v-else class="shrink-0 py-1 text-center text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                                {{ $t('room.impostor.guessVoteWaiting', { guess: round.impostor_guess, voted: guessVotedCount, total: guessVotersTotal }) }}
+                            </p>
+                        </template>
+                        <p v-else-if="canGuess" class="shrink-0 py-1 text-center text-xs font-medium text-rose-700 dark:text-rose-400">
+                            {{ $t('room.impostor.guessInChat') }}
+                        </p>
                         <p v-else class="shrink-0 py-1 text-center text-xs font-medium text-zinc-600 dark:text-zinc-400">
                             {{ $t('room.impostor.waitingForGuess', { name: participantName(round.impostor_id) }) }}
                         </p>
@@ -449,7 +524,6 @@ async function handleReport(): Promise<void> {
 
             <!-- Right column: players (landscape, non-draw) + chat -->
             <div
-                v-if="!(isGuessTyping && isPortrait)"
                 class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]"
             >
                 <aside
@@ -473,6 +547,7 @@ async function handleReport(): Promise<void> {
                 </aside>
 
                 <GameRoomChat
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"
@@ -502,6 +577,7 @@ async function handleReport(): Promise<void> {
             <div class="-mb-[max(1.25rem,env(safe-area-inset-bottom))] flex h-[calc(min(var(--room-height,100dvh),90dvh)-3.75rem)] min-h-0 flex-col pb-[env(safe-area-inset-bottom)] sm:-mb-6 sm:h-[calc(min(var(--room-height,100dvh),90dvh)-4rem)] sm:pb-0">
                 <GameRoomChat
                     ref="modalChatRef"
+                    v-model:draft="chatDraft"
                     :lines="lines"
                     :participants="participants"
                     :my-id="myId"

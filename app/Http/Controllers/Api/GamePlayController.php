@@ -442,6 +442,25 @@ class GamePlayController extends Controller
     }
 
     /**
+     * Records a non-impostor player's yes/no vote on the impostor's proposed guess.
+     */
+    public function voteImpostorGuess(Request $request, Game $game): GamePlayResource
+    {
+        Gate::authorize('play', $game);
+
+        $validated = $request->validate([
+            'accept' => ['required', 'boolean'],
+        ]);
+
+        $play = $this->openPlayOf($game);
+        if (! $play->voteImpostorGuess($request->user(), (bool) $validated['accept'])) {
+            throw ValidationException::withMessages(['impostor' => __('games.play.cannot_vote')]);
+        }
+
+        return new GamePlayResource($play);
+    }
+
+    /**
      * Organizer starts the next Impostor round after revealing.
      */
     public function startNextImpostorRound(Request $request, Game $game): GamePlayResource

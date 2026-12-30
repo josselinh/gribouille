@@ -28,13 +28,14 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $phase_started_at
  * @property ?Carbon $phase_ends_at
  * @property ?string $impostor_guess
+ * @property ?array<string, bool> $impostor_guess_votes
  * @property ?GameImpostorOutcome $outcome
  * @property ?string $drawing_path
  * @property bool $is_hidden
  * @property ?Carbon $started_at
  * @property ?Carbon $ended_at
  */
-#[Fillable(['number', 'status', 'word', 'word_group_name', 'impostor_id', 'total_laps', 'current_lap', 'players', 'current_turn_index', 'phase_started_at', 'phase_ends_at', 'impostor_guess', 'outcome', 'drawing_path', 'is_hidden', 'started_at', 'ended_at'])]
+#[Fillable(['number', 'status', 'word', 'word_group_name', 'impostor_id', 'total_laps', 'current_lap', 'players', 'current_turn_index', 'phase_started_at', 'phase_ends_at', 'impostor_guess', 'impostor_guess_votes', 'outcome', 'drawing_path', 'is_hidden', 'started_at', 'ended_at'])]
 class GameImpostorRound extends Model
 {
     use HasUuids;
@@ -53,6 +54,7 @@ class GameImpostorRound extends Model
             'current_turn_index' => 'integer',
             'phase_started_at' => 'datetime',
             'phase_ends_at' => 'datetime',
+            'impostor_guess_votes' => 'array',
             'outcome' => GameImpostorOutcome::class,
             'is_hidden' => 'boolean',
             'started_at' => 'datetime',

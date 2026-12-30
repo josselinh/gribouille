@@ -256,6 +256,13 @@ export async function submitImpostorGuess(gameId: string, guess: string): Promis
     return data.data;
 }
 
+/** Votes yes/no on the caught impostor's proposed guess. */
+export async function voteImpostorGuess(gameId: string, accept: boolean): Promise<GamePlay> {
+    const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/impostor/guess-vote`, { accept });
+
+    return data.data;
+}
+
 /** Organizer starts the next Impostor round after revealing. */
 export async function startNextImpostorRound(gameId: string): Promise<GamePlay> {
     const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/impostor/next-round`);

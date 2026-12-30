@@ -175,6 +175,7 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('impostor/stroke', 'submitImpostorStroke')->name('impostor.stroke');
             Route::post('impostor/vote', 'voteImpostor')->name('impostor.vote');
             Route::post('impostor/guess', 'submitImpostorGuess')->name('impostor.guess');
+            Route::post('impostor/guess-vote', 'voteImpostorGuess')->name('impostor.guess-vote');
             Route::post('impostor/next-round', 'startNextImpostorRound')->name('impostor.next-round');
             Route::post('impostor/rounds/{round}/report', 'reportImpostorRound')->middleware('throttle:10,1')->name('impostor.rounds.report');
             Route::post('intercept/team', 'chooseInterceptTeam')->name('intercept.team');

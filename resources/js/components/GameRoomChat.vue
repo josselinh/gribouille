@@ -25,6 +25,10 @@ const props = defineProps<{
     isBorderless?: boolean;
     /** Show a subtle expand button in the top-right corner on wide-landscape to open the chat modal. */
     expandable?: boolean;
+    /** Override the default 100-character message limit (e.g. Telephone description step). */
+    maxLength?: number;
+    /** Highlight the input subtly (e.g. when submitting an official clue instead of normal chat). */
+    accent?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -88,7 +92,12 @@ onMounted(() => {
         inputEl.value?.focus();
     }
 });
-onUnmounted(() => resizeObserver.disconnect());
+onUnmounted(() => {
+    resizeObserver.disconnect();
+    if (document.activeElement === inputEl.value) {
+        emit('typingChange', false);
+    }
+});
 
 watch(
     () => props.lines.at(-1)?.id,
@@ -120,6 +129,7 @@ async function submit(): Promise<void> {
 
 defineExpose({
     focusInput: () => inputEl.value?.focus(),
+    isInputFocused: () => inputEl.value !== null && document.activeElement === inputEl.value,
 });
 </script>
 
@@ -313,6 +323,58 @@ defineExpose({
                 >
                     {{ $t('room.chat.telephoneVoted', { name: nameOf(line.userId) }) }}
                 </p>
+                <p
+                    v-else-if="line.kind === 'telephoneRoundEnded'"
+                    class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+                >
+                    {{ $t('room.chat.telephoneRoundEnded', { n: line.round }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'mimicClue'"
+                    class="text-center text-xs font-medium text-zinc-700 dark:text-zinc-200"
+                >
+                    {{ $t('room.chat.mimicClue', { name: line.userId ? nameOf(line.userId) : '', text: line.text }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'mimicUnmasked'"
+                    class="text-center text-xs font-medium text-amber-700 dark:text-amber-400"
+                >
+                    {{ $t('room.mimic.waitingMimicGuess', { name: line.userId ? nameOf(line.userId) : '' }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'mimicReveal'"
+                    class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+                >
+                    {{ line.outcome ? $t(`room.mimic.outcomes.${line.outcome}`) : '' }}
+                    <template v-if="line.word && line.mimicId">
+                        · {{ $t('room.mimic.mimicWas', { name: nameOf(line.mimicId) }) }} · {{ line.word }}
+                    </template>
+                </p>
+                <p
+                    v-else-if="line.kind === 'spygridClue'"
+                    class="text-center text-xs font-medium"
+                    :class="line.team === 'a' ? 'text-blue-700 dark:text-blue-300' : 'text-rose-700 dark:text-rose-300'"
+                >
+                    {{
+                        $t('room.chat.spygridClue', {
+                            team: $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB'),
+                            word: line.word,
+                            count: line.count,
+                        })
+                    }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'spygridCard'"
+                    class="text-center text-xs font-medium text-zinc-700 dark:text-zinc-200"
+                >
+                    {{ $t('room.chat.spygridCard', { word: line.word }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'spygridReveal' && line.outcome"
+                    class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+                >
+                    {{ $t(`room.spygrid.outcomes.${line.outcome}`) }}
+                </p>
             </li>
         </ol>
 
@@ -324,18 +386,25 @@ defineExpose({
         >
             <label :for="fieldId" class="sr-only">{{ fieldLabel }}</label>
             <div class="flex items-center gap-2">
+                <slot name="input-prefix" />
                 <input
                     :id="fieldId"
                     ref="inputEl"
                     v-model="text"
                     type="text"
-                    :maxlength="MAX_LENGTH"
+                    :maxlength="maxLength ?? MAX_LENGTH"
                     :placeholder="fieldLabel"
                     autocomplete="off"
                     inputmode="text"
                     enterkeyhint="send"
                     class="min-w-0 flex-1 rounded-full border px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
-                    :class="isBorderless ? 'border-white/70 bg-white/80 shadow-sm backdrop-blur-xs dark:border-zinc-700/70 dark:bg-zinc-950/70' : 'border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-950'"
+                    :class="[
+                        accent
+                            ? 'border-brand-500 bg-brand-50/40 dark:border-brand-400 dark:bg-brand-950/30'
+                            : isBorderless
+                              ? 'border-white/70 bg-white/80 shadow-sm backdrop-blur-xs dark:border-zinc-700/70 dark:bg-zinc-950/70'
+                              : 'border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-950',
+                    ]"
                     @focus="onInputFocus"
                     @click="scrollToBottom"
                     @blur="emit('typingChange', false)"

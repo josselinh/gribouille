@@ -120,11 +120,12 @@ class GamePlayTest extends TestCase
         $this->travel($play->turn_seconds / 2)->seconds();
         $this->assertSame(GuessOutcome::Correct, $play->say($slowGuesser, 'creme brulee')['outcome']);
 
-        $turn = $play->currentTurn();
-        $this->assertSame(GameGuessingTurnEndReason::AllGuessed, $turn->end_reason);
-        $this->assertSame([500, 300], $turn->guessers->map(fn (User $user): int => $user->guess->points)->all());
-        $this->assertSame(400, $turn->drawer_points);
+        $firstTurn = $play->turns()->where('number', 1)->firstOrFail();
+        $this->assertSame(GameGuessingTurnEndReason::AllGuessed, $firstTurn->end_reason);
+        $this->assertSame([500, 300], $firstTurn->guessers->map(fn (User $user): int => $user->guess->points)->all());
+        $this->assertSame(400, $firstTurn->drawer_points);
         $this->assertSame(400, $play->participationOf($game->organizer)->score);
+        $this->assertSame(2, $play->currentTurn()->number);
     }
 
     public function test_a_guess_one_letter_off_is_close_and_the_drawer_cannot_give_the_word_away(): void
