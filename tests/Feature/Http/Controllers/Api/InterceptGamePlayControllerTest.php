@@ -187,14 +187,21 @@ class InterceptGamePlayControllerTest extends TestCase
             ->assertJsonCount(0, 'data.intercept.messages')
             ->assertJsonPath('data.intercept.round.word', null);
 
-        // Global room chat is hidden while Intercept is actively playing.
+        // Global room chat works during Intercept, while withholding the secret word.
         $this->actingAs($giver)->postJson("/api/games/{$game->id}/play/messages", [
-            'text' => 'no global leak',
+            'text' => 'good luck everyone',
         ])->assertOk()
-            ->assertJsonPath('outcome', 'hidden');
+            ->assertJsonPath('outcome', 'sent');
 
-        // Writing clues: giver adds 2 clues and marks ready.
+        $this->actingAs($giver)->postJson("/api/games/{$game->id}/play/messages", [
+            'text' => "I think it is {$round->word}",
+        ])->assertOk()
+            ->assertJsonPath('outcome', 'withheld');
+
+        // Writing clues: cannot mark ready before adding the required 2 clues.
+        $this->actingAs($giver)->postJson("/api/games/{$game->id}/play/intercept/ready")->assertUnprocessable();
         $this->actingAs($giver)->postJson("/api/games/{$game->id}/play/intercept/clues", ['text' => 'hot'])->assertOk();
+        $this->actingAs($giver)->postJson("/api/games/{$game->id}/play/intercept/ready")->assertUnprocessable();
         $this->actingAs($giver)->postJson("/api/games/{$game->id}/play/intercept/clues", ['text' => 'lava'])->assertOk();
         $this->actingAs($giver)->postJson("/api/games/{$game->id}/play/intercept/ready")->assertOk();
 
@@ -203,9 +210,14 @@ class InterceptGamePlayControllerTest extends TestCase
         $defClue1Id = collect($resD1->json('data.intercept.round.defending_clues'))->firstWhere('text', 'lava')['id'];
         $resD2 = $this->actingAs($def1)->postJson("/api/games/{$game->id}/play/intercept/clues", ['text' => 'rock'])->assertOk();
         $defClue2Id = collect($resD2->json('data.intercept.round.defending_clues'))->firstWhere('text', 'rock')['id'];
-        $this->actingAs($def1)->postJson("/api/games/{$game->id}/play/intercept/clues/{$defClue1Id}/vote")->assertOk();
-        $this->actingAs($def1)->postJson("/api/games/{$game->id}/play/intercept/clues/{$defClue2Id}/vote")->assertOk();
-        $this->actingAs($def2)->postJson("/api/games/{$game->id}/play/intercept/clues/{$defClue1Id}/vote")->assertOk();
+        $voteD1 = $this->actingAs($def1)->postJson("/api/games/{$game->id}/play/intercept/clues/{$defClue1Id}/vote")->assertOk();
+        $this->assertSame(2, collect($voteD1->json('data.intercept.round.defending_clues'))->firstWhere('id', $defClue1Id)['my_vote_weight']);
+        $this->assertSame(2, collect($voteD1->json('data.intercept.round.defending_clues'))->firstWhere('id', $defClue1Id)['votes_count']);
+        $voteD2 = $this->actingAs($def1)->postJson("/api/games/{$game->id}/play/intercept/clues/{$defClue2Id}/vote")->assertOk();
+        $this->assertSame(1, collect($voteD2->json('data.intercept.round.defending_clues'))->firstWhere('id', $defClue2Id)['my_vote_weight']);
+        $this->actingAs($def2)->postJson("/api/games/{$game->id}/play/intercept/clues/{$defClue1Id}/vote")
+            ->assertOk()
+            ->assertJsonPath('data.intercept.round.defending_clues.0.votes_count', 4);
         $this->actingAs($def2)->postJson("/api/games/{$game->id}/play/intercept/clues/{$defClue2Id}/vote")->assertOk();
         $this->actingAs($def1)->postJson("/api/games/{$game->id}/play/intercept/ready")->assertOk();
         $this->actingAs($def2)->postJson("/api/games/{$game->id}/play/intercept/ready")

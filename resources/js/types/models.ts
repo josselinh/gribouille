@@ -861,6 +861,7 @@ export interface GameInterceptClue {
     votes_count: number;
     voter_ids: string[];
     voted_by_me: boolean;
+    my_vote_weight?: number | null;
 }
 
 export interface GameInterceptMatchProposal {

@@ -62,6 +62,7 @@ const playRef = ref<InstanceType<typeof GameRoomTelephonePlay> | null>(null);
 const isRankingOpen = ref(false);
 const isChatOpen = ref(false);
 const chatDraft = ref('');
+const sendMode = ref<'describe' | 'chat'>('describe');
 const focusChatInput = ref(false);
 const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 const pausedChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
@@ -137,17 +138,18 @@ const isDescribing = computed(
         !props.myStep.is_ready &&
         !props.isPaused,
 );
+const isSendingDescription = computed(() => isDescribing.value && sendMode.value === 'describe');
 const chatFieldLabel = computed(() => {
     if (props.watching) {
         return t('room.chat.toEveryone');
     }
 
-    return isDescribing.value ? t('room.telephone.describePlaceholder') : t('room.chat.message');
+    return isSendingDescription.value ? t('room.telephone.describePlaceholder') : t('room.chat.message');
 });
-const chatMaxLength = computed(() => (isDescribing.value ? TELEPHONE_DESCRIPTION_MAX_LENGTH : undefined));
+const chatMaxLength = computed(() => (isSendingDescription.value ? TELEPHONE_DESCRIPTION_MAX_LENGTH : undefined));
 
 async function sendOrDescribe(text: string): Promise<unknown> {
-    if (isDescribing.value) {
+    if (isSendingDescription.value) {
         await props.submitStep({ description: text, ready: true });
 
         return;
@@ -156,10 +158,21 @@ async function sendOrDescribe(text: string): Promise<unknown> {
     return props.send(text);
 }
 
+function toggleSendMode(): void {
+    sendMode.value = sendMode.value === 'describe' ? 'chat' : 'describe';
+}
+
+watch(isDescribing, (describing) => {
+    if (describing) {
+        sendMode.value = 'describe';
+    }
+});
+
 watch(
     () => props.myStep?.id,
     () => {
         autoSubmittedStepId = null;
+        sendMode.value = 'describe';
     },
 );
 
@@ -189,7 +202,7 @@ watch(
     () => props.secondsLeft,
     async (seconds) => {
         const step = props.myStep;
-        if (!step || !isDescribing.value || seconds !== 0 || autoSubmittedStepId === step.id) {
+        if (!step || !isSendingDescription.value || seconds !== 0 || autoSubmittedStepId === step.id) {
             return;
         }
         const trimmed = chatDraft.value.trim();
@@ -354,12 +367,33 @@ watch(
                     :my-id="myId"
                     :field-label="chatFieldLabel"
                     :max-length="chatMaxLength"
+                    :accent="isSendingDescription"
                     :send="sendOrDescribe"
                     :read-only="isChatReadOnly"
                     :expandable="!isChatReadOnly"
                     @expand="openChat(false)"
                     @focus-input="() => { if (isPortrait) { openChat(true); } }"
-                />
+                >
+                    <template v-if="isDescribing" #input-prefix>
+                        <button
+                            type="button"
+                            class="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
+                            :class="[
+                                focusRingClass,
+                                isSendingDescription
+                                    ? 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500'
+                                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                            ]"
+                            :aria-label="$t('room.telephone.toggleModeLabel')"
+                            :title="$t(isSendingDescription ? 'room.telephone.modeDescribe' : 'room.mimic.modeChat')"
+                            :aria-pressed="isSendingDescription"
+                            @pointerdown.prevent
+                            @click="toggleSendMode"
+                        >
+                            <AppIcon :name="isSendingDescription ? 'manage' : 'chat'" class="size-4!" />
+                        </button>
+                    </template>
+                </GameRoomChat>
             </div>
 
             <aside
@@ -406,11 +440,32 @@ watch(
                     :my-id="myId"
                     :field-label="chatFieldLabel"
                     :max-length="chatMaxLength"
+                    :accent="isSendingDescription"
                     :send="sendOrDescribe"
                     :read-only="isChatReadOnly"
                     :autofocus="focusChatInput"
                     is-borderless
-                />
+                >
+                    <template v-if="isDescribing" #input-prefix>
+                        <button
+                            type="button"
+                            class="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
+                            :class="[
+                                focusRingClass,
+                                isSendingDescription
+                                    ? 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500'
+                                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                            ]"
+                            :aria-label="$t('room.telephone.toggleModeLabel')"
+                            :title="$t(isSendingDescription ? 'room.telephone.modeDescribe' : 'room.mimic.modeChat')"
+                            :aria-pressed="isSendingDescription"
+                            @pointerdown.prevent
+                            @click="toggleSendMode"
+                        >
+                            <AppIcon :name="isSendingDescription ? 'manage' : 'chat'" class="size-4!" />
+                        </button>
+                    </template>
+                </GameRoomChat>
             </div>
         </ModalDialog>
 

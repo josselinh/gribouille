@@ -11,7 +11,7 @@ import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomChannel, RoomLine } from '@/composables/useGameRoom';
 import { useToasts } from '@/composables/useToasts';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
-import { GAME_IMPOSTOR_MIN_CAPACITY } from '@/lib/games';
+import { GAME_IMPOSTOR_MIN_CAPACITY, IMPOSTOR_GUESS_MAX_LENGTH } from '@/lib/games';
 import type { GameImpostorRound, GamePlayParticipant, GamePlaySpectator } from '@/types/models';
 
 /**
@@ -64,6 +64,7 @@ const isBusy = ref(false);
 const isRankingOpen = ref(false);
 const isChatOpen = ref(false);
 const chatDraft = ref('');
+const sendMode = ref<'guess' | 'chat'>('guess');
 const focusChatInput = ref(false);
 const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 const pausedChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
@@ -151,13 +152,35 @@ const canVoteGuess = computed(
 );
 const guessVotersTotal = computed(() => (props.round ? Math.max(0, props.round.players.length - 1) : 0));
 const guessVotedCount = computed(() => props.round?.impostor_guess_voted_user_ids?.length ?? 0);
+const isSendingGuess = computed(() => canGuess.value && sendMode.value === 'guess');
 const chatFieldLabel = computed(() => {
     if (props.watching) {
         return t('room.chat.toEveryone');
     }
 
-    return canGuess.value ? t('room.impostor.guessPlaceholder') : t('room.chat.message');
+    return isSendingGuess.value ? t('room.impostor.guessPlaceholder') : t('room.chat.message');
 });
+const chatMaxLength = computed(() => (isSendingGuess.value ? IMPOSTOR_GUESS_MAX_LENGTH : undefined));
+
+watch(canGuess, (guessing) => {
+    if (guessing) {
+        sendMode.value = 'guess';
+    }
+});
+
+async function sendOrGuess(text: string): Promise<unknown> {
+    if (isSendingGuess.value) {
+        await props.submitGuess(text);
+
+        return;
+    }
+
+    return props.send(text);
+}
+
+function toggleSendMode(): void {
+    sendMode.value = sendMode.value === 'guess' ? 'chat' : 'guess';
+}
 const stepKey = computed(
     () => `${props.round?.id ?? ''}:${props.round?.status ?? ''}:${props.round?.impostor_guess ? '1' : '0'}:${props.isPaused ? '1' : '0'}`,
 );
@@ -552,12 +575,34 @@ async function handleReport(): Promise<void> {
                     :participants="participants"
                     :my-id="myId"
                     :field-label="chatFieldLabel"
-                    :send="send"
+                    :max-length="chatMaxLength"
+                    :accent="isSendingGuess"
+                    :send="sendOrGuess"
                     :read-only="isChatReadOnly"
                     :expandable="!isChatReadOnly"
                     @expand="openChat(false)"
                     @focus-input="() => { if (isPortrait) { openChat(true); } }"
-                />
+                >
+                    <template v-if="canGuess" #input-prefix>
+                        <button
+                            type="button"
+                            class="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
+                            :class="[
+                                focusRingClass,
+                                isSendingGuess
+                                    ? 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500'
+                                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                            ]"
+                            :aria-label="$t('room.impostor.toggleModeLabel')"
+                            :title="$t(isSendingGuess ? 'room.intercept.modeGuess' : 'room.mimic.modeChat')"
+                            :aria-pressed="isSendingGuess"
+                            @pointerdown.prevent
+                            @click="toggleSendMode"
+                        >
+                            <AppIcon :name="isSendingGuess ? 'search' : 'chat'" class="size-4!" />
+                        </button>
+                    </template>
+                </GameRoomChat>
             </div>
         </div>
 
@@ -582,11 +627,33 @@ async function handleReport(): Promise<void> {
                     :participants="participants"
                     :my-id="myId"
                     :field-label="chatFieldLabel"
-                    :send="send"
+                    :max-length="chatMaxLength"
+                    :accent="isSendingGuess"
+                    :send="sendOrGuess"
                     :read-only="isChatReadOnly"
                     :autofocus="focusChatInput"
                     is-borderless
-                />
+                >
+                    <template v-if="canGuess" #input-prefix>
+                        <button
+                            type="button"
+                            class="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
+                            :class="[
+                                focusRingClass,
+                                isSendingGuess
+                                    ? 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500'
+                                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
+                            ]"
+                            :aria-label="$t('room.impostor.toggleModeLabel')"
+                            :title="$t(isSendingGuess ? 'room.intercept.modeGuess' : 'room.mimic.modeChat')"
+                            :aria-pressed="isSendingGuess"
+                            @pointerdown.prevent
+                            @click="toggleSendMode"
+                        >
+                            <AppIcon :name="isSendingGuess ? 'search' : 'chat'" class="size-4!" />
+                        </button>
+                    </template>
+                </GameRoomChat>
             </div>
         </ModalDialog>
 

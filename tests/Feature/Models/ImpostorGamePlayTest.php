@@ -142,8 +142,12 @@ class ImpostorGamePlayTest extends TestCase
         $round = $play->fresh()->currentImpostorRound();
         $this->assertSame(GameImpostorRoundStatus::Guessing, $round->status);
 
-        // Single guess in chat starts the validation vote; tie or majority 'no' lets artists win (+100 + 50 vote bonus = 150 each).
-        $this->assertSame(GuessOutcome::Sent, $play->say($impostor, 'definitely wrong')['outcome']);
+        // Regular chat during guessing does not consume the impostor's single guess.
+        $this->assertSame(GuessOutcome::Sent, $play->say($impostor, 'hmm let me think')['outcome']);
+        $this->assertNull($play->fresh()->currentImpostorRound()->impostor_guess);
+
+        // Single explicit guess starts the validation vote; tie or majority 'no' lets artists win (+100 + 50 vote bonus = 150 each).
+        $this->assertTrue($play->submitImpostorGuess($impostor, 'definitely wrong'));
         $round = $play->fresh()->currentImpostorRound();
         $this->assertSame(GameImpostorRoundStatus::Guessing, $round->status);
         $this->assertSame('definitely wrong', $round->impostor_guess);

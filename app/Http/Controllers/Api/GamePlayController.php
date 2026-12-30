@@ -11,7 +11,6 @@ use App\Http\Requests\ChooseInterceptTeamRequest;
 use App\Http\Requests\GuessSpygridCardRequest;
 use App\Http\Requests\JumpTelephoneRevealRequest;
 use App\Http\Requests\ProposeInterceptMatchRequest;
-use App\Http\Requests\ReorderInterceptCluesRequest;
 use App\Http\Requests\ReportGameDrawingRequest;
 use App\Http\Requests\SendGameCommentRequest;
 use App\Http\Requests\SendGameMessageRequest;
@@ -556,16 +555,6 @@ class GamePlayController extends Controller
         $play = $this->openPlayOf($game);
         if (! $play->toggleInterceptClueVote($request->user(), $clue)) {
             throw ValidationException::withMessages(['clue' => __('games.play.cannot_vote_clue')]);
-        }
-
-        return new GamePlayResource($play);
-    }
-
-    public function reorderInterceptClues(ReorderInterceptCluesRequest $request, Game $game): GamePlayResource
-    {
-        $play = $this->openPlayOf($game);
-        if (! $play->reorderInterceptClues($request->user(), $request->validated('clue_ids'))) {
-            throw ValidationException::withMessages(['clue_ids' => __('games.play.cannot_reorder_clues')]);
         }
 
         return new GamePlayResource($play);

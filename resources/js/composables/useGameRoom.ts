@@ -20,7 +20,6 @@ import {
     progressGamePlay,
     proposeInterceptMatch,
     randomizeInterceptTeams,
-    reorderInterceptClues,
     reportGameDrawing,
     reportImpostorRound,
     reportTelephoneStep,
@@ -86,8 +85,8 @@ const REACTION_COOLDOWN_MS = 600;
 export type RoomChannel = ReturnType<ReturnType<typeof echo>['join']>;
 
 /** A line of the chat: a message, or what happened in the room. */
-export type RoomLine =
-    | { id: string; kind: 'message'; userId: string; userName?: string; isSpectator?: boolean; text: string }
+export type RoomLine = (
+    | { id: string; kind: 'message'; userId: string; userName?: string; isSpectator?: boolean; team?: GameTeam; teamLabel?: string; text: string }
     | { id: string; kind: 'found'; userId: string; points: number }
     | { id: string; kind: 'close'; text: string }
     | { id: string; kind: 'withheld' }
@@ -116,7 +115,26 @@ export type RoomLine =
     | { id: string; kind: 'mimicReveal'; outcome: GameMimicOutcome | null; word: string | null; mimicId: string | null }
     | { id: string; kind: 'spygridClue'; team: GameTeam; word: string; count: number }
     | { id: string; kind: 'spygridCard'; word: string; cardKind: string }
-    | { id: string; kind: 'spygridReveal'; outcome: GameSpygridOutcome | null };
+    | { id: string; kind: 'spygridReveal'; outcome: GameSpygridOutcome | null }
+    | { id: string; kind: 'interceptChoosingWord'; team: GameTeam }
+    | { id: string; kind: 'interceptWordVote'; userId: string; word: string; team: GameTeam }
+    | { id: string; kind: 'interceptWritingClues' }
+    | { id: string; kind: 'interceptClueAdded'; userId: string | null; text: string; team: GameTeam }
+    | { id: string; kind: 'interceptClueRemoved'; text: string; team: GameTeam }
+    | { id: string; kind: 'interceptClueVoted'; userId: string; text: string; weight: number | null; team: GameTeam }
+    | { id: string; kind: 'interceptClueUnvoted'; userId: string; text: string; team: GameTeam }
+    | { id: string; kind: 'interceptReady'; userId: string; team?: GameTeam }
+    | { id: string; kind: 'interceptTeamLocked'; team: GameTeam }
+    | { id: string; kind: 'interceptComparingClues' }
+    | { id: string; kind: 'interceptMatchProposed'; userId: string; attacking: string; defending: string }
+    | { id: string; kind: 'interceptMatchResolved'; accepted: boolean; attacking: string; defending: string }
+    | { id: string; kind: 'interceptGuessing'; team: GameTeam }
+    | { id: string; kind: 'interceptClueRevealed'; text: string }
+    | { id: string; kind: 'interceptGuessProposed'; userId: string | null; text: string; team: GameTeam }
+    | { id: string; kind: 'interceptGuessSubmitted'; userId: string | null; text: string }
+    | { id: string; kind: 'interceptGuessValidated'; text: string; accepted: boolean }
+    | { id: string; kind: 'interceptRoundSummary'; word: string | null; wordFound: boolean; attackingTeam: GameTeam; attackingPoints: number; defendingPoints: number; cleanSweep: boolean }
+) & { sentAt?: number };
 
 /**
  * The lines added to the chat since it held `previous`: those after the latest line it held then. The chat keeping its
@@ -326,14 +344,23 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
 
     let lineCounter = 0;
     function addLine(line: NewRoomLine): void {
-        lines.value = [...lines.value, { ...line, id: line.id ?? `local-${++lineCounter}` } as RoomLine].slice(-MAX_LINES);
+        lines.value = [...lines.value, { ...line, id: line.id ?? `local-${++lineCounter}`, sentAt: line.sentAt ?? serverNow.value } as RoomLine].slice(-MAX_LINES);
     }
 
     function addMessage(message: GameChatMessage): void {
         if (lines.value.some((line) => line.id === message.id)) {
             return;
         }
-        addLine({ id: message.id, kind: 'message', userId: message.user_id, userName: message.user_name, isSpectator: message.is_spectator, text: message.text });
+        const parsed = Date.parse(message.sent_at);
+        addLine({
+            id: message.id,
+            kind: 'message',
+            userId: message.user_id,
+            userName: message.user_name,
+            isSpectator: message.is_spectator,
+            text: message.text,
+            sentAt: Number.isNaN(parsed) ? serverNow.value : parsed,
+        });
     }
 
     /**
@@ -410,6 +437,134 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
                     }
                     state.impostor.my_role = previous?.impostor?.my_role ?? null;
                     state.impostor.my_vote = previous?.impostor?.my_vote ?? null;
+                    state.impostor.my_guess_vote = previous?.impostor?.my_guess_vote ?? null;
+                }
+            }
+            if (state.mode === 'intercept' && state.intercept) {
+                const prevIntercept = previous?.intercept;
+                if (state.intercept.my_team === undefined) {
+                    state.intercept.my_team = prevIntercept?.my_team;
+                }
+                const prevRound = prevIntercept?.round ?? null;
+                const nextRound = state.intercept.round;
+                if (prevRound !== null && nextRound !== null && prevRound.id === nextRound.id) {
+                    if (state.intercept.my_role === undefined) {
+                        state.intercept.my_role = prevIntercept?.my_role;
+                    }
+                    if (state.intercept.my_chat_scope === undefined) {
+                        state.intercept.my_chat_scope = prevIntercept?.my_chat_scope;
+                    }
+                    if (nextRound.word === null && prevRound.word !== null) {
+                        nextRound.word = prevRound.word;
+                    }
+                    if (nextRound.word_group_name === null && prevRound.word_group_name !== null) {
+                        nextRound.word_group_name = prevRound.word_group_name;
+                    }
+                    if (prevRound.status === 'choosing_word' && nextRound.status === 'choosing_word') {
+                        if (nextRound.word_choices.length === 0 && prevRound.word_choices.length > 0) {
+                            nextRound.word_choices = prevRound.word_choices;
+                        }
+                        if (Object.keys(nextRound.word_choice_votes).length === 0 && Object.keys(prevRound.word_choice_votes).length > 0) {
+                            nextRound.word_choice_votes = prevRound.word_choice_votes;
+                        }
+                    }
+                    if (nextRound.status !== 'round_summary' && nextRound.status !== 'ended') {
+                        const shouldKeepAttackingClues =
+                            prevIntercept?.my_role === 'clue_giver' ||
+                            (prevIntercept?.my_role === 'defender' && nextRound.status !== 'writing_clues');
+                        if (shouldKeepAttackingClues && prevRound.attacking_clues.length > 0) {
+                            nextRound.attacking_clues = prevRound.attacking_clues;
+                        }
+                        if (nextRound.defending_clues.length === 0 && prevRound.defending_clues.length > 0) {
+                            nextRound.defending_clues = prevRound.defending_clues;
+                        }
+                        if (
+                            (nextRound.status === 'comparing_clues' || nextRound.status === 'guessing') &&
+                            nextRound.match_proposals.length === 0 &&
+                            prevRound.match_proposals.length > 0
+                        ) {
+                            nextRound.match_proposals = prevRound.match_proposals;
+                        }
+                    }
+                    if (prevRound.guesses.length > 0) {
+                        const prevGuessesById = new Map(prevRound.guesses.map((guess) => [guess.id, guess]));
+                        const nextGuesses = nextRound.guesses.map((guess) => {
+                            const prevGuess = prevGuessesById.get(guess.id);
+                            if (!prevGuess) {
+                                return guess;
+                            }
+                            return {
+                                ...guess,
+                                voted_by_me: guess.voted_by_me || prevGuess.voted_by_me,
+                                my_validation: guess.my_validation ?? prevGuess.my_validation,
+                            };
+                        });
+                        if (prevIntercept?.my_role === 'guesser' && nextRound.status === 'guessing') {
+                            const nextGuessIds = new Set(nextGuesses.map((guess) => guess.id));
+                            for (const prevGuess of prevRound.guesses) {
+                                if (prevGuess.status === 'proposed' && !nextGuessIds.has(prevGuess.id)) {
+                                    nextGuesses.push(prevGuess);
+                                }
+                            }
+                        }
+                        nextRound.guesses = nextGuesses;
+                    }
+                    if (prevRound.status === nextRound.status) {
+                        if (!nextRound.has_clue_tie && prevRound.has_clue_tie) {
+                            nextRound.has_clue_tie = prevRound.has_clue_tie;
+                        }
+                        if (!nextRound.has_match_tie && prevRound.has_match_tie) {
+                            nextRound.has_match_tie = prevRound.has_match_tie;
+                        }
+                        if (!nextRound.has_guess_tie && prevRound.has_guess_tie) {
+                            nextRound.has_guess_tie = prevRound.has_guess_tie;
+                        }
+                    }
+                }
+            }
+            if (state.mode === 'mimic' && state.mimic) {
+                const prevRound = previous?.mimic?.round ?? null;
+                const nextRound = state.mimic.round;
+                if (prevRound !== null && nextRound !== null && prevRound.id === nextRound.id) {
+                    if (nextRound.secret_word_index === null && prevRound.secret_word_index !== null) {
+                        nextRound.secret_word_index = prevRound.secret_word_index;
+                    }
+                    if (nextRound.secret_word === null && prevRound.secret_word !== null) {
+                        nextRound.secret_word = prevRound.secret_word;
+                    }
+                    if (nextRound.mimic_id === null && prevRound.mimic_id !== null) {
+                        nextRound.mimic_id = prevRound.mimic_id;
+                    }
+                    if (state.mimic.my_role === undefined) {
+                        state.mimic.my_role = previous?.mimic?.my_role;
+                    }
+                    if (state.mimic.my_vote === undefined) {
+                        state.mimic.my_vote = previous?.mimic?.my_vote;
+                    }
+                }
+            }
+            if (state.mode === 'spygrid' && state.spygrid) {
+                if (state.spygrid.my_team === undefined) {
+                    state.spygrid.my_team = previous?.spygrid?.my_team;
+                }
+                const prevRound = previous?.spygrid?.round ?? null;
+                const nextRound = state.spygrid.round;
+                if (prevRound !== null && nextRound !== null && prevRound.id === nextRound.id) {
+                    if (state.spygrid.my_role === undefined) {
+                        state.spygrid.my_role = previous?.spygrid?.my_role;
+                    }
+                    if (prevRound.cards.length === nextRound.cards.length) {
+                        nextRound.cards = nextRound.cards.map((card, index) => {
+                            const prevCard = prevRound.cards[index];
+                            if (card.kind === null && prevCard?.kind !== null && prevCard?.kind !== undefined) {
+                                return {
+                                    ...card,
+                                    kind: prevCard.kind,
+                                };
+                            }
+                            return card;
+                        });
+                    }
                 }
             }
         }
@@ -430,6 +585,9 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         }
         if (state.mode === 'spygrid') {
             announceSpygrid(previous?.spygrid?.round ?? null, state.spygrid?.round ?? null);
+        }
+        if (state.mode === 'intercept') {
+            announceIntercept(previous?.intercept, state.intercept);
         }
         if (previous !== null) {
             announceModeration(previous.participants, state.participants);
@@ -621,6 +779,226 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         }
         if (nextRound.status === 'revealing' && (!isSameRound || previousRound.status !== 'revealing')) {
             addLine({ kind: 'spygridReveal', outcome: nextRound.outcome });
+        }
+    }
+
+    /** Announces live Intercept actions in the chat with strict role-based visibility gating. */
+    function announceIntercept(previousState: GameInterceptState | undefined, nextState: GameInterceptState | undefined): void {
+        const nextRound = nextState?.round ?? null;
+        if (nextRound === null) {
+            return;
+        }
+        const previousRound = previousState?.round ?? null;
+        const isSameRound = previousRound !== null && previousRound.id === nextRound.id;
+        const effectiveRole = watching ? null : (nextState?.my_role ?? null);
+        const attackingTeam = nextRound.attacking_team;
+        const defendingTeam: GameTeam = attackingTeam === 'a' ? 'b' : 'a';
+
+        // 1. Same-round private choosing_word votes (clue_giver only).
+        if (
+            isSameRound &&
+            effectiveRole === 'clue_giver' &&
+            previousRound.status === 'choosing_word' &&
+            nextRound.status === 'choosing_word'
+        ) {
+            for (const [voterId, wordId] of Object.entries(nextRound.word_choice_votes)) {
+                if (previousRound.word_choice_votes[voterId] !== wordId) {
+                    const choice = nextRound.word_choices.find((c) => c.id === wordId);
+                    if (choice) {
+                        addLine({ kind: 'interceptWordVote', userId: voterId, word: choice.name, team: attackingTeam });
+                    }
+                }
+            }
+        }
+
+        // 2. Same-round private writing_clues actions (own team only: clue_giver or defender).
+        if (
+            isSameRound &&
+            (effectiveRole === 'clue_giver' || effectiveRole === 'defender') &&
+            previousRound.status === 'writing_clues' &&
+            nextRound.status === 'writing_clues'
+        ) {
+            const isAttacker = effectiveRole === 'clue_giver';
+            const teamScope = isAttacker ? attackingTeam : defendingTeam;
+            const prevClues = isAttacker ? previousRound.attacking_clues : previousRound.defending_clues;
+            const nextClues = isAttacker ? nextRound.attacking_clues : nextRound.defending_clues;
+            const prevById = new Map(prevClues.map((c) => [c.id, c]));
+            const nextById = new Map(nextClues.map((c) => [c.id, c]));
+
+            for (const clue of nextClues) {
+                if (!prevById.has(clue.id)) {
+                    addLine({ kind: 'interceptClueAdded', userId: clue.author_id, text: clue.text, team: teamScope });
+                }
+            }
+            for (const clue of prevClues) {
+                if (!nextById.has(clue.id)) {
+                    addLine({ kind: 'interceptClueRemoved', text: clue.text, team: teamScope });
+                }
+            }
+            for (const clue of nextClues) {
+                const prevClue = prevById.get(clue.id);
+                if (!prevClue) {
+                    continue;
+                }
+                const addedVoters = clue.voter_ids.filter((id) => !prevClue.voter_ids.includes(id));
+                const removedVoters = prevClue.voter_ids.filter((id) => !clue.voter_ids.includes(id));
+                const delta = clue.votes_count - prevClue.votes_count;
+                for (const userId of addedVoters) {
+                    addLine({
+                        kind: 'interceptClueVoted',
+                        userId,
+                        text: clue.text,
+                        weight: addedVoters.length === 1 && removedVoters.length === 0 && delta > 0 ? delta : null,
+                        team: teamScope,
+                    });
+                }
+                for (const userId of removedVoters) {
+                    addLine({ kind: 'interceptClueUnvoted', userId, text: clue.text, team: teamScope });
+                }
+            }
+            const myTeamJustLocked = isAttacker
+                ? !previousRound.attacking_clues_locked && nextRound.attacking_clues_locked
+                : !previousRound.defending_clues_locked && nextRound.defending_clues_locked;
+            if (!myTeamJustLocked) {
+                const myRoleIds = isAttacker ? nextRound.clue_giver_ids : nextRound.defender_ids;
+                for (const userId of nextRound.ready_user_ids) {
+                    if (!previousRound.ready_user_ids.includes(userId) && myRoleIds.includes(userId)) {
+                        addLine({ kind: 'interceptReady', userId, team: teamScope });
+                    }
+                }
+            }
+        }
+
+        // 3. Public team lock events.
+        if (isSameRound) {
+            if (!previousRound.attacking_clues_locked && nextRound.attacking_clues_locked) {
+                addLine({ kind: 'interceptTeamLocked', team: attackingTeam });
+            }
+            if (!previousRound.defending_clues_locked && nextRound.defending_clues_locked) {
+                addLine({ kind: 'interceptTeamLocked', team: defendingTeam });
+            }
+        }
+
+        // 4. Same-round private comparing_clues actions (clue_giver or defender only).
+        if (isSameRound && (effectiveRole === 'clue_giver' || effectiveRole === 'defender')) {
+            const attackingText = (id: string): string =>
+                nextRound.attacking_clues.find((c) => c.id === id)?.text ??
+                previousRound.attacking_clues.find((c) => c.id === id)?.text ??
+                '';
+            const defendingText = (id: string): string =>
+                nextRound.defending_clues.find((c) => c.id === id)?.text ??
+                previousRound.defending_clues.find((c) => c.id === id)?.text ??
+                '';
+            const prevProposalsById = new Map(previousRound.match_proposals.map((p) => [p.id, p]));
+
+            if (previousRound.status === 'comparing_clues' && nextRound.status === 'comparing_clues') {
+                for (const proposal of nextRound.match_proposals) {
+                    if (!prevProposalsById.has(proposal.id) && proposal.proposer_id !== null) {
+                        addLine({
+                            kind: 'interceptMatchProposed',
+                            userId: proposal.proposer_id,
+                            attacking: attackingText(proposal.attacking_clue_id),
+                            defending: defendingText(proposal.defending_clue_id),
+                        });
+                    }
+                }
+                for (const userId of nextRound.ready_user_ids) {
+                    if (!previousRound.ready_user_ids.includes(userId)) {
+                        addLine({ kind: 'interceptReady', userId });
+                    }
+                }
+            }
+
+            if (nextRound.status === 'comparing_clues' || nextRound.status === 'guessing') {
+                for (const proposal of nextRound.match_proposals) {
+                    const prevProposal = prevProposalsById.get(proposal.id);
+                    if (proposal.is_accepted !== null && (!prevProposal || prevProposal.is_accepted === null)) {
+                        addLine({
+                            kind: 'interceptMatchResolved',
+                            accepted: proposal.is_accepted,
+                            attacking: attackingText(proposal.attacking_clue_id),
+                            defending: defendingText(proposal.defending_clue_id),
+                        });
+                    }
+                }
+            }
+        }
+
+        // 5. Public phase start announcements.
+        if (nextRound.status === 'choosing_word' && (!isSameRound || previousRound.status !== 'choosing_word')) {
+            addLine({ kind: 'interceptChoosingWord', team: attackingTeam });
+        }
+        if (nextRound.status === 'writing_clues' && (!isSameRound || previousRound.status !== 'writing_clues')) {
+            addLine({ kind: 'interceptWritingClues' });
+        }
+        if (nextRound.status === 'comparing_clues' && (!isSameRound || previousRound.status !== 'comparing_clues')) {
+            addLine({ kind: 'interceptComparingClues' });
+        }
+        if (nextRound.status === 'guessing' && (!isSameRound || previousRound.status !== 'guessing')) {
+            addLine({ kind: 'interceptGuessing', team: attackingTeam });
+        }
+
+        // 6. Same-round guessing actions.
+        if (isSameRound) {
+            const prevGuessesById = new Map(previousRound.guesses.map((g) => [g.id, g]));
+
+            // Private to guessers only.
+            if (effectiveRole === 'guesser' && previousRound.status === 'guessing' && nextRound.status === 'guessing') {
+                for (const guess of nextRound.guesses) {
+                    if (guess.status === 'proposed') {
+                        const prevGuess = prevGuessesById.get(guess.id);
+                        if (!prevGuess || prevGuess.text !== guess.text) {
+                            addLine({ kind: 'interceptGuessProposed', userId: guess.author_id, text: guess.text, team: attackingTeam });
+                        }
+                    }
+                }
+            }
+
+            // Public guess submission & validation.
+            if (nextRound.status === 'guessing' || nextRound.status === 'round_summary' || nextRound.status === 'ended') {
+                for (const guess of nextRound.guesses) {
+                    if (guess.status === 'proposed') {
+                        continue;
+                    }
+                    const prevGuess = prevGuessesById.get(guess.id);
+                    if (!prevGuess || prevGuess.status === 'proposed') {
+                        addLine({ kind: 'interceptGuessSubmitted', userId: guess.author_id, text: guess.text });
+                    }
+                    const wasResolved = prevGuess?.status === 'accepted' || prevGuess?.status === 'rejected';
+                    const isResolved = guess.status === 'accepted' || guess.status === 'rejected';
+                    if (isResolved && !wasResolved) {
+                        addLine({ kind: 'interceptGuessValidated', text: guess.text, accepted: guess.status === 'accepted' });
+                    }
+                }
+            }
+
+            // Public newly revealed clues.
+            if (nextRound.status === 'guessing') {
+                const prevRevealed = previousRound.status === 'guessing' ? previousRound.revealed_clues_count : 0;
+                if (nextRound.revealed_clues_count > prevRevealed) {
+                    const revealed = nextRound.attacking_clues
+                        .filter((clue) => clue.is_selected)
+                        .slice(prevRevealed, nextRound.revealed_clues_count);
+                    for (const clue of revealed) {
+                        addLine({ kind: 'interceptClueRevealed', text: clue.text });
+                    }
+                }
+            }
+        }
+
+        // 7. Public round_summary / ended announcement.
+        const isSummary = nextRound.status === 'round_summary' || nextRound.status === 'ended';
+        const wasSummary = isSameRound && (previousRound.status === 'round_summary' || previousRound.status === 'ended');
+        if (isSummary && !wasSummary) {
+            addLine({
+                kind: 'interceptRoundSummary',
+                word: nextRound.word,
+                wordFound: nextRound.word_found,
+                attackingTeam,
+                attackingPoints: nextRound.attacking_points,
+                defendingPoints: nextRound.defending_points,
+                cleanSweep: nextRound.clean_sweep,
+            });
         }
     }
 
@@ -943,10 +1321,6 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         apply(await toggleInterceptClueVote(gameId, clueId), true);
     }
 
-    async function orderInterceptClues(clueIds: string[]): Promise<void> {
-        apply(await reorderInterceptClues(gameId, clueIds), true);
-    }
-
     async function readyIntercept(): Promise<void> {
         apply(await toggleInterceptReady(gameId), true);
     }
@@ -1221,7 +1595,6 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         createInterceptClue,
         removeInterceptClue,
         voteOnInterceptClue,
-        orderInterceptClues,
         readyIntercept,
         proposeClueMatch,
         voteClueMatch,

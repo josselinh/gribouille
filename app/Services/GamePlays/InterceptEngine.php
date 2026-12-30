@@ -308,25 +308,6 @@ class InterceptEngine
             'is_matched' => false,
         ]);
 
-        // Auto-vote when the user is the sole active member of their team and still under the N-clue limit.
-        $teamMembers = $this->activeIds($play, $this->roleIdsForTeam($round, $team));
-        if (count($teamMembers) <= 1) {
-            $myVotesCount = DB::table('game_intercept_clue_votes')
-                ->join('game_intercept_clues', 'game_intercept_clues.id', '=', 'game_intercept_clue_votes.game_intercept_clue_id')
-                ->where('game_intercept_clues.game_intercept_round_id', $round->getKey())
-                ->where('game_intercept_clues.team', $team->value)
-                ->where('game_intercept_clue_votes.voter_id', $user->getKey())
-                ->count();
-            if ($myVotesCount < $play->intercept_clues_count) {
-                DB::table('game_intercept_clue_votes')->insertOrIgnore([
-                    'game_intercept_clue_id' => $clue->getKey(),
-                    'voter_id' => $user->getKey(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-        }
-
         $this->clearReadyForTeam($round, $team);
         GamePlayUpdated::dispatch($play);
 
@@ -389,71 +370,21 @@ class InterceptEngine
                 ->where('voter_id', $user->getKey())
                 ->delete();
         } else {
-            $myVotesCount = DB::table('game_intercept_clue_votes')
-                ->join('game_intercept_clues', 'game_intercept_clues.id', '=', 'game_intercept_clue_votes.game_intercept_clue_id')
-                ->where('game_intercept_clues.game_intercept_round_id', $round->getKey())
-                ->where('game_intercept_clues.team', $team->value)
-                ->where('game_intercept_clue_votes.voter_id', $user->getKey())
-                ->count();
-
-            if ($myVotesCount >= $play->intercept_clues_count) {
+            $weight = $this->nextAvailableWeight($play, $round, $team, $user->getKey());
+            if ($weight === null) {
                 return false;
             }
 
             DB::table('game_intercept_clue_votes')->insert([
                 'game_intercept_clue_id' => $clue->getKey(),
                 'voter_id' => $user->getKey(),
+                'weight' => $weight,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
         }
 
         $this->clearReadyForTeam($round, $team);
-        GamePlayUpdated::dispatch($play);
-
-        return true;
-    }
-
-    /**
-     * Reorders attacking team clues to set their reveal order for `one_by_one` mode.
-     *
-     * @param  list<string>  $clueIds
-     */
-    public function reorderClues(GamePlay $play, User $user, array $clueIds): bool
-    {
-        if ($play->isPaused()) {
-            return false;
-        }
-
-        $round = $play->currentInterceptRound();
-        if (
-            $round === null
-            || ! $round->isWritingClues()
-            || ! $round->isClueGiver($user->getKey())
-            || $round->attacking_clues_locked_at !== null
-        ) {
-            return false;
-        }
-
-        $attackingClues = $round->clues()
-            ->where('team', $round->attacking_team)
-            ->get()
-            ->keyBy('id');
-
-        $order = 1;
-        $seen = [];
-        foreach ($clueIds as $clueId) {
-            if ($attackingClues->has($clueId) && ! isset($seen[$clueId])) {
-                $attackingClues->get($clueId)->update(['reveal_order' => $order++]);
-                $seen[$clueId] = true;
-            }
-        }
-        foreach ($attackingClues as $clueId => $clue) {
-            if (! isset($seen[$clueId])) {
-                $clue->update(['reveal_order' => $order++]);
-            }
-        }
-
         GamePlayUpdated::dispatch($play);
 
         return true;
@@ -483,6 +414,12 @@ class InterceptEngine
             if (in_array($user->getKey(), $ready, true)) {
                 $ready = array_values(array_diff($ready, [$user->getKey()]));
             } else {
+                if ($round->clues()->where('team', $team)->count() < $play->intercept_clues_count) {
+                    return false;
+                }
+                if ($this->hasClueCutoffTie($play, $round, $team)) {
+                    return false;
+                }
                 $ready[] = $user->getKey();
             }
             $round->update(['ready_user_ids' => $ready]);
@@ -1010,7 +947,7 @@ class InterceptEngine
             return false;
         }
 
-        return (int) $clues->get($n - 1)->votes_count === (int) $clues->get($n)->votes_count;
+        return (int) $clues->get($n - 1)->votes->sum('weight') === (int) $clues->get($n)->votes->sum('weight');
     }
 
     /**
@@ -1128,20 +1065,16 @@ class InterceptEngine
         if ($clues->count() <= $n) {
             $selected = $clues->values();
         } else {
-            $cutoffVotes = (int) $clues->get($n - 1)->votes_count;
-            $above = $clues->filter(fn (GameInterceptClue $c): bool => (int) $c->votes_count > $cutoffVotes)->values();
-            $tied = $clues->filter(fn (GameInterceptClue $c): bool => (int) $c->votes_count === $cutoffVotes)->shuffle()->values();
+            $cutoffScore = (int) $clues->get($n - 1)->votes->sum('weight');
+            $above = $clues->filter(fn (GameInterceptClue $c): bool => (int) $c->votes->sum('weight') > $cutoffScore)->values();
+            $tied = $clues->filter(fn (GameInterceptClue $c): bool => (int) $c->votes->sum('weight') === $cutoffScore)->shuffle()->values();
             $needed = $n - $above->count();
             $selected = $above->concat($tied->take($needed))->values();
         }
 
         if ($team === $round->attacking_team) {
-            // Preserve custom reveal_order chosen by attacking team.
-            $ordered = $selected->sortBy([
-                fn (GameInterceptClue $a, GameInterceptClue $b): int => ($a->reveal_order ?? PHP_INT_MAX) <=> ($b->reveal_order ?? PHP_INT_MAX),
-                fn (GameInterceptClue $a, GameInterceptClue $b): int => strcmp((string) $a->created_at, (string) $b->created_at),
-            ])->values();
-            foreach ($ordered as $index => $clue) {
+            // Weighted vote score directly determines the reveal order (highest score first).
+            foreach ($selected->values() as $index => $clue) {
                 $clue->update(['is_selected' => true, 'reveal_order' => $index + 1]);
             }
         } else {
@@ -1523,16 +1456,40 @@ class InterceptEngine
     }
 
     /**
+     * Returns the highest unused Borda weight (from N down to 1) for the user on their team's clues.
+     */
+    private function nextAvailableWeight(GamePlay $play, GameInterceptRound $round, GameTeam $team, string $userId): ?int
+    {
+        $used = DB::table('game_intercept_clue_votes')
+            ->join('game_intercept_clues', 'game_intercept_clues.id', '=', 'game_intercept_clue_votes.game_intercept_clue_id')
+            ->where('game_intercept_clues.game_intercept_round_id', $round->getKey())
+            ->where('game_intercept_clues.team', $team->value)
+            ->where('game_intercept_clue_votes.voter_id', $userId)
+            ->pluck('game_intercept_clue_votes.weight')
+            ->map(fn ($weight): int => (int) $weight)
+            ->all();
+
+        for ($weight = $play->intercept_clues_count; $weight >= 1; $weight--) {
+            if (! in_array($weight, $used, true)) {
+                return $weight;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return Collection<int, GameInterceptClue>
      */
     private function cluesSortedByVotes(GameInterceptRound $round, GameTeam $team): Collection
     {
         return $round->clues()
             ->where('team', $team)
-            ->withCount('votes')
+            ->with('votes')
             ->get()
             ->sortBy([
-                fn (GameInterceptClue $a, GameInterceptClue $b): int => (int) $b->votes_count <=> (int) $a->votes_count,
+                fn (GameInterceptClue $a, GameInterceptClue $b): int => (int) $b->votes->sum('weight') <=> (int) $a->votes->sum('weight'),
+                fn (GameInterceptClue $a, GameInterceptClue $b): int => (int) ($b->votes->max('weight') ?? 0) <=> (int) ($a->votes->max('weight') ?? 0),
                 fn (GameInterceptClue $a, GameInterceptClue $b): int => strcmp((string) $a->created_at, (string) $b->created_at),
             ])
             ->values();

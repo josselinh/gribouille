@@ -177,6 +177,12 @@ class ImpostorGamePlayControllerTest extends TestCase
         // Non-impostor cannot submit last-chance guess.
         $this->actingAs($artists[0])->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'compass'])->assertUnprocessable();
 
+        // Impostor can still send regular chat messages without consuming their guess.
+        $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/messages", ['text' => 'Wait, let me think!'])
+            ->assertOk()
+            ->assertJsonPath('outcome', 'sent')
+            ->assertJsonPath('play.impostor.round.impostor_guess', null);
+
         // Single guess is exposed during guessing so every non-impostor can vote yes/no.
         $this->actingAs($impostor)->postJson("/api/games/{$game->id}/play/impostor/guess", ['guess' => 'compass'])
             ->assertOk()
