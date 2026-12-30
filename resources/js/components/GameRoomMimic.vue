@@ -31,6 +31,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    openRules: [];
     togglePause: [];
     requestEnd: [];
     leave: [];
@@ -146,33 +147,17 @@ async function sendClue(): Promise<void> {
                     >
                         {{ $t('room.chat.message') }}
                     </button>
-                    <GameRoomControls />
-                    <button
-                        v-if="isOrganizer"
-                        type="button"
-                        class="flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                        :class="focusRingClass"
-                        @click="emit('togglePause')"
-                    >
-                        <AppIcon :name="isPaused ? 'play' : 'pause'" />
-                    </button>
-                    <button
-                        v-if="isOrganizer"
-                        type="button"
-                        class="flex size-9 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                        :class="focusRingClass"
-                        @click="emit('requestEnd')"
-                    >
-                        <AppIcon name="stop" />
-                    </button>
-                    <button
-                        type="button"
-                        class="flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                        :class="focusRingClass"
-                        @click="emit('leave')"
-                    >
-                        <AppIcon name="close" />
-                    </button>
+                    <GameRoomControls
+                        shows-rules
+                        :can-pause="isOrganizer"
+                        :is-paused="isPaused"
+                        :can-end="isOrganizer"
+                        can-leave
+                        @open-rules="emit('openRules')"
+                        @toggle-pause="emit('togglePause')"
+                        @end="emit('requestEnd')"
+                        @leave="emit('leave')"
+                    />
                 </div>
             </div>
         </header>
@@ -332,10 +317,34 @@ async function sendClue(): Promise<void> {
         </div>
 
         <ModalDialog v-model:open="isRankingOpen" :title="$t('room.results.ranking')">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isRankingOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
             <GameRoomRanking :participants="participants" :turn="null" :my-id="myId" />
         </ModalDialog>
 
-        <ModalDialog v-model:open="isChatOpen" :title="$t('room.chat.message')">
+        <ModalDialog v-model:open="isChatOpen" :title="$t('room.chat.message')" is-dialog-focused>
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    :title="$t('common.close')"
+                    @click="isChatOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
             <div class="flex h-[60vh] flex-col">
                 <GameRoomChat
                     :lines="lines"

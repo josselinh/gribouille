@@ -540,6 +540,28 @@ class GamePlayControllerTest extends TestCase
         $this->actingAs($spectator)->postJson("/api/games/{$game->id}/play/presence")->assertOk();
     }
 
+    public function test_lobby_state_lists_registered_players_and_omits_them_once_playing(): void
+    {
+        $game = $this->gameWithWords(['apple']);
+        $player = $this->registeredPlayer($game);
+        GamePlay::open($game);
+
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play/presence")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.participants')
+            ->assertJsonPath('data.registered_players', [
+                ['id' => $game->organizer->id, 'name' => $game->organizer->name],
+                ['id' => $player->id, 'name' => $player->name],
+            ]);
+
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/play/presence")->assertOk();
+
+        $this->actingAs($game->organizer)->postJson("/api/games/{$game->id}/play/start")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'playing')
+            ->assertJsonMissingPath('data.registered_players');
+    }
+
     /**
      * A game on Gribouille starting now (unless said otherwise), organized by its group's creator, whose group has these
      * words.

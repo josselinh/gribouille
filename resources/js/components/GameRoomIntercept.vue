@@ -53,6 +53,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    openRules: [];
     togglePause: [];
     requestEnd: [];
     leave: [];
@@ -225,36 +226,17 @@ async function sendGuess(): Promise<void> {
                     >
                         {{ $t('room.intercept.teamChat') }}
                     </button>
-                    <GameRoomControls />
-                    <button
-                        v-if="isOrganizer"
-                        type="button"
-                        class="flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                        :class="focusRingClass"
-                        :title="$t(isPaused ? 'room.pause.resume' : 'room.pause.button')"
-                        @click="emit('togglePause')"
-                    >
-                        <AppIcon :name="isPaused ? 'play' : 'pause'" />
-                    </button>
-                    <button
-                        v-if="isOrganizer"
-                        type="button"
-                        class="flex size-9 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                        :class="focusRingClass"
-                        :title="$t('room.end.button')"
-                        @click="emit('requestEnd')"
-                    >
-                        <AppIcon name="stop" />
-                    </button>
-                    <button
-                        type="button"
-                        class="flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                        :class="focusRingClass"
-                        :title="$t('room.backToGame')"
-                        @click="emit('leave')"
-                    >
-                        <AppIcon name="close" />
-                    </button>
+                    <GameRoomControls
+                        shows-rules
+                        :can-pause="isOrganizer"
+                        :is-paused="isPaused"
+                        :can-end="isOrganizer"
+                        can-leave
+                        @open-rules="emit('openRules')"
+                        @toggle-pause="emit('togglePause')"
+                        @end="emit('requestEnd')"
+                        @leave="emit('leave')"
+                    />
                 </div>
             </div>
         </header>
@@ -737,7 +719,7 @@ async function sendGuess(): Promise<void> {
         </div>
 
         <!-- Mobile private team chat modal -->
-        <ModalDialog v-if="myChatScope && !watching" v-model:open="isChatModalOpen" :title="$t(`room.intercept.chatScopes.${myChatScope}`)">
+        <ModalDialog v-if="myChatScope && !watching" v-model:open="isChatModalOpen" :title="$t(`room.intercept.chatScopes.${myChatScope}`)" is-dialog-focused>
             <div class="flex h-[60vh] flex-col">
                 <GameRoomInterceptChat
                     :scope="myChatScope"

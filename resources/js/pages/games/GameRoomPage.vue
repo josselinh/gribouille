@@ -12,6 +12,7 @@ import GameRoomImpostor from '@/components/GameRoomImpostor.vue';
 import GameRoomIntercept from '@/components/GameRoomIntercept.vue';
 import GameRoomLobby from '@/components/GameRoomLobby.vue';
 import GameRoomRotatePrompt from '@/components/GameRoomRotatePrompt.vue';
+import GameRoomRulesDialog from '@/components/GameRoomRulesDialog.vue';
 import GameRoomTelephone from '@/components/GameRoomTelephone.vue';
 import { useGameRoom } from '@/composables/useGameRoom';
 import { usePageTitle } from '@/composables/usePageTitle';
@@ -78,6 +79,7 @@ fetchGame(gameId)
 const isActing = ref(false);
 const actionError = ref<string | null>(null);
 const isConfirmingEnd = ref(false);
+const isRulesOpen = ref(false);
 const isConfirmingReport = ref(false);
 const pendingReportDrawing = ref<Blob | null>(null);
 
@@ -260,6 +262,7 @@ function confirmLeave(): void {
             @exclude-spectator="askSpectatorExclusion"
             @choose-team="(team) => act(() => room.pickInterceptTeam(team))"
             @randomize-teams="act(room.shuffleInterceptTeams)"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -288,6 +291,7 @@ function confirmLeave(): void {
             @request-report="requestReport"
             @moderate="moderate"
             @exclude-spectator="askSpectatorExclusion"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -318,6 +322,7 @@ function confirmLeave(): void {
             @request-end="isConfirmingEnd = true"
             @moderate="moderate"
             @exclude-spectator="askSpectatorExclusion"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -347,6 +352,7 @@ function confirmLeave(): void {
             @request-end="isConfirmingEnd = true"
             @moderate="moderate"
             @exclude-spectator="askSpectatorExclusion"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -383,6 +389,7 @@ function confirmLeave(): void {
             :next-round="room.nextInterceptRound"
             @toggle-pause="togglePause"
             @request-end="isConfirmingEnd = true"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -405,6 +412,7 @@ function confirmLeave(): void {
             :next-round="room.nextMimicRound"
             @toggle-pause="togglePause"
             @request-end="isConfirmingEnd = true"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -430,6 +438,7 @@ function confirmLeave(): void {
             :next-round="room.nextSpygridRound"
             @toggle-pause="togglePause"
             @request-end="isConfirmingEnd = true"
+            @open-rules="isRulesOpen = true"
             @leave="leave"
         />
 
@@ -484,6 +493,8 @@ function confirmLeave(): void {
             :confirm-label="$t('room.leave.confirm')"
             @confirm="confirmLeave"
         />
+
+        <GameRoomRulesDialog v-if="play" v-model:open="isRulesOpen" :settings="play.settings" />
 
         <GameRoomRotatePrompt />
     </div>

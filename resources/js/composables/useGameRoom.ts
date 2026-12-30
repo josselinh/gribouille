@@ -91,6 +91,7 @@ export type RoomLine =
     | { id: string; kind: 'close'; text: string }
     | { id: string; kind: 'withheld' }
     | { id: string; kind: 'word'; word: string; drawerId: string | null }
+    | { id: string; kind: 'choosing'; drawerId: string }
     | { id: string; kind: 'drawing'; drawerId: string }
     | { id: string; kind: 'reported'; drawerId: string | null }
     | { id: string; kind: 'vote'; userId: string; votes: number; needed: number }
@@ -547,6 +548,9 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
         if (!isSameTurn && nextTurn.drawer_id === myId.value && play.value !== null) {
             playRoomSound('turn');
             vibrate([80, 60, 80]);
+        }
+        if (nextTurn.status === 'choosing' && nextTurn.drawer_id !== null && (!isSameTurn || previousTurn!.status !== 'choosing')) {
+            addLine({ kind: 'choosing', drawerId: nextTurn.drawer_id });
         }
         if (nextTurn.status === 'drawing' && nextTurn.drawer_id !== null && (!isSameTurn || previousTurn!.status !== 'drawing')) {
             addLine({ kind: 'drawing', drawerId: nextTurn.drawer_id });

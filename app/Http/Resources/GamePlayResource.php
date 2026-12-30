@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\GameInterceptGuessStatus;
 use App\Enums\GameMode;
+use App\Enums\GamePlayStatus;
 use App\Enums\GameTeam;
 use App\Enums\GameTelephoneVoteValue;
 use App\Models\GameGuessingTurn;
@@ -146,6 +147,18 @@ class GamePlayResource extends JsonResource
                     'exclusion_votes_needed' => $this->exclusionVotesNeeded($participant->id, $connectedIds),
                 ])
                 ->all(),
+            'registered_players' => $this->when(
+                $this->status === GamePlayStatus::Lobby,
+                fn (): array => $game->players()
+                    ->orderByPivot('created_at')
+                    ->orderBy('users.id')
+                    ->get(['users.id', 'users.name'])
+                    ->map(fn (User $player): array => [
+                        'id' => $player->id,
+                        'name' => $player->name,
+                    ])
+                    ->all(),
+            ),
             'spectators' => $this->watchingSpectators()
                 ->map(fn (User $spectator): array => [
                     'id' => $spectator->id,

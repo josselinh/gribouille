@@ -36,7 +36,7 @@ const emit = defineEmits<{
 const fieldId = useId();
 const MAX_LENGTH = 100;
 
-const text = ref('');
+const text = defineModel<string>('draft', { default: '' });
 const error = ref<string | null>(null);
 const isSending = ref(false);
 const listEl = ref<HTMLOListElement | null>(null);
@@ -201,6 +201,12 @@ defineExpose({
                     class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
                 >
                     {{ $t('room.chat.word', { word: line.word }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'choosing'"
+                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                    {{ $t('room.turn.choosing', { name: nameOf(line.drawerId) }) }}
                 </p>
                 <p
                     v-else-if="line.kind === 'drawing'"
