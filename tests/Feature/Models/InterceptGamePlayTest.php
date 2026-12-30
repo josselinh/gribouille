@@ -160,18 +160,27 @@ class InterceptGamePlayTest extends TestCase
         $round = $round->fresh();
         $this->assertSame(GameInterceptRoundStatus::WritingClues, $round->status);
 
-        // Add 3 clues with a 1-1-1 tie at cutoff for N=2.
+        // Cannot mark ready before reaching the required clue count.
+        $this->assertFalse($play->toggleInterceptReady($giver1));
+
+        // Add 3 clues: giver1 gives c1=+2, c2=+1; giver2 gives c1=+2, c3=+1 => c1=4, c2=1, c3=1 (cutoff tie at 2nd slot).
         $c1 = $play->addInterceptClue($giver1, 'ocean');
+        $this->assertFalse($play->toggleInterceptReady($giver1));
         $c2 = $play->addInterceptClue($giver1, 'beam');
         $c3 = $play->addInterceptClue($giver2, 'tower');
-        $play->toggleInterceptClueVote($giver1, $c1);
-        $play->toggleInterceptClueVote($giver1, $c2);
-        $play->toggleInterceptClueVote($giver2, $c3);
-        $play->toggleInterceptClueVote($giver2, $c1);
+        $this->assertTrue($play->toggleInterceptClueVote($giver1, $c1));
+        $this->assertTrue($play->toggleInterceptClueVote($giver1, $c2));
+        $this->assertFalse($play->toggleInterceptClueVote($giver1, $c3)); // All weights (+2, +1) used.
+        $this->assertTrue($play->toggleInterceptClueVote($giver2, $c1));
+        $this->assertTrue($play->toggleInterceptClueVote($giver2, $c3));
 
-        // c1=2, c2=1, c3=1 => cutoff tie at 2nd slot!
-        $play->toggleInterceptReady($giver1);
-        $play->toggleInterceptReady($giver2);
+        // Un-voting c1 frees +2, so re-voting c1 gets +2 again.
+        $this->assertTrue($play->toggleInterceptClueVote($giver1, $c1));
+        $this->assertTrue($play->toggleInterceptClueVote($giver1, $c1));
+
+        // c1=4, c2=1, c3=1 => cutoff tie at 2nd slot blocks marking ready!
+        $this->assertFalse($play->toggleInterceptReady($giver1));
+        $this->assertFalse($play->toggleInterceptReady($giver2));
         $this->assertNull($round->fresh()->attacking_clues_locked_at);
 
         // Expire timer manually => forced lock selects exactly 2 clues.
@@ -220,11 +229,16 @@ class InterceptGamePlayTest extends TestCase
         $round = $round->fresh();
         $this->assertSame(GameInterceptRoundStatus::WritingClues, $round->status);
 
-        // Attacking adds 2 clues (auto-voted since sole giver) and reorders them.
+        // Attacking adds 2 clues (no auto-vote even as sole giver), then assigns weights so a2=+2, a1=+1.
         $a1 = $play->addInterceptClue($giver, 'ocean');
         $a2 = $play->addInterceptClue($giver, 'beam');
-        $play->reorderInterceptClues($giver, [$a2->id, $a1->id]);
+        $this->assertSame(0, $a1->votes()->count());
+        $this->assertSame(0, $a2->votes()->count());
+        $play->toggleInterceptClueVote($giver, $a2); // +2
+        $play->toggleInterceptClueVote($giver, $a1); // +1
         $play->toggleInterceptReady($giver);
+        $this->assertSame(1, $a2->fresh()->reveal_order);
+        $this->assertSame(2, $a1->fresh()->reveal_order);
 
         // Defending adds identical clues (auto-proposed on confrontation).
         $d1 = $play->addInterceptClue($def1, 'ocean');

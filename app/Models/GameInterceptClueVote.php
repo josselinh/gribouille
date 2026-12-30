@@ -11,13 +11,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property string $game_intercept_clue_id
  * @property string $voter_id
+ * @property int $weight
  */
-#[Fillable(['game_intercept_clue_id', 'voter_id'])]
+#[Fillable(['game_intercept_clue_id', 'voter_id', 'weight'])]
 class GameInterceptClueVote extends Model
 {
     public $incrementing = false;
 
     protected $primaryKey = null;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'weight' => 'integer',
+        ];
+    }
 
     /**
      * @return BelongsTo<GameInterceptClue, $this>

@@ -540,24 +540,37 @@ class GamePlayResource extends JsonResource
         if ($canSeeAttackingAll) {
             $attackingClues = $clues
                 ->where('team', $round->attacking_team)
-                ->sortBy([
-                    fn (GameInterceptClue $a, GameInterceptClue $b): int => ($a->reveal_order ?? PHP_INT_MAX) <=> ($b->reveal_order ?? PHP_INT_MAX),
-                    fn (GameInterceptClue $a, GameInterceptClue $b): int => strcmp((string) $a->created_at, (string) $b->created_at),
-                ])
+                ->sortBy(
+                    $round->isWritingClues() && $round->attacking_clues_locked_at === null
+                        ? [
+                            fn (GameInterceptClue $a, GameInterceptClue $b): int => (int) $b->votes->sum('weight') <=> (int) $a->votes->sum('weight'),
+                            fn (GameInterceptClue $a, GameInterceptClue $b): int => (int) ($b->votes->max('weight') ?? 0) <=> (int) ($a->votes->max('weight') ?? 0),
+                            fn (GameInterceptClue $a, GameInterceptClue $b): int => strcmp((string) $a->created_at, (string) $b->created_at),
+                        ]
+                        : [
+                            fn (GameInterceptClue $a, GameInterceptClue $b): int => ($a->reveal_order ?? PHP_INT_MAX) <=> ($b->reveal_order ?? PHP_INT_MAX),
+                            fn (GameInterceptClue $a, GameInterceptClue $b): int => strcmp((string) $a->created_at, (string) $b->created_at),
+                        ],
+                )
                 ->values()
                 ->filter(fn (GameInterceptClue $clue): bool => $isSummaryOrEnded || $isClueGiver || $clue->is_selected)
                 ->values()
-                ->map(fn (GameInterceptClue $clue): array => [
-                    'id' => $clue->id,
-                    'author_id' => $clue->author_id,
-                    'text' => $clue->text,
-                    'is_selected' => $clue->is_selected,
-                    'reveal_order' => $clue->reveal_order,
-                    'is_matched' => $clue->is_matched,
-                    'votes_count' => $clue->votes->count(),
-                    'voter_ids' => $isClueGiver ? $clue->votes->pluck('voter_id')->values()->all() : [],
-                    'voted_by_me' => $isPrivateViewer && $clue->votes->contains('voter_id', $viewer->getKey()),
-                ])
+                ->map(function (GameInterceptClue $clue) use ($isPrivateViewer, $isClueGiver, $viewer): array {
+                    $myVote = $isPrivateViewer ? $clue->votes->firstWhere('voter_id', $viewer->getKey()) : null;
+
+                    return [
+                        'id' => $clue->id,
+                        'author_id' => $clue->author_id,
+                        'text' => $clue->text,
+                        'is_selected' => $clue->is_selected,
+                        'reveal_order' => $clue->reveal_order,
+                        'is_matched' => $clue->is_matched,
+                        'votes_count' => (int) $clue->votes->sum('weight'),
+                        'voter_ids' => $isClueGiver ? $clue->votes->pluck('voter_id')->values()->all() : [],
+                        'voted_by_me' => $myVote !== null,
+                        'my_vote_weight' => $myVote !== null ? (int) $myVote->weight : null,
+                    ];
+                })
                 ->all();
         } elseif ($round->isGuessing()) {
             // Guessers, spectators, and room broadcasts only see the revealed subset of selected attacking clues.
@@ -581,6 +594,7 @@ class GamePlayResource extends JsonResource
                     'votes_count' => 0,
                     'voter_ids' => [],
                     'voted_by_me' => false,
+                    'my_vote_weight' => null,
                 ])
                 ->all();
         }
@@ -589,20 +603,30 @@ class GamePlayResource extends JsonResource
         if ($canSeeDefendingAll) {
             $defendingClues = $clues
                 ->where('team', $round->defendingTeam())
+                ->sortBy([
+                    fn (GameInterceptClue $a, GameInterceptClue $b): int => (int) $b->votes->sum('weight') <=> (int) $a->votes->sum('weight'),
+                    fn (GameInterceptClue $a, GameInterceptClue $b): int => (int) ($b->votes->max('weight') ?? 0) <=> (int) ($a->votes->max('weight') ?? 0),
+                    fn (GameInterceptClue $a, GameInterceptClue $b): int => strcmp((string) $a->created_at, (string) $b->created_at),
+                ])
                 ->values()
                 ->filter(fn (GameInterceptClue $clue): bool => $isSummaryOrEnded || $isDefender || $clue->is_selected)
                 ->values()
-                ->map(fn (GameInterceptClue $clue): array => [
-                    'id' => $clue->id,
-                    'author_id' => $clue->author_id,
-                    'text' => $clue->text,
-                    'is_selected' => $clue->is_selected,
-                    'reveal_order' => $clue->reveal_order,
-                    'is_matched' => $clue->is_matched,
-                    'votes_count' => $clue->votes->count(),
-                    'voter_ids' => $isDefender ? $clue->votes->pluck('voter_id')->values()->all() : [],
-                    'voted_by_me' => $isPrivateViewer && $clue->votes->contains('voter_id', $viewer->getKey()),
-                ])
+                ->map(function (GameInterceptClue $clue) use ($isPrivateViewer, $isDefender, $viewer): array {
+                    $myVote = $isPrivateViewer ? $clue->votes->firstWhere('voter_id', $viewer->getKey()) : null;
+
+                    return [
+                        'id' => $clue->id,
+                        'author_id' => $clue->author_id,
+                        'text' => $clue->text,
+                        'is_selected' => $clue->is_selected,
+                        'reveal_order' => $clue->reveal_order,
+                        'is_matched' => $clue->is_matched,
+                        'votes_count' => (int) $clue->votes->sum('weight'),
+                        'voter_ids' => $isDefender ? $clue->votes->pluck('voter_id')->values()->all() : [],
+                        'voted_by_me' => $myVote !== null,
+                        'my_vote_weight' => $myVote !== null ? (int) $myVote->weight : null,
+                    ];
+                })
                 ->all();
         }
 

@@ -336,13 +336,6 @@ export async function toggleInterceptClueVote(gameId: string, clueId: string): P
     return data.data;
 }
 
-/** Sets the attacking team's clue reveal order. */
-export async function reorderInterceptClues(gameId: string, clueIds: string[]): Promise<GamePlay> {
-    const { data } = await http.put<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/clues/order`, { clue_ids: clueIds });
-
-    return data.data;
-}
-
 /** Toggles the user's ready state during clue writing or confrontation. */
 export async function toggleInterceptReady(gameId: string): Promise<GamePlay> {
     const { data } = await http.post<ResourceResponse<GamePlay>>(`/api/games/${gameId}/play/intercept/ready`);

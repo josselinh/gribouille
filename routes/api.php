@@ -182,7 +182,6 @@ Route::middleware(['auth:sanctum', EnsureUserIsNotSuspended::class])->group(func
             Route::post('intercept/teams/randomize', 'randomizeInterceptTeams')->name('intercept.teams.randomize');
             Route::post('intercept/word', 'voteInterceptWord')->name('intercept.word');
             Route::post('intercept/clues', 'addInterceptClue')->name('intercept.clues.store');
-            Route::put('intercept/clues/order', 'reorderInterceptClues')->name('intercept.clues.order');
             Route::delete('intercept/clues/{clue}', 'deleteInterceptClue')->name('intercept.clues.destroy');
             Route::post('intercept/clues/{clue}/vote', 'toggleInterceptClueVote')->name('intercept.clues.vote');
             Route::post('intercept/ready', 'toggleInterceptReady')->name('intercept.ready');

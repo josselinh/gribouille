@@ -86,9 +86,15 @@ function soonestStartOn(day: string): Date {
     return start;
 }
 
+/** Minutes from now offered as quick starts, and used as the default start of a new game. */
+const SOON_MINUTES = 10;
+const IN_AN_HOUR_MINUTES = 60;
+/** Hour of the quick start "This evening", on the device's clock. */
+const EVENING_HOUR = 20;
+
 /**
- * The day asked (`day`), or tomorrow by default, at the time offered by
- * `soonestStartOn`; a game edited starts from its own start.
+ * The day asked (`day`) at the time offered by `soonestStartOn`, or `SOON_MINUTES` from now by default; a game edited
+ * starts from its own start.
  */
 function initialStart(): Date {
     if (props.game) {
@@ -97,10 +103,8 @@ function initialStart(): Date {
     if (props.day) {
         return soonestStartOn(props.day);
     }
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
 
-    return soonestStartOn(dateValue(tomorrow));
+    return new Date(Date.now() + SOON_MINUTES * 60_000);
 }
 
 function initialData() {
@@ -125,12 +129,6 @@ const isLocked = computed(() => props.game !== undefined && !props.game.can.resc
 /** Its rules also stay once its room opened, which took them. */
 const isRulesLocked = computed(() => props.game !== undefined && !props.game.can.edit_rules);
 const place = reactive(props.game ? placeSettingsOf(props.game) : placeSettingsOf());
-
-/** Minutes from now offered as quick starts. */
-const SOON_MINUTES = 10;
-const IN_AN_HOUR_MINUTES = 60;
-/** Hour of the quick start "This evening", on the device's clock. */
-const EVENING_HOUR = 20;
 
 function setStart(start: Date): void {
     form.data.date = dateValue(start);

@@ -27,8 +27,10 @@ const props = defineProps<{
     expandable?: boolean;
     /** Override the default 100-character message limit (e.g. Telephone description step). */
     maxLength?: number;
-    /** Highlight the input subtly (e.g. when submitting an official clue instead of normal chat). */
-    accent?: boolean;
+    /** Highlight the input subtly (e.g. when submitting an official clue or writing to a team channel). */
+    accent?: boolean | 'brand' | 'blue' | 'rose';
+    /** Optional header title shown inside the chat card (e.g. Intercept private team chat scope). */
+    title?: string;
 }>();
 
 const emit = defineEmits<{
@@ -100,7 +102,7 @@ onUnmounted(() => {
 });
 
 watch(
-    () => props.lines.at(-1)?.id,
+    () => [props.lines, props.lines.at(-1)?.id] as const,
     () => {
         if (isAtBottom) {
             scrollToBottomNow();
@@ -116,11 +118,14 @@ async function submit(): Promise<void> {
     }
     isSending.value = true;
     error.value = null;
+    text.value = '';
     try {
         await props.send(trimmed);
-        text.value = '';
         await scrollToBottom();
     } catch (err) {
+        if (text.value === '') {
+            text.value = trimmed;
+        }
         error.value = isAxiosError(err) ? (err.response?.data?.message ?? null) : null;
     } finally {
         isSending.value = false;
@@ -141,8 +146,28 @@ defineExpose({
             isBorderless ? 'bg-transparent' : 'rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900',
         ]"
     >
+        <header
+            v-if="($slots.header || (title && !isBorderless)) && !hideLines"
+            class="flex shrink-0 items-center justify-between gap-2"
+            :class="isBorderless ? 'pb-2' : 'border-b border-zinc-100 px-3 py-2 dark:border-zinc-800'"
+        >
+            <slot name="header">
+                <h2 class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ title }}</h2>
+            </slot>
+            <button
+                v-if="expandable && !isBorderless"
+                type="button"
+                class="flex size-7 shrink-0 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/85 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                :class="focusRingClass"
+                :aria-label="$t('room.chat.title')"
+                :title="$t('room.chat.title')"
+                @click="emit('expand')"
+            >
+                <AppIcon name="fullscreen" class="size-3.5!" />
+            </button>
+        </header>
         <button
-            v-if="expandable && !hideLines"
+            v-else-if="expandable && !hideLines"
             type="button"
             class="absolute top-2 right-2 z-10 flex size-7 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/85 text-zinc-500 backdrop-blur-xs transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             :class="focusRingClass"
@@ -169,6 +194,19 @@ defineExpose({
                     <span class="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                         <span>{{ nameOf(line.userId, line.userName) }}</span>
                         <span
+                            v-if="line.teamLabel"
+                            class="rounded px-1.5 py-px text-[10px] font-medium"
+                            :class="
+                                line.team === 'a'
+                                    ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200'
+                                    : line.team === 'b'
+                                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                                      : 'bg-brand-100 text-brand-800 dark:bg-brand-950/70 dark:text-brand-200'
+                            "
+                        >
+                            {{ line.teamLabel }}
+                        </span>
+                        <span
                             v-if="line.isSpectator"
                             class="rounded bg-zinc-100 px-1 py-px text-[10px] font-normal text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
                         >
@@ -177,11 +215,20 @@ defineExpose({
                     </span>
                     <p
                         class="max-w-[85%] rounded-2xl px-3 py-1.5 break-words"
-                        :class="
-                            line.userId === myId && !line.isSpectator
-                                ? 'rounded-br-sm bg-brand-600 text-white dark:bg-brand-500'
-                                : 'rounded-bl-sm bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
-                        "
+                        :class="[
+                            line.userId === myId && !line.isSpectator ? 'rounded-br-sm' : 'rounded-bl-sm',
+                            line.team === 'a'
+                                ? line.userId === myId && !line.isSpectator
+                                    ? 'bg-blue-600 text-white dark:bg-blue-500'
+                                    : 'bg-blue-50 text-blue-950 dark:bg-blue-950/50 dark:text-blue-100'
+                                : line.team === 'b'
+                                  ? line.userId === myId && !line.isSpectator
+                                      ? 'bg-rose-600 text-white dark:bg-rose-500'
+                                      : 'bg-rose-50 text-rose-950 dark:bg-rose-950/50 dark:text-rose-100'
+                                  : line.userId === myId && !line.isSpectator
+                                    ? 'bg-brand-600 text-white dark:bg-brand-500'
+                                    : 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100',
+                        ]"
                     >
                         {{ line.text }}
                     </p>
@@ -375,6 +422,231 @@ defineExpose({
                 >
                     {{ $t(`room.spygrid.outcomes.${line.outcome}`) }}
                 </p>
+                <p
+                    v-else-if="line.kind === 'interceptChoosingWord'"
+                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                    {{
+                        $t('room.chat.interceptChoosingWord', {
+                            team: $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB'),
+                        })
+                    }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptWordVote'"
+                    class="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs font-medium"
+                    :class="line.team === 'a' ? 'text-blue-700 dark:text-blue-300' : 'text-rose-700 dark:text-rose-300'"
+                >
+                    <span
+                        class="rounded px-1.5 py-px text-[10px] font-medium"
+                        :class="
+                            line.team === 'a'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                        "
+                    >
+                        {{ $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') }}
+                    </span>
+                    <span>{{ $t('room.chat.interceptWordVote', { name: nameOf(line.userId), word: line.word }) }}</span>
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptWritingClues'"
+                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                    {{ $t('room.chat.interceptWritingClues') }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptClueAdded'"
+                    class="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs font-medium"
+                    :class="line.team === 'a' ? 'text-blue-700 dark:text-blue-300' : 'text-rose-700 dark:text-rose-300'"
+                >
+                    <span
+                        class="rounded px-1.5 py-px text-[10px] font-medium"
+                        :class="
+                            line.team === 'a'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                        "
+                    >
+                        {{ $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') }}
+                    </span>
+                    <span>{{ $t('room.chat.interceptClueAdded', { name: line.userId ? nameOf(line.userId) : '', text: line.text }) }}</span>
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptClueRemoved'"
+                    class="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs font-medium"
+                    :class="line.team === 'a' ? 'text-blue-700 dark:text-blue-300' : 'text-rose-700 dark:text-rose-300'"
+                >
+                    <span
+                        class="rounded px-1.5 py-px text-[10px] font-medium"
+                        :class="
+                            line.team === 'a'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                        "
+                    >
+                        {{ $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') }}
+                    </span>
+                    <span>{{ $t('room.chat.interceptClueRemoved', { text: line.text }) }}</span>
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptClueVoted'"
+                    class="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs font-medium"
+                    :class="line.team === 'a' ? 'text-blue-700 dark:text-blue-300' : 'text-rose-700 dark:text-rose-300'"
+                >
+                    <span
+                        class="rounded px-1.5 py-px text-[10px] font-medium"
+                        :class="
+                            line.team === 'a'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                        "
+                    >
+                        {{ $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') }}
+                    </span>
+                    <span>
+                        {{
+                            line.weight !== null
+                                ? $t('room.chat.interceptClueVotedWeight', { name: nameOf(line.userId), text: line.text, weight: line.weight })
+                                : $t('room.chat.interceptClueVoted', { name: nameOf(line.userId), text: line.text })
+                        }}
+                    </span>
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptClueUnvoted'"
+                    class="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs font-medium"
+                    :class="line.team === 'a' ? 'text-blue-700 dark:text-blue-300' : 'text-rose-700 dark:text-rose-300'"
+                >
+                    <span
+                        class="rounded px-1.5 py-px text-[10px] font-medium"
+                        :class="
+                            line.team === 'a'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                        "
+                    >
+                        {{ $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') }}
+                    </span>
+                    <span>{{ $t('room.chat.interceptClueUnvoted', { name: nameOf(line.userId), text: line.text }) }}</span>
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptReady'"
+                    class="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs font-medium"
+                    :class="
+                        line.team === 'a'
+                            ? 'text-blue-700 dark:text-blue-300'
+                            : line.team === 'b'
+                              ? 'text-rose-700 dark:text-rose-300'
+                              : 'text-emerald-700 dark:text-emerald-400'
+                    "
+                >
+                    <span
+                        v-if="line.team"
+                        class="rounded px-1.5 py-px text-[10px] font-medium"
+                        :class="
+                            line.team === 'a'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                        "
+                    >
+                        {{ $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') }}
+                    </span>
+                    <span>{{ $t('room.chat.interceptReady', { name: nameOf(line.userId) }) }}</span>
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptTeamLocked'"
+                    class="text-center text-xs font-medium"
+                    :class="line.team === 'a' ? 'text-blue-700 dark:text-blue-300' : 'text-rose-700 dark:text-rose-300'"
+                >
+                    {{
+                        $t('room.chat.interceptTeamLocked', {
+                            team: $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB'),
+                        })
+                    }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptComparingClues'"
+                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                    {{ $t('room.chat.interceptComparingClues') }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptMatchProposed'"
+                    class="text-center text-xs font-medium text-amber-700 dark:text-amber-400"
+                >
+                    {{ $t('room.chat.interceptMatchProposed', { name: nameOf(line.userId), attacking: line.attacking, defending: line.defending }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptMatchResolved'"
+                    class="text-center text-xs font-medium"
+                    :class="line.accepted ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'"
+                >
+                    {{
+                        $t(line.accepted ? 'room.chat.interceptMatchAccepted' : 'room.chat.interceptMatchRejected', {
+                            attacking: line.attacking,
+                            defending: line.defending,
+                        })
+                    }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptGuessing'"
+                    class="text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                    {{
+                        $t('room.chat.interceptGuessing', {
+                            team: $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB'),
+                        })
+                    }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptClueRevealed'"
+                    class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+                >
+                    {{ $t('room.chat.interceptClueRevealed', { text: line.text }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptGuessProposed'"
+                    class="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs font-medium"
+                    :class="line.team === 'a' ? 'text-blue-700 dark:text-blue-300' : 'text-rose-700 dark:text-rose-300'"
+                >
+                    <span
+                        class="rounded px-1.5 py-px text-[10px] font-medium"
+                        :class="
+                            line.team === 'a'
+                                ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-200'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+                        "
+                    >
+                        {{ $t(line.team === 'a' ? 'room.intercept.teamA' : 'room.intercept.teamB') }}
+                    </span>
+                    <span>{{ $t('room.chat.interceptGuessProposed', { name: line.userId ? nameOf(line.userId) : '', text: line.text }) }}</span>
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptGuessSubmitted'"
+                    class="text-center text-xs font-medium text-amber-700 dark:text-amber-400"
+                >
+                    {{ $t('room.chat.interceptGuessSubmitted', { name: line.userId ? nameOf(line.userId) : '', text: line.text }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptGuessValidated'"
+                    class="text-center text-xs font-medium"
+                    :class="line.accepted ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'"
+                >
+                    {{ $t(line.accepted ? 'room.chat.interceptGuessAccepted' : 'room.chat.interceptGuessRejected', { text: line.text }) }}
+                </p>
+                <p
+                    v-else-if="line.kind === 'interceptRoundSummary'"
+                    class="text-center text-xs font-medium text-brand-700 dark:text-brand-300"
+                >
+                    {{
+                        $t(line.wordFound ? 'room.chat.interceptRoundFound' : 'room.chat.interceptRoundMissed', {
+                            word: line.word ?? '',
+                            attacking: line.attackingPoints,
+                            defending: line.defendingPoints,
+                        })
+                    }}
+                    <template v-if="line.cleanSweep"> · {{ $t('room.intercept.cleanSweep') }}</template>
+                </p>
             </li>
         </ol>
 
@@ -397,13 +669,17 @@ defineExpose({
                     autocomplete="off"
                     inputmode="text"
                     enterkeyhint="send"
-                    class="min-w-0 flex-1 rounded-full border px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-500 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
+                    class="min-w-0 flex-1 rounded-full border px-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-500 focus:ring-1 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
                     :class="[
-                        accent
-                            ? 'border-brand-500 bg-brand-50/40 dark:border-brand-400 dark:bg-brand-950/30'
-                            : isBorderless
-                              ? 'border-white/70 bg-white/80 shadow-sm backdrop-blur-xs dark:border-zinc-700/70 dark:bg-zinc-950/70'
-                              : 'border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-950',
+                        accent === true || accent === 'brand'
+                            ? 'border-brand-500 bg-brand-50/40 focus:border-brand-500 focus:ring-brand-500 dark:border-brand-400 dark:bg-brand-950/30'
+                            : accent === 'blue'
+                              ? 'border-blue-500 bg-blue-50/40 focus:border-blue-500 focus:ring-blue-500 dark:border-blue-400 dark:bg-blue-950/30'
+                              : accent === 'rose'
+                                ? 'border-rose-500 bg-rose-50/40 focus:border-rose-500 focus:ring-rose-500 dark:border-rose-400 dark:bg-rose-950/30'
+                                : isBorderless
+                                  ? 'border-white/70 bg-white/80 shadow-sm backdrop-blur-xs focus:border-brand-500 focus:ring-brand-500 dark:border-zinc-700/70 dark:bg-zinc-950/70'
+                                  : 'border-zinc-300 bg-white focus:border-brand-500 focus:ring-brand-500 dark:border-zinc-700 dark:bg-zinc-950',
                     ]"
                     @focus="onInputFocus"
                     @click="scrollToBottom"

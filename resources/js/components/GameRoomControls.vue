@@ -17,6 +17,7 @@ const props = withDefaults(
         isLastSeconds?: boolean;
         showsRules?: boolean;
         showsRanking?: boolean;
+        showsPlayers?: boolean;
         /** In the waiting room: the label of the button opening its players, shown on phones only. */
         playersLabel?: string;
         /** During the play, for the organizer: the button pausing or resuming it. */
@@ -106,6 +107,17 @@ const menuItemClass =
         <button v-if="showsRanking" type="button" :class="[buttonClass, focusRingClass]" aria-haspopup="dialog" @click="emit('openRanking')">
             <AppIcon name="ranking" />
             <span class="sr-only">{{ $t('room.players.ranking') }}</span>
+        </button>
+        <button
+            v-if="showsPlayers"
+            type="button"
+            :class="[buttonClass, focusRingClass]"
+            aria-haspopup="dialog"
+            :title="$t('room.players.title')"
+            @click="emit('openPlayers')"
+        >
+            <AppIcon name="players" />
+            <span class="sr-only">{{ $t('room.players.title') }}</span>
         </button>
         <button
             v-if="canPause"

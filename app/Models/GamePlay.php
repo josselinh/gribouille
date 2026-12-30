@@ -754,8 +754,12 @@ class GamePlay extends Model
     {
         return $this->withLock(function () use ($user, $text): array {
             if ($this->mode === GameMode::Intercept) {
-                if ($this->status === GamePlayStatus::Playing && ! $this->isPaused()) {
-                    return ['outcome' => GuessOutcome::Hidden];
+                $round = $this->status === GamePlayStatus::Playing ? $this->currentInterceptRound() : null;
+                if ($round !== null && ! $round->isRoundSummary() && ! $round->isEnded() && $round->word !== null) {
+                    $normalizedWord = self::normalize($round->word);
+                    if ($normalizedWord !== '' && str_contains(self::normalize($text), $normalizedWord)) {
+                        return ['outcome' => GuessOutcome::Withheld];
+                    }
                 }
                 $this->postMessage($user, $text);
 
@@ -791,14 +795,7 @@ class GamePlay extends Model
                 $round = $this->status === GamePlayStatus::Playing ? $this->currentImpostorRound() : null;
                 if ($round !== null && ! $round->isRevealing() && ! $round->isEnded()) {
                     $normalizedWord = self::normalize($round->word);
-                    $normalizedGuess = self::normalize($text);
-                    $isImpostorGuessing = ! $this->isPaused() && $round->isGuessing() && $round->impostor_id === $user->getKey() && $round->impostor_guess === null;
-                    if ($isImpostorGuessing) {
-                        app(ImpostorEngine::class)->submitGuess($this, $user, $text);
-
-                        return ['outcome' => GuessOutcome::Sent];
-                    }
-                    if (str_contains($normalizedGuess, $normalizedWord)) {
+                    if ($normalizedWord !== '' && str_contains(self::normalize($text), $normalizedWord)) {
                         return ['outcome' => GuessOutcome::Withheld];
                     }
                 }
@@ -1106,14 +1103,6 @@ class GamePlay extends Model
     public function toggleInterceptClueVote(User $user, GameInterceptClue $clue): bool
     {
         return $this->withLock(fn (): bool => app(InterceptEngine::class)->toggleClueVote($this, $user, $clue));
-    }
-
-    /**
-     * @param  list<string>  $clueIds
-     */
-    public function reorderInterceptClues(User $user, array $clueIds): bool
-    {
-        return $this->withLock(fn (): bool => app(InterceptEngine::class)->reorderClues($this, $user, $clueIds));
     }
 
     public function toggleInterceptReady(User $user): bool

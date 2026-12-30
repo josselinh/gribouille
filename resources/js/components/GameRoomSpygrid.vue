@@ -4,11 +4,12 @@ import { useI18n } from 'vue-i18n';
 import AppIcon from '@/components/AppIcon.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
+import GameRoomTeamPlayers from '@/components/GameRoomTeamPlayers.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
 import { SPYGRID_CLUE_MAX_LENGTH } from '@/lib/games';
-import type { GameSpygridCard, GameSpygridRound, GamePlayParticipant, GameTeam } from '@/types/models';
+import type { GameSpygridCard, GameSpygridRound, GamePlayParticipant, GamePlaySpectator, GameTeam } from '@/types/models';
 
 /**
  * Mobile-first Spygrid room screen matching Guessing, Telephone, Impostor and Mimic:
@@ -26,6 +27,8 @@ const props = defineProps<{
     myRole: 'spymaster' | 'operative' | null;
     myTeam: GameTeam | null;
     participants: GamePlayParticipant[];
+    spectators?: GamePlaySpectator[];
+    myVotes?: string[];
     lines: RoomLine[];
     isOrganizer: boolean;
     isPaused: boolean;
@@ -43,6 +46,8 @@ const emit = defineEmits<{
     openRules: [];
     togglePause: [];
     requestEnd: [];
+    moderate: [participant: GamePlayParticipant];
+    excludeSpectator: [spectator: GamePlaySpectator];
     leave: [];
 }>();
 
@@ -51,7 +56,19 @@ const chatDraft = ref('');
 const clueCount = ref(1);
 const isBusy = ref(false);
 const isChatOpen = ref(false);
+const isPlayersOpen = ref(false);
 const focusChatInput = ref(false);
+
+function roleOf(participant: GamePlayParticipant): string | null {
+    if (!props.round || !participant.team) {
+        return null;
+    }
+    if (participant.id === props.round.team_a_spymaster_id || participant.id === props.round.team_b_spymaster_id) {
+        return t('room.spygrid.roles.spymaster');
+    }
+
+    return t('room.spygrid.roles.operative');
+}
 const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 const pausedChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 let ignoreFocusUntil = 0;
@@ -264,11 +281,13 @@ function cardClass(card: GameSpygridCard): string {
                     :timer="timer"
                     :is-last-seconds="isLastSeconds"
                     shows-rules
+                    shows-players
                     :can-pause="isOrganizer"
                     :is-paused="isPaused"
                     :can-end="isOrganizer"
                     can-leave
                     @open-rules="emit('openRules')"
+                    @open-players="isPlayersOpen = true"
                     @toggle-pause="emit('togglePause')"
                     @end="emit('requestEnd')"
                     @leave="emit('leave')"
@@ -276,17 +295,39 @@ function cardClass(card: GameSpygridCard): string {
             </div>
         </div>
 
-        <GameRoomChat
-            v-if="isPaused"
-            ref="pausedChatRef"
-            v-model:draft="chatDraft"
-            :lines="lines"
-            :participants="participants"
-            :my-id="myId"
-            :field-label="$t('room.chat.message')"
-            :send="send"
-            :read-only="readOnly || watching"
-        />
+        <!-- Pause: full-height chat + players sidebar on right (sm:landscape) -->
+        <div v-if="isPaused" class="flex min-h-0 w-full flex-1 gap-2">
+            <GameRoomChat
+                ref="pausedChatRef"
+                v-model:draft="chatDraft"
+                :lines="lines"
+                :participants="participants"
+                :my-id="myId"
+                :field-label="$t('room.chat.message')"
+                :send="send"
+                :read-only="readOnly || watching"
+            />
+            <aside class="hidden w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex xl:w-[28rem] dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="shrink-0 border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.title') }}</h2>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                    <GameRoomTeamPlayers
+                        :participants="participants"
+                        :spectators="spectators"
+                        :my-id="myId"
+                        :team-a-score="teamAScore"
+                        :team-b-score="teamBScore"
+                        :role-of="roleOf"
+                        :can-moderate="!watching"
+                        :is-organizer="isOrganizer"
+                        :my-votes="myVotes"
+                        @moderate="(p) => emit('moderate', p)"
+                        @exclude-spectator="(s) => emit('excludeSpectator', s)"
+                    />
+                </div>
+            </aside>
+        </div>
 
         <div v-else-if="round" class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:flex-row">
             <section class="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 sm:p-3 portrait:max-h-[calc(100%-8.25rem)] portrait:shrink-0 landscape:flex-1 dark:border-zinc-800 dark:bg-zinc-900">
@@ -381,7 +422,27 @@ function cardClass(card: GameSpygridCard): string {
             </section>
 
             <!-- Right column / portrait bottom chat -->
-            <div class="flex min-h-0 flex-1 flex-col gap-1 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]">
+            <div class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]">
+                <aside class="hidden max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex dark:border-zinc-800 dark:bg-zinc-900">
+                    <div class="shrink-0 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+                        <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.title') }}</h2>
+                    </div>
+                    <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                        <GameRoomTeamPlayers
+                            :participants="participants"
+                            :spectators="spectators"
+                            :my-id="myId"
+                            :team-a-score="teamAScore"
+                            :team-b-score="teamBScore"
+                            :role-of="roleOf"
+                            :can-moderate="!watching"
+                            :is-organizer="isOrganizer"
+                            :my-votes="myVotes"
+                            @moderate="(p) => emit('moderate', p)"
+                            @exclude-spectator="(s) => emit('excludeSpectator', s)"
+                        />
+                    </div>
+                </aside>
                 <p v-if="isSpymasterMuted" class="shrink-0 text-center text-[11px] text-zinc-500 dark:text-zinc-400">
                     {{ $t('room.spygrid.spymasterChatMuted') }}
                 </p>
@@ -452,6 +513,44 @@ function cardClass(card: GameSpygridCard): string {
                     </template>
                 </GameRoomChat>
             </div>
+        </ModalDialog>
+
+        <!-- Players & teams modal -->
+        <ModalDialog v-model:open="isPlayersOpen" :title="$t('room.players.title')">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    @click="isPlayersOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <GameRoomTeamPlayers
+                :participants="participants"
+                :spectators="spectators"
+                :my-id="myId"
+                :team-a-score="teamAScore"
+                :team-b-score="teamBScore"
+                :role-of="roleOf"
+                :can-moderate="!watching"
+                :is-organizer="isOrganizer"
+                :my-votes="myVotes"
+                @moderate="
+                    (p) => {
+                        isPlayersOpen = false;
+                        emit('moderate', p);
+                    }
+                "
+                @exclude-spectator="
+                    (s) => {
+                        isPlayersOpen = false;
+                        emit('excludeSpectator', s);
+                    }
+                "
+            />
         </ModalDialog>
     </main>
 </template>

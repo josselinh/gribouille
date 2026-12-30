@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import AppIcon from '@/components/AppIcon.vue';
+import AppIcon, { type IconName } from '@/components/AppIcon.vue';
 import GameRoomChat from '@/components/GameRoomChat.vue';
 import GameRoomControls from '@/components/GameRoomControls.vue';
-import GameRoomInterceptChat from '@/components/GameRoomInterceptChat.vue';
+import GameRoomTeamPlayers from '@/components/GameRoomTeamPlayers.vue';
 import ModalDialog from '@/components/ModalDialog.vue';
 import type { RoomLine } from '@/composables/useGameRoom';
 import { focusRingClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
@@ -15,6 +15,7 @@ import type {
     GameInterceptMessage,
     GameInterceptRound,
     GamePlayParticipant,
+    GamePlaySpectator,
     GameRoomSettings,
     GameTeam,
 } from '@/types/models';
@@ -32,6 +33,8 @@ const props = defineProps<{
     messages: GameInterceptMessage[];
     lines: RoomLine[];
     participants: GamePlayParticipant[];
+    spectators?: GamePlaySpectator[];
+    myVotes?: string[];
     isOrganizer: boolean;
     isPaused: boolean;
     secondsLeft: number | null;
@@ -43,7 +46,6 @@ const props = defineProps<{
     addClue: (text: string) => Promise<void>;
     deleteClue: (clueId: string) => Promise<void>;
     toggleClueVote: (clueId: string) => Promise<void>;
-    reorderClues: (clueIds: string[]) => Promise<void>;
     toggleReady: () => Promise<void>;
     proposeMatch: (attackingClueId: string, defendingClueId: string) => Promise<void>;
     voteMatch: (proposalId: string, accept: boolean) => Promise<void>;
@@ -57,19 +59,115 @@ const emit = defineEmits<{
     openRules: [];
     togglePause: [];
     requestEnd: [];
+    moderate: [participant: GamePlayParticipant];
+    excludeSpectator: [spectator: GamePlaySpectator];
     leave: [];
 }>();
 
-const clueDraft = ref('');
-const guessDraft = ref('');
 const selectedAttackingClueId = ref<string | null>(null);
 const selectedDefendingClueId = ref<string | null>(null);
 const { t } = useI18n();
+type InterceptChatMode = 'action' | 'team' | 'global';
 const chatDraft = ref('');
-const chatMode = ref<'action' | 'chat'>('action');
-const isChatModalOpen = ref(false);
-const modalChatRef = ref<InstanceType<typeof GameRoomInterceptChat> | null>(null);
+const chatMode = ref<InterceptChatMode>('action');
+const isChatOpen = ref(false);
+const isPlayersOpen = ref(false);
+const focusChatInput = ref(false);
+
+function roleOf(participant: GamePlayParticipant): string | null {
+    if (!props.round) {
+        return null;
+    }
+    if (props.round.clue_giver_ids.includes(participant.id)) {
+        return t('room.intercept.roles.clue_giver');
+    }
+    if (props.round.guesser_ids.includes(participant.id)) {
+        return t('room.intercept.roles.guesser');
+    }
+    if (props.round.defender_ids.includes(participant.id)) {
+        return t('room.intercept.roles.defender');
+    }
+
+    return null;
+}
+const modalChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
+const pausedChatRef = ref<InstanceType<typeof GameRoomChat> | null>(null);
 const isBusy = ref(false);
+let ignoreFocusUntil = 0;
+
+const isPortrait = ref(false);
+function updateIsPortrait(): void {
+    const orientationType = window.screen.orientation?.type;
+    isPortrait.value = orientationType ? orientationType.startsWith('portrait') : window.innerHeight >= window.innerWidth;
+}
+onMounted(() => {
+    updateIsPortrait();
+    window.screen.orientation?.addEventListener('change', updateIsPortrait);
+    window.addEventListener('resize', updateIsPortrait);
+});
+onUnmounted(() => {
+    window.screen.orientation?.removeEventListener('change', updateIsPortrait);
+    window.removeEventListener('resize', updateIsPortrait);
+});
+
+const hasTeamChat = computed(() => Boolean(props.myChatScope && !props.watching));
+const isChatReadOnly = computed(() => Boolean(props.readOnly || props.watching));
+const chatTitle = computed(() => (props.myChatScope ? t(`room.intercept.chatScopes.${props.myChatScope}`) : t('room.chat.title')));
+const teamChatLines = computed<RoomLine[]>(() =>
+    props.messages.map((msg) => {
+        const parsed = Date.parse(msg.sent_at);
+
+        return {
+            id: `team-${msg.id}`,
+            kind: 'message',
+            userId: msg.user_id ?? '',
+            userName: msg.user_name,
+            team: props.myTeam ?? undefined,
+            teamLabel: chatTitle.value,
+            text: msg.text,
+            sentAt: Number.isNaN(parsed) ? undefined : parsed,
+        };
+    }),
+);
+const unifiedLines = computed<RoomLine[]>(() => {
+    if (!hasTeamChat.value || teamChatLines.value.length === 0) {
+        return props.lines;
+    }
+
+    return [...props.lines, ...teamChatLines.value]
+        .map((line, index) => ({ line, index, ts: line.sentAt ?? 0 }))
+        .sort((a, b) => a.ts - b.ts || a.index - b.index)
+        .map((entry) => entry.line);
+});
+
+function openChat(withInputFocus: boolean): void {
+    if (isChatReadOnly.value || isChatOpen.value || Date.now() < ignoreFocusUntil) {
+        return;
+    }
+    if (withInputFocus && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+    }
+    focusChatInput.value = withInputFocus;
+    isChatOpen.value = true;
+    if (withInputFocus) {
+        void nextTick().then(() => {
+            if (isChatOpen.value && focusChatInput.value) {
+                modalChatRef.value?.focusInput();
+                window.setTimeout(() => {
+                    if (isChatOpen.value && focusChatInput.value) {
+                        modalChatRef.value?.focusInput();
+                    }
+                }, 50);
+            }
+        });
+    }
+}
+
+function closeChat(): void {
+    ignoreFocusUntil = Date.now() + 250;
+    isChatOpen.value = false;
+    focusChatInput.value = false;
+}
 
 async function run(action: () => Promise<void>): Promise<void> {
     if (isBusy.value) {
@@ -90,10 +188,20 @@ const timer = computed(() => {
 
     return `${Math.floor(props.secondsLeft / 60)}:${String(props.secondsLeft % 60).padStart(2, '0')}`;
 });
+const isLastSeconds = computed(
+    () => Boolean(props.round && props.round.status !== 'round_summary' && (props.secondsLeft ?? 99) <= 10),
+);
 
 const isClueGiver = computed(() => props.myRole === 'clue_giver');
 const isDefender = computed(() => props.myRole === 'defender');
 const isGuesser = computed(() => props.myRole === 'guesser');
+const myTeamLocked = computed(() => {
+    if (!props.round) {
+        return false;
+    }
+
+    return isClueGiver.value ? props.round.attacking_clues_locked : isDefender.value ? props.round.defending_clues_locked : false;
+});
 const canWriteClue = computed(
     () =>
         !props.isPaused &&
@@ -116,22 +224,85 @@ const activeChatAction = computed<'clue' | 'guess' | null>(() => {
 
     return null;
 });
-const isActionMode = computed(() => activeChatAction.value !== null && chatMode.value === 'action');
+const availableChatModes = computed<InterceptChatMode[]>(() => {
+    if (!hasTeamChat.value) {
+        return ['global'];
+    }
+
+    return activeChatAction.value !== null ? ['action', 'team', 'global'] : ['team', 'global'];
+});
+const effectiveChatMode = computed<InterceptChatMode>(() => {
+    if (!hasTeamChat.value) {
+        return 'global';
+    }
+    if (chatMode.value === 'action' && activeChatAction.value === null) {
+        return 'team';
+    }
+
+    return chatMode.value;
+});
+const chatInputAccent = computed<'brand' | 'blue' | 'rose' | false>(() => {
+    if (effectiveChatMode.value === 'action') {
+        return 'brand';
+    }
+    if (effectiveChatMode.value === 'team') {
+        return props.myTeam === 'a' ? 'blue' : props.myTeam === 'b' ? 'rose' : 'brand';
+    }
+
+    return false;
+});
+const chatModeIcon = computed<IconName>(() => {
+    if (effectiveChatMode.value === 'action') {
+        return activeChatAction.value === 'clue' ? 'clue' : 'search';
+    }
+
+    return 'chat';
+});
+const chatModeButtonClass = computed(() => {
+    if (effectiveChatMode.value === 'action') {
+        return 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500';
+    }
+    if (effectiveChatMode.value === 'team') {
+        if (props.myTeam === 'a') {
+            return 'border-blue-500 bg-blue-600 text-white dark:border-blue-400 dark:bg-blue-500';
+        }
+        if (props.myTeam === 'b') {
+            return 'border-rose-500 bg-rose-600 text-white dark:border-rose-400 dark:bg-rose-500';
+        }
+
+        return 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500';
+    }
+
+    return 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800';
+});
+const chatModeLabel = computed(() => {
+    if (effectiveChatMode.value === 'action') {
+        return t(activeChatAction.value === 'clue' ? 'room.mimic.modeClue' : 'room.intercept.modeGuess');
+    }
+    if (effectiveChatMode.value === 'team') {
+        return chatTitle.value;
+    }
+
+    return t('room.intercept.globalChat');
+});
 const chatPlaceholder = computed(() => {
-    if (activeChatAction.value === 'clue' && isActionMode.value) {
+    if (effectiveChatMode.value === 'global') {
+        return props.watching ? t('room.chat.toEveryone') : t('room.chat.message');
+    }
+    if (effectiveChatMode.value === 'action' && activeChatAction.value === 'clue') {
         return t('room.intercept.cluePlaceholder');
     }
-    if (activeChatAction.value === 'guess' && isActionMode.value) {
+    if (effectiveChatMode.value === 'action' && activeChatAction.value === 'guess') {
         return t('room.intercept.guessPlaceholder');
     }
 
     return t('room.intercept.chatPlaceholder');
 });
 const chatMaxLength = computed(() => {
-    if (activeChatAction.value === 'clue' && isActionMode.value) {
+    if (effectiveChatMode.value === 'action' && activeChatAction.value === 'clue') {
         return INTERCEPT_CLUE_MAX_LENGTH;
     }
-    if (activeChatAction.value === 'guess' && isActionMode.value) {
+    if (effectiveChatMode.value === 'action' && activeChatAction.value === 'guess') {
         return INTERCEPT_GUESS_MAX_LENGTH;
     }
 
@@ -141,10 +312,21 @@ const chatMaxLength = computed(() => {
 const stepKey = computed(() => `${props.round?.id ?? ''}:${props.round?.status ?? ''}:${props.isPaused ? '1' : '0'}`);
 
 watch(stepKey, () => {
-    if (isChatModalOpen.value && (props.isPaused || !modalChatRef.value?.isInputFocused())) {
-        isChatModalOpen.value = false;
+    if (isChatOpen.value && (props.isPaused || isChatReadOnly.value || !modalChatRef.value?.isInputFocused())) {
+        closeChat();
     }
 });
+
+watch(
+    () => props.isPaused,
+    (paused, wasPaused) => {
+        if (paused && isChatOpen.value) {
+            closeChat();
+        } else if (wasPaused && !paused && isPortrait.value && !isChatReadOnly.value && pausedChatRef.value?.isInputFocused()) {
+            openChat(true);
+        }
+    },
+);
 
 watch(activeChatAction, (action) => {
     if (action !== null) {
@@ -153,12 +335,15 @@ watch(activeChatAction, (action) => {
 });
 
 async function sendOrAction(text: string): Promise<unknown> {
-    if (activeChatAction.value === 'clue' && isActionMode.value) {
+    if (effectiveChatMode.value === 'global') {
+        return props.sendGlobal(text);
+    }
+    if (effectiveChatMode.value === 'action' && activeChatAction.value === 'clue') {
         await props.addClue(text);
 
         return;
     }
-    if (activeChatAction.value === 'guess' && isActionMode.value) {
+    if (effectiveChatMode.value === 'action' && activeChatAction.value === 'guess') {
         await props.submitGuess(text);
 
         return;
@@ -167,8 +352,10 @@ async function sendOrAction(text: string): Promise<unknown> {
     return props.sendTeamMessage(text);
 }
 
-function toggleChatMode(): void {
-    chatMode.value = chatMode.value === 'action' ? 'chat' : 'action';
+function cycleChatMode(): void {
+    const modes = availableChatModes.value;
+    const currentIndex = modes.indexOf(effectiveChatMode.value);
+    chatMode.value = modes[(currentIndex + 1) % modes.length] ?? 'global';
 }
 const isMyReady = computed(() => props.round?.ready_user_ids.includes(props.myId) ?? false);
 const myTeamClues = computed<GameInterceptClue[]>(() => {
@@ -178,13 +365,6 @@ const myTeamClues = computed<GameInterceptClue[]>(() => {
 
     return isClueGiver.value ? props.round.attacking_clues : isDefender.value ? props.round.defending_clues : [];
 });
-const myTeamLocked = computed(() => {
-    if (!props.round) {
-        return false;
-    }
-
-    return isClueGiver.value ? props.round.attacking_clues_locked : isDefender.value ? props.round.defending_clues_locked : false;
-});
 const otherTeamLocked = computed(() => {
     if (!props.round) {
         return false;
@@ -192,7 +372,20 @@ const otherTeamLocked = computed(() => {
 
     return isClueGiver.value ? props.round.defending_clues_locked : isDefender.value ? props.round.attacking_clues_locked : false;
 });
-const myVotesUsed = computed(() => myTeamClues.value.filter((clue) => clue.voted_by_me).length);
+const allVoteWeights = computed(() =>
+    Array.from({ length: props.settings.intercept_clues_count }, (_, index) => props.settings.intercept_clues_count - index),
+);
+const usedVoteWeights = computed(() => {
+    const used = new Set<number>();
+    for (const clue of myTeamClues.value) {
+        if (clue.my_vote_weight) {
+            used.add(clue.my_vote_weight);
+        }
+    }
+
+    return used;
+});
+const nextVoteWeight = computed(() => allVoteWeights.value.find((weight) => !usedVoteWeights.value.has(weight)) ?? null);
 const wordVoteCounts = computed(() => {
     const counts: Record<string, number> = {};
     for (const wordId of Object.values(props.round?.word_choice_votes ?? {})) {
@@ -218,17 +411,6 @@ function clueTextById(id: string): string {
     return all.find((clue) => clue.id === id)?.text ?? '';
 }
 
-async function moveClue(index: number, delta: -1 | 1): Promise<void> {
-    const clues = [...myTeamClues.value];
-    const target = index + delta;
-    if (target < 0 || target >= clues.length) {
-        return;
-    }
-    const [moved] = clues.splice(index, 1);
-    clues.splice(target, 0, moved!);
-    await run(() => props.reorderClues(clues.map((c) => c.id)));
-}
-
 async function submitProposal(): Promise<void> {
     if (!selectedAttackingClueId.value || !selectedDefendingClueId.value) {
         return;
@@ -242,12 +424,20 @@ async function submitProposal(): Promise<void> {
 </script>
 
 <template>
-    <main class="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3">
-        <!-- Top Bar -->
-        <header class="shrink-0 rounded-xl border border-zinc-200 bg-white px-2.5 py-2 sm:px-3 dark:border-zinc-800 dark:bg-zinc-900">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
-                    <span class="rounded-lg bg-zinc-100 px-2 py-1 font-bold tabular-nums dark:bg-zinc-800">
+    <main class="relative flex min-h-0 w-full flex-1 flex-col gap-1.5 overflow-hidden px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-2 sm:pb-3">
+        <!-- Compact top bar -->
+        <div class="flex min-h-9 shrink-0 items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-1 items-center gap-2 text-xs sm:text-sm" aria-live="polite">
+                <span
+                    v-if="watching"
+                    class="inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 px-1.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+                >
+                    <AppIcon name="eye" class="size-3.5!" />
+                    <span class="sr-only sm:not-sr-only">{{ $t('room.watch.badge') }}</span>
+                </span>
+                <span v-if="isPaused" class="truncate text-sm font-medium text-amber-700 dark:text-amber-400">{{ $t('room.pause.veil') }}</span>
+                <template v-else>
+                    <span class="shrink-0 rounded-lg bg-zinc-100 px-2 py-0.5 font-bold tabular-nums dark:bg-zinc-800">
                         <span class="text-blue-600 dark:text-blue-400">A {{ teamAScore }}</span>
                         <span class="mx-1 text-zinc-400">–</span>
                         <span class="text-rose-600 dark:text-rose-400">{{ teamBScore }} B</span>
@@ -257,59 +447,71 @@ async function submitProposal(): Promise<void> {
                     </span>
                     <span
                         v-if="myRole"
-                        class="hidden rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 sm:inline-block dark:bg-brand-950/60 dark:text-brand-300"
+                        class="hidden shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 sm:inline-block dark:bg-brand-950/60 dark:text-brand-300"
                     >
                         {{ $t(`room.intercept.roles.${myRole}`) }}
                     </span>
-                    <span
-                        v-if="timer"
-                        class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 tabular-nums dark:bg-amber-950/60 dark:text-amber-200"
-                        role="timer"
-                    >
-                        <AppIcon name="clock" class="size-3.5!" />
-                        {{ timer }}
-                    </span>
-                </div>
+                </template>
+            </div>
 
-                <div class="flex shrink-0 items-center gap-1">
-                    <button
-                        v-if="myChatScope && !watching && !isPaused"
-                        type="button"
-                        class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 text-xs font-medium text-zinc-700 lg:hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                        :class="focusRingClass"
-                        @click="isChatModalOpen = true"
-                    >
-                        {{ $t('room.intercept.teamChat') }}
-                    </button>
-                    <GameRoomControls
-                        shows-rules
-                        :can-pause="isOrganizer"
-                        :is-paused="isPaused"
-                        :can-end="isOrganizer"
-                        can-leave
-                        @open-rules="emit('openRules')"
-                        @toggle-pause="emit('togglePause')"
-                        @end="emit('requestEnd')"
-                        @leave="emit('leave')"
+            <div class="flex shrink-0 items-center gap-1">
+                <GameRoomControls
+                    :timer="timer"
+                    :is-last-seconds="isLastSeconds"
+                    shows-rules
+                    shows-players
+                    :can-pause="isOrganizer"
+                    :is-paused="isPaused"
+                    :can-end="isOrganizer"
+                    can-leave
+                    @open-rules="emit('openRules')"
+                    @open-players="isPlayersOpen = true"
+                    @toggle-pause="emit('togglePause')"
+                    @end="emit('requestEnd')"
+                    @leave="emit('leave')"
+                />
+            </div>
+        </div>
+
+        <!-- Pause screen: global room chat + players sidebar on right (sm:landscape) -->
+        <div v-if="isPaused" class="flex min-h-0 w-full flex-1 gap-2">
+            <GameRoomChat
+                ref="pausedChatRef"
+                v-model:draft="chatDraft"
+                :lines="lines"
+                :participants="participants"
+                :my-id="myId"
+                :field-label="$t('room.chat.message')"
+                :send="sendGlobal"
+                :read-only="readOnly || watching"
+            />
+            <aside class="hidden w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex xl:w-[28rem] dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="shrink-0 border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
+                    <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.title') }}</h2>
+                </div>
+                <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                    <GameRoomTeamPlayers
+                        :participants="participants"
+                        :spectators="spectators"
+                        :my-id="myId"
+                        :team-a-score="teamAScore"
+                        :team-b-score="teamBScore"
+                        :role-of="roleOf"
+                        :can-moderate="!watching"
+                        :is-organizer="isOrganizer"
+                        :my-votes="myVotes"
+                        @moderate="(p) => emit('moderate', p)"
+                        @exclude-spectator="(s) => emit('excludeSpectator', s)"
                     />
                 </div>
-            </div>
-        </header>
-
-        <!-- Pause screen: global room chat -->
-        <GameRoomChat
-            v-if="isPaused"
-            :lines="lines"
-            :participants="participants"
-            :my-id="myId"
-            :field-label="$t('room.chat.message')"
-            :send="sendGlobal"
-            :read-only="readOnly || watching"
-        />
+            </aside>
+        </div>
 
         <!-- Active round layout -->
-        <div v-else-if="round" class="flex min-h-0 flex-1 gap-2 overflow-hidden">
-            <section class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <div v-else-if="round" class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:flex-row">
+            <section
+                class="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-4 portrait:max-h-[calc(100%-8.25rem)] portrait:shrink-0 landscape:flex-1 dark:border-zinc-800 dark:bg-zinc-900"
+            >
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-2 dark:border-zinc-800">
                     <h2 class="text-base font-semibold text-zinc-900 dark:text-zinc-100">
                         {{ $t(`room.intercept.phases.${round.status}`) }}
@@ -373,10 +575,9 @@ async function submitProposal(): Promise<void> {
                             <p class="mt-1 text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ round.word }}</p>
                         </div>
 
-                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                            <span>{{ $t('room.intercept.selectedVotes', { selected: myVotesUsed, needed: settings.intercept_clues_count }) }}</span>
-                            <span>{{ $t(otherTeamLocked ? 'room.intercept.opponentLocked' : 'room.intercept.opponentWriting') }}</span>
-                        </div>
+                        <p class="text-center text-xs text-zinc-500 dark:text-zinc-400">
+                            {{ $t(otherTeamLocked ? 'room.intercept.opponentLocked' : 'room.intercept.opponentWriting') }}
+                        </p>
 
                         <p
                             v-if="round.has_clue_tie"
@@ -409,37 +610,17 @@ async function submitProposal(): Promise<void> {
                                     </span>
                                     <span class="truncate font-medium">{{ clue.text }}</span>
                                     <span class="rounded-full bg-zinc-200/80 px-2 py-0.5 text-xs tabular-nums dark:bg-zinc-700">
-                                        {{ $t('room.intercept.votes', clue.votes_count) }}
+                                        {{ $t('room.intercept.cluePoints', clue.votes_count) }}
                                     </span>
                                 </div>
                                 <div v-if="!myTeamLocked" class="flex shrink-0 items-center gap-1">
                                     <button
-                                        v-if="isClueGiver && settings.intercept_clue_reveal_mode === 'one_by_one'"
                                         type="button"
-                                        :disabled="index === 0 || isBusy"
-                                        class="rounded px-1.5 py-1 text-xs hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-700"
-                                        :title="$t('room.intercept.moveUp')"
-                                        @click="moveClue(index, -1)"
-                                    >
-                                        ↑
-                                    </button>
-                                    <button
-                                        v-if="isClueGiver && settings.intercept_clue_reveal_mode === 'one_by_one'"
-                                        type="button"
-                                        :disabled="index === myTeamClues.length - 1 || isBusy"
-                                        class="rounded px-1.5 py-1 text-xs hover:bg-zinc-200 disabled:opacity-30 dark:hover:bg-zinc-700"
-                                        :title="$t('room.intercept.moveDown')"
-                                        @click="moveClue(index, 1)"
-                                    >
-                                        ↓
-                                    </button>
-                                    <button
-                                        type="button"
-                                        :disabled="isBusy"
-                                        :class="[clue.voted_by_me ? primaryButtonClass : secondaryButtonClass, 'px-2.5! py-1! text-xs!']"
+                                        :disabled="isBusy || (!clue.my_vote_weight && nextVoteWeight === null)"
+                                        :class="[clue.my_vote_weight ? primaryButtonClass : secondaryButtonClass, 'px-2.5! py-1! text-xs! tabular-nums']"
                                         @click="run(() => toggleClueVote(clue.id))"
                                     >
-                                        {{ clue.voted_by_me ? '✓' : '+1' }}
+                                        +{{ clue.my_vote_weight ?? nextVoteWeight ?? 1 }}
                                     </button>
                                     <button
                                         type="button"
@@ -464,7 +645,7 @@ async function submitProposal(): Promise<void> {
                         <button
                             v-else
                             type="button"
-                            :disabled="isBusy"
+                            :disabled="isBusy || (!isMyReady && (myTeamClues.length < settings.intercept_clues_count || round.has_clue_tie))"
                             :class="[isMyReady ? secondaryButtonClass : primaryButtonClass, 'w-full justify-center']"
                             @click="run(() => toggleReady())"
                         >
@@ -746,110 +927,142 @@ async function submitProposal(): Promise<void> {
                 </template>
             </section>
 
-            <!-- Desktop private team chat sidebar -->
-            <aside v-if="myChatScope && !watching" class="hidden w-80 shrink-0 lg:flex xl:w-96">
-                <GameRoomInterceptChat
+            <!-- Right column / portrait bottom unified chat (3-state action / team / general button) -->
+            <div
+                class="flex min-h-0 flex-1 flex-col gap-2 sm:landscape:w-80 sm:landscape:flex-none sm:landscape:shrink-0 xl:landscape:w-[28rem]"
+            >
+                <aside class="hidden max-h-[42%] shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white sm:landscape:flex dark:border-zinc-800 dark:bg-zinc-900">
+                    <div class="shrink-0 border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
+                        <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $t('room.players.title') }}</h2>
+                    </div>
+                    <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                        <GameRoomTeamPlayers
+                            :participants="participants"
+                            :spectators="spectators"
+                            :my-id="myId"
+                            :team-a-score="teamAScore"
+                            :team-b-score="teamBScore"
+                            :role-of="roleOf"
+                            :can-moderate="!watching"
+                            :is-organizer="isOrganizer"
+                            :my-votes="myVotes"
+                            @moderate="(p) => emit('moderate', p)"
+                            @exclude-spectator="(s) => emit('excludeSpectator', s)"
+                        />
+                    </div>
+                </aside>
+                <GameRoomChat
                     v-model:draft="chatDraft"
-                    :scope="myChatScope"
-                    :messages="messages"
+                    :lines="unifiedLines"
+                    :participants="participants"
                     :my-id="myId"
-                    :send="sendOrAction"
-                    :placeholder="chatPlaceholder"
+                    :field-label="chatPlaceholder"
                     :max-length="chatMaxLength"
-                    :accent="isActionMode"
-                    :disabled="readOnly || isPaused"
+                    :accent="chatInputAccent"
+                    :send="sendOrAction"
+                    :read-only="isChatReadOnly"
+                    :expandable="!isChatReadOnly"
+                    @expand="openChat(false)"
+                    @focus-input="() => { if (isPortrait) { openChat(true); } }"
                 >
-                    <template v-if="activeChatAction" #input-prefix>
+                    <template v-if="hasTeamChat" #input-prefix>
                         <button
                             type="button"
                             class="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
-                            :class="[
-                                focusRingClass,
-                                isActionMode
-                                    ? 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500'
-                                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
-                            ]"
-                            :aria-label="
-                                $t(
-                                    isActionMode
-                                        ? activeChatAction === 'clue'
-                                            ? 'room.mimic.modeClue'
-                                            : 'room.intercept.modeGuess'
-                                        : 'room.mimic.modeChat',
-                                )
-                            "
-                            :title="
-                                $t(
-                                    isActionMode
-                                        ? activeChatAction === 'clue'
-                                            ? 'room.mimic.modeClue'
-                                            : 'room.intercept.modeGuess'
-                                        : 'room.mimic.modeChat',
-                                )
-                            "
-                            :aria-pressed="isActionMode"
+                            :class="[focusRingClass, chatModeButtonClass]"
+                            :aria-label="chatModeLabel"
+                            :title="chatModeLabel"
                             @pointerdown.prevent
-                            @click="toggleChatMode"
+                            @click="cycleChatMode"
                         >
-                            <AppIcon :name="isActionMode ? (activeChatAction === 'clue' ? 'clue' : 'search') : 'chat'" class="size-4!" />
+                            <AppIcon :name="chatModeIcon" class="size-4!" />
                         </button>
                     </template>
-                </GameRoomInterceptChat>
-            </aside>
+                </GameRoomChat>
+            </div>
         </div>
 
-        <!-- Mobile private team chat modal -->
-        <ModalDialog v-if="myChatScope && !watching" v-model:open="isChatModalOpen" :title="$t(`room.intercept.chatScopes.${myChatScope}`)" is-dialog-focused>
-            <div class="flex h-[60vh] flex-col">
-                <GameRoomInterceptChat
+        <!-- Mobile chat modal -->
+        <ModalDialog v-if="!isChatReadOnly" :open="isChatOpen" :title="$t('room.chat.title')" is-large is-translucent :is-dialog-focused="!focusChatInput" @update:open="(open) => (open ? (isChatOpen = true) : closeChat())">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    @click="closeChat"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <div class="-mb-[max(1.25rem,env(safe-area-inset-bottom))] flex h-[calc(min(var(--room-height,100dvh),90dvh)-3.75rem)] min-h-0 flex-col pb-[env(safe-area-inset-bottom)] sm:-mb-6 sm:h-[calc(min(var(--room-height,100dvh),90dvh)-4rem)] sm:pb-0">
+                <GameRoomChat
                     ref="modalChatRef"
                     v-model:draft="chatDraft"
-                    :scope="myChatScope"
-                    :messages="messages"
+                    :lines="unifiedLines"
+                    :participants="participants"
                     :my-id="myId"
-                    :send="sendOrAction"
-                    :placeholder="chatPlaceholder"
+                    :field-label="chatPlaceholder"
                     :max-length="chatMaxLength"
-                    :accent="isActionMode"
-                    :disabled="readOnly || isPaused"
+                    :accent="chatInputAccent"
+                    :send="sendOrAction"
+                    :read-only="isChatReadOnly"
+                    :autofocus="focusChatInput"
+                    is-borderless
                 >
-                    <template v-if="activeChatAction" #input-prefix>
+                    <template v-if="hasTeamChat" #input-prefix>
                         <button
                             type="button"
                             class="flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors"
-                            :class="[
-                                focusRingClass,
-                                isActionMode
-                                    ? 'border-brand-500 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-500'
-                                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800',
-                            ]"
-                            :aria-label="
-                                $t(
-                                    isActionMode
-                                        ? activeChatAction === 'clue'
-                                            ? 'room.mimic.modeClue'
-                                            : 'room.intercept.modeGuess'
-                                        : 'room.mimic.modeChat',
-                                )
-                            "
-                            :title="
-                                $t(
-                                    isActionMode
-                                        ? activeChatAction === 'clue'
-                                            ? 'room.mimic.modeClue'
-                                            : 'room.intercept.modeGuess'
-                                        : 'room.mimic.modeChat',
-                                )
-                            "
-                            :aria-pressed="isActionMode"
+                            :class="[focusRingClass, chatModeButtonClass]"
+                            :aria-label="chatModeLabel"
+                            :title="chatModeLabel"
                             @pointerdown.prevent
-                            @click="toggleChatMode"
+                            @click="cycleChatMode"
                         >
-                            <AppIcon :name="isActionMode ? (activeChatAction === 'clue' ? 'clue' : 'search') : 'chat'" class="size-4!" />
+                            <AppIcon :name="chatModeIcon" class="size-4!" />
                         </button>
                     </template>
-                </GameRoomInterceptChat>
+                </GameRoomChat>
             </div>
+        </ModalDialog>
+
+        <!-- Players & teams modal -->
+        <ModalDialog v-model:open="isPlayersOpen" :title="$t('room.players.title')">
+            <template #title-end>
+                <button
+                    type="button"
+                    class="-m-1 shrink-0 rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    :class="focusRingClass"
+                    :aria-label="$t('common.close')"
+                    @click="isPlayersOpen = false"
+                >
+                    <AppIcon name="close" />
+                </button>
+            </template>
+            <GameRoomTeamPlayers
+                :participants="participants"
+                :spectators="spectators"
+                :my-id="myId"
+                :team-a-score="teamAScore"
+                :team-b-score="teamBScore"
+                :role-of="roleOf"
+                :can-moderate="!watching"
+                :is-organizer="isOrganizer"
+                :my-votes="myVotes"
+                @moderate="
+                    (p) => {
+                        isPlayersOpen = false;
+                        emit('moderate', p);
+                    }
+                "
+                @exclude-spectator="
+                    (s) => {
+                        isPlayersOpen = false;
+                        emit('excludeSpectator', s);
+                    }
+                "
+            />
         </ModalDialog>
     </main>
 </template>
