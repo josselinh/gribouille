@@ -450,6 +450,7 @@
         "title": "游戏规则",
         "lowScored": "排除评分为 {threshold} 或更低的词语",
         "none": "词组中的所有词语都会被使用。",
+        "minPlayers": "至少需要 {n} 名玩家",
         "turnSeconds": "每轮 {n} 秒",
         "choosingSeconds": "{n} 秒选词时间",
         "randomWord": "随机为画手选词，无需选择",

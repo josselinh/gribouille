@@ -55,6 +55,7 @@ import {
     watchGamePlay,
     withdrawGameExclusionVote,
 } from '@/api/gamePlays';
+import { MODE_MIN_PLAYERS } from '@/lib/games';
 import { playRoomSound, vibrate } from '@/lib/roomSounds';
 import { useAuthStore } from '@/stores/auth';
 import type { GameMimicRound, GameMimicState, GameChatMessage, GameSpygridRound, GameSpygridState, GameImpostorOutcome, GameImpostorRound, GameImpostorState, GameInterceptChatScope, GameInterceptMessage, GameInterceptRound, GameInterceptState, GameMode, GamePlay, GamePlayParticipant, GameTeam, GameTelephoneMyStep, GameTelephoneRound, GameTelephoneState, GameTurn, GuessOutcome } from '@/types/models';
@@ -175,7 +176,7 @@ export function useGameRoom(gameId: string, { watching = false }: { watching?: b
     }
 
     const mode = computed<GameMode>(() => play.value?.mode ?? 'guessing');
-    const minPlayers = computed(() => (mode.value === 'guessing' ? 2 : mode.value === 'intercept' || mode.value === 'spygrid' ? 4 : 3));
+    const minPlayers = computed(() => MODE_MIN_PLAYERS[mode.value]);
     const telephone = computed<GameTelephoneState | null>(() => play.value?.telephone ?? null);
     const telephoneRound = computed<GameTelephoneRound | null>(() => telephone.value?.round ?? null);
     const telephoneMyStep = computed<GameTelephoneMyStep | null>(() => telephone.value?.my_step ?? null);

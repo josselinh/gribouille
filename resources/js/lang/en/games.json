@@ -450,6 +450,7 @@
         "title": "Rules of the game",
         "lowScored": "Words scored {threshold} or less left out",
         "none": "Every word of the groups is played.",
+        "minPlayers": "At least {n} players required",
         "turnSeconds": "{n} seconds per turn",
         "choosingSeconds": "{n} seconds to choose the word",
         "randomWord": "The word is picked at random for the drawer, who does not choose",

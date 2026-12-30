@@ -1,7 +1,7 @@
 import type { GamePlacePayload } from '@/api/games';
 import { i18n, intlLocale } from '@/lib/i18n';
 import { SCORE_THRESHOLD_MAX } from '@/lib/words';
-import type { Game, GameRoomSettings } from '@/types/models';
+import type { Game, GameMode, GameRoomSettings } from '@/types/models';
 
 /** Limits of a game, matching `App\Models\Game`. */
 export const GAME_MIN_CAPACITY = 2;
@@ -15,6 +15,15 @@ export const GAME_INTERCEPT_MIN_CAPACITY = 4;
 export const GAME_MIMIC_MIN_CAPACITY = 3;
 /** Minimum players required for Spygrid mode. */
 export const GAME_SPYGRID_MIN_CAPACITY = 4;
+/** Minimum players required to play each mode, matching `App\Enums\GameMode::minPlayers()`. */
+export const MODE_MIN_PLAYERS: Record<GameMode, number> = {
+    guessing: GAME_MIN_CAPACITY,
+    telephone: GAME_TELEPHONE_MIN_CAPACITY,
+    impostor: GAME_IMPOSTOR_MIN_CAPACITY,
+    intercept: GAME_INTERCEPT_MIN_CAPACITY,
+    mimic: GAME_MIMIC_MIN_CAPACITY,
+    spygrid: GAME_SPYGRID_MIN_CAPACITY,
+};
 /** Maximum players in a room. */
 export const GAME_MAX_CAPACITY = 20;
 export const GAME_DEFAULT_CAPACITY = 8;
@@ -237,9 +246,12 @@ export function formatRoomRules(
     room: GameRoomSettings,
     t: (key: string, values?: Record<string, unknown>, plural?: number) => string,
 ): string[] {
+    const minPlayers = t('games.rules.minPlayers', { n: MODE_MIN_PLAYERS[room.mode] });
+
     if (room.mode === 'telephone') {
         return [
             t('games.rules.modeTelephone'),
+            minPlayers,
             t('games.rules.drawSeconds', { n: room.turn_seconds }),
             t('games.rules.descriptionSeconds', { n: room.description_seconds }),
             room.max_chain_steps !== null
@@ -251,12 +263,14 @@ export function formatRoomRules(
     if (room.mode === 'spygrid') {
         return [
             t('games.rules.modeSpygrid'),
+            minPlayers,
             t('games.rules.spygridGridSize', { n: room.spygrid_grid_size }),
         ];
     }
     if (room.mode === 'mimic') {
         return [
             t('games.rules.modeMimic'),
+            minPlayers,
             t('games.rules.mimicGridSize', { n: room.mimic_grid_size }),
             t('games.rules.mimicClueLaps', { n: room.mimic_clue_laps }, room.mimic_clue_laps),
             room.shows_word_group ? t('games.rules.showsWordGroup') : null,
@@ -265,6 +279,7 @@ export function formatRoomRules(
     if (room.mode === 'intercept') {
         return [
             t('games.rules.modeIntercept'),
+            minPlayers,
             t('games.rules.interceptRounds', { n: room.intercept_rounds }, room.intercept_rounds),
             t('games.rules.interceptCluesCount', { n: room.intercept_clues_count }),
             t('games.rules.interceptMaxGuesses', { n: room.intercept_max_guesses }, room.intercept_max_guesses),
@@ -278,6 +293,7 @@ export function formatRoomRules(
     if (room.mode === 'impostor') {
         return [
             t('games.rules.modeImpostor'),
+            minPlayers,
             t('games.rules.impostorTurnSeconds', { n: room.turn_seconds }),
             t('games.rules.impostorLaps', { n: room.impostor_laps }, room.impostor_laps),
             t('games.rules.votingSeconds', { n: room.voting_seconds }),
@@ -287,6 +303,7 @@ export function formatRoomRules(
     }
 
     return [
+        minPlayers,
         t('games.rules.turnSeconds', { n: room.turn_seconds }),
         room.word_choices > 0 ? t('games.rules.choosingSeconds', { n: room.choosing_seconds }) : null,
         room.word_choices === 0 ? t('games.rules.randomWord') : t('games.rules.wordChoices', { n: room.word_choices }, room.word_choices),

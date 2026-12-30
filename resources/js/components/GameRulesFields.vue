@@ -3,12 +3,7 @@ import { computed, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import GameModeIcon from '@/components/GameModeIcon.vue';
 import {
-    GAME_MIMIC_MIN_CAPACITY,
-    GAME_SPYGRID_MIN_CAPACITY,
-    GAME_IMPOSTOR_MIN_CAPACITY,
-    GAME_INTERCEPT_MIN_CAPACITY,
-    GAME_MIN_CAPACITY,
-    GAME_TELEPHONE_MIN_CAPACITY,
+    MODE_MIN_PLAYERS,
     MIMIC_CLUE_SECONDS,
     MIMIC_GRID_SIZES,
     MIMIC_GUESSING_SECONDS,
@@ -67,15 +62,6 @@ const isImpostor = computed(() => settings.value.mode === 'impostor');
 const isIntercept = computed(() => settings.value.mode === 'intercept');
 const isMimic = computed(() => settings.value.mode === 'mimic');
 const isSpygrid = computed(() => settings.value.mode === 'spygrid');
-
-const MODE_MIN_PLAYERS = {
-    guessing: GAME_MIN_CAPACITY,
-    telephone: GAME_TELEPHONE_MIN_CAPACITY,
-    impostor: GAME_IMPOSTOR_MIN_CAPACITY,
-    intercept: GAME_INTERCEPT_MIN_CAPACITY,
-    mimic: GAME_MIMIC_MIN_CAPACITY,
-    spygrid: GAME_SPYGRID_MIN_CAPACITY,
-} as const;
 
 watch(
     () => settings.value.mode,

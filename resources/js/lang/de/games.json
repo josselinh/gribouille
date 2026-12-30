@@ -450,6 +450,7 @@
         "title": "Regeln des Spiels",
         "lowScored": "Wörter mit {threshold} oder weniger ausgeschlossen",
         "none": "Alle Wörter der Gruppen werden gespielt.",
+        "minPlayers": "Mindestens {n} Spieler erforderlich",
         "turnSeconds": "{n} Sekunden pro Runde",
         "choosingSeconds": "{n} Sekunden, um das Wort zu wählen",
         "randomWord": "Das Wort wird für den Zeichner zufällig gewählt, ohne Auswahl",
