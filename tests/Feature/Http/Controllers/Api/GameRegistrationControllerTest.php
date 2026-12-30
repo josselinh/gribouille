@@ -3,10 +3,15 @@
 namespace Tests\Feature\Http\Controllers\Api;
 
 use App\Enums\GameReminderTime;
+use App\Events\GamePlayUpdated;
 use App\Models\Game;
+use App\Models\GamePlay;
 use App\Models\User;
+use App\Models\Word;
+use App\Models\WordGroup;
 use App\Notifications\Games\GameFull;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -97,5 +102,52 @@ class GameRegistrationControllerTest extends TestCase
 
         $this->actingAs(User::factory()->create())->postJson("/api/games/{$game->id}/registration")->assertCreated();
         Notification::assertSentToTimes($game->organizer, GameFull::class, 1);
+    }
+
+    public function test_registering_and_unregistering_while_room_is_in_lobby_broadcasts_updated_registered_players(): void
+    {
+        $game = Game::factory()->onGribouille()->create();
+        GamePlay::open($game);
+        $player = User::factory()->create();
+
+        Event::fake([GamePlayUpdated::class]);
+
+        $this->actingAs($player)->postJson("/api/games/{$game->id}/registration")->assertCreated();
+        Event::assertDispatchedTimes(GamePlayUpdated::class, 1);
+        $events = Event::dispatched(GamePlayUpdated::class);
+        $registeredIds = array_column($events[0][0]->broadcastWith()['registered_players'], 'id');
+        $this->assertSame([$game->organizer->id, $player->id], $registeredIds);
+
+        $this->actingAs($player)->deleteJson("/api/games/{$game->id}/registration")->assertNoContent();
+        Event::assertDispatchedTimes(GamePlayUpdated::class, 2);
+        $events = Event::dispatched(GamePlayUpdated::class);
+        $registeredIds = array_column($events[1][0]->broadcastWith()['registered_players'], 'id');
+        $this->assertSame([$game->organizer->id], $registeredIds);
+    }
+
+    public function test_registering_does_not_broadcast_when_room_is_not_in_lobby(): void
+    {
+        $gameWithoutRoom = Game::factory()->onGribouille()->create();
+
+        Event::fake([GamePlayUpdated::class]);
+
+        $this->actingAs(User::factory()->create())->postJson("/api/games/{$gameWithoutRoom->id}/registration")->assertCreated();
+        Event::assertNotDispatched(GamePlayUpdated::class);
+
+        $organizer = User::factory()->create();
+        $wordGroup = WordGroup::factory()->public()->createdBy($organizer)->create();
+        Word::factory()->for($wordGroup)->create(['name' => 'apple']);
+        $playingGame = Game::factory()->onGribouille()->organizedBy($organizer)->on($wordGroup)->startingAt(now())->create();
+        $player = User::factory()->create();
+        $playingGame->players()->attach($player);
+        $play = GamePlay::open($playingGame);
+        $play->markPresent($organizer);
+        $play->markPresent($player);
+        $play->launchByOrganizer();
+
+        Event::fake([GamePlayUpdated::class]);
+
+        $this->actingAs(User::factory()->create())->postJson("/api/games/{$playingGame->id}/registration")->assertCreated();
+        Event::assertNotDispatched(GamePlayUpdated::class);
     }
 }

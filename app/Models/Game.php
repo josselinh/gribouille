@@ -440,7 +440,7 @@ class Game extends Model
      */
     public function transferOrganizationAndLeave(): ?User
     {
-        return DB::transaction(function (): ?User {
+        $successor = DB::transaction(function (): ?User {
             self::query()->whereKey($this->getKey())->lockForUpdate()->first();
             $successor = $this->firstOtherPlayer();
             if ($successor === null) {
@@ -460,6 +460,12 @@ class Game extends Model
 
             return $successor;
         });
+
+        if ($successor !== null) {
+            $this->notifyLobbyIfOpen();
+        }
+
+        return $successor;
     }
 
     /**
@@ -769,10 +775,13 @@ class Game extends Model
 
             return true;
         });
-        if ($isRegistered && ! $this->isOrganizedBy($user)) {
-            $this->organizer->notify(new GameRegistered($this, $user));
-            if ($isFull) {
-                $this->organizer->notify(new GameFull($this));
+        if ($isRegistered) {
+            $this->notifyLobbyIfOpen();
+            if (! $this->isOrganizedBy($user)) {
+                $this->organizer->notify(new GameRegistered($this, $user));
+                if ($isFull) {
+                    $this->organizer->notify(new GameFull($this));
+                }
             }
         }
 
@@ -793,16 +802,33 @@ class Game extends Model
      */
     public function unregister(User $user): void
     {
-        DB::transaction(function () use ($user): void {
+        $unregistered = DB::transaction(function () use ($user): bool {
             $registration = $this->registrationOf($user);
             if ($registration === null) {
-                return;
+                return false;
             }
             $this->players()->detach($user->getKey());
             if ($registration->digest_sent_at !== null && ! $this->isOrganizedBy($user)) {
                 $this->departures()->create(['user_id' => $user->getKey()]);
             }
+
+            return true;
         });
+
+        if ($unregistered) {
+            $this->notifyLobbyIfOpen();
+        }
+    }
+
+    /**
+     * Broadcasts the waiting room state when the game currently has a room open in lobby.
+     */
+    private function notifyLobbyIfOpen(): void
+    {
+        $play = $this->play()->where('status', GamePlayStatus::Lobby)->first();
+        if ($play !== null) {
+            GamePlayUpdated::dispatch($play);
+        }
     }
 
     /**

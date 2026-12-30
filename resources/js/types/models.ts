@@ -1144,6 +1144,8 @@ export interface GamePlay {
     /** When the timer was frozen via CLI without blocking play; null while it goes on. */
     frozen_at: string | null;
     participants: GamePlayParticipant[];
+    /** Registered players of the game while the room is in the waiting room (connected or not yet there). */
+    registered_players?: { id: string; name: string }[];
     /** The spectators watching the room, its players left out. */
     spectators: GamePlaySpectator[];
     /** The players the current user votes to exclude (not broadcast). */
