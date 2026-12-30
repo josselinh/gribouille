@@ -802,6 +802,77 @@ class GameControllerTest extends TestCase
         $this->assertFalse($over->fresh()->isPrivate());
     }
 
+    public function test_the_organizer_edits_the_title_description_and_visibility_of_a_game_in_any_status(): void
+    {
+        $games = [
+            'upcoming' => Game::factory()->create(['title' => 'Old title', 'description' => 'Old desc']),
+            'ongoing' => Game::factory()->ongoing()->create(['title' => 'Old title', 'description' => 'Old desc']),
+            'past' => Game::factory()->past()->create(['title' => 'Old title', 'description' => 'Old desc']),
+            'cancelled' => Game::factory()->cancelled()->create(['title' => 'Old title', 'description' => 'Old desc']),
+        ];
+
+        foreach ($games as $status => $game) {
+            $this->actingAs($game->organizer)->getJson("/api/games/{$game->id}")
+                ->assertJsonPath('data.can.update_details', true);
+
+            $this->actingAs($game->organizer)->putJson("/api/games/{$game->id}/details", [
+                'title' => "New {$status} title",
+                'description' => "New {$status} description",
+                'visibility' => 'private',
+            ])
+                ->assertOk()
+                ->assertJsonPath('data.title', "New {$status} title")
+                ->assertJsonPath('data.description', "New {$status} description")
+                ->assertJsonPath('data.visibility', 'private');
+
+            $fresh = $game->fresh();
+            $this->assertSame("New {$status} title", $fresh->title);
+            $this->assertSame("New {$status} description", $fresh->description);
+            $this->assertTrue($fresh->isPrivate());
+        }
+
+        // Clearing the title regenerates one; clearing the description stores null.
+        $past = $games['past'];
+        $this->actingAs($past->organizer)->putJson("/api/games/{$past->id}/details", [
+            'title' => '   ',
+            'description' => '   ',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.description', null);
+        $this->assertNotEmpty($past->fresh()->title);
+        $this->assertNotSame('New past title', $past->fresh()->title);
+        $this->assertNull($past->fresh()->description);
+    }
+
+    public function test_only_the_organizer_edits_the_details_of_a_game_and_input_is_validated(): void
+    {
+        $past = Game::factory()->past()->private()->create(['title' => 'Original', 'description' => 'Initial']);
+        $player = User::factory()->create();
+        $past->players()->attach($player);
+        $past->viewers()->attach($player);
+        $stranger = User::factory()->create();
+
+        $this->actingAs($player)->putJson("/api/games/{$past->id}/details", [
+            'title' => 'Hacked',
+            'description' => 'Hacked',
+        ])->assertForbidden();
+
+        $this->actingAs($stranger)->putJson("/api/games/{$past->id}/details", [
+            'title' => 'Hacked',
+            'description' => 'Hacked',
+        ])->assertNotFound();
+
+        $this->actingAs($past->organizer)->putJson("/api/games/{$past->id}/details", [
+            'title' => str_repeat('a', Game::TITLE_MAX_LENGTH + 1),
+            'description' => str_repeat('b', Game::DESCRIPTION_MAX_LENGTH + 1),
+            'visibility' => 'hidden',
+        ])->assertJsonValidationErrors(['title', 'description', 'visibility']);
+
+        $fresh = $past->fresh();
+        $this->assertSame('Original', $fresh->title);
+        $this->assertSame('Initial', $fresh->description);
+    }
+
     public function test_rescheduling_cancels_the_game_and_plans_another_one_without_its_players_who_still_see_it(): void
     {
         $game = Game::factory()->private()->withCapacity(6)->create(['title' => 'Animal night']);

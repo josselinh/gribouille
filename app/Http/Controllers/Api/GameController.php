@@ -8,6 +8,7 @@ use App\Http\Pages\IndexedLocales;
 use App\Http\Requests\ListGamesRequest;
 use App\Http\Requests\PlanGameRequest;
 use App\Http\Requests\ScheduleGameRequest;
+use App\Http\Requests\UpdateGameDetailsRequest;
 use App\Http\Requests\UpdateGameRequest;
 use App\Http\Requests\UpdateGameVisibilityRequest;
 use App\Http\Resources\GameResource;
@@ -89,6 +90,21 @@ class GameController extends Controller
         $newVisibility = $request->enum('visibility', Visibility::class);
         $game->update(['visibility' => $newVisibility]);
         if ($wasPrivate && $newVisibility === Visibility::Public && $game->cancelled_at === null && $game->scheduled_at->isFuture()) {
+            NotifyGameAlerts::dispatch($game)->afterCommit();
+        }
+
+        return new GameResource($this->loadDetail($game, $request->user()));
+    }
+
+    /**
+     * Edits the title, description and optionally visibility of a game in any state, once over or cancelled too,
+     * without telling its players.
+     */
+    public function updateDetails(UpdateGameDetailsRequest $request, Game $game): GameResource
+    {
+        $wasPrivate = $game->visibility === Visibility::Private;
+        $game->editDetails($request->detailsAttributes());
+        if ($wasPrivate && $game->visibility === Visibility::Public && $game->cancelled_at === null && $game->scheduled_at->isFuture()) {
             NotifyGameAlerts::dispatch($game)->afterCommit();
         }
 

@@ -3,11 +3,12 @@ import { isAxiosError } from 'axios';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { cancelGame, deleteGame, endGame, fetchGame, transferGameAndLeave, updateGameVisibility } from '@/api/games';
+import { cancelGame, deleteGame, endGame, fetchGame, transferGameAndLeave, updateGameDetails } from '@/api/games';
 import AppIcon from '@/components/AppIcon.vue';
 import AppLayout from '@/components/AppLayout.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import GameForm from '@/components/GameForm.vue';
+import GameFormSection from '@/components/GameFormSection.vue';
 import GameViewers from '@/components/GameViewers.vue';
 import LoadError from '@/components/LoadError.vue';
 import ShareButton from '@/components/ShareButton.vue';
@@ -15,7 +16,9 @@ import VisibilityField from '@/components/VisibilityField.vue';
 import { usePageTitle } from '@/composables/usePageTitle';
 import { useToasts } from '@/composables/useToasts';
 import { itemCrumb, useBreadcrumb } from '@/lib/breadcrumb';
-import { dangerButtonClass, primaryButtonClass, secondaryButtonClass } from '@/lib/buttons';
+import { dangerButtonClass, primaryButtonClass } from '@/lib/buttons';
+import { GAME_DESCRIPTION_MAX_LENGTH, GAME_TITLE_MAX_LENGTH } from '@/lib/games';
+import { generateGameTitle } from '@/lib/generatedTitle';
 import { listPanelClass, listPanelHeaderClass } from '@/lib/sections';
 import { currentSiteVersion, moveToSiteVersionOf } from '@/lib/siteVersion';
 import type { Game, Visibility } from '@/types/models';
@@ -38,7 +41,9 @@ const { t } = useI18n();
 const gameId = computed(() => String(route.params.id));
 const game = ref<Game | null>(null);
 const status = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading');
-/** The visibility chosen for a game over (see saveVisibility()). */
+/** The details edited for a game over or cancelled (see saveDetails()). */
+const detailsTitle = ref('');
+const detailsDescription = ref('');
 const visibility = ref<Visibility>('public');
 
 const title = computed(() => t('games.edit.title'));
@@ -48,11 +53,17 @@ useBreadcrumb(
 );
 usePageTitle(() => (game.value ? t('games.edit.pageTitle', { title: title.value, name: game.value.title }) : null));
 
+function syncDetailsFields(loadedGame: Game): void {
+    detailsTitle.value = loadedGame.title;
+    detailsDescription.value = loadedGame.description ?? '';
+    visibility.value = loadedGame.visibility;
+}
+
 async function load(): Promise<void> {
     status.value = 'loading';
     try {
         game.value = await fetchGame(gameId.value);
-        visibility.value = game.value.visibility;
+        syncDetailsFields(game.value);
         await moveToSiteVersionOf(router, game.value.language);
         status.value = 'loaded';
     } catch (error) {
@@ -65,7 +76,7 @@ watch([gameId, currentSiteVersion], load, { immediate: true });
 /** The form shows until the game ends; once started, its start, place and rules no longer change. */
 const isEditable = computed(() => game.value?.can.update ?? false);
 const canEditSchedule = computed(() => isEditable.value && game.value !== null && game.value.players_count <= 1);
-const changesVisibilityOnly = computed(() => game.value !== null && !game.value.can.update && game.value.can.change_visibility);
+const changesDetailsOnly = computed(() => game.value !== null && !game.value.can.update && game.value.can.update_details);
 const hasStarted = computed(() => game.value !== null && game.value.can.update && !game.value.can.reschedule);
 /** Shortly before it starts (its room opens on Gribouille), its place and rules no longer change. */
 const hasLockedRules = computed(() => game.value !== null && game.value.can.update && !hasStarted.value && !game.value.can.edit_rules);
@@ -86,7 +97,7 @@ const editTabs = computed<{ key: EditTab; labelKey: string }[]>(() => [
               ...(canEditSchedule.value ? [{ key: 'schedule' as const, labelKey: 'games.form.sections.schedule' }] : []),
               { key: 'details' as const, labelKey: 'games.form.sections.details' },
           ]
-        : changesVisibilityOnly.value
+        : changesDetailsOnly.value
           ? [{ key: 'details' as const, labelKey: 'games.form.sections.details' }]
           : []),
     ...(hasEndingActions.value ? [{ key: 'ending' as const, labelKey: 'games.edit.sections.ending' }] : []),
@@ -108,34 +119,67 @@ function backToGame(id: string): void {
 
 async function onSaved(savedGame: Game, wasRescheduled: boolean): Promise<void> {
     game.value = savedGame;
-    visibility.value = savedGame.visibility;
+    syncDetailsFields(savedGame);
     if (wasRescheduled) {
         await router.replace({ name: 'games.edit', params: { id: savedGame.id } });
     }
     showToast(wasRescheduled ? t('games.form.rescheduled') : t('games.form.edited'));
 }
 
-/* The visibility of a game over or cancelled, the only thing that still changes. */
-const isSavingVisibility = ref(false);
-const visibilityError = ref<string | null>(null);
-/** Once over or cancelled, the visibility alone still changes. */
+/* The title, description and visibility of a game over or cancelled. */
+const isSavingDetails = ref(false);
+const detailsErrors = ref<Partial<Record<'title' | 'description' | 'visibility', string>>>({});
+const detailsFailure = ref<string | null>(null);
+/** Once over or cancelled, the title, description and visibility still change. */
 const isOver = computed(() => game.value?.status === 'past');
+const autoTitle = computed(() =>
+    game.value
+        ? generateGameTitle(
+              game.value.language,
+              new Date(game.value.scheduled_at),
+              (game.value.word_groups ?? []).map((group) => ({ name: group.name, wordsCount: group.words_count ?? 0 })),
+          )
+        : '',
+);
+const hasDetailsChanges = computed(
+    () =>
+        game.value !== null &&
+        (detailsTitle.value !== game.value.title ||
+            detailsDescription.value !== (game.value.description ?? '') ||
+            visibility.value !== game.value.visibility),
+);
+const inputClass =
+    'mt-1 block w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 shadow-xs focus:border-brand-500 dark:focus:border-brand-400 focus:ring-1 focus:ring-brand-500 dark:focus:ring-brand-400 focus:outline-none aria-invalid:border-red-500';
 
-async function saveVisibility(): Promise<void> {
+async function saveDetails(): Promise<void> {
     if (!game.value) {
         return;
     }
-    isSavingVisibility.value = true;
-    visibilityError.value = null;
+    isSavingDetails.value = true;
+    detailsErrors.value = {};
+    detailsFailure.value = null;
     try {
-        const updated = await updateGameVisibility(game.value.id, visibility.value);
+        const updated = await updateGameDetails(game.value.id, {
+            title: detailsTitle.value,
+            description: detailsDescription.value,
+            visibility: visibility.value,
+        });
         game.value = updated;
-        visibility.value = updated.visibility;
+        syncDetailsFields(updated);
         showToast(t('games.form.edited'));
     } catch (error) {
-        visibilityError.value = errorMessage(error, t('games.form.failed'));
+        if (isAxiosError(error) && error.response?.status === 422 && error.response.data?.errors) {
+            const rawErrors = error.response.data.errors as Record<string, string[]>;
+            detailsErrors.value = {
+                title: rawErrors.title?.[0],
+                description: rawErrors.description?.[0],
+                visibility: rawErrors.visibility?.[0],
+            };
+        } else {
+            detailsFailure.value = errorMessage(error, t('games.form.failed'));
+        }
     } finally {
-        isSavingVisibility.value = false;
+        isSavingDetails.value = false;
     }
 }
 
@@ -392,7 +436,7 @@ const endingSectionClass = `mt-6 ${listPanelClass}`;
                         </div>
                     </div>
                 </template>
-                <template v-else-if="changesVisibilityOnly">
+                <template v-else-if="changesDetailsOnly">
                     <div class="mt-6" :class="listPanelClass">
                         <nav class="mb-6 border-b border-zinc-200 pb-4 dark:border-zinc-800" :aria-label="title">
                             <div class="flex flex-wrap gap-2" role="tablist">
@@ -416,15 +460,51 @@ const endingSectionClass = `mt-6 ${listPanelClass}`;
                         </nav>
 
                         <div v-show="activeTab === 'details'" role="tabpanel">
-                            <form class="text-sm" @submit.prevent="saveVisibility">
-                                <VisibilityField
-                                    v-model="visibility"
-                                    :error="visibilityError ?? undefined"
-                                    :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
-                                />
+                            <form class="text-sm" @submit.prevent="saveDetails">
+                                <GameFormSection id="game-form-details" :title="$t('games.form.sections.details')">
+                                    <div>
+                                        <label for="game-title" class="block text-sm font-medium">{{ $t('games.form.gameTitle') }}</label>
+                                        <input
+                                            id="game-title"
+                                            v-model="detailsTitle"
+                                            type="text"
+                                            :maxlength="GAME_TITLE_MAX_LENGTH"
+                                            :placeholder="autoTitle"
+                                            :class="inputClass"
+                                            :aria-invalid="detailsErrors.title ? true : undefined"
+                                            aria-describedby="game-title-hint game-title-error"
+                                        />
+                                        <p id="game-title-hint" class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{{ $t('games.form.gameTitleHint') }}</p>
+                                        <p v-if="detailsErrors.title" id="game-title-error" class="mt-1 text-sm text-red-600 dark:text-red-400">
+                                            {{ detailsErrors.title }}
+                                        </p>
+                                    </div>
+                                    <VisibilityField
+                                        v-model="visibility"
+                                        :error="detailsErrors.visibility"
+                                        :descriptions="{ public: $t('games.form.visibility.public'), private: $t('games.form.visibility.private') }"
+                                    />
+                                    <div>
+                                        <label for="game-description" class="block text-sm font-medium">{{ $t('games.form.description') }}</label>
+                                        <textarea
+                                            id="game-description"
+                                            v-model="detailsDescription"
+                                            rows="3"
+                                            :maxlength="GAME_DESCRIPTION_MAX_LENGTH"
+                                            :placeholder="$t('games.form.descriptionPlaceholder')"
+                                            :class="[inputClass, 'resize-y']"
+                                            :aria-invalid="detailsErrors.description ? true : undefined"
+                                            aria-describedby="game-description-error"
+                                        ></textarea>
+                                        <p v-if="detailsErrors.description" id="game-description-error" class="mt-1 text-sm text-red-600 dark:text-red-400">
+                                            {{ detailsErrors.description }}
+                                        </p>
+                                    </div>
+                                </GameFormSection>
+                                <p v-if="detailsFailure" role="alert" class="mt-4 text-red-600 dark:text-red-400">{{ detailsFailure }}</p>
                                 <div class="mt-6 flex justify-end">
-                                    <button type="submit" :disabled="isSavingVisibility || visibility === game.visibility" :class="primaryButtonClass">
-                                        {{ isSavingVisibility ? $t('games.form.processing') : $t('games.form.submit.edit') }}
+                                    <button type="submit" :disabled="isSavingDetails || !hasDetailsChanges" :class="primaryButtonClass">
+                                        {{ isSavingDetails ? $t('games.form.processing') : $t('games.form.submit.edit') }}
                                     </button>
                                 </div>
                             </form>
@@ -456,7 +536,7 @@ const endingSectionClass = `mt-6 ${listPanelClass}`;
                 <p v-else class="mt-4 text-zinc-500 dark:text-zinc-400">{{ $t('games.edit.closed') }}</p>
 
                 <section
-                    v-if="!isEditable && !changesVisibilityOnly && hasEndingActions"
+                    v-if="!isEditable && !changesDetailsOnly && hasEndingActions"
                     :class="endingSectionClass"
                     aria-labelledby="game-ending-heading"
                 >

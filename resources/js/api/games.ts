@@ -213,6 +213,16 @@ export async function updateGameVisibility(id: string, visibility: Visibility): 
     return data.data;
 }
 
+/** Edits the title, description and optionally visibility of a game in any state, once over or cancelled too. */
+export async function updateGameDetails(
+    id: string,
+    payload: { title: string; description: string; visibility?: Visibility },
+): Promise<Game> {
+    const { data } = await http.put<ResourceResponse<Game>>(`/api/games/${id}/details`, payload);
+
+    return data.data;
+}
+
 /** Cancels the game and plans the one replacing it, with the details given, which it returns. */
 export async function rescheduleGame(id: string, payload: GamePayload): Promise<Game> {
     const { data } = await http.post<ResourceResponse<Game>>(`/api/games/${id}/reschedule`, payload);

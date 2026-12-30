@@ -250,6 +250,14 @@ class GamePolicy
     }
 
     /**
+     * The organizer edits the title, description and visibility of a game in any state, once over or cancelled too.
+     */
+    public function updateDetails(User $user, Game $game): Response
+    {
+        return $this->changeVisibility($user, $game);
+    }
+
+    /**
      * The organizer reschedules the game until it starts.
      */
     public function reschedule(User $user, Game $game): Response
